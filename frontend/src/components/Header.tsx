@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Car, LayoutDashboard, LogOut, MessageCircle, Plus, Store, UserRound } from "lucide-react";
+import { Building2, Car, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
@@ -10,6 +10,9 @@ import { useAuth } from "@/lib/auth";
 import type { MyProfile } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { CountrySwitcher } from "./CountrySwitcher";
+import { NotificationBell, InboxIcon } from "@/components/live/NotificationBell";
+import { StatusPicker } from "@/components/live/StatusPicker";
+import { useMyPresence } from "@/lib/live";
 import { usePresence } from "@/lib/motion";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import type { Theme } from "@/lib/theme";
@@ -37,6 +40,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   const isStaff = (me.data?.staff_roles.length ?? 0) > 0;
   const [menu, setMenu] = useState(false);
   const menuP = usePresence(menu);
+  const mine = useMyPresence();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     let raf = 0;
@@ -86,21 +90,24 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
           </select>
           {ready && session ? (
             <>
-              <Link href="/inbox" className="btn-icon" aria-label={t("inbox")}><MessageCircle size={20} /></Link>
+              <InboxIcon label={t("inbox")} />
+              <NotificationBell />
               <div className="relative" ref={menuRef}>
                 <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu"
                         className="flex items-center rounded-full p-0.5 ring-cobalt/40 hover:ring-4" aria-label={t("account")}>
-                  <Avatar name={p?.name ?? "•"} images={p?.avatar} type={p?.seller_type} size="xs" />
+                  <Avatar name={p?.name ?? "•"} images={p?.avatar} type={p?.seller_type} size="xs" status={mine.data?.status} />
                 </button>
                 {menuP.mounted && (
                   <div role="menu" data-state={menuP.state}
-                       className="motion-pop absolute end-0 top-12 w-64 overflow-hidden rounded-[var(--radius-card)] bg-raised py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
+                       className="motion-pop absolute end-0 top-12 w-72 overflow-hidden rounded-[var(--radius-card)] bg-raised py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
                     {p && (
                       <Link href={`/u/${p.handle ?? p.id}`} role="menuitem" className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
                         <Avatar name={p.name} images={p.avatar} type={p.seller_type} size="sm" />
                         <span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span><span className="text-sm text-ink-soft">{t("viewProfile")}</span></span>
                       </Link>
                     )}
+                    <div className="my-1 border-t border-line" />
+                    <StatusPicker />
                     <div className="my-1 border-t border-line" />
                     <MenuLink href="/account" icon={<UserRound size={17} />}>{t("dashboard")}</MenuLink>
                     <MenuLink href="/account/listings" icon={<Building2 size={17} />}>{t("myListings")}</MenuLink>

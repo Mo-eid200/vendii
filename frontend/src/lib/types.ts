@@ -197,10 +197,37 @@ export interface Message {
   kind: string;
   body: string | null;
   translation?: string | null;
+  payload?: { agent_name?: string; handoff?: boolean; session_id?: string; [k: string]: unknown };
   risk_flags: string[];
   client_message_id: string | null;
   created_at: string;
+  deleted?: boolean;
   pending?: boolean;
+  failed?: boolean;
+}
+
+export interface Participant {
+  account_id: string;
+  role: string;
+  display_name: string;
+  handle: string | null;
+  kind: string;
+  picture: string | null;
+  agent_enabled: boolean;
+  agent_name: string | null;
+}
+
+export interface ThreadPage {
+  items: Message[];
+  next_before: string | null;
+  peer_read_id: string | null;
+  peer_delivered_id: string | null;
+  participants: Participant[];
+  my_agent: { enabled: boolean; name: string; mode: string } | null;
+  pinned: boolean;
+  archived: boolean;
+  muted_until: string | null;
+  agent_paused: boolean;
 }
 
 export interface Conversation {
@@ -209,10 +236,20 @@ export interface Conversation {
   listing_id: string | null;
   listing_code: string | null;
   title: string | null;
+  cover: { key?: string; url?: string } | null;
   last_message_at: string | null;
   last_message_preview: string | null;
+  last_message_id: string | null;
+  last_sender_account_id: string | null;
+  last_sent_by: "human" | "agent" | "system" | null;
+  peer_read_id: string | null;
+  peer_delivered_id: string | null;
   unread_count: number;
-  others: { account_id: string; name: string; role: string }[] | null;
+  pinned: boolean;
+  archived: boolean;
+  muted_until: string | null;
+  agents_talking: boolean;
+  others: { account_id: string; name: string; role: string; handle: string | null; kind: string; picture: string | null }[] | null;
 }
 
 

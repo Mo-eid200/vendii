@@ -29,6 +29,14 @@ async def notify(conn: AsyncConnection, *, account_id: uuid.UUID | str, kind: st
         conn, "INSERT INTO notify.notifications (account_id, kind, title_key, params, link, channels_sent) "
               "VALUES (:a, :k, :t, CAST(:p AS jsonb), :l, '{in_app}') RETURNING id",
         {"a": account_id, "k": kind, "t": title_key, "p": db.jsonb(params or {}), "l": link})
+    # Every notification also arrives live, so the bell, the badge and the sound update at once.
+    try:
+        await push_realtime(account_id, {"type": "notification", "id": str(nid), "kind": kind, "title_key": title_key,
+                                         "params": params or {}, "link": link})
+    except Exception as exc:  # a live push is a bonus; the notification is already stored
+        from vendii.core.logging import log
+
+        log.info(f"notification_push_skipped reason={exc}")
     return uuid.UUID(str(nid))
 
 

@@ -46,6 +46,11 @@ async def _actor_from_request(
     except jwt.InvalidTokenError as exc:
         raise Unauthenticated("invalid token") from exc
 
+    from vendii.core.revocation import is_revoked
+
+    if await is_revoked(claims.user_id, claims.expires_at, settings.access_token_ttl_s):
+        raise Unauthenticated("this session was ended", code="session_revoked")
+
     account_id = claims.account_id
     if acting_account and acting_account != str(claims.account_id):
         # Acting as an organisation account: must be an active member with a role that can act.

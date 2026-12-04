@@ -2,18 +2,22 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
+import time
 import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
 import jwt
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
 
 from vendii.config import get_settings
-from vendii.core.deps import UserCtx, limit
+from vendii.core import db
+from vendii.core.deps import SettingsDep, UserCtx, limit
 from vendii.core.redis import REALTIME_CHANNEL, redis
 from vendii.core.security import decode_access_token
-from vendii.modules.messaging import service
+from vendii.modules.messaging import agent, presence, service
 from vendii.modules.messaging.service import SendIn, StartIn
 
 router = APIRouter(tags=["messaging"])
@@ -27,8 +31,81 @@ async def start(body: StartIn, ctx: UserCtx) -> dict[str, Any]:
 
 @router.get("/v1/conversations")
 async def inbox(ctx: UserCtx, before: datetime | None = None,
-                limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 30) -> list[dict[str, Any]]:
-    return await service.inbox(ctx, before, limit_)
+                limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 30,
+                filter_: Annotated[service.InboxFilter, Query(alias="filter")] = "all",
+                q: Annotated[str | None, Query(max_length=100)] = None) -> list[dict[str, Any]]:
+    return await service.inbox(ctx, before, limit_, filter_, q)
+
+
+@router.get("/v1/messages/search", dependencies=[limit("msg_search", per_ip=120, window_s=60)])
+async def search_messages(ctx: UserCtx, q: Annotated[str, Query(min_length=2, max_length=100)]) -> list[dict[str, Any]]:
+    return await service.search_messages(ctx, q)
+
+
+@router.patch("/v1/conversations/{conversation_id}")
+async def patch_conversation(conversation_id: uuid.UUID, body: service.ConversationPatch, ctx: UserCtx) -> dict[str, Any]:
+    """Pin, archive or mute a conversation (only for you)."""
+    return await service.update_conversation(ctx, conversation_id, body)
+
+
+@router.get("/v1/me/assistant")
+async def my_assistant(ctx: UserCtx) -> dict[str, Any]:
+    return await agent.get_mine(ctx)
+
+
+@router.put("/v1/me/assistant")
+async def save_assistant(body: agent.AgentIn, ctx: UserCtx) -> dict[str, Any]:
+    """Your reply agent: when it answers, how it sounds, and everything it may say on your behalf."""
+    return await agent.save_mine(ctx, body)
+
+
+class PreviewIn(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    listing_id: uuid.UUID | None = None
+
+
+@router.post("/v1/me/assistant/preview", dependencies=[limit("assistant_preview", per_ip=60, window_s=600, per_user=40)])
+async def preview_assistant(body: PreviewIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Try your assistant on a message. Nothing is sent."""
+    return await agent.preview(settings, ctx, body.message, body.listing_id)
+
+
+@router.post("/v1/conversations/{conversation_id}/agent-sessions", status_code=201,
+             dependencies=[limit("agent_session", per_ip=30, window_s=3600, per_user=20)])
+async def start_agent_session(conversation_id: uuid.UUID, body: agent.SessionIn, ctx: UserCtx) -> dict[str, Any]:
+    """Your assistant asks the other side's assistant your questions; you get a summary."""
+    return await agent.start_session(ctx, conversation_id, body)
+
+
+@router.get("/v1/conversations/{conversation_id}/agent-sessions")
+async def list_agent_sessions(conversation_id: uuid.UUID, ctx: UserCtx) -> list[dict[str, Any]]:
+    return await agent.sessions(ctx, conversation_id)
+
+
+class PauseIn(BaseModel):
+    paused: bool
+
+
+@router.put("/v1/conversations/{conversation_id}/assistant", status_code=204)
+async def pause_assistant(conversation_id: uuid.UUID, body: PauseIn, ctx: UserCtx) -> None:
+    """Pause or resume your assistant in this conversation only."""
+    await agent.pause_here(ctx, conversation_id, body.paused)
+
+
+@router.get("/v1/me/presence")
+async def my_presence(ctx: UserCtx) -> dict[str, Any]:
+    return await presence.mine(ctx)
+
+
+@router.put("/v1/me/presence")
+async def set_presence(body: presence.PresenceIn, ctx: UserCtx) -> dict[str, Any]:
+    """Status (auto / away / busy / invisible), custom status, and privacy: last seen, read receipts, sounds."""
+    return await presence.update_mine(ctx, body)
+
+
+@router.get("/v1/presence")
+async def get_presence(ctx: UserCtx, ids: Annotated[list[uuid.UUID], Query(max_length=200)]) -> dict[str, Any]:
+    return await presence.statuses(ctx, ids)
 
 
 @router.get("/v1/conversations/{conversation_id}/messages")
@@ -50,8 +127,13 @@ async def read(conversation_id: uuid.UUID, message_id: uuid.UUID, ctx: UserCtx) 
 
 @router.websocket("/v1/realtime")
 async def realtime(ws: WebSocket) -> None:
-    """Push channel. The client sends {"token": "<access token>"} as the first frame (tokens never go
-    in URLs, which end up in logs). Server pushes events for the authenticated account."""
+    """The one live channel per tab. Every update in the app (messages, receipts, typing, presence,
+    notifications, offers, deals) arrives here.
+
+    Client → server frames:  {"token"} (first, auth; tokens never go in URLs) · "ping" · {"type": "typing", "conversation_id"}
+                             {"type": "delivered", "conversation_id", "message_id"} · {"type": "idle"} · {"type": "active"}
+    Server → client frames:  {"type": "ready"} then events for this account; "pong".
+    """
     settings = get_settings()
     origin = ws.headers.get("origin")
     if origin and origin not in settings.web_origins:
@@ -65,28 +147,84 @@ async def realtime(ws: WebSocket) -> None:
     except (TimeoutError, jwt.InvalidTokenError, ValueError, KeyError):
         await ws.close(code=4401)
         return
+    account = claims.account_id
+    async with db.engine().begin() as conn:
+        active = await db.fetch_val(conn, "SELECT u.status = 'active' AND a.status = 'active' FROM identity.users u "
+                                          "JOIN identity.accounts a ON a.id = :a WHERE u.id = :u",
+                                    {"a": account, "u": claims.user_id})
+    if not active:
+        await ws.close(code=4403, reason="account not active")
+        return
+    conn_id = uuid.uuid4().hex
     pubsub = redis().pubsub()
-    await pubsub.subscribe(REALTIME_CHANNEL.format(account_id=claims.account_id))
-    await ws.send_json({"type": "ready", "account_id": str(claims.account_id)})
+    await pubsub.subscribe(REALTIME_CHANNEL.format(account_id=account))
+    await presence.touch(account, conn_id, idle=False)
+    await presence.broadcast(account)
+    await ws.send_json({"type": "ready", "account_id": str(account)})
+    member_of: set[str] = set()          # conversations already verified for this socket
+    last_typing: dict[str, float] = {}
+
+    async def is_member(cid: str) -> bool:
+        if cid in member_of:
+            return True
+        async with db.engine().begin() as conn:
+            ok = await db.fetch_val(conn, "SELECT 1 FROM messaging.participants WHERE conversation_id = CAST(:c AS uuid) "
+                                          "AND account_id = :a AND left_at IS NULL", {"c": cid, "a": account})
+        if ok:
+            member_of.add(cid)
+        return bool(ok)
 
     async def pump() -> None:
         async for msg in pubsub.listen():
-            if msg.get("type") == "message":
-                await ws.send_text(msg["data"])
+            if msg.get("type") != "message":
+                continue
+            data = msg["data"]
+            await ws.send_text(data if isinstance(data, str) else data.decode())
+            if '"session.revoked"' in (data if isinstance(data, str) else data.decode()):
+                await ws.close(code=4403, reason="signed out")
+                return
 
     async def expire() -> None:
-        import time
-
         await asyncio.sleep(max(claims.expires_at - time.time(), 0))
         await ws.close(code=4401, reason="token expired")
 
-    async def heartbeat() -> None:
+    async def inbound() -> None:
         while True:
-            data = await ws.receive_text()      # client pings; also detects disconnects
-            if data == "ping":
+            raw = await ws.receive_text()
+            if raw == "ping":
+                await presence.touch(account, conn_id)
                 await ws.send_text("pong")
+                continue
+            try:
+                frame = json.loads(raw)
+            except ValueError:
+                continue
+            kind = frame.get("type") if isinstance(frame, dict) else None
+            if kind in ("idle", "active"):
+                await presence.touch(account, conn_id, idle=kind == "idle")
+                await presence.broadcast(account)
+            elif kind == "typing":
+                cid = str(frame.get("conversation_id", ""))[:36]
+                now = time.monotonic()
+                if now - last_typing.get(cid, 0) < 2 or not await is_member(cid):
+                    continue
+                last_typing[cid] = now
+                await _to_others(cid, account, {"type": "typing", "conversation_id": cid, "account_id": str(account)})
+            elif kind == "delivered":
+                cid, mid = str(frame.get("conversation_id", ""))[:36], str(frame.get("message_id", ""))[:36]
+                if not await is_member(cid):
+                    continue
+                try:
+                    c_uuid, m_uuid = uuid.UUID(cid), uuid.UUID(mid)
+                except ValueError:
+                    continue
+                async with db.engine().begin() as conn:
+                    moved = await service.mark_delivered(conn, c_uuid, account, m_uuid)
+                if moved:
+                    await _to_others(cid, account, {"type": "delivered", "conversation_id": cid, "message_id": mid,
+                                                    "account_id": str(account)})
 
-    tasks = [asyncio.create_task(t()) for t in (pump, expire, heartbeat)]
+    tasks = [asyncio.create_task(t()) for t in (pump, expire, inbound)]
     try:
         await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
     except WebSocketDisconnect:
@@ -97,3 +235,17 @@ async def realtime(ws: WebSocket) -> None:
         with contextlib.suppress(Exception):
             await pubsub.unsubscribe()
             await pubsub.aclose()
+        with contextlib.suppress(Exception):
+            await presence.drop(account, conn_id)
+            live, _ = await presence.live_state(account)
+            await presence.broadcast(account, went_offline=not live)
+
+
+async def _to_others(conversation_id: str, account: uuid.UUID, event: dict[str, Any]) -> None:
+    from vendii.modules.notify.service import push_realtime
+
+    async with db.engine().begin() as conn:
+        others = await db.fetch_all(conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = CAST(:c AS uuid) "
+                                          "AND account_id <> :a AND left_at IS NULL", {"c": conversation_id, "a": account})
+    for o in others:
+        await push_realtime(o["account_id"], event)

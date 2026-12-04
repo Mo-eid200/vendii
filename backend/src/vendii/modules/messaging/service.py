@@ -148,32 +148,134 @@ def _msg_out(r: dict[str, Any]) -> dict[str, Any]:
         {"body": None, "deleted": True} if r.get("deleted_at") else {})
 
 
-async def inbox(ctx: RequestContext, before: datetime | None, limit: int) -> list[dict[str, Any]]:
+InboxFilter = Literal["all", "unread", "agent", "pinned", "archived", "listings", "deals"]
+
+INBOX_SQL = """
+SELECT c.id, c.kind, c.listing_id, c.title, c.last_message_at, c.last_message_preview,
+       p.unread_count, p.pinned, p.muted_until, p.role, p.archived,
+       l.public_code AS listing_code,
+       (SELECT d.card->'cover' FROM search.listing_documents d WHERE d.listing_id = c.listing_id) AS cover,
+       lm.id AS last_message_id, lm.sender_account_id AS last_sender_account_id, lm.sent_by AS last_sent_by,
+       (SELECT jsonb_agg(jsonb_build_object('account_id', a.id, 'name', a.display_name, 'role', op.role,
+                                            'handle', a.handle, 'kind', a.kind,
+                                            'picture', coalesce((SELECT o.logo_media_id FROM identity.organizations o WHERE o.id = a.organization_id), a.avatar_media_id))
+                         ORDER BY op.joined_at)
+          FROM messaging.participants op JOIN identity.accounts a ON a.id = op.account_id
+         WHERE op.conversation_id = c.id AND op.account_id <> :a AND op.left_at IS NULL) AS others,
+       (SELECT max(op.last_read_message_id::text) FROM messaging.participants op
+         WHERE op.conversation_id = c.id AND op.account_id <> :a) AS peer_read_id,
+       (SELECT max(op.last_delivered_message_id::text) FROM messaging.participants op
+         WHERE op.conversation_id = c.id AND op.account_id <> :a) AS peer_delivered_id,
+       EXISTS (SELECT 1 FROM messaging.agent_sessions s WHERE s.conversation_id = c.id AND s.status = 'running') AS agents_talking
+  FROM messaging.participants p
+  JOIN messaging.conversations c ON c.id = p.conversation_id
+  LEFT JOIN listing.listings l ON l.id = c.listing_id
+  LEFT JOIN LATERAL (SELECT id, sender_account_id, sent_by FROM messaging.messages m
+                      WHERE m.conversation_id = c.id AND m.deleted_at IS NULL
+                      ORDER BY m.created_at DESC, m.id DESC LIMIT 1) lm ON true
+"""
+
+
+async def _receipts_on(conn: AsyncConnection, ids: list[uuid.UUID]) -> dict[str, bool]:
+    from vendii.modules.messaging.presence import prefs
+
+    return {k: v["read_receipts"] for k, v in (await prefs(conn, ids)).items()}
+
+
+async def inbox(ctx: RequestContext, before: datetime | None, limit: int, flt: InboxFilter = "all",
+                q: str | None = None) -> list[dict[str, Any]]:
+    """Your conversations, newest first, with what the list needs: who, last message, unread, seen ticks."""
     account = ctx.actor.require_account()
+    where = ["p.account_id = :a", "p.left_at IS NULL", "NOT c.is_archived",
+             "(CAST(:before AS timestamptz) IS NULL OR c.last_message_at < :before)"]
+    where.append("p.archived" if flt == "archived" else "NOT p.archived")
+    where += {"unread": ["p.unread_count > 0"], "pinned": ["p.pinned"], "listings": ["c.kind = 'listing'"],
+              "deals": ["EXISTS (SELECT 1 FROM negotiation.negotiations n WHERE n.conversation_id = c.id)"],
+              "agent": ["EXISTS (SELECT 1 FROM messaging.messages m WHERE m.conversation_id = c.id AND m.sent_by = 'agent')"],
+              }.get(flt, [])
+    params: dict[str, Any] = {"a": account, "before": before, "lim": limit}
+    if q and q.strip():
+        params["q"] = q.strip()[:100]
+        params["like"] = "%" + params["q"].replace("%", "").replace("_", "") + "%"
+        where.append(
+            "(c.title ILIKE :like OR l.public_code ILIKE :like OR EXISTS (SELECT 1 FROM messaging.participants op "
+            "JOIN identity.accounts a ON a.id = op.account_id WHERE op.conversation_id = c.id AND op.account_id <> :a "
+            "AND a.display_name ILIKE :like) OR EXISTS (SELECT 1 FROM messaging.messages m WHERE m.conversation_id = c.id "
+            "AND m.deleted_at IS NULL AND to_tsvector('simple', core.immutable_unaccent(coalesce(m.body, ''))) "
+            "@@ plainto_tsquery('simple', core.immutable_unaccent(:q))))")
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(conn, INBOX_SQL + " WHERE " + " AND ".join(where)
+                                  + " ORDER BY p.pinned DESC, c.last_message_at DESC NULLS LAST LIMIT :lim", params)
+        peers = {o["account_id"] for r in rows for o in (r["others"] or [])}
+        receipts = await _receipts_on(conn, [account, *[uuid.UUID(x) for x in peers]])
+        from vendii.modules.profiles.service import picture_urls
+
+        pics = await picture_urls(conn, [o.get("picture") for r in rows for o in (r["others"] or [])])
+    for r in rows:
+        for o in r["others"] or []:
+            o["picture"] = pics.get(str(o.get("picture"))) if o.get("picture") else None
+    mine_on = receipts.get(str(account), True)
+    for r in rows:
+        # Seen ticks only when both you and the other side share read receipts.
+        if not mine_on or not all(receipts.get(o["account_id"], True) for o in (r["others"] or [])):
+            r["peer_read_id"] = None
+    return rows
+
+
+async def search_messages(ctx: RequestContext, q: str, limit: int = 30) -> list[dict[str, Any]]:
+    account = ctx.actor.require_account()
+    q = q.strip()[:100]
+    if len(q) < 2:
+        return []
     async with db.read_only() as conn:
         return await db.fetch_all(
             conn,
-            """
-            SELECT c.id, c.kind, c.listing_id, c.title, c.last_message_at, c.last_message_preview,
-                   p.unread_count, p.pinned, p.muted_until, p.role,
-                   l.public_code AS listing_code,
-                   (SELECT jsonb_agg(jsonb_build_object('account_id', a.id, 'name', a.display_name, 'role', op.role))
-                      FROM messaging.participants op JOIN identity.accounts a ON a.id = op.account_id
-                     WHERE op.conversation_id = c.id AND op.account_id <> :a AND op.left_at IS NULL) AS others
-              FROM messaging.participants p
-              JOIN messaging.conversations c ON c.id = p.conversation_id
-              LEFT JOIN listing.listings l ON l.id = c.listing_id
-             WHERE p.account_id = :a AND p.left_at IS NULL AND NOT c.is_archived
-               AND (CAST(:before AS timestamptz) IS NULL OR c.last_message_at < :before)
-             ORDER BY p.pinned DESC, c.last_message_at DESC NULLS LAST
-             LIMIT :lim
-            """,
-            {"a": account, "before": before, "lim": limit})
+            "SELECT m.id, m.conversation_id, m.sender_account_id, m.sent_by, m.created_at, c.title, "
+            "ts_headline('simple', m.body, plainto_tsquery('simple', core.immutable_unaccent(:q)), "
+            "'MaxWords=18, MinWords=6, StartSel=<<, StopSel=>>') AS snippet "
+            "FROM messaging.messages m JOIN messaging.participants p ON p.conversation_id = m.conversation_id "
+            "JOIN messaging.conversations c ON c.id = m.conversation_id "
+            "WHERE p.account_id = :a AND p.left_at IS NULL AND m.deleted_at IS NULL "
+            "AND to_tsvector('simple', core.immutable_unaccent(coalesce(m.body, ''))) "
+            "@@ plainto_tsquery('simple', core.immutable_unaccent(:q)) ORDER BY m.created_at DESC LIMIT :l",
+            {"a": account, "q": q, "l": limit})
+
+
+class ConversationPatch(BaseModel):
+    pinned: bool | None = None
+    archived: bool | None = None
+    muted_until: datetime | None = None
+    unmute: bool = False
+
+
+async def update_conversation(ctx: RequestContext, conversation_id: uuid.UUID, body: ConversationPatch) -> dict[str, Any]:
+    account = ctx.actor.require_account()
+    sets = {k: v for k, v in body.model_dump(exclude={"unmute"}).items() if v is not None}
+    if body.unmute:
+        sets["muted_until"] = None
+    async with db.transaction(ctx) as conn:
+        await _participant(conn, conversation_id, account)
+        if sets:
+            await db.execute(conn, "UPDATE messaging.participants SET " + ", ".join(f"{k} = :{k}" for k in sets)
+                             + " WHERE conversation_id = :c AND account_id = :a", {**sets, "c": conversation_id, "a": account})
+        return await db.fetch_one(conn, "SELECT pinned, archived, muted_until FROM messaging.participants "  # type: ignore[return-value]
+                                        "WHERE conversation_id = :c AND account_id = :a", {"c": conversation_id, "a": account})
+
+
+async def mark_delivered(conn: AsyncConnection, conversation_id: uuid.UUID, account_id: uuid.UUID,
+                         message_id: uuid.UUID) -> bool:
+    """Moves the delivered pointer forward only. Returns True when it moved (so the sender can be told)."""
+    moved = await db.fetch_val(
+        conn, "UPDATE messaging.participants SET last_delivered_message_id = :m WHERE conversation_id = :c "
+              "AND account_id = :a AND left_at IS NULL AND (last_delivered_message_id IS NULL OR last_delivered_message_id < :m) "
+              "AND EXISTS (SELECT 1 FROM messaging.messages WHERE id = :m AND conversation_id = :c) RETURNING 1",
+        {"m": message_id, "c": conversation_id, "a": account_id})
+    return bool(moved)
 
 
 async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.UUID | None, limit: int) -> dict[str, Any]:
     account = ctx.actor.require_account()
-    async with db.read_only() as conn:
+    async with db.transaction(ctx) as conn:
         me = await _participant(conn, conversation_id, account)
         rows = await db.fetch_all(
             conn,
@@ -183,8 +285,35 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
             "ORDER BY m.id DESC LIMIT :lim",
             {"c": conversation_id, "before": before, "lim": limit + 1,
              "loc": me["preferred_locale"] or ctx.actor.locale})
+        if rows and before is None and await mark_delivered(conn, conversation_id, account, rows[0]["id"]):
+            await emit(conn, ctx, event_type="conversation.delivered", aggregate_type="conversation",
+                       aggregate_id=conversation_id, payload={"message_id": str(rows[0]["id"]), "account_id": str(account)})
+        peers = await db.fetch_all(
+            conn, "SELECT p.account_id, p.last_read_message_id, p.last_delivered_message_id, p.role, a.display_name, "
+                  "a.handle, a.kind, coalesce((SELECT o.logo_media_id FROM identity.organizations o WHERE o.id = a.organization_id), a.avatar_media_id) AS picture, "
+                  "coalesce(ra.enabled, false) AS agent_enabled, ra.name AS agent_name "
+                  "FROM messaging.participants p JOIN identity.accounts a ON a.id = p.account_id "
+                  "LEFT JOIN messaging.reply_agents ra ON ra.account_id = p.account_id "
+                  "WHERE p.conversation_id = :c AND p.account_id <> :a AND p.left_at IS NULL", {"c": conversation_id, "a": account})
+        receipts = await _receipts_on(conn, [account, *[p["account_id"] for p in peers]])
+        mine_agent = await db.fetch_one(conn, "SELECT enabled, name, mode FROM messaging.reply_agents WHERE account_id = :a",
+                                        {"a": account})
+        from vendii.modules.profiles.service import picture_urls
+
+        pics = await picture_urls(conn, [p["picture"] for p in peers])
+    share = receipts.get(str(account), True) and all(receipts.get(str(p["account_id"]), True) for p in peers)
+    read_ids = [str(p["last_read_message_id"]) for p in peers if p["last_read_message_id"]]
+    delivered_ids = [str(p["last_delivered_message_id"]) for p in peers if p["last_delivered_message_id"]]
     items = [{**_msg_out(r), "translation": r["translation"] if me["auto_translate"] else None} for r in rows[:limit]]
-    return {"items": items, "next_before": str(rows[limit - 1]["id"]) if len(rows) > limit else None}
+    return {"items": items, "next_before": str(rows[limit - 1]["id"]) if len(rows) > limit else None,
+            # Ticks: a message of yours is "seen" if its id <= peer_read_id, "delivered" if <= peer_delivered_id.
+            "peer_read_id": (min(read_ids) if read_ids else None) if share else None,
+            "peer_delivered_id": min(delivered_ids) if delivered_ids else None,
+            "participants": [{**{k: p[k] for k in ("account_id", "role", "display_name", "handle", "kind",
+                                                     "agent_enabled", "agent_name")},
+                              "picture": pics.get(str(p["picture"])) if p["picture"] else None} for p in peers],
+            "my_agent": mine_agent, "pinned": me["pinned"], "archived": me.get("archived", False),
+            "muted_until": me["muted_until"], "agent_paused": me.get("agent_paused", False)}
 
 
 async def mark_read(ctx: RequestContext, conversation_id: uuid.UUID, message_id: uuid.UUID) -> None:

@@ -41,7 +41,8 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   /** Act as an organisation account the user belongs to (business profile, team listings). */
   actingAccount?: string;
   idempotencyKey?: string;
-  query?: Record<string, string | number | boolean | undefined | null>;
+  /** Lists become repeated parameters (?ids=a&ids=b), which is what the API expects. */
+  query?: Record<string, string | number | boolean | undefined | null | readonly (string | number)[]>;
   /** Next.js fetch cache hints for server components. */
   revalidate?: number | false;
 }
@@ -49,7 +50,8 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const url = new URL(path, API_URL);
   for (const [k, v] of Object.entries(opts.query ?? {})) {
-    if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
+    if (Array.isArray(v)) v.forEach((x) => url.searchParams.append(k, String(x)));
+    else if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }
   const send = async (token: string | null): Promise<Response> => {
     const headers = new Headers(opts.headers);

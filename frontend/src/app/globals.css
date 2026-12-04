@@ -90,6 +90,7 @@
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
   --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --tick-seen: #0a3d91;
   --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.7);
   --shadow-float-v: 0 22px 52px -20px rgb(0 0 0 / 0.8);
 }
@@ -107,6 +108,7 @@
   --night: #121722;
   --tint-1: #253050; --tint-2: #382d22; --tint-3: #2e2946;
   --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --tick-seen: #0a3d91;
   --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.55);
   --shadow-float-v: 0 22px 50px -20px rgb(0 0 0 / 0.65);
 }
@@ -124,6 +126,7 @@
   --night: #030405;
   --tint-1: #0f162a; --tint-2: #1d160f; --tint-3: #161226;
   --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --tick-seen: #0a3d91;
   --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.025) inset, 0 10px 30px -14px rgb(0 0 0 / 0.85);
   --shadow-float-v: 0 24px 54px -18px rgb(0 0 0 / 0.9);
 }
@@ -141,6 +144,7 @@
   --night: #0f1626;
   --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
   --halo-stops: #7b5cff, #2f6feb, #19c2b0, #e0a800, #ff5c8a;
+  --tick-seen: #8ff0ff;
   --shadow-card-v: 0 1px 0 rgb(24 32 51 / 0.04), 0 8px 24px -12px rgb(24 32 51 / 0.18);
   --shadow-float-v: 0 20px 48px -20px rgb(24 32 51 / 0.35);
 }
@@ -158,6 +162,7 @@
   --night: #132024;
   --tint-1: #dfe8f3; --tint-2: #efe8dc; --tint-3: #e5e2f1;
   --halo-stops: #6a4cf0, #2a62d8, #128f82, #b98a00, #e0446f;
+  --tick-seen: #8ff0ff;
   --shadow-card-v: 0 1px 0 rgb(29 42 43 / 0.05), 0 8px 22px -14px rgb(29 42 43 / 0.22);
   --shadow-float-v: 0 18px 44px -20px rgb(29 42 43 / 0.35);
 }
@@ -175,6 +180,7 @@
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
   --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --tick-seen: #0a3d91;
   --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.7);
   --shadow-float-v: 0 22px 52px -20px rgb(0 0 0 / 0.8);
 }
@@ -191,6 +197,7 @@
     --night: #0f1626;
     --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
     --halo-stops: #7b5cff, #2f6feb, #19c2b0, #e0a800, #ff5c8a;
+  --tick-seen: #8ff0ff;
     --shadow-card-v: 0 1px 0 rgb(24 32 51 / 0.04), 0 8px 24px -12px rgb(24 32 51 / 0.18);
     --shadow-float-v: 0 20px 48px -20px rgb(24 32 51 / 0.35);
   }
@@ -352,6 +359,23 @@ dialog[open]::backdrop { background: color-mix(in oklab, var(--night) 55%, trans
 .collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
 .collapse > * { min-height: 0; overflow: hidden; }
 
+@keyframes badge-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.badge-pop { animation: badge-pop var(--d-slow) var(--ease-spring) both; }
+@keyframes bell-ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 75% { transform: rotate(2deg); } }
+.bell-ring { animation: bell-ring 800ms var(--ease-out); transform-origin: 50% 10%; }
+@keyframes typing-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-3px); opacity: 1; } }
+.typing-dot { display: inline-block; width: 5px; height: 5px; border-radius: 999px; background: currentColor; animation: typing-dot 1.1s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.15s; } .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+.bubble-in { animation: bubble-in var(--d-base) var(--ease-spring) both; }
+@keyframes thread-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.thread-in { animation: thread-in var(--d-slow) var(--ease-out) both; }
+[dir="rtl"] .thread-in { animation-name: thread-in-rtl; }
+@keyframes thread-in-rtl { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (min-width: 768px) { .thread-in { animation-name: fade-in; } [dir="rtl"] .thread-in { animation-name: fade-in; } }
+@keyframes flash { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--signal) 70%, transparent); } }
+.flash > div { animation: flash 1.6s var(--ease-out) 2; border-radius: 1rem; }
 @keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 60% { transform: scale(0.92); } 100% { transform: scale(1); } }
 .heart-pop { animation: heart-pop 420ms var(--ease-out); }
 

@@ -175,5 +175,51 @@
   },
   "brand": {
     "description": "Il marketplace di case e veicoli in Albania basato sull'intelligenza artificiale. Compra, vendi e affitta con persone affidabili. Da OpenQCore Albania."
+  },
+  "inbox": {
+    "filter": {
+      "all": "Tutte",
+      "unread": "Da leggere",
+      "agent": "Assistente",
+      "pinned": "Fissate",
+      "listings": "Annunci",
+      "deals": "Offerte",
+      "archived": "Archiviate"
+    },
+    "typing": "sta scrivendo",
+    "today": "Oggi",
+    "yesterday": "Ieri",
+    "live": "Live",
+    "connecting": "Connessione…",
+    "presence": {
+      "online": "online",
+      "away": "assente",
+      "busy": "occupato"
+    },
+    "lastSeen": {
+      "today": "ultimo accesso oggi alle {time}",
+      "yesterday": "ultimo accesso ieri alle {time}",
+      "date": "ultimo accesso {date}"
+    }
+  },
+  "status": {
+    "title": "Stato",
+    "mode": {
+      "auto": "Online",
+      "away": "Assente",
+      "busy": "Occupato",
+      "invisible": "Invisibile"
+    }
+  },
+  "account": {
+    "nav": {
+      "assistant": "Assistente",
+      "messenger": "Impostazioni chat"
+    }
+  },
+  "header": {
+    "notificationsTitle": "Notifiche",
+    "markAllRead": "Segna tutto come letto",
+    "noNotifications": "Tutto letto."
   }
 }

@@ -8,8 +8,10 @@ const SIZE = { xs: 28, sm: 40, md: 56, lg: 88, xl: 128 } as const;
  * People get a round photo; businesses get a rounded-square logo on white (logos are padded, never cropped).
  * Without a picture: initials on a colour derived from the name, so the same seller always looks the same.
  */
-export function Avatar({ name, images, type, size = "sm", verified = false, className = "" }: {
+export function Avatar({ name, images, type, size = "sm", verified = false, className = "", status }: {
   name: string;
+  /** Live presence: a dot in the corner (green online, amber away, red busy; nothing when offline). */
+  status?: "online" | "away" | "busy" | "offline" | null;
   images?: Partial<Images> | null;
   type?: SellerType | string | null;
   size?: keyof typeof SIZE;
@@ -34,7 +36,12 @@ export function Avatar({ name, images, type, size = "sm", verified = false, clas
           {initials}
         </span>
       )}
-      {verified && (
+      {status && status !== "offline" && (
+        <span aria-hidden className={`absolute bottom-0 end-0 rounded-full ring-2 ring-surface transition-colors duration-[var(--d-base)] ${
+          status === "online" ? "bg-trust" : status === "busy" ? "bg-danger" : "bg-signal"}`}
+              style={{ width: Math.max(9, px * 0.27), height: Math.max(9, px * 0.27) }} />
+      )}
+      {verified && !status && (
         <span className="absolute -bottom-0.5 -end-0.5 rounded-full bg-surface p-[1px]" title="Verified">
           <BadgeCheck size={Math.max(14, px * 0.3)} className="fill-trust text-surface" />
         </span>

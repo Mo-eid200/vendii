@@ -252,3 +252,37 @@ def test_dashboard_tree_preview_lookup_and_csv(s):
     csv_text = run(service.export_csv(OWNER, "glossary_terms", None, {}))
     assert "'=HYPERLINK" in csv_text and "'@cmd" in csv_text   # formula-looking cells are neutralised
     assert '{""en"": ""t""}' in csv_text                         # JSON columns export as JSON
+
+
+def test_staff_can_add_a_user_who_gets_an_account_and_deleting_signs_them_out(s, monkeypatch):
+    from vendii.core import revocation
+
+    revoked: list[str] = []
+
+    async def fake_revoke(user_id, accounts, ttl_s):
+        revoked.append(str(user_id))
+
+    monkeypatch.setattr(revocation, "revoke_user", fake_revoke)
+    with pytest.raises(ValidationFailed):
+        run(service.create_row(OWNER, "users", {"locale": "en"}))
+    out = run(service.create_row(OWNER, "users", {"email": "new.person@vendii.test", "country_code": "AL"}))
+    uid = out["row"]["id"]
+    assert out["row"]["status"] == "active"
+    assert s.query(f"SELECT display_name FROM identity.accounts WHERE user_id = '{uid}'", None)[0]["display_name"] == "new.person"
+    run(service.delete_rows(OWNER, "users", [encode_key([uid])]))
+    assert revoked == [str(uid)]
+    assert s.query(f"SELECT status FROM identity.accounts WHERE user_id = '{uid}'", None)[0]["status"] == "suspended"
+
+
+def test_tokens_issued_before_a_revocation_stop_working(monkeypatch):
+    from vendii.core import redis as vredis
+    from vendii.core.revocation import is_revoked
+
+    class FakeRedis:
+        async def get(self, key):
+            return "1000" if key == f"revoked:user:{OWNER_ID}" else None
+
+    monkeypatch.setattr(vredis, "redis", lambda: FakeRedis())
+    assert run(is_revoked(OWNER_ID, expires_at=1000 + 900, ttl_s=900)) is True     # issued at 1000 → revoked
+    assert run(is_revoked(OWNER_ID, expires_at=1001 + 900, ttl_s=900)) is False    # issued after → fine
+    assert run(is_revoked(uuid.uuid4(), expires_at=10, ttl_s=900)) is False

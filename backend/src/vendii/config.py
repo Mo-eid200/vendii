@@ -91,6 +91,7 @@ class Settings(BaseSettings):
     ai_base_url: str = ""
     ai_api_key: SecretStr = SecretStr("")
     ai_timeout_s: float = 20.0
+    ai_model: str = ""          # model name for the OpenAI-compatible endpoint at ai_base_url; empty = rules only
 
     @field_validator("web_origins", mode="before")
     @classmethod

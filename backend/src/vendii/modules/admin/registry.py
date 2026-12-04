@@ -276,7 +276,12 @@ RESOURCES_RAW: list[Resource] = [
 
     # ============================== USERS & ACCOUNTS ==============================
     Resource("users", "identity.users", T("Users", "المستخدمون", "Përdoruesit"), "users", "users",
-             label_sql="coalesce(t.email::text, t.phone_e164, t.id::text)", can_create=False,
+             label_sql="coalesce(t.email::text, t.phone_e164, t.id::text)",
+             description=T("Add, suspend or delete people. Suspending or deleting signs them out everywhere at once. "
+                           "New users sign in with a code sent to their email or phone, or with Google, Apple or Microsoft.",
+                           "إضافة الأشخاص أو إيقافهم أو حذفهم. الإيقاف أو الحذف يُخرجهم من كل الأجهزة فورًا. "
+                           "المستخدم الجديد يدخل برمز يصله على البريد أو الهاتف، أو عبر Google أو Apple أو Microsoft.",
+                           "Shtoni, pezulloni ose fshini njerëz. Pezullimi ose fshirja i nxjerr menjëherë kudo."),
              soft_delete={"status": "'deleted'", "deleted_at": "now()"}, hide_deleted="deleted_at",
              actions=[A_SUSPEND, A_RESTORE, A_REVOKE, A_RESET_MFA], fields=[
                  ID,
@@ -599,6 +604,30 @@ RESOURCES_RAW: list[Resource] = [
                  CREATED]),
 
     # ============================== DEALS & BOOKINGS ==============================
+    Resource("reply_agents", "messaging.reply_agents", T("Assistants", "المساعدون", "Asistentët"), "users", "users",
+             pk=("account_id",), can_create=False, can_delete=False, default_sort="-updated_at",
+             description=T("Personal reply agents. Switch one off here if it misbehaves; the person keeps their settings.",
+                           "وكلاء الرد الشخصيون. أوقف أي مساعد من هنا عند الحاجة، وتبقى إعدادات صاحبه محفوظة.",
+                           "Agjentët personalë të përgjigjeve. Mund ta fikni këtu; cilësimet ruhen."),
+             fields=[
+                 ref("account_id", "accounts", readonly=True, list=True),
+                 F("enabled", "bool", list=True, filter=True),
+                 F("mode", "enum", options=("when_away", "always"), list=True, filter=True),
+                 F("name", "text", readonly=True, list=True, max_length=40),
+                 F("tone", "enum", options=("friendly", "formal", "brief"), readonly=True),
+                 F("talk_to_agents", "bool", list=True),
+                 F("max_replies_per_conversation", "int"),
+                 F("replies_sent", "int", readonly=True, list=True, sort=True),
+                 UPDATED]),
+    Resource("agent_sessions", "messaging.agent_sessions", T("Assistant conversations", "محادثات المساعدين", "Bisedat e asistentëve"),
+             "users", "users", can_create=False, can_update=False, can_delete=False, default_sort="-created_at", fields=[
+                 ID,
+                 ref("started_by_account_id", "accounts", readonly=True, list=True),
+                 F("goal", "textarea", readonly=True, search=True),
+                 F("status", "enum", options=("running", "done", "handed_over", "stopped"), readonly=True, list=True, filter=True),
+                 F("turns", "int", readonly=True, list=True),
+                 F("summary", "textarea", readonly=True),
+                 CREATED]),
     Resource("negotiations", "negotiation.negotiations", T("Negotiations", "المفاوضات", "Negocimet"), "deals", "deals",
              can_create=False, can_delete=False, default_sort="-opened_at",
              description=T("Offers between buyers and sellers, by people or their agents. Agents' price limits are encrypted "

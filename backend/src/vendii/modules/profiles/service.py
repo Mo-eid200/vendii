@@ -140,6 +140,15 @@ async def _variants(conn: AsyncConnection, ids: list[uuid.UUID]) -> dict[uuid.UU
     return out
 
 
+async def picture_urls(conn: AsyncConnection, ids: list[Any]) -> dict[str, str | None]:
+    """Small square photo or logo URL per media id, for lists (inbox, participants)."""
+    from vendii.config import get_settings
+
+    v = await _variants(conn, [uuid.UUID(str(i)) for i in ids if i])
+    base = get_settings().s3_public_url
+    return {str(k): _url(base, keys, "square_96") or _url(base, keys, "square_256") for k, keys in v.items()}
+
+
 def _picture_id(r: dict[str, Any]) -> uuid.UUID | None:
     return r.get("logo_media_id") or r.get("avatar_media_id")
 

@@ -257,7 +257,7 @@ async def hunt_matched(settings: Settings, hunt_id: uuid.UUID, listing_id: uuid.
                                buyer_mandate={"side": "buyer", "account_id": h["account_id"], "user_id": h["user_id"],
                                               "reservation": reservation, "opening": opening, "strategy": h["strategy"]})
     except (Conflict, NotFound, ValidationFailed, Forbidden) as exc:
-        log.info("hunt_skip", hunt_id=str(hunt_id), listing_id=str(listing_id), reason=str(exc))
+        log.info(f"hunt_skip hunt_id={hunt_id} listing_id={listing_id} reason={exc}")
         return "skipped"
     async with db.engine().begin() as conn:
         await db.execute(conn, "UPDATE negotiation.hunts SET negotiations_started = negotiations_started + 1 WHERE id = :id",

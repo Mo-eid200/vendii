@@ -168,20 +168,48 @@ async def _wf_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: 
 # --- people ---------------------------------------------------------------------------------------
 
 async def _revoke_sessions(conn: AsyncConnection, user_id: Any) -> int:
-    return await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() WHERE user_id = :u "
-                                  "AND revoked_at IS NULL", {"u": user_id})
+    """Ends every session at once: refresh tokens, live access tokens, and open sockets."""
+    from vendii.config import get_settings
+    from vendii.core.revocation import revoke_user
+
+    n = await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() WHERE user_id = :u "
+                               "AND revoked_at IS NULL", {"u": user_id})
+    accounts = [str(r["id"]) for r in await db.fetch_all(conn, "SELECT id FROM identity.accounts WHERE user_id = :u",
+                                                         {"u": user_id})]
+    await revoke_user(user_id, accounts, get_settings().access_token_ttl_s)
+    return n
 
 
 @after("users")
 async def _users_after(conn: AsyncConnection, ctx: RequestContext, op: str, prev: Row | None, row: Row | None) -> None:
+    if op == "delete" and prev:  # soft delete from the dashboard: same lock-out as a suspension
+        row = {**prev, "status": "deleted"}
+        prev = {**prev, "status": "active"}
+    if op == "create" and row:
+        await _create_account_for(conn, ctx, row)
     if row and row.get("status") in {"suspended", "deleted"} and (not prev or prev.get("status") != row["status"]):
         await _revoke_sessions(conn, row["id"])
         await db.execute(conn, "UPDATE identity.accounts SET status = 'suspended' WHERE user_id = :u", {"u": row["id"]})
         await emit(conn, ctx, event_type="identity.user_suspended", aggregate_type="user", aggregate_id=row["id"])
 
 
+async def _create_account_for(conn: AsyncConnection, ctx: RequestContext, row: Row) -> None:
+    """A user added from the dashboard gets their personal account at once; they sign in with a code sent to
+    their email or phone, or with Google / Apple / Microsoft (no password is ever set by staff)."""
+    name = (str(row.get("email") or "").split("@")[0] or str(row.get("phone_e164") or "") or "VENDII user")[:80]
+    await db.execute(conn, "INSERT INTO identity.accounts (kind, user_id, display_name, country_code) "
+                           "VALUES ('individual', :u, :n, :c) ON CONFLICT DO NOTHING",
+                     {"u": row["id"], "n": name, "c": row.get("country_code") or "AL"})
+    await emit(conn, ctx, event_type="identity.user_created_by_staff", aggregate_type="user", aggregate_id=row["id"],
+               payload={"by": str(ctx.actor.user_id)})
+
+
 @before("users")
 async def _users_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
+    if op == "create":
+        if not data.get("email") and not data.get("phone_e164"):
+            raise ValidationFailed("give an email or a phone number", code="contact_required")
+        return {"status": data.get("status") or "active"}
     if prev and prev["id"] == ctx.actor.user_id and (op == "delete" or data.get("status") in {"suspended", "deleted"}):
         raise Forbidden("you cannot suspend or delete your own account", code="self_lockout")
     return {}

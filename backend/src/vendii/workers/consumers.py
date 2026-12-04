@@ -173,12 +173,20 @@ async def notifier(settings: Settings, ev: Event) -> None:
                         await email_account(conn, settings, acc, "deal_agreed",
                                             {"title": parties["title"],
                                              "amount": _money(ev.payload.get("amount"), ev.payload.get("currency"))}, link)
-        elif ev.type == "conversation.read":
+        elif ev.type in {"conversation.read", "conversation.delivered"}:
+            from vendii.modules.messaging.presence import prefs
+
+            reader = str(ev.payload.get("account_id", ""))
             others = await db.fetch_all(conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = :c "
-                                              "AND account_id <> CAST(:a AS uuid)",
-                                        {"c": ev.aggregate_id, "a": ev.payload.get("account_id")})
+                                              "AND account_id <> CAST(:a AS uuid) AND left_at IS NULL",
+                                        {"c": ev.aggregate_id, "a": reader})
+            p = await prefs(conn, [uuid.UUID(reader), *[r["account_id"] for r in others]])
             for r in others:
-                await push_realtime(r["account_id"], {"type": "read", "conversation_id": str(ev.aggregate_id), **ev.payload})
+                # "Seen" travels only when both people share read receipts; "delivered" always does.
+                if ev.type == "conversation.read" and not (p[reader]["read_receipts"] and p[str(r["account_id"])]["read_receipts"]):
+                    continue
+                await push_realtime(r["account_id"], {"type": "read" if ev.type == "conversation.read" else "delivered",
+                                                      "conversation_id": str(ev.aggregate_id), **ev.payload})
 
 
 def _money(amount: object, currency: object) -> str:
@@ -186,6 +194,16 @@ def _money(amount: object, currency: object) -> str:
         return f"{int(amount) / 100:,.0f} {currency or ''}".strip()  # type: ignore[call-overload]
     except (TypeError, ValueError):
         return ""
+
+
+async def assistant(settings: Settings, ev: Event) -> None:
+    """Personal reply agents and agent-to-agent sessions."""
+    from vendii.modules.messaging import agent
+
+    if ev.type == "message.created" and ev.payload.get("kind") == "text":
+        await agent.on_message(settings, ev.aggregate_id, uuid.UUID(ev.payload["message_id"]))
+    elif ev.type == "agent_session.started":
+        await agent.run_session(settings, uuid.UUID(ev.payload["session_id"]))
 
 
 async def negotiation_agent(settings: Settings, ev: Event) -> None:
@@ -354,6 +372,7 @@ GROUPS: dict[str, Handler] = {
     "search-indexer": search_indexer,
     "saved-search-matcher": saved_search_matcher,
     "notifier": notifier,
+    "assistant": assistant,
     "negotiation-agent": negotiation_agent,
     "media-importer": media_importer,
     "media-processor": media_processor,
