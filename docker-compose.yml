@@ -36,8 +36,10 @@ services:
       interval: 3s
       retries: 20
 
+  # MinIO stopped publishing free images, so we use Chainguard's free build (local only; production uses R2).
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: "0:0"
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: vendii
@@ -45,16 +47,30 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: [miniodata:/data]
 
+  # Creates the bucket and makes public/* readable, using the backend image (boto3).
   minio-init:
-    image: minio/mc:latest
+    build: ./backend
     depends_on: [minio]
-    entrypoint: >
-      /bin/sh -c "
-      until mc alias set local http://minio:9000 vendii vendii-secret; do sleep 1; done;
-      mc mb -p local/vendii-media;
-      mc anonymous set download local/vendii-media/public;
-      echo ready"
-
+    restart: "no"
+    command:
+      - python
+      - -c
+      - |
+        import json, time, boto3
+        s3 = boto3.client("s3", endpoint_url="http://minio:9000", aws_access_key_id="vendii",
+                          aws_secret_access_key="vendii-secret", region_name="us-east-1")
+        for attempt in range(60):
+            try:
+                s3.list_buckets(); break
+            except Exception:
+                time.sleep(1)
+        names = [b["Name"] for b in s3.list_buckets().get("Buckets", [])]
+        if "vendii-media" not in names:
+            s3.create_bucket(Bucket="vendii-media")
+        s3.put_bucket_policy(Bucket="vendii-media", Policy=json.dumps({"Version": "2012-10-17", "Statement": [
+            {"Effect": "Allow", "Principal": {"AWS": ["*"]}, "Action": ["s3:GetObject"],
+             "Resource": ["arn:aws:s3:::vendii-media/public/*"]}]}))
+        print("bucket ready")
   mailpit:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]
