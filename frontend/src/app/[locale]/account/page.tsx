@@ -37,7 +37,7 @@ export default function AccountOverview() {
       <h1 className="text-[30px] font-bold">{t("hello")}</h1>
 
       {d.unanswered > 0 && (
-        <Link href="/inbox" className="flex items-center gap-3 rounded-[var(--radius-card)] bg-cobalt p-4 font-semibold text-white">
+        <Link href="/inbox" className="flex items-center gap-3 rounded-[var(--radius-card)] bg-cobalt p-4 font-semibold text-on-cobalt">
           <MessageCircle size={20} /> {t("unanswered", { count: d.unanswered })}
           <ChevronRight size={18} className="ms-auto rtl:rotate-180" />
         </Link>

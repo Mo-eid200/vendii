@@ -91,7 +91,7 @@ export function ImportPanel({ onUse, onCancel }: { onUse(c: ImportChoice): void;
                           className={`relative aspect-square overflow-hidden rounded-xl ring-2 transition ${on ? "ring-cobalt" : "opacity-50 ring-transparent"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-                    {on && <span className="absolute end-1.5 top-1.5 rounded-full bg-cobalt p-0.5 text-white"><Check size={14} /></span>}
+                    {on && <span className="absolute end-1.5 top-1.5 rounded-full bg-cobalt p-0.5 text-on-cobalt"><Check size={14} /></span>}
                   </button>
                 );
               })}

@@ -54,7 +54,7 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
           </button>
         ))}
         {n > 1 && (
-          <button type="button" onClick={() => setOpen(0)} className="btn absolute bottom-4 end-4 h-10 bg-white px-4 text-sm text-ink shadow-[var(--shadow-float)]">
+          <button type="button" onClick={() => setOpen(0)} className="btn absolute bottom-4 end-4 h-10 bg-surface px-4 text-sm text-ink shadow-[var(--shadow-float)]">
             <Grid2x2 size={16} /> {t("allPhotos", { count: n })}
           </button>
         )}

@@ -17,6 +17,7 @@ from vendii.core.http import IdempotencyMiddleware, RequestContextMiddleware, in
 from vendii.core.logging import configure_logging
 from vendii.core.redis import close_redis, init_redis, redis
 from vendii.modules.admin.router import router as admin_router
+from vendii.modules.adslots.router import router as adslots_router
 from vendii.modules.catalog.router import router as catalog_router
 from vendii.modules.geo.router import router as geo_router
 from vendii.modules.identity.router import router as identity_router
@@ -26,6 +27,7 @@ from vendii.modules.messaging.router import router as messaging_router
 from vendii.modules.negotiation.router import router as negotiation_router
 from vendii.modules.notify.router import router as notify_router
 from vendii.modules.profiles.router import router as profiles_router
+from vendii.modules.promotions.router import router as promotions_router
 from vendii.modules.search.router import router as search_router
 from vendii.modules.site.router import router as site_router
 from vendii.modules.trust.router import router as trust_router
@@ -69,7 +71,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware, hsts=settings.is_prod)
 
     for r in (identity_router, geo_router, catalog_router, media_router, listing_router, search_router,
-              messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, admin_router):
+              messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, promotions_router, adslots_router, admin_router):
         app.include_router(r)
 
     @app.get("/healthz", include_in_schema=False)

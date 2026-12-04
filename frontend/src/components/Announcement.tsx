@@ -16,7 +16,7 @@ export function Announcement() {
   const text = typeof raw === "string" ? raw : raw && typeof raw === "object" ? pick(raw as I18nLabel, locale) : "";
   if (!text || hidden) return null;
   return (
-    <div className="bg-ink text-white" role="status">
+    <div className="bg-ink text-on-ink" role="status">
       <div className="container-page flex items-center gap-3 py-2 text-sm">
         <p className="flex-1 text-center">{text}</p>
         <button onClick={() => setHidden(true)} aria-label="close"><X size={14} /></button>

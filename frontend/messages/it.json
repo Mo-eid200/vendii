@@ -14,7 +14,9 @@
     "trust2Title": "Prezzi nel contesto",
     "trust2Body": "Ogni annuncio mostra dove si colloca il prezzo rispetto a quelli simili vicini.",
     "trust3Title": "Agenzie e concessionari",
-    "trust3Body": "Sfoglia i professionisti con logo, orari, licenza e tutti gli annunci."
+    "trust3Body": "Sfoglia i professionisti con logo, orari, licenza e tutti gli annunci.",
+    "spotlight": "In primo piano",
+    "spotlightSub": "Annunci scelti su VENDII Halo, la posizione più visibile del sito."
   },
   "nav": {
     "search": "Cerca",
@@ -56,7 +58,10 @@
   },
   "card": {
     "promoted": "Annuncio sponsorizzato",
-    "photoOf": "Foto {n} di {total}"
+    "photoOf": "Foto {n} di {total}",
+    "flash": "Offerta lampo",
+    "endsIn": "termina tra",
+    "halo": "VENDII Halo"
   },
   "sellerType": {
     "private": "Privato",
@@ -110,5 +115,27 @@
     "previous": "Precedente",
     "next": "Successiva",
     "page": "Pagina {n}"
+  },
+  "theme": {
+    "choose": "Tema",
+    "name": {
+      "system": "Automatico",
+      "daylight": "Giorno",
+      "mist": "Nebbia",
+      "dusk": "Tramonto",
+      "midnight": "Mezzanotte"
+    },
+    "hint": {
+      "system": "Segue il dispositivo",
+      "daylight": "Luminoso e nitido",
+      "mist": "Grigio morbido, riposante",
+      "dusk": "Luce calda per la sera",
+      "midnight": "Scuro profondo per la notte"
+    }
+  },
+  "ads": {
+    "sponsored": "Sponsorizzato",
+    "sponsoredBy": "Sponsorizzato da {name}",
+    "hide": "Nascondi questo annuncio"
   }
 }

@@ -38,7 +38,9 @@
     "trust2Title": "Prices in context",
     "trust2Body": "Every listing shows where its price sits among similar ones nearby.",
     "trust3Title": "Agencies and dealers",
-    "trust3Body": "Browse professionals with their logo, hours, licence and every listing."
+    "trust3Body": "Browse professionals with their logo, hours, licence and every listing.",
+    "spotlight": "In the spotlight",
+    "spotlightSub": "Hand-picked listings on VENDII Halo, the top placement on the site."
   },
   "search": {
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
@@ -329,7 +331,10 @@
   },
   "card": {
     "promoted": "Ad",
-    "photoOf": "Photo {n} of {total}"
+    "photoOf": "Photo {n} of {total}",
+    "flash": "Flash deal",
+    "endsIn": "ends in",
+    "halo": "VENDII Halo"
   },
   "sellerType": {
     "private": "Private seller",
@@ -559,7 +564,8 @@
     },
     "quality": "Quality {q}/100",
     "noListings": "No listings here yet.",
-    "details": "Details"
+    "details": "Details",
+    "promote": "Promote"
   },
   "assist": {
     "title": "Listing coach",
@@ -817,5 +823,75 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {n}"
+  },
+  "theme": {
+    "choose": "Theme",
+    "name": {
+      "system": "Automatic",
+      "daylight": "Daylight",
+      "mist": "Mist",
+      "dusk": "Dusk",
+      "midnight": "Midnight"
+    },
+    "hint": {
+      "system": "Follows your device",
+      "daylight": "Bright and crisp",
+      "mist": "Soft grey, easy on the eyes",
+      "dusk": "Warm dim light for evenings",
+      "midnight": "Deep dark for night"
+    }
+  },
+  "ads": {
+    "sponsored": "Sponsored",
+    "sponsoredBy": "Sponsored by {name}",
+    "hide": "Hide this ad"
+  },
+  "promote": {
+    "eyebrow": "Promote your listing",
+    "title": "Get seen by more buyers",
+    "levelTitle": "Choose a level",
+    "levelHint": "Higher levels show above lower ones in search and on the home page.",
+    "from": "from",
+    "runningUntil": "Running until {date}",
+    "onlyOnVendii": "Only on VENDII",
+    "benefit": {
+      "double_width": "Double-width card that stands out in every list",
+      "pinned": "Pinned to the first slot of search results",
+      "spotlight": "Featured in the home page spotlight",
+      "saved_search_push": "Sent to buyers whose saved searches match"
+    },
+    "selected": "Selected",
+    "forHowLong": "For how long?",
+    "ribbonsTitle": "Add a ribbon",
+    "ribbonsHint": "A short label on your card. Pick up to {n}.",
+    "flashPrice": "Flash deal price",
+    "flashHint": "Must be at least {pct}% below the current price ({now}). A countdown shows on your card.",
+    "summary": "Summary",
+    "pickSomething": "Pick a level, a ribbon or a flash deal to see the price.",
+    "bundle": "Bundle discount ({pct}% off add-ons)",
+    "total": "Total",
+    "testMode": "Test mode: no real payment is taken. Order {code}.",
+    "payTest": "Confirm test payment",
+    "pay": "Pay and promote",
+    "terms": "Promotion starts as soon as the payment is confirmed and ends automatically.",
+    "notAllowed": "This listing can't be promoted right now. Only live listings can be promoted.",
+    "doneTitle": "Your promotion is live",
+    "doneBody": "Order {code} is paid. Your listing now carries its new placement.",
+    "viewListing": "View listing",
+    "backToListings": "Back to my listings",
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "one_tier": "Pick only one level.",
+      "too_many_ribbons": "That's more ribbons than allowed.",
+      "flash_price_too_high": "The flash price must be lower than the current price by the minimum discount.",
+      "flash_price_required": "Enter the flash deal price.",
+      "flash_needs_price": "Flash deals need a listing with a price.",
+      "no_price": "This option has no price in your country yet.",
+      "bad_duration": "This duration isn't available for that option.",
+      "empty_order": "Pick at least one option.",
+      "duplicate_product": "That option is already in your order.",
+      "listing_not_live": "Only live listings can be promoted.",
+      "mixed_currency": "Options must be priced in the same currency."
+    }
   }
 }

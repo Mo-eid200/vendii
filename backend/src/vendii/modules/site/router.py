@@ -16,7 +16,8 @@ from vendii.modules.site.flags import enabled
 router = APIRouter(tags=["site"])
 
 PUBLIC_SETTINGS = {"listing.max_images", "messaging.max_message_chars", "booking.hold_minutes",
-                   "site.support_email", "site.support_phone", "site.social_links", "site.announcement"}
+                   "site.support_email", "site.support_phone", "site.social_links", "site.announcement",
+                   "site.default_theme", "ads.label_sponsored", "promotions.max_ribbons"}
 
 
 @router.get("/v1/site/config")

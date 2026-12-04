@@ -1,0 +1,261 @@
+"""Promotions: what a seller can buy for a listing, the order, the payment, and the boosts it creates."""
+
+from __future__ import annotations
+
+import json
+import uuid
+from typing import TYPE_CHECKING, Any
+
+from vendii.core import db
+from vendii.core.context import RequestContext
+from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from vendii.core.outbox import emit
+from vendii.core.platform_settings import setting, setting_int
+from vendii.modules.promotions import payments, pricing
+from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncConnection
+
+    from vendii.config import Settings
+
+
+
+def _loc(v: dict[str, str] | None, locale: str) -> str:
+    v = v or {}
+    return v.get(locale) or v.get("en") or next(iter(v.values()), "")
+
+
+async def _owned_listing(conn: AsyncConnection, ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
+    account_id = ctx.actor.require_account()
+    row = await db.fetch_one(
+        conn, "SELECT id, public_code, title, account_id, status, country_code, sector_key, price_amount, price_currency "
+              "FROM listing.listings WHERE id = :id AND deleted_at IS NULL", {"id": listing_id})
+    if row is None:
+        raise NotFound("listing not found")
+    if row["account_id"] != account_id:
+        raise Forbidden("you can only promote your own listings")
+    if row["status"] not in {"active", "under_offer", "reserved"}:
+        raise ValidationFailed("only live listings can be promoted", code="listing_not_live")
+    return row
+
+
+async def _load(conn: AsyncConnection, country: str) -> tuple[dict[str, pricing.Product], list[pricing.Price],
+                                                              dict[str, int], list[dict[str, Any]], list[dict[str, Any]]]:
+    prows = await db.fetch_all(conn, "SELECT * FROM ads.products WHERE is_active ORDER BY sort_order")
+    drows = await db.fetch_all(conn, "SELECT key, hours, label_i18n FROM ads.durations WHERE is_active ORDER BY sort_order")
+    price_rows = await db.fetch_all(
+        conn, "SELECT product_key, duration_key, sector_key, amount, currency FROM ads.product_prices "
+              "WHERE country_code = :c AND active_from <= now() AND (active_to IS NULL OR active_to > now())",
+        {"c": country})
+    products = {r["key"]: pricing.Product(r["key"], r["kind"], r["level"], tuple(r["allowed_durations"] or ()))
+                for r in prows}
+    prices = [pricing.Price(r["product_key"], r["duration_key"], r["sector_key"], int(r["amount"]), r["currency"])
+              for r in price_rows]
+    return products, prices, {r["key"]: int(r["hours"]) for r in drows}, prows, drows
+
+
+async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
+    """Everything the promote page needs: options, prices per duration, what is already running."""
+    loc = ctx.actor.locale
+    async with db.transaction(ctx) as conn:
+        listing = await _owned_listing(conn, ctx, listing_id)
+        _products, prices, _hours, prows, drows = await _load(conn, listing["country_code"])
+        active = await db.fetch_all(
+            conn, "SELECT b.product_key, b.kind, upper(b.period) AS until FROM ads.boosts b WHERE b.listing_id = :id "
+                  "AND b.status = 'active' AND upper(b.period) > now() ORDER BY b.kind, b.level DESC NULLS LAST",
+            {"id": listing_id})
+        max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
+        flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
+    items = []
+    currency = None
+    for r in prows:
+        row_prices = {}
+        for d in drows:
+            pr = pricing.best_price(prices, r["key"], d["key"], listing["sector_key"])
+            if pr and (not r["allowed_durations"] or d["key"] in r["allowed_durations"]):
+                row_prices[d["key"]] = pr.amount
+                currency = currency or pr.currency
+        if not row_prices:
+            continue
+        items.append({"key": r["key"], "kind": r["kind"], "level": r["level"], "tone": r["tone"],
+                      "name": _loc(r["name_i18n"], loc), "description": _loc(r["description_i18n"], loc),
+                      "ribbon": _loc(r["ribbon_i18n"], loc), "benefits": list(r["benefits"]), "prices": row_prices})
+    return {
+        "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
+                    "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
+        "currency": currency,
+        "durations": [{"key": d["key"], "hours": d["hours"], "label": _loc(d["label_i18n"], loc)} for d in drows],
+        "products": items,
+        "active": [dict(a) for a in active],
+        "rules": {"max_ribbons": max_ribbons, "flash_min_discount_pct": flash_pct, "bundle_discount_pct": 10},
+    }
+
+
+async def _quote(conn: AsyncConnection, listing: dict[str, Any], items: list[dict[str, Any]]) -> pricing.Quote:
+    products, prices, hours, _p, _d = await _load(conn, listing["country_code"])
+    wanted = [pricing.Wanted(i["product_key"], i["duration_key"], i.get("flash_price")) for i in items]
+    return pricing.quote(wanted, products=products, prices=prices, hours=hours, sector=listing["sector_key"],
+                         listing_price=listing["price_amount"], listing_currency=listing["price_currency"],
+                         max_ribbons=await setting_int(conn, "promotions.max_ribbons", 2),
+                         flash_min_discount_pct=await setting_int(conn, "promotions.flash_min_discount_pct", 5))
+
+
+def _quote_out(q: pricing.Quote) -> dict[str, Any]:
+    return {"currency": q.currency, "subtotal": q.subtotal, "discount": q.discount, "total": q.total,
+            "lines": [{"product_key": ln.product_key, "kind": ln.kind, "duration_key": ln.duration_key,
+                       "hours": ln.hours, "amount": ln.amount} for ln in q.lines]}
+
+
+async def quote(ctx: RequestContext, listing_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
+    async with db.transaction(ctx) as conn:
+        listing = await _owned_listing(conn, ctx, listing_id)
+        return _quote_out(await _quote(conn, listing, items))
+
+
+async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, items: list[dict[str, Any]],
+                   locale: str) -> dict[str, Any]:
+    async with db.transaction(ctx) as conn:
+        listing = await _owned_listing(conn, ctx, listing_id)
+        q = await _quote(conn, listing, items)
+        order = await db.fetch_one(
+            conn, "INSERT INTO ads.orders (account_id, user_id, listing_id, country_code, currency, subtotal, discount, total) "
+                  "VALUES (:a, :u, :l, :c, :cur, :s, :d, :t) RETURNING *",
+            {"a": listing["account_id"], "u": ctx.actor.user_id, "l": listing_id, "c": listing["country_code"],
+             "cur": q.currency, "s": q.subtotal, "d": q.discount, "t": q.total})
+        assert order is not None
+        for ln in q.lines:
+            await db.execute(conn, "INSERT INTO ads.order_items (order_id, product_key, duration_key, hours, amount, options) "
+                                   "VALUES (:o, :p, :d, :h, :a, CAST(:opt AS jsonb))",
+                             {"o": order["id"], "p": ln.product_key, "d": ln.duration_key, "h": ln.hours, "a": ln.amount,
+                              "opt": json.dumps(ln.options)})
+        await emit(conn, ctx, event_type="promotion.order_created", aggregate_type="ad_order", aggregate_id=order["id"],
+                   payload={"listing_id": str(listing_id), "total": q.total, "currency": q.currency})
+        if q.total == 0:  # fully discounted or free campaign
+            await _capture(conn, order["id"], provider_ref=None)
+            return {"order_id": order["id"], "code": order["public_code"], "status": "paid", "redirect_url": None}
+        provider = str(await setting(conn, "payments.provider", "test"))
+        base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/listings/{listing_id}/promote"
+        started = await payments.start(settings, provider, order=dict(order),
+                                       success_url=f"{base}?paid={order['public_code']}",
+                                       cancel_url=f"{base}?cancelled={order['public_code']}")
+        payment = await db.fetch_one(
+            conn, "INSERT INTO payment.payments (purpose, ref_type, ref_id, payer_account_id, amount, currency, provider, "
+                  "provider_ref, status, idempotency_key, metadata) VALUES ('promotion', 'ad_order', :o, :a, :t, :cur, :p, "
+                  ":ref, 'pending', :idem, CAST(:meta AS jsonb)) RETURNING id",
+            {"o": order["id"], "a": listing["account_id"], "t": q.total, "cur": q.currency, "p": started.provider,
+             "ref": started.provider_ref, "idem": f"ad-order-{order['id']}",
+             "meta": json.dumps({"order_code": order["public_code"]})})
+        assert payment is not None
+        await db.execute(conn, "UPDATE ads.orders SET payment_id = :p WHERE id = :o", {"p": payment["id"], "o": order["id"]})
+    return {"order_id": order["id"], "code": order["public_code"], "status": "pending_payment", "total": q.total,
+            "currency": q.currency, "provider": started.provider, "redirect_url": started.redirect_url}
+
+
+async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
+    if settings.is_prod:
+        raise Forbidden("test payments are switched off in production")
+    async with db.transaction(ctx) as conn:
+        o = await db.fetch_one(conn, "SELECT o.*, p.provider FROM ads.orders o LEFT JOIN payment.payments p ON p.id = o.payment_id "
+                                     "WHERE o.id = :id FOR UPDATE OF o", {"id": order_id})
+        if o is None or o["account_id"] != ctx.actor.account_id:
+            raise NotFound("order not found")
+        if o["provider"] != "test":
+            raise Conflict("this order is paid by card", code="not_test_order")
+        await _capture(conn, order_id, provider_ref=f"test-{o['public_code']}")
+    return {"order_id": order_id, "status": "paid"}
+
+
+async def handle_stripe_webhook(settings: Settings, payload: bytes, signature_header: str) -> dict[str, str]:
+    payments.verify_stripe_signature(payload, signature_header, settings.stripe_webhook_secret.get_secret_value())
+    event = json.loads(payload)
+    obj = event.get("data", {}).get("object", {})
+    if event.get("type") != "checkout.session.completed" or obj.get("payment_status") != "paid":
+        return {"status": "ignored"}
+    order_id = uuid.UUID(str(obj.get("metadata", {}).get("order_id") or obj.get("client_reference_id")))
+    async with db.engine().begin() as conn:
+        o = await db.fetch_one(conn, "SELECT id, total, currency FROM ads.orders WHERE id = :id FOR UPDATE", {"id": order_id})
+        if o is None:
+            return {"status": "unknown_order"}
+        if int(obj.get("amount_total") or 0) != int(o["total"]) or str(obj.get("currency", "")).upper() != o["currency"]:
+            raise ValidationFailed("amount mismatch", code="amount_mismatch")
+        await _capture(conn, order_id, provider_ref=str(obj.get("id")))
+    return {"status": "captured"}
+
+
+async def _capture(conn: AsyncConnection, order_id: uuid.UUID, *, provider_ref: str | None) -> None:
+    """Idempotent: mark paid, create boosts (renewals extend the running window), refresh the listing."""
+    o = await db.fetch_one(conn, "SELECT * FROM ads.orders WHERE id = :id FOR UPDATE", {"id": order_id})
+    if o is None or o["status"] == "paid":
+        return
+    if o["status"] != "pending_payment":
+        raise Conflict("this order can no longer be paid", code="order_closed")
+    await db.execute(conn, "UPDATE ads.orders SET status = 'paid', paid_at = now() WHERE id = :id", {"id": order_id})
+    if o["payment_id"]:
+        await db.execute(conn, "UPDATE payment.payments SET status = 'captured', provider_ref = coalesce(:ref, provider_ref) "
+                               "WHERE id = :p", {"p": o["payment_id"], "ref": provider_ref})
+    items = await db.fetch_all(conn, "SELECT i.*, p.kind, p.level FROM ads.order_items i JOIN ads.products p "
+                                     "ON p.key = i.product_key WHERE i.order_id = :o", {"o": order_id})
+    halo = False
+    for it in items:
+        # Starts now (database clock, same transaction) or, for a renewal, when the running one ends.
+        await db.execute(
+            conn, "INSERT INTO ads.boosts (listing_id, order_item_id, product_key, kind, level, period, options) "
+                  "SELECT :l, :i, :p, :k, :lv, tstzrange(st, st + make_interval(hours => :h), '[)'), CAST(:opt AS jsonb) "
+                  "FROM (SELECT greatest(now(), coalesce((SELECT max(upper(period)) FROM ads.boosts WHERE listing_id = :l "
+                  "AND product_key = :p AND status = 'active' AND upper(period) > now()), now())) AS st) x",
+            {"l": o["listing_id"], "i": it["id"], "p": it["product_key"], "k": it["kind"], "lv": it["level"],
+             "h": int(it["hours"]), "opt": json.dumps(it["options"] or {})})
+        halo = halo or it["product_key"] == "halo"
+    await emit(conn, None, event_type="promotion.paid", aggregate_type="ad_order", aggregate_id=order_id,
+               payload={"listing_id": str(o["listing_id"]), "total": o["total"], "currency": o["currency"]})
+    await refresh_listing(conn, o["listing_id"])
+    if halo:  # Halo also alerts every buyer whose saved search matches (saved-search matcher)
+        await emit(conn, None, event_type="listing.halo_started", aggregate_type="listing", aggregate_id=o["listing_id"])
+
+
+async def refresh_listing(conn: AsyncConnection, listing_id: uuid.UUID) -> bool:
+    """Recompute promotion_level from boosts active now; reindex the search card when anything changed."""
+    active = await db.fetch_all(conn, "SELECT id, kind, level, upper(period) AS until FROM ads.boosts WHERE listing_id = :l "
+                                      "AND status = 'active' AND period @> now()", {"l": listing_id})
+    level = max((int(a["level"]) for a in active if a["kind"] == "tier" and a["level"]), default=0)
+    sig = pricing.signature([(str(a["id"]), a["until"]) for a in active])
+    current = await db.fetch_one(conn, "SELECT promotion_level, promo_signature FROM listing.listings WHERE id = :l",
+                                 {"l": listing_id})
+    if current is None or (current["promotion_level"] == level and (current["promo_signature"] or "") == sig):
+        return False
+    await db.execute(conn, "UPDATE listing.listings SET promotion_level = :lv, promo_signature = :s WHERE id = :l",
+                     {"lv": level, "s": sig, "l": listing_id})
+    await emit(conn, None, event_type="listing.promotion_changed", aggregate_type="listing", aggregate_id=listing_id,
+               payload={"level": level})
+    return True
+
+
+async def refresh_all(conn: AsyncConnection) -> int:
+    """Every minute: boosts that started or ended since the last run update their listings."""
+    ids = await db.fetch_all(
+        conn, "SELECT DISTINCT listing_id FROM ads.boosts WHERE status = 'active' "
+              "AND (upper(period) BETWEEN now() - interval '3 hours' AND now() + interval '1 minute' "
+              "OR lower(period) BETWEEN now() - interval '3 hours' AND now() + interval '1 minute') "
+              "UNION SELECT id FROM listing.listings WHERE promotion_level > 0 AND NOT EXISTS ("
+              "SELECT 1 FROM ads.boosts b WHERE b.listing_id = listing.listings.id AND b.status = 'active' "
+              "AND b.period @> now())")
+    changed = 0
+    for r in ids:
+        changed += await refresh_listing(conn, r["listing_id"])
+    return changed
+
+
+async def promo_for(conn: AsyncConnection, listing_id: uuid.UUID) -> dict[str, Any]:
+    out = await db.fetch_val(conn, PROMO_JSON_SQL, {"id": listing_id})
+    return dict(out or {})
+
+
+async def my_orders(ctx: RequestContext, limit: int = 50) -> list[dict[str, Any]]:
+    async with db.transaction(ctx) as conn:
+        return await db.fetch_all(
+            conn, "SELECT o.id, o.public_code, o.listing_id, l.title, o.status, o.currency, o.subtotal, o.discount, o.total, "
+                  "o.created_at, o.paid_at, (SELECT jsonb_agg(jsonb_build_object('product_key', i.product_key, "
+                  "'duration_key', i.duration_key, 'amount', i.amount)) FROM ads.order_items i WHERE i.order_id = o.id) AS items "
+                  "FROM ads.orders o JOIN listing.listings l ON l.id = o.listing_id WHERE o.account_id = :a "
+                  "ORDER BY o.created_at DESC LIMIT :n", {"a": ctx.actor.require_account(), "n": limit})

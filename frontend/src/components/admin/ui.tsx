@@ -68,7 +68,7 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
 }
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ok" | "warn" | "danger" }) {
-  const cls = { neutral: "bg-black/5 text-ink-soft", ok: "bg-brand-tint text-brand-strong", warn: "bg-sun/25 text-ink",
+  const cls = { neutral: "bg-ink/5 text-ink-soft", ok: "bg-brand-tint text-brand-strong", warn: "bg-sun/25 text-ink",
                 danger: "bg-danger-tint text-danger" }[tone];
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
 }

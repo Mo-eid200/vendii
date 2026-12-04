@@ -59,7 +59,7 @@ export default async function Pros({ params, searchParams }: {
                   <Avatar name={p.name} images={p.avatar} type={p.seller_type} size="md" />
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 truncate font-semibold">
-                      {p.name} {p.verified && <BadgeCheck size={18} className="shrink-0 fill-trust text-white" />}
+                      {p.name} {p.verified && <BadgeCheck size={18} className="shrink-0 fill-trust text-surface" />}
                     </p>
                     <p className="text-sm text-ink-soft">{st(p.seller_type)}{p.city ? `, ${p.city}` : ""}</p>
                   </div>

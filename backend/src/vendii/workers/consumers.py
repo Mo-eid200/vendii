@@ -52,7 +52,7 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
     from vendii.modules.notify.service import notify, push_realtime
     from vendii.modules.search.query import SearchQuery, build, parse_attr_params
 
-    if ev.type != "listing.published":
+    if ev.type not in {"listing.published", "listing.halo_started"}:  # Halo re-alerts matching buyers
         return
     async with db.engine().begin() as conn:
         doc = await db.fetch_one(conn, "SELECT listing_id, country_code, category_path::text AS cat FROM "

@@ -185,7 +185,7 @@ export function SmartSearch({ initial = "", size = "lg", examples = [] }: {
             onClick={live ? stop : listen}
             aria-pressed={live}
             aria-label={live ? t("stop") : t("speak")}
-            className={`inline-flex shrink-0 items-center justify-center rounded-full transition-colors ${big ? "h-12 w-12" : "h-10 w-10"} ${live ? "animate-pulse-ring bg-cobalt text-white" : "bg-cobalt-tint text-cobalt hover:bg-cobalt hover:text-white"}`}
+            className={`inline-flex shrink-0 items-center justify-center rounded-full transition-colors ${big ? "h-12 w-12" : "h-10 w-10"} ${live ? "animate-pulse-ring bg-cobalt text-on-cobalt" : "bg-cobalt-tint text-cobalt hover:bg-cobalt hover:text-on-cobalt"}`}
           >
             {live ? <Square size={16} fill="currentColor" /> : <Mic size={big ? 22 : 18} />}
           </button>

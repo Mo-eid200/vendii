@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
@@ -8,6 +9,8 @@ import { Announcement } from "@/components/Announcement";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
+import { THEME_COOKIE, THEMES, type Theme } from "@/components/ThemeSwitcher";
+import { api } from "@/lib/api";
 import { routing, rtlLocales } from "@/i18n/routing";
 import "../globals.css";
 
@@ -39,13 +42,20 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();
+  // Visitor's choice (cookie) → owner's default (Dashboard → Settings → site.default_theme) → follow the device.
+  const chosen = (await cookies()).get(THEME_COOKIE)?.value;
+  const siteDefault = chosen ? null : await api<{ settings: Record<string, unknown> }>("/v1/site/config", { locale, revalidate: 300 })
+    .then((c) => c.settings["site.default_theme"]).catch(() => null);
+  const theme: Theme = [chosen, siteDefault].find((v): v is Theme => THEMES.includes(v as Theme)) ?? "system";
+
   return (
-    <html lang={locale} dir={rtlLocales.has(locale) ? "rtl" : "ltr"} className={`${display.variable} ${body.variable} ${arabic.variable}`}>
+    <html lang={locale} dir={rtlLocales.has(locale) ? "rtl" : "ltr"} data-theme={theme} suppressHydrationWarning
+          className={`${display.variable} ${body.variable} ${arabic.variable}`}>
       <body className="min-h-dvh">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             <Announcement />
-            <Header />
+            <Header theme={theme} />
             <main className="min-h-[70dvh]">{children}</main>
             <Footer />
           </Providers>

@@ -53,7 +53,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     const active = pathname === href;
     return (
       <Link key={href} href={href} aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${active ? "bg-cobalt text-white" : "text-ink-soft hover:bg-ink/5 hover:text-ink"}`}>
+            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${active ? "bg-cobalt text-on-cobalt" : "text-ink-soft hover:bg-ink/5 hover:text-ink"}`}>
         {icon}{label}
       </Link>
     );
@@ -72,7 +72,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {can("listings.read") && nav("/admin/moderation", t("moderation"), <ShieldCheck size={16} />)}
             {can("catalog.read") && nav("/admin/catalog", t("catalogTree"), <FolderTree size={16} />)}
             {can("geo.read") && nav("/admin/countries", t("countriesLaunch"), <Globe2 size={16} />)}
-            <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-ink-soft hover:bg-black/5">
+            <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-ink-soft hover:bg-ink/5">
               <ExternalLink size={16} /> {t("viewSite")}
             </Link>
           </div>

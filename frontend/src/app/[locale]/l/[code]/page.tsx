@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Check, Eye, MapPin, ShieldAlert, X } from "lucide-react";
+import { Check, Eye, MapPin, ShieldAlert, Sparkles, X, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AdSlot, type Slot } from "@/components/AdSlot";
+import { Countdown } from "@/components/Countdown";
 import { ListingActions } from "@/components/ListingActions";
+import { TONE_BG } from "@/components/ListingCard";
 import { Rail } from "@/components/Rail";
 import { MapView } from "@/components/MapView";
 import { Gallery } from "@/components/listing/Gallery";
@@ -55,6 +58,11 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     api<{ items: ListingCard[] }>(`/v1/listings/${l.id}/similar`, { locale, revalidate: 300 }).catch(() => ({ items: [] })),
     getCardLabels(),
   ]);
+  const sidebarAd = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
+    .then((r) => r.slots.find((x) => x.key === "listing.sidebar")).catch(() => undefined);
+  const tc = await getTranslations("card");
+  const flash = l.promo?.flash && new Date(l.promo.flash.until).getTime() > Date.now() ? l.promo.flash : null;
+  const tier = l.promo?.tier ?? null;
   const groups = schema?.ui_schema.by_transaction_type[l.transaction_type]?.groups ?? [];
   const price = formatMoney(l.price, locale);
   const title = l.translated?.title ?? l.title;
@@ -107,6 +115,12 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           <header>
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge-quiet">{ttx(l.transaction_type)}</span>
+              {tier && (tier.key === "halo"
+                ? <span className="badge bg-[#0f1626] text-white"><Sparkles size={14} className="text-signal" /> <span className="halo-text-on-dark">{tc("halo")}</span></span>
+                : <span className={`badge text-white ${TONE_BG[tier.tone]}`}>{pick(tier.text, locale)}</span>)}
+              {(l.promo?.ribbons ?? []).map((r) => (
+                <span key={r.key} className={`badge ${TONE_BG[r.tone]} ${r.tone === "signal" ? "text-[#182033]" : "text-white"}`}>{pick(r.text, locale)}</span>
+              ))}
               <TrustBadges badges={l.listing_badges ?? []} compact />
               {l.views != null && l.views > 0 && (
                 <span className="ms-auto inline-flex items-center gap-1.5 text-sm text-ink-soft"><Eye size={15} /> {t("views", { count: l.views })}</span>
@@ -169,7 +183,14 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
         <aside className="space-y-4">
           <div className="card space-y-5 p-6 lg:sticky lg:top-24">
             <div>
-              <p className="display text-[34px] font-bold tabular">{price ?? t("priceOnRequest")}
+              {flash && (
+                <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-sm font-bold text-[#182033]">
+                  <Zap size={14} fill="currentColor" /> {tc("flash")} <span className="font-semibold opacity-80">{tc("endsIn")}</span>
+                  <Countdown until={flash.until} />
+                </p>
+              )}
+              {flash && <p className="text-lg text-ink-faint tabular"><s>{price}</s></p>}
+              <p className={`display text-[34px] font-bold tabular ${flash ? "text-danger" : ""}`}>{flash ? formatMoney({ amount: flash.price_amount, currency: flash.currency }, locale) : price ?? t("priceOnRequest")}
                 {price && l.price.period && l.price.period !== "once" && <span className="text-lg font-medium text-ink-soft"> {tp(l.price.period)}</span>}
               </p>
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
@@ -187,6 +208,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <p>{t("safety")}</p>
           </div>
           <div className="px-1"><ReportButton listingId={l.id} /></div>
+          {sidebarAd && <AdSlot slot={sidebarAd} />}
         </aside>
       </div>
 

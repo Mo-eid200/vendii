@@ -38,7 +38,9 @@
     "trust2Title": "Çmimi në kontekst",
     "trust2Body": "Çdo njoftim tregon ku qëndron çmimi krahasuar me njoftime të ngjashme afër.",
     "trust3Title": "Agjenci dhe autosallone",
-    "trust3Body": "Shfleto profesionistët me logo, orar, licencë dhe të gjitha njoftimet."
+    "trust3Body": "Shfleto profesionistët me logo, orar, licencë dhe të gjitha njoftimet.",
+    "spotlight": "Në qendër të vëmendjes",
+    "spotlightSub": "Njoftime të zgjedhura në VENDII Halo, vendi më i dukshëm në faqe."
   },
   "search": {
     "results": "{count, plural, =0 {Asnjë rezultat} one {# rezultat} other {# rezultate}}",
@@ -313,7 +315,10 @@
   },
   "card": {
     "promoted": "Reklamë",
-    "photoOf": "Foto {n} nga {total}"
+    "photoOf": "Foto {n} nga {total}",
+    "flash": "Ofertë flash",
+    "endsIn": "mbaron pas",
+    "halo": "VENDII Halo"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -543,7 +548,8 @@
     },
     "quality": "Cilësia {q}/100",
     "noListings": "Ende asnjë njoftim këtu.",
-    "details": "Detaje"
+    "details": "Detaje",
+    "promote": "Promovo"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -801,5 +807,75 @@
     "previous": "Para",
     "next": "Tjetra",
     "page": "Faqja {n}"
+  },
+  "theme": {
+    "choose": "Pamja",
+    "name": {
+      "system": "Automatike",
+      "daylight": "Ditë",
+      "mist": "Mjegull",
+      "dusk": "Muzg",
+      "midnight": "Mesnatë"
+    },
+    "hint": {
+      "system": "Ndjek pajisjen tënde",
+      "daylight": "E ndritshme dhe e qartë",
+      "mist": "Gri e butë, e qetë për sytë",
+      "dusk": "Dritë e ngrohtë për mbrëmjet",
+      "midnight": "E errët për natën"
+    }
+  },
+  "ads": {
+    "sponsored": "I sponsorizuar",
+    "sponsoredBy": "Sponsorizuar nga {name}",
+    "hide": "Fshih këtë reklamë"
+  },
+  "promote": {
+    "eyebrow": "Promovo njoftimin",
+    "title": "Arrij më shumë blerës",
+    "levelTitle": "Zgjidh nivelin",
+    "levelHint": "Nivelet më të larta shfaqen mbi ato më të ulëta në kërkim dhe në faqen kryesore.",
+    "from": "nga",
+    "runningUntil": "Aktiv deri më {date}",
+    "onlyOnVendii": "Vetëm në VENDII",
+    "benefit": {
+      "double_width": "Kartë me gjerësi të dyfishtë që dallohet në çdo listë",
+      "pinned": "Në vendin e parë të rezultateve",
+      "spotlight": "Në seksionin kryesor të faqes",
+      "saved_search_push": "Dërgohet te blerësit me kërkime të ruajtura që përputhen"
+    },
+    "selected": "E zgjedhur",
+    "forHowLong": "Për sa kohë?",
+    "ribbonsTitle": "Shto një shirit",
+    "ribbonsHint": "Një etiketë e shkurtër në kartë. Deri në {n}.",
+    "flashPrice": "Çmimi i ofertës flash",
+    "flashHint": "Duhet të jetë të paktën {pct}% nën çmimin aktual ({now}). Në kartë shfaqet numërimi mbrapsht.",
+    "summary": "Përmbledhje",
+    "pickSomething": "Zgjidh një nivel, shirit ose ofertë flash për të parë çmimin.",
+    "bundle": "Zbritje pakete ({pct}% për shtesat)",
+    "total": "Totali",
+    "testMode": "Modalitet testimi: nuk merret pagesë reale. Porosia {code}.",
+    "payTest": "Konfirmo pagesën test",
+    "pay": "Paguaj dhe promovo",
+    "terms": "Promovimi nis sapo konfirmohet pagesa dhe mbaron automatikisht.",
+    "notAllowed": "Ky njoftim nuk mund të promovohet tani. Promovohen vetëm njoftimet aktive.",
+    "doneTitle": "Promovimi është aktiv",
+    "doneBody": "Porosia {code} u pagua. Njoftimi yt ka tani vendin e ri.",
+    "viewListing": "Shiko njoftimin",
+    "backToListings": "Kthehu te njoftimet e mia",
+    "errors": {
+      "generic": "Diçka shkoi keq. Provo sërish.",
+      "one_tier": "Zgjidh vetëm një nivel.",
+      "too_many_ribbons": "Më shumë shirita se sa lejohet.",
+      "flash_price_too_high": "Çmimi flash duhet të jetë më i ulët se çmimi aktual me zbritjen minimale.",
+      "flash_price_required": "Shkruaj çmimin e ofertës flash.",
+      "flash_needs_price": "Oferta flash kërkon një njoftim me çmim.",
+      "no_price": "Ky opsion nuk ka ende çmim në vendin tënd.",
+      "bad_duration": "Kjo kohëzgjatje nuk ofrohet për këtë opsion.",
+      "empty_order": "Zgjidh të paktën një opsion.",
+      "duplicate_product": "Ky opsion është tashmë në porosi.",
+      "listing_not_live": "Promovohen vetëm njoftimet aktive.",
+      "mixed_currency": "Opsionet duhet të kenë të njëjtën monedhë."
+    }
   }
 }

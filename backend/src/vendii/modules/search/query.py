@@ -47,6 +47,7 @@ class SearchQuery:
     sort: Sort = "relevance"
     limit: int = 24
     cursor: str | None = None
+    min_promotion: int | None = None      # 4 = Halo spotlight, 3 = Top and above
     page: int | None = None               # numbered pages (1-based); ignores keyset and uses an offset
     only_listing_id: str | None = None    # saved-search matcher
 
@@ -102,6 +103,9 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if query.only_listing_id:
         where.append("d.listing_id = CAST(:only_id AS uuid)")
         p["only_id"] = query.only_listing_id
+    if query.min_promotion:
+        where.append("d.promotion_level >= :minpromo")
+        p["minpromo"] = int(query.min_promotion)
     if query.sector:
         where.append("d.sector_key = :sector")
         p["sector"] = query.sector
@@ -186,7 +190,8 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     # Ordering. Promotions lift ranking inside relevance/newest but never break price sorts.
     order_cols: list[tuple[str, str]]   # (expression, direction)
     if query.sort == "relevance":
-        order_cols = [(f"(d.promotion_level * 0.15 + coalesce(d.trust_score, 50) * 0.002 + {rank_expr})", "DESC"),
+        order_cols = [("(CASE WHEN d.promotion_level >= 3 THEN d.promotion_level ELSE 0 END)", "DESC"),  # Top, Halo pinned
+                      (f"(d.promotion_level * 0.15 + coalesce(d.trust_score, 50) * 0.002 + {rank_expr})", "DESC"),
                       ("d.published_at", "DESC")]
     elif query.sort == "newest":
         order_cols = [("d.promotion_level", "DESC"), ("d.published_at", "DESC")]

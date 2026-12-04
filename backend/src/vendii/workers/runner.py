@@ -33,6 +33,7 @@ PERIODIC: list[tuple[str, int, str]] = [
 PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("fx_refresh", 6 * 3600, "vendii.modules.geo.fx:refresh"),
     ("trust_scores", 900, "vendii.modules.trust.service:recompute_recent"),
+    ("promotions", 60, "vendii.modules.promotions.service:refresh_all"),
 ]
 
 

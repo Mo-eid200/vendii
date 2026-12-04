@@ -23,6 +23,8 @@ export interface ListingCard {
   cover: { key: string; url?: string; w: number | null; h: number | null } | null;
   /** Up to six photos so cards can rotate through them. */
   images?: { key: string; w: number | null; h: number | null }[];
+  /** Paid visibility: tier ribbon, add-on ribbons, flash deal. */
+  promo?: Promo | null;
   /** Approximate pin (already fuzzed by the seller's chosen precision). */
   map?: { lat: number; lng: number; precision: string } | null;
   attributes: Record<string, unknown>;
@@ -95,6 +97,7 @@ export interface Listing {
   };
   views?: number;
   listing_badges?: string[];
+  promo?: Promo;
   contact_options: { chat: boolean; phone: boolean; whatsapp: boolean };
   quality_score: number | null;
   published_at: string | null;
@@ -312,4 +315,32 @@ export interface AssistResult {
   suggested_description: string;
   photo_checklist: string[];
   price_insight: PriceInsight | null;
+}
+
+// --- promotions ---------------------------------------------------------------------------------------------
+
+export type Tone = "blue" | "orange" | "red" | "halo" | "ink" | "signal" | "violet" | "teal" | "rose";
+
+export interface Promo {
+  tier?: { key: string; level: number; tone: Tone; text: I18nLabel; until: string } | null;
+  ribbons?: { key: string; tone: Tone; text: I18nLabel }[];
+  flash?: { price_amount: number; original_amount: number; currency: string; until: string } | null;
+}
+
+export interface PromoteCatalog {
+  listing: { id: string; code: string; title: string; price_amount: number | null; price_currency: string | null };
+  currency: string | null;
+  durations: { key: string; hours: number; label: string }[];
+  products: { key: string; kind: "tier" | "ribbon" | "flash"; level: number | null; tone: Tone; name: string;
+              description: string; ribbon: string; benefits: string[]; prices: Record<string, number> }[];
+  active: { product_key: string; kind: string; until: string }[];
+  rules: { max_ribbons: number; flash_min_discount_pct: number; bundle_discount_pct: number };
+}
+
+export interface PromoteQuote {
+  currency: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  lines: { product_key: string; kind: string; duration_key: string; hours: number; amount: number }[];
 }

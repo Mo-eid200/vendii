@@ -110,3 +110,4 @@ class ListingOut(BaseModel):
     stats: dict[str, int] | None = None
     views: int = 0
     listing_badges: list[str] = []
+    promo: dict[str, Any] = {}       # active tier, ribbons and flash deal

@@ -35,7 +35,7 @@ export function ProfileHeader({ p, actions }: { p: Profile; actions?: ReactNode 
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-[28px] font-bold sm:text-[36px]">{p.name}</h1>
-          {p.verified && <BadgeCheck size={26} className="fill-trust text-white" aria-label={t("verified")} />}
+          {p.verified && <BadgeCheck size={26} className="fill-trust text-surface" aria-label={t("verified")} />}
         </div>
         <p className="mt-1 text-ink-soft">
           {st(p.seller_type)}

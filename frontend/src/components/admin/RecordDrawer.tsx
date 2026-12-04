@@ -115,7 +115,7 @@ export function RecordDrawer({ res, rowKey, preset, onClose }: {
              aria-label={pick(res.title, locale)}>
         <header className="flex items-center gap-3 border-b border-line bg-card px-5 py-4">
           <div className="me-auto min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{pick(res.title, locale)}</p>
+            <p className="text-xs font-semibold text-ink-faint">{pick(res.title, locale)}</p>
             <h2 className="truncate text-lg font-bold">{creating ? t("new") : t("edit")}</h2>
           </div>
           {!creating && (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Clock3, IdCard, Languages, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ListingCard } from "@/components/ListingCard";
+import { cardSpan, ListingCard } from "@/components/ListingCard";
 import { MapView } from "@/components/MapView";
 import { RevealContact } from "@/components/listing/ListingExtras";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
@@ -75,7 +75,7 @@ export default async function ProfilePage({ params, searchParams }: {
           </div>
           {listings.items.length ? (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {listings.items.map((item) => <ListingCard key={item.id} item={item} locale={locale} labels={labels} />)}
+              {listings.items.map((item) => <div key={item.id} className={cardSpan(item)}><ListingCard item={item} locale={locale} labels={labels} /></div>)}
             </div>
           ) : (
             <p className="panel p-8 text-center text-ink-soft">{t("noListings")}</p>

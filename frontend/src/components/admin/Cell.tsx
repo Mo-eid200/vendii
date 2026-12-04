@@ -37,7 +37,7 @@ export function Cell({ field, value, locale, full = false }: { field: AdminField
       return (
         <span className="flex flex-wrap gap-1">
           {items.slice(0, full ? 999 : 4).map((x, i) => (
-            <span key={i} className="rounded bg-black/5 px-1.5 py-0.5 text-xs">
+            <span key={i} className="rounded bg-ink/5 px-1.5 py-0.5 text-xs">
               {field.kind === "refs" && field.ref ? <RefLabel resource={field.ref} id={String(x)} /> : String(x)}
             </span>
           ))}
@@ -59,7 +59,7 @@ export function Cell({ field, value, locale, full = false }: { field: AdminField
     case "json": {
       const text = JSON.stringify(value, null, full ? 2 : 0);
       return full
-        ? <pre className="max-h-72 overflow-auto rounded-lg bg-black/[0.04] p-2 text-xs" dir="ltr">{text}</pre>
+        ? <pre className="max-h-72 overflow-auto rounded-lg bg-ink/[0.04] p-2 text-xs" dir="ltr">{text}</pre>
         : <code className="line-clamp-1 max-w-[22ch] text-xs text-ink-soft" dir="ltr">{text}</code>;
     }
     case "point": {

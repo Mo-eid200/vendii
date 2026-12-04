@@ -1,0 +1,307 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Check, CheckCircle2, CreditCard, Loader2, Sparkles, Zap } from "lucide-react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { TONE_BG } from "@/components/ListingCard";
+import { Link } from "@/i18n/routing";
+import { api, ApiError } from "@/lib/api";
+import { formatMoney, toMinor } from "@/lib/format";
+import type { PromoteCatalog, PromoteQuote } from "@/lib/types";
+
+type Item = { product_key: string; duration_key: string; flash_price?: number };
+
+export default function PromotePage() {
+  return <Suspense fallback={<div className="skeleton h-96" />}><Promote /></Suspense>;
+}
+
+/**
+ * Promote one listing: pick a level (or none), up to two ribbons, an optional flash deal — each with its
+ * own duration. The total is always recomputed by the server; the summary shows exactly what will be paid.
+ */
+function Promote() {
+  const t = useTranslations("promote");
+  const locale = useLocale();
+  const { id } = useParams<{ id: string }>();
+  const sp = useSearchParams();
+  const paidCode = sp.get("paid");
+  const cat = useQuery({ queryKey: ["promote", id], queryFn: () => api<PromoteCatalog>(`/v1/listings/${id}/promote`) });
+
+  const [tier, setTier] = useState<string | null>(null);
+  const [tierDur, setTierDur] = useState("7d");
+  const [ribbons, setRibbons] = useState<Record<string, string>>({});  // key → duration
+  const [flashOn, setFlashOn] = useState(false);
+  const [flashDur, setFlashDur] = useState("3d");
+  const [flashPrice, setFlashPrice] = useState("");
+  const [quote, setQuote] = useState<PromoteQuote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<{ order_id: string; code: string } | null>(null);
+  const [done, setDone] = useState<string | null>(paidCode);
+
+  const c = cat.data;
+  const listingCurrency = c?.listing.price_currency ?? "EUR";
+  const money = (v: number, cur = c?.currency ?? "EUR") => formatMoney({ amount: v, currency: cur }, locale) ?? "";
+  const tiers = c?.products.filter((p) => p.kind === "tier") ?? [];
+  const ribbonProducts = c?.products.filter((p) => p.kind === "ribbon") ?? [];
+  const flash = c?.products.find((p) => p.kind === "flash");
+
+  const items: Item[] = useMemo(() => {
+    const out: Item[] = [];
+    if (tier) out.push({ product_key: tier, duration_key: tierDur });
+    for (const [k, d] of Object.entries(ribbons)) out.push({ product_key: k, duration_key: d });
+    if (flashOn && flash) {
+      const minor = flashPrice ? toMinor(flashPrice, listingCurrency) : null;
+      out.push({ product_key: flash.key, duration_key: flashDur, flash_price: minor ?? undefined });
+    }
+    return out;
+  }, [tier, tierDur, ribbons, flashOn, flash, flashDur, flashPrice, listingCurrency]);
+
+  useEffect(() => {
+    if (!items.length) { setQuote(null); setQuoteError(null); return; }
+    const h = setTimeout(() => {
+      api<PromoteQuote>(`/v1/listings/${id}/promote/quote`, { method: "POST", body: { items } })
+        .then((q) => { setQuote(q); setQuoteError(null); })
+        .catch((e) => { setQuote(null); setQuoteError(e instanceof ApiError ? errorText(t, e) : t("errors.generic")); });
+    }, 350);
+    return () => clearTimeout(h);
+  }, [items, id, t]);
+
+  async function pay() {
+    setBusy(true);
+    try {
+      const r = await api<{ order_id: string; code: string; status: string; redirect_url: string | null }>(
+        `/v1/listings/${id}/promote/checkout`, { method: "POST", body: { items } });
+      if (r.status === "paid") setDone(r.code);
+      else if (r.redirect_url) window.location.href = r.redirect_url;
+      else setPending({ order_id: r.order_id, code: r.code });
+    } catch (e) {
+      setQuoteError(e instanceof ApiError ? errorText(t, e) : t("errors.generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function payTest() {
+    if (!pending) return;
+    setBusy(true);
+    try {
+      await api(`/v1/promotions/orders/${pending.order_id}/pay-test`, { method: "POST", body: {} });
+      setDone(pending.code);
+      setPending(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (cat.isError) return <p className="panel p-8 text-center text-ink-soft">{t("notAllowed")}</p>;
+  if (!c) return <div className="space-y-4"><div className="skeleton h-24" /><div className="skeleton h-80" /></div>;
+
+  if (done) {
+    return (
+      <div className="card mx-auto max-w-xl space-y-4 p-8 text-center">
+        <CheckCircle2 size={48} className="mx-auto text-trust" />
+        <h1 className="text-[28px] font-bold">{t("doneTitle")}</h1>
+        <p className="text-ink-soft">{t("doneBody", { code: done })}</p>
+        <div className="flex justify-center gap-2">
+          <Link href={`/l/${c.listing.code}`} className="btn-primary">{t("viewListing")}</Link>
+          <Link href="/account/listings" className="btn-outline">{t("backToListings")}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const activeOf = (key: string) => c.active.find((a) => a.product_key === key);
+  const durationsFor = (p: PromoteCatalog["products"][number]) => c.durations.filter((d) => p.prices[d.key] !== undefined);
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <p className="text-sm text-ink-soft">{t("eyebrow")}</p>
+        <h1 className="mt-1 text-[30px] font-bold sm:text-[36px]">{t("title")}</h1>
+        <p className="mt-1 text-ink-soft" dir="auto">{c.listing.title}</p>
+      </header>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-10">
+          {/* 1 — level */}
+          <section aria-labelledby="lvl">
+            <h2 id="lvl" className="text-xl font-bold">{t("levelTitle")}</h2>
+            <p className="mt-1 text-sm text-ink-soft">{t("levelHint")}</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              {tiers.filter((p) => p.key !== "halo").map((p) => {
+                const on = tier === p.key;
+                const from = Math.min(...Object.values(p.prices));
+                return (
+                  <button key={p.key} type="button" aria-pressed={on} onClick={() => setTier(on ? null : p.key)}
+                          className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 bg-surface p-5 pt-12 text-start transition ${on ? "border-cobalt shadow-[var(--shadow-float)]" : "border-line hover:border-line-strong"}`}>
+                    <span className={`absolute -start-9 top-4 w-36 -rotate-45 py-1 text-center text-[11px] font-bold text-white rtl:rotate-45 ${TONE_BG[p.tone]}`}>{p.ribbon}</span>
+                    {on && <Check size={18} className="absolute end-4 top-4 text-cobalt" />}
+                    <span className="block text-lg font-bold">{p.name}</span>
+                    <span className="mt-1 block text-sm text-ink-soft">{p.description}</span>
+                    <span className="mt-3 block text-sm">{t("from")} <b className="tabular">{money(from)}</b></span>
+                    {activeOf(p.key) && <span className="mt-2 block text-xs font-semibold text-trust">{t("runningUntil", { date: new Date(activeOf(p.key)!.until).toLocaleDateString(locale) })}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {tiers.filter((p) => p.key === "halo").map((p) => {
+              const on = tier === p.key;
+              return (
+                <div key={p.key} className={`mt-4 ${on ? "halo-frame" : ""}`}>
+                  <button type="button" aria-pressed={on} onClick={() => setTier(on ? null : p.key)}
+                          className={`relative grid w-full gap-4 overflow-hidden rounded-[var(--radius-card)] bg-[#0f1626] p-6 text-start text-white sm:grid-cols-[1fr_auto] sm:items-center sm:p-8 ${on ? "" : "ring-1 ring-line hover:ring-line-strong"}`}>
+                    <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-[conic-gradient(#7b5cff,#2f6feb,#19c2b0,#f5c518,#ff5c8a,#7b5cff)] opacity-25 blur-2xl" />
+                    <div className="relative">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold">
+                        <Sparkles size={14} className="text-signal" /> {t("onlyOnVendii")}
+                      </span>
+                      <span className="display mt-3 block text-[28px] font-bold"><span className="halo-text">{p.name}</span></span>
+                      <span className="mt-2 block max-w-xl text-white/75">{p.description}</span>
+                      <ul className="mt-4 grid gap-1.5 text-sm text-white/85 sm:grid-cols-2">
+                        {["double_width", "pinned", "spotlight", "saved_search_push"].map((b) => (
+                          <li key={b} className="flex items-center gap-2"><Check size={15} className="text-signal" /> {t(`benefit.${b}`)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="relative text-start sm:text-end">
+                      <span className="block text-sm text-white/70">{t("from")}</span>
+                      <span className="display text-[30px] font-bold tabular">{money(Math.min(...Object.values(p.prices)))}</span>
+                      {on && <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-signal sm:justify-end"><Check size={16} /> {t("selected")}</span>}
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+            {tier && (
+              <Durations label={t("forHowLong")} options={durationsFor(tiers.find((p) => p.key === tier)!)} value={tierDur} onChange={setTierDur}
+                         price={(k) => money(tiers.find((p) => p.key === tier)!.prices[k]!)} />
+            )}
+          </section>
+
+          {/* 2 — ribbons */}
+          <section aria-labelledby="rib">
+            <h2 id="rib" className="text-xl font-bold">{t("ribbonsTitle")}</h2>
+            <p className="mt-1 text-sm text-ink-soft">{t("ribbonsHint", { n: c.rules.max_ribbons })}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {ribbonProducts.map((p) => {
+                const on = p.key in ribbons;
+                const full = !on && Object.keys(ribbons).length >= c.rules.max_ribbons;
+                return (
+                  <div key={p.key} className={`rounded-[var(--radius-card)] border-2 bg-surface p-4 transition ${on ? "border-cobalt" : "border-line"} ${full ? "opacity-50" : ""}`}>
+                    <button type="button" disabled={full} aria-pressed={on} className="flex w-full items-center gap-3 text-start"
+                            onClick={() => setRibbons((r) => { const n = { ...r }; if (on) delete n[p.key]; else n[p.key] = "7d"; return n; })}>
+                      <span className={`rounded-e-full py-1 ps-3 pe-4 text-[12px] font-bold ${TONE_BG[p.tone]} ${p.tone === "signal" ? "text-[#182033]" : "text-white"}`}>{p.ribbon}</span>
+                      <span className="ms-auto text-sm text-ink-soft">{t("from")} <b className="tabular text-ink">{money(Math.min(...Object.values(p.prices)))}</b></span>
+                      <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
+                    </button>
+                    {on && (
+                      <Durations compact options={durationsFor(p)} value={ribbons[p.key]!} price={(k) => money(p.prices[k]!)}
+                                 onChange={(d) => setRibbons((r) => ({ ...r, [p.key]: d }))} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 3 — flash deal */}
+          {flash && c.listing.price_amount ? (
+            <section aria-labelledby="fl" className={`rounded-[var(--radius-card)] border-2 p-5 transition ${flashOn ? "border-signal bg-signal-tint" : "border-line bg-surface"}`}>
+              <div className="flex items-start gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-signal text-[#182033]"><Zap size={20} fill="currentColor" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 id="fl" className="text-xl font-bold">{flash.name}</h2>
+                  <p className="text-sm text-ink-soft">{flash.description}</p>
+                </div>
+                <button type="button" role="switch" aria-checked={flashOn} onClick={() => setFlashOn((v) => !v)}
+                        className={`relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors ${flashOn ? "bg-cobalt" : "bg-line-strong"}`}>
+                  <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${flashOn ? "start-6" : "start-1"}`} />
+                </button>
+              </div>
+              {flashOn && (
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <label className="block">
+                    <span className="label">{t("flashPrice")}</span>
+                    <input className="field tabular" inputMode="decimal" value={flashPrice} onChange={(e) => setFlashPrice(e.target.value)}
+                           placeholder={formatMoney({ amount: Math.floor(c.listing.price_amount * 0.9), currency: listingCurrency }, locale) ?? ""} />
+                    <span className="hint block">{t("flashHint", { pct: c.rules.flash_min_discount_pct, now: formatMoney({ amount: c.listing.price_amount, currency: listingCurrency }, locale) ?? "" })}</span>
+                  </label>
+                  <Durations label={t("forHowLong")} options={durationsFor(flash)} value={flashDur} onChange={setFlashDur}
+                             price={(k) => money(flash.prices[k]!)} />
+                </div>
+              )}
+            </section>
+          ) : null}
+        </div>
+
+        {/* summary */}
+        <aside className="card space-y-4 p-6 lg:sticky lg:top-24">
+          <h2 className="text-lg font-bold">{t("summary")}</h2>
+          {!items.length && <p className="text-sm text-ink-soft">{t("pickSomething")}</p>}
+          {quote && (
+            <dl className="space-y-2 text-sm">
+              {quote.lines.map((ln) => {
+                const p = c.products.find((x) => x.key === ln.product_key);
+                return (
+                  <div key={ln.product_key} className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">{p?.name} <span className="text-ink-faint">· {c.durations.find((d) => d.key === ln.duration_key)?.label}</span></dt>
+                    <dd className="tabular">{money(ln.amount, quote.currency)}</dd>
+                  </div>
+                );
+              })}
+              {quote.discount > 0 && (
+                <div className="flex justify-between text-trust"><dt>{t("bundle", { pct: c.rules.bundle_discount_pct })}</dt><dd className="tabular">−{money(quote.discount, quote.currency)}</dd></div>
+              )}
+              <div className="flex items-baseline justify-between border-t border-line pt-3">
+                <dt className="font-semibold">{t("total")}</dt>
+                <dd className="display text-[28px] font-bold tabular">{money(quote.total, quote.currency)}</dd>
+              </div>
+            </dl>
+          )}
+          {quoteError && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{quoteError}</p>}
+          {pending ? (
+            <div className="space-y-2 rounded-[var(--radius-control)] bg-signal-tint p-3">
+              <p className="text-sm">{t("testMode", { code: pending.code })}</p>
+              <button className="btn-dark w-full" disabled={busy} onClick={() => void payTest()}>
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t("payTest")}
+              </button>
+            </div>
+          ) : (
+            <button className="btn-primary w-full" disabled={!quote || busy} onClick={() => void pay()}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t("pay")}
+            </button>
+          )}
+          <p className="text-xs text-ink-soft">{t("terms")}</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Durations({ options, value, onChange, price, label, compact = false }: {
+  options: { key: string; label: string }[]; value: string; onChange(v: string): void; price(k: string): string;
+  label?: string; compact?: boolean;
+}) {
+  return (
+    <div className={compact ? "mt-3" : "mt-5"}>
+      {label && <p className="label">{label}</p>}
+      <div role="radiogroup" className={`grid gap-2 ${compact ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-5"}`}>
+        {options.map((d) => (
+          <button key={d.key} type="button" role="radio" aria-checked={value === d.key} onClick={() => onChange(d.key)}
+                  className={`rounded-[var(--radius-control)] border px-2 py-2 text-center transition ${value === d.key ? "border-cobalt bg-cobalt-tint" : "border-line hover:border-line-strong"}`}>
+            <span className="block text-sm font-semibold">{d.label}</span>
+            <span className="block text-xs text-ink-soft tabular">{price(d.key)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function errorText(t: ReturnType<typeof useTranslations>, e: ApiError): string {
+  const code = e.problem.code ?? "";
+  return t.has(`errors.${code}`) ? t(`errors.${code}`) : e.problem.title;
+}

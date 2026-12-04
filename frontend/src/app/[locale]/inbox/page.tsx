@@ -57,7 +57,7 @@ function Inbox() {
           {conversations.data?.map((c) => (
             <li key={c.id}>
               <Link href={`/inbox?c=${c.id}`}
-                    className={`block border-b border-line px-4 py-3 hover:bg-black/[0.03] ${active === c.id ? "bg-brand-tint" : ""}`}>
+                    className={`block border-b border-line px-4 py-3 hover:bg-ink/[0.03] ${active === c.id ? "bg-brand-tint" : ""}`}>
                 <div className="flex items-baseline gap-2">
                   <span className="me-auto truncate font-semibold">{c.others?.[0]?.name ?? "—"}</span>
                   {c.last_message_at && <span className="text-xs text-ink-faint">{relativeTime(c.last_message_at, locale)}</span>}
@@ -131,7 +131,7 @@ function Thread({ conversationId, me }: { conversationId: string; me: string }) 
           const warn = !mine ? m.risk_flags.filter((f) => f !== "contact_shared" && f !== "external_link") : [];
           return (
             <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-              <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 ${mine ? "bg-brand text-white" : "bg-black/[0.05]"} ${m.pending ? "opacity-60" : ""}`}>
+              <div className={`max-w-[78%] rounded-2xl px-3.5 py-2 ${mine ? "bg-brand text-on-cobalt" : "bg-ink/[0.05]"} ${m.pending ? "opacity-60" : ""}`}>
                 <p className="whitespace-pre-wrap break-words">{m.translation ?? m.body}</p>
               </div>
               {warn.map((f) => (

@@ -10,10 +10,11 @@ import { useAuth } from "@/lib/auth";
 import type { MyProfile } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { CountrySwitcher } from "./CountrySwitcher";
+import { ThemeSwitcher, type Theme } from "./ThemeSwitcher";
 
 const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "Italiano", ar: "العربية" };
 
-export function Header() {
+export function Header({ theme = "system" }: { theme?: Theme }) {
   const t = useTranslations("nav");
   const { session, ready, signOut } = useAuth();
   const locale = useLocale();
@@ -50,7 +51,7 @@ export function Header() {
   const p = profile.data?.profile;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-md">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
         <Link href="/" className="display me-2 text-[22px] font-bold tracking-tight" aria-label="VENDII">
           VENDII<span className="text-cobalt">.</span>
@@ -61,6 +62,7 @@ export function Header() {
           <Link href="/pros" className="btn-ghost h-9 px-3 text-sm"><Store size={16} /> {t("pros")}</Link>
         </nav>
         <div className="ms-auto flex items-center gap-2">
+          <ThemeSwitcher initial={theme} />
           <CountrySwitcher />
           <label className="sr-only" htmlFor="locale">{t("language")}</label>
           <select id="locale" value={locale} onChange={(e) => router.replace(pathname, { locale: e.target.value })}
@@ -76,7 +78,7 @@ export function Header() {
                   <Avatar name={p?.name ?? "•"} images={p?.avatar} type={p?.seller_type} size="xs" />
                 </button>
                 {menu && (
-                  <div role="menu" className="absolute end-0 top-12 w-64 overflow-hidden rounded-[var(--radius-card)] bg-surface py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
+                  <div role="menu" className="absolute end-0 top-12 w-64 overflow-hidden rounded-[var(--radius-card)] bg-raised py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
                     {p && (
                       <Link href={`/u/${p.handle ?? p.id}`} role="menuitem" className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
                         <Avatar name={p.name} images={p.avatar} type={p.seller_type} size="sm" />

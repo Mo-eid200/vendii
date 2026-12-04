@@ -150,12 +150,12 @@ function SellPage() {
         {start === "choose" ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <button type="button" onClick={() => setStart("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-white"><Download size={22} /></span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><Download size={22} /></span>
               <span className="text-lg font-bold">{ti("startImport")}</span>
               <span className="text-ink-soft">{ti("startImportBody")}</span>
             </button>
             <button type="button" onClick={() => setStart("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-white"><PencilLine size={22} /></span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-on-ink"><PencilLine size={22} /></span>
               <span className="text-lg font-bold">{ti("startScratch")}</span>
               <span className="text-ink-soft">{ti("startScratchBody")}</span>
             </button>

@@ -407,6 +407,9 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
     attributes = row["attributes"] if is_owner else public_attributes(
         schema["json_schema"], row["transaction_type"], row["attributes"])
     views = await db.fetch_val(conn, "SELECT views FROM listing.stats WHERE listing_id = :id", {"id": row["id"]})
+    from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
+
+    promo = await db.fetch_val(conn, PROMO_JSON_SQL, {"id": row["id"]})
     original_photos = not await db.fetch_val(
         conn, "SELECT 1 FROM listing.listing_media lm JOIN media.assets a ON a.id = lm.asset_id "
               "WHERE lm.listing_id = :id AND coalesce((a.moderation->>'reused_by_other_accounts')::int, 0) > 0 LIMIT 1",
@@ -438,7 +441,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
             {"member_since": seller["created_at"].date().isoformat()} if seller else {}),
         contact_options=row["contact_options"], quality_score=row["quality_score"],
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
-        updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0),
+        updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
         listing_badges=["original_photos"] if original_photos and media else [],
     )
 

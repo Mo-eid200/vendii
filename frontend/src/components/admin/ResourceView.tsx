@@ -133,7 +133,7 @@ export function ResourceView({ res, initialFilters = {}, preset }: {
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="border-b border-line bg-black/[0.02] text-start text-xs uppercase tracking-wide text-ink-soft">
+          <thead className="border-b border-line bg-ink/[0.02] text-start text-xs font-semibold text-ink-soft">
             <tr>
               {res.can_delete && (
                 <th className="w-10 px-3 py-2.5">

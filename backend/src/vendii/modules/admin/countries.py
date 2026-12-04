@@ -40,7 +40,7 @@ async def readiness(conn: AsyncConnection, code: str) -> dict[str, Any]:
                                  {"c": code})
     commission = await db.fetch_val(conn, "SELECT count(*) FROM payment.commission_rules WHERE country_code = :c "
                                           "OR country_code IS NULL", {"c": code})
-    prices = await db.fetch_val(conn, "SELECT count(*) FROM ads.package_prices WHERE country_code = :c", {"c": code})
+    prices = await db.fetch_val(conn, "SELECT count(*) FROM ads.product_prices WHERE country_code = :c", {"c": code})
     staff = await db.fetch_val(conn, "SELECT count(*) FROM admin.staff_members WHERE country_scope IS NULL "
                                      "OR :c = ANY(country_scope)", {"c": code})
     items = [
@@ -50,7 +50,7 @@ async def readiness(conn: AsyncConnection, code: str) -> dict[str, Any]:
         _item("sectors", sectors > 0, "blocker", "sectors", count=sectors),
         _item("phone_prefix", bool(c["phone_prefix"]), "blocker", "countries"),
         _item("commission_rules", commission > 0, "warning", "commission_rules", count=commission),
-        _item("promotion_prices", prices > 0, "warning", "ad_package_prices", count=prices),
+        _item("promotion_prices", prices > 0, "warning", "ad_product_prices", count=prices),
         _item("whatsapp_locale", bool(c["whatsapp_locale"]), "warning", "countries"),
         _item("domain", bool(c["domain"]), "warning", "countries"),
         _item("staff", staff > 0, "warning", "staff_members", count=staff),
@@ -120,13 +120,13 @@ async def launch(conn: AsyncConnection, ctx: RequestContext, code: str, *, copy_
                      "fx": convert(r["fixed_amount"], rate) or 0, "mn": convert(r["min_amount"], rate),
                      "mx": convert(r["max_amount"], rate), "cur": target["default_currency"], "p": r["payer"]})
             copied["commission_rules"] = len(rules)
-        prices = await db.fetch_all(conn, "SELECT * FROM ads.package_prices WHERE country_code = :src "
-                                          "AND location_id IS NULL AND (active_to IS NULL OR active_to > now())", {"src": copy_from})
-        if not await db.fetch_val(conn, "SELECT count(*) FROM ads.package_prices WHERE country_code = :c", {"c": code}):
+        prices = await db.fetch_all(conn, "SELECT * FROM ads.product_prices WHERE country_code = :src "
+                                          "AND (active_to IS NULL OR active_to > now())", {"src": copy_from})
+        if not await db.fetch_val(conn, "SELECT count(*) FROM ads.product_prices WHERE country_code = :c", {"c": code}):
             for p in prices:
-                await db.execute(conn, "INSERT INTO ads.package_prices (package_id, country_code, sector_key, category_id, "
-                                       "amount, currency) VALUES (:pk, :c, :s, :cat, :a, :cur)",
-                                 {"pk": p["package_id"], "c": code, "s": p["sector_key"], "cat": p["category_id"],
+                await db.execute(conn, "INSERT INTO ads.product_prices (product_key, duration_key, country_code, sector_key, "
+                                       "amount, currency) VALUES (:pk, :d, :c, :s, :a, :cur)",
+                                 {"pk": p["product_key"], "d": p["duration_key"], "c": code, "s": p["sector_key"],
                                   "a": convert(p["amount"], rate), "cur": target["default_currency"]})
             copied["promotion_prices"] = len(prices)
         copied["homepage_sections"] = await db.execute(

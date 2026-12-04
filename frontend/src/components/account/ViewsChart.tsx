@@ -65,7 +65,7 @@ export function ViewsChart({ data, title }: { data: { day: string; views: number
           ))}
         </svg>
         {hover !== null && data[hover] && (
-          <div className="pointer-events-none absolute -top-2 rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg"
+          <div className="pointer-events-none absolute -top-2 rounded-lg bg-ink px-2.5 py-1.5 text-xs text-on-ink shadow-lg"
                style={{ left: `${((pad.start + hover * slot + slot / 2) / W) * 100}%`, transform: "translate(-50%, -100%)" }}>
             <span className="font-semibold tabular">{data[hover]!.views}</span> {t("views")} <span className="text-white/70">{fmtDay(data[hover]!.day)}</span>
           </div>

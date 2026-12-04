@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Eye, Heart, MessageCircle, Plus } from "lucide-react";
+import { ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -79,6 +79,11 @@ function AccountListings() {
                 <span className="inline-flex items-center gap-1" title={t("kpi.chats")}><MessageCircle size={15} />{r.conversations ?? 0}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                {["active", "under_offer", "reserved"].includes(r.status) && (
+                  <Link href={`/account/listings/${r.id}/promote`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
+                    <Sparkles size={14} /> {t("promote")}
+                  </Link>
+                )}
                 {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}
                 {(r.status === "paused" || r.status === "expired") && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}
                 {["active", "under_offer", "reserved"].includes(r.status) && <button className="chip" onClick={() => void setStatus(r.id, "sold")}>{tm("sold")}</button>}

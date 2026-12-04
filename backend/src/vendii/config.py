@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     public_web_url: str = "http://localhost:3000"
 
     # Speech-to-text for voice search (OpenAI-compatible /audio/transcriptions); empty = browser speech only
+    # Payments for promotions. Provider is chosen in Dashboard → Settings (payments.provider).
+    stripe_secret_key: SecretStr = SecretStr("")
+    stripe_webhook_secret: SecretStr = SecretStr("")
     import_proxy_url: str = ""          # egress proxy for the listing importer (blocks private ranges)
     stt_url: str = ""
     stt_api_key: SecretStr = SecretStr("")

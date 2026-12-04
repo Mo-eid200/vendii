@@ -35,8 +35,8 @@ export function Avatar({ name, images, type, size = "sm", verified = false, clas
         </span>
       )}
       {verified && (
-        <span className="absolute -bottom-0.5 -end-0.5 rounded-full bg-white p-[1px]" title="Verified">
-          <BadgeCheck size={Math.max(14, px * 0.3)} className="fill-trust text-white" />
+        <span className="absolute -bottom-0.5 -end-0.5 rounded-full bg-surface p-[1px]" title="Verified">
+          <BadgeCheck size={Math.max(14, px * 0.3)} className="fill-trust text-surface" />
         </span>
       )}
     </span>

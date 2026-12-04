@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { List, Map as MapIcon, X } from "lucide-react";
-import { ListingCard } from "@/components/ListingCard";
+import { cardSpan, ListingCard } from "@/components/ListingCard";
+import { AdSlot, type Slot } from "@/components/AdSlot";
 import { MapView } from "@/components/MapView";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilters } from "@/components/SearchFilters";
@@ -37,6 +38,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     ),
     api<Category[]>("/v1/catalog/categories", { query: { sector: query.sector }, locale, revalidate: 300 }).catch(() => []),
   ]);
+  const inline = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "search", sector: query.sector }, locale, revalidate: 60 })
+    .then((r) => r.slots.find((x) => x.key === "search.inline")).catch(() => undefined);
   const total = results.total;
   const sorts = ["relevance", "newest", "price_asc", "price_desc"] as const;
   const tc = await getTranslations("chips");
@@ -83,9 +86,9 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
             </p>
             <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line">
               <Link href={{ pathname: "/search", query: { ...query, view: "list" } }} aria-current={view !== "map" ? "true" : undefined}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view !== "map" ? "bg-ink text-white" : ""}`}><List size={15} /> {t("list")}</Link>
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view !== "map" ? "bg-ink text-on-ink" : ""}`}><List size={15} /> {t("list")}</Link>
               <Link href={{ pathname: "/search", query: { ...query, view: "map" } }} aria-current={view === "map" ? "true" : undefined}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view === "map" ? "bg-ink text-white" : ""}`}><MapIcon size={15} /> {t("map")}</Link>
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view === "map" ? "bg-ink text-on-ink" : ""}`}><MapIcon size={15} /> {t("map")}</Link>
             </div>
             <nav className="flex flex-wrap gap-1.5" aria-label="sort">
               {sorts.map((s) => {
@@ -106,10 +109,14 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           {results.items.length === 0 ? (
             <div className="panel p-10 text-center text-ink-soft">{t("empty")}</div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {results.items.map((item) => (
-                <ListingCard key={item.id} item={item} locale={locale} labels={labels} />
-              ))}
+            <div className="grid gap-5 [grid-auto-flow:dense] sm:grid-cols-2 xl:grid-cols-3">
+              {results.items.flatMap((item, i) => {
+                const card = <div key={item.id} className={cardSpan(item)}><ListingCard item={item} locale={locale} labels={labels} /></div>;
+                const every = inline?.every_n ?? 0;
+                return inline && every && (i + 1) % every === 0 && i + 1 < results.items.length
+                  ? [card, <AdSlot key={`ad-${i}`} slot={inline} index={Math.floor(i / every)} />]
+                  : [card];
+              })}
             </div>
           )}
           {results.pages && results.pages > 1 ? (

@@ -53,7 +53,7 @@ export default function Moderation() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={p} src={`${MEDIA_URL}/${p}`} alt="" className="aspect-square w-full rounded-md object-cover" />
                 ))}
-                {!item.photos?.length && <div className="col-span-3 aspect-[4/3] rounded-md bg-black/5" />}
+                {!item.photos?.length && <div className="col-span-3 aspect-[4/3] rounded-md bg-ink/5" />}
               </div>
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -79,7 +79,7 @@ export default function Moderation() {
                 <code className="block max-h-16 overflow-hidden text-xs text-ink-faint" dir="ltr">{JSON.stringify(item.attributes)}</code>
               </div>
             </div>
-            <footer className="flex justify-end gap-2 border-t border-line bg-black/[0.02] px-4 py-3">
+            <footer className="flex justify-end gap-2 border-t border-line bg-ink/[0.02] px-4 py-3">
               <button className="btn-ghost text-danger" onClick={() => setRejecting(item)}><X size={16} /> {t("reject")}</button>
               {item.status === "pending_review" && (
                 <button className="btn-primary" onClick={() => void act(item, "approve")}><Check size={16} /> {t("approve")}</button>

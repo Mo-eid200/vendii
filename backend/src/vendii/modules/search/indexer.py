@@ -11,6 +11,8 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
+from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
+
 if TYPE_CHECKING:  # keeps UPSERT importable (and testable) without the DB driver stack
     from sqlalchemy.ext.asyncio import AsyncConnection
 
@@ -49,6 +51,7 @@ cover AS (
    WHERE lm.listing_id = :id
    ORDER BY lm.is_cover DESC, lm.position LIMIT 1
 ),
+promo AS (__PROMO__),
 gallery AS (  -- up to 6 photos so cards can rotate through them
   SELECT jsonb_agg(jsonb_build_object('key', g.storage_key, 'w', g.width, 'h', g.height) ORDER BY g.ord) AS items
     FROM (SELECT v.storage_key, v.width, v.height, row_number() OVER (ORDER BY lm.is_cover DESC, lm.position) AS ord
@@ -92,6 +95,7 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                                         'precision', l.location_precision),
          'cover', (SELECT jsonb_build_object('key', storage_key, 'w', width, 'h', height) FROM cover),
          'images', coalesce((SELECT items FROM gallery), '[]'::jsonb),
+         'promo', (SELECT v FROM promo),
          'map', __MAP__,
          'attributes', l.attributes,
          'seller', (SELECT jsonb_build_object('id', id, 'name', display_name, 'kind', kind, 'handle', handle,
@@ -116,6 +120,8 @@ RETURNING listing_id
 MAP_POSTGIS = ("CASE WHEN l.public_point IS NULL THEN NULL ELSE jsonb_build_object("
                "'lat', round(ST_Y(l.public_point::geometry)::numeric, 5), 'lng', round(ST_X(l.public_point::geometry)::numeric, 5), "
                "'precision', l.location_precision) END")
+# Active tier, ribbons and flash deal (same SQL the listing page uses).
+UPSERT_TEMPLATE = UPSERT_TEMPLATE.replace("__PROMO__", PROMO_JSON_SQL.strip())
 UPSERT = UPSERT_TEMPLATE.replace("__MAP__", MAP_POSTGIS)
 UPSERT_VANILLA = UPSERT_TEMPLATE.replace("__MAP__", "NULL::jsonb")  # for PostgreSQL without PostGIS (tests)
 

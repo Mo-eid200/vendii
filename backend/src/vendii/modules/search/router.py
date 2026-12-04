@@ -54,7 +54,7 @@ async def run_search(settings: Settings, request_params: dict[str, str], *, coun
                      sector: str | None, category: str | None, tx: str | None, location: str | None,
                      price_min: str | None, price_max: str | None, currency: str, near: str | None,
                      bbox: str | None, sort: str, limit_: int, cursor: str | None,
-                     page: int | None = None) -> dict[str, Any]:
+                     page: int | None = None, promoted: int | None = None) -> dict[str, Any]:
     ranges, options, flags = parse_attr_params(request_params)
     near_t = bbox_t = None
     try:
@@ -74,7 +74,7 @@ async def run_search(settings: Settings, request_params: dict[str, str], *, coun
             price_max_eur=await _to_eur_minor(conn, price_max, currency),
             near=near_t, bbox=bbox_t, ranges=ranges, options=options, flags=flags,
             sort=sort,  # type: ignore[arg-type]
-            limit=limit_, cursor=cursor, page=page)
+            limit=limit_, cursor=cursor, page=page, min_promotion=promoted)
         built = build(query, attrs)
         rows = await db.fetch_all(conn, built.sql, built.params)
         total = await db.fetch_val(conn, built.count_sql, built.params) if not cursor else None
@@ -110,12 +110,13 @@ async def search(
     limit_: Annotated[int, Query(alias="limit", ge=1, le=60)] = 24,
     cursor: str | None = None,
     page: Annotated[int | None, Query(ge=1, le=100)] = None,
+    promoted: Annotated[int | None, Query(ge=1, le=4, description="minimum promotion level (4 = Halo)")] = None,
 ) -> dict[str, Any]:
     """Attribute filters: a.<key>=min..max | a.<key>=v1,v2 | a.<key>=true"""
     response.headers["Cache-Control"] = "public, max-age=15"
     return await run_search(settings, dict(request.query_params), country=ctx.country, q=q, sector=sector,
                             category=category, tx=tx, location=location, price_min=price_min, price_max=price_max,
-                            currency=currency, near=near, bbox=bbox, sort=sort, limit_=limit_, cursor=cursor, page=page)
+                            currency=currency, near=near, bbox=bbox, sort=sort, limit_=limit_, cursor=cursor, page=page, promoted=promoted)
 
 
 class ParseIn(BaseModel):

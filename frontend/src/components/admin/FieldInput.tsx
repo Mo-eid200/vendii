@@ -123,7 +123,7 @@ function I18nInput({ value, onChange, disabled }: { value: Record<string, string
   const [extra, setExtra] = useState("");
   const langs = useMemo(() => [...new Set([...LANGS, ...Object.keys(value)])], [value]);
   return (
-    <div className="space-y-1.5 rounded-xl border border-line bg-black/[0.015] p-2">
+    <div className="space-y-1.5 rounded-xl border border-line bg-ink/[0.015] p-2">
       {langs.map((l) => (
         <div key={l} className="flex items-center gap-2">
           <span className="w-8 shrink-0 text-center text-xs font-bold uppercase text-ink-faint">{l}</span>
