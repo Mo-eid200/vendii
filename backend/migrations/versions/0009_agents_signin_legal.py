@@ -19,7 +19,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    sqlfile.run("0009_promotions_and_ads.sql")
+    sqlfile.run("0009_agents_signin_legal.sql")
 
 
 def downgrade() -> None:
