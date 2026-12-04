@@ -1,13 +1,18 @@
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response
+from fastapi import APIRouter, Cookie, Form, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from vendii.config import Settings
-from vendii.core.deps import Ctx, SettingsDep, UserCtx
-from vendii.modules.identity import mfa, service
+from vendii.core import db
+from vendii.core.context import RequestContext
+from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.core.errors import DomainError
+from vendii.modules.identity import mfa, oauth, service
 from vendii.modules.identity import schemas as s
 from vendii.modules.identity.service import IssuedSession, MfaChallenge
 
@@ -133,3 +138,95 @@ class DeleteMeIn(BaseModel):
 async def delete_me(body: DeleteMeIn, ctx: UserCtx, settings: SettingsDep, response: Response) -> None:
     await service.delete_my_account(ctx)
     response.delete_cookie(settings.refresh_cookie_name, path="/v1/auth")
+
+
+# --- social sign-in ------------------------------------------------------------------------------------------
+
+def _web(settings: Settings, locale: str, path: str, **q: str) -> str:
+    from urllib.parse import urlencode
+
+    loc = locale if locale in {"sq", "en", "it", "ar"} else "sq"
+    query = urlencode({k: v for k, v in q.items() if v})
+    return f"{settings.public_web_url.rstrip('/')}/{loc}{path}" + (f"?{query}" if query else "")
+
+
+@router.get("/v1/auth/oauth/providers")
+async def oauth_providers(settings: SettingsDep) -> dict[str, list[str]]:
+    return {"providers": list(oauth.enabled(settings))}
+
+
+@router.get("/v1/auth/oauth/{provider}/start", dependencies=[limit("oauth_start", per_ip=30, window_s=600)])
+async def oauth_start(provider: oauth.Provider, settings: SettingsDep, next: str | None = None,
+                      locale: str = "sq") -> RedirectResponse:
+    try:
+        url = await oauth.start(settings, provider, next_path=next, locale=locale)
+    except DomainError as exc:
+        return RedirectResponse(_web(settings, locale, "/login", oauth_error=exc.code or "unavailable"), status_code=303)
+    return RedirectResponse(url, status_code=303, headers={"Cache-Control": "no-store"})
+
+
+async def _oauth_finish(provider: oauth.Provider, ctx: RequestContext, settings: Settings, *, code: str | None,
+                        state: str | None, error: str | None, apple_user: str | None) -> RedirectResponse:
+    import json
+
+    locale, next_path = "sq", "/"
+    try:
+        data = await oauth.take_state(provider, state or "")
+        locale, next_path = data["loc"], data["next"]
+        if error or not code:
+            raise oauth.OAuthError("cancelled" if error == "access_denied" or error == "user_cancelled_authorize" else "failed")
+        tokens = await oauth.exchange(settings, provider, code, data["v"])
+        user_blob = None
+        if apple_user:
+            try:
+                user_blob = json.loads(apple_user)
+            except ValueError:
+                user_blob = None
+        prof = await oauth.identify(settings, provider, tokens["id_token"], data["n"], user_blob)
+        async with db.transaction(ctx) as conn:
+            user_id = (await oauth.attach(conn, ctx, prof, uuid.UUID(data["link"])) if data.get("link")
+                       else await oauth.link_or_create(conn, ctx, prof, locale))
+            issued = await service._session_or_challenge(conn, settings, user_id)
+    except oauth.OAuthError as exc:
+        return RedirectResponse(_web(settings, locale, "/login", oauth_error=exc.code), status_code=303)
+    except DomainError as exc:
+        return RedirectResponse(_web(settings, locale, "/login", oauth_error=exc.code or "failed"), status_code=303)
+    if isinstance(issued, MfaChallenge):
+        return RedirectResponse(_web(settings, locale, "/auth/done", next=next_path, mfa=issued.mfa_token), status_code=303)
+    resp = RedirectResponse(_web(settings, locale, "/auth/done", next=next_path), status_code=303)
+    resp.set_cookie(settings.refresh_cookie_name, issued.refresh_token, max_age=settings.refresh_token_ttl_s,
+                    httponly=True, secure=settings.cookie_secure, samesite="lax", path="/v1/auth")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@router.get("/v1/auth/oauth/{provider}/callback")
+async def oauth_callback(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep, code: str | None = None,
+                         state: str | None = None, error: str | None = None) -> RedirectResponse:
+    return await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error, apple_user=None)
+
+
+@router.post("/v1/auth/oauth/{provider}/callback")
+async def oauth_callback_post(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep,
+                              code: Annotated[str | None, Form()] = None, state: Annotated[str | None, Form()] = None,
+                              error: Annotated[str | None, Form()] = None,
+                              user: Annotated[str | None, Form()] = None) -> RedirectResponse:
+    """Apple answers with a form POST (response_mode=form_post)."""
+    return await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error, apple_user=user)
+
+
+@router.get("/v1/me/sign-in-methods")
+async def sign_in_methods(ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return {"available": list(oauth.enabled(settings)), "connected": await oauth.my_identities(ctx)}
+
+
+@router.post("/v1/me/sign-in-methods/{provider}/connect")
+async def connect_sign_in(provider: oauth.Provider, ctx: UserCtx, settings: SettingsDep, locale: str = "sq") -> dict[str, str]:
+    """Returns the provider URL; the browser goes there and comes back connected to this user."""
+    return {"url": await oauth.start(settings, provider, next_path="/account/security", locale=locale,
+                                     link_user=ctx.actor.require_user())}
+
+
+@router.delete("/v1/me/sign-in-methods/{provider}", status_code=204)
+async def unlink_sign_in(provider: oauth.Provider, ctx: UserCtx) -> None:
+    await oauth.unlink(ctx, provider)

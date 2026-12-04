@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, HandCoins } from "lucide-react";
+import { Bot, Heart, MessageCircle, HandCoins } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link, useRouter } from "@/i18n/routing";
@@ -17,6 +17,8 @@ export function ListingActions({ listing }: { listing: Listing }) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "message" | "offer">("idle");
   const [text, setText] = useState("");
+  const [agentMax, setAgentMax] = useState("");
+  const [useAgent, setUseAgent] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,10 +46,16 @@ export function ListingActions({ listing }: { listing: Listing }) {
       } else {
         const amount = toMinor(text, listing.price.currency ?? "EUR");
         if (!amount) return setError(te("bad_format"));
-        const r = await api<{ conversation_id: string }>("/v1/negotiations", {
+        const r = await api<{ negotiation_id: string }>("/v1/negotiations", {
           method: "POST", idempotencyKey: newClientId(), body: { listing_id: listing.id, amount },
         });
-        router.push(`/inbox?c=${r.conversation_id}`);
+        const max = agentMax ? toMinor(agentMax, listing.price.currency ?? "EUR") : null;
+        if (max && max >= amount) {
+          await api(`/v1/negotiations/${r.negotiation_id}/mandate`, {
+            method: "PUT", body: { reservation_amount: max, opening_amount: amount, strategy: "balanced" },
+          }).catch(() => undefined);
+        }
+        router.push(`/account/deals/${r.negotiation_id}`);
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.problem.title : te("generic"));
@@ -87,8 +95,19 @@ export function ListingActions({ listing }: { listing: Listing }) {
           {mode === "message" ? (
             <textarea className="field h-28 py-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} required autoFocus />
           ) : (
-            <input className="field" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)}
-                   placeholder={listing.price.currency ?? "EUR"} required autoFocus />
+            <>
+              <input className="field" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)}
+                     placeholder={listing.price.currency ?? "EUR"} required autoFocus aria-label={t("makeOffer")} />
+              <label className="flex items-start gap-2 rounded-[var(--radius-control)] bg-canvas p-3 text-sm">
+                <input type="checkbox" className="mt-0.5 accent-[var(--cobalt)]" checked={useAgent} onChange={(e) => setUseAgent(e.target.checked)} />
+                <span><b className="inline-flex items-center gap-1"><Bot size={14} className="text-cobalt" /> {t("agentOffer")}</b>
+                  <span className="block text-ink-soft">{t("agentOfferHint")}</span></span>
+              </label>
+              {useAgent && (
+                <input className="field" inputMode="decimal" value={agentMax} onChange={(e) => setAgentMax(e.target.value)}
+                       placeholder={t("agentMax")} aria-label={t("agentMax")} required />
+              )}
+            </>
           )}
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <div className="flex gap-2">

@@ -100,6 +100,7 @@ class ListingOut(BaseModel):
     media: list[dict[str, Any]]
     seller: dict[str, Any]
     contact_options: dict[str, bool]
+    phone_hint: str | None = None
     quality_score: int | None
     quality_breakdown: dict[str, int] | None = None
     published_at: datetime | None

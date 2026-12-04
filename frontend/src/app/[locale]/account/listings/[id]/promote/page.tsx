@@ -5,7 +5,7 @@ import { Check, CheckCircle2, CreditCard, Loader2, Sparkles, Zap } from "lucide-
 import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { TONE_BG } from "@/components/ListingCard";
+import { RibbonTag, TierPill, ToneRail } from "@/components/PromoBadges";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
@@ -136,8 +136,9 @@ function Promote() {
                 const from = Math.min(...Object.values(p.prices));
                 return (
                   <button key={p.key} type="button" aria-pressed={on} onClick={() => setTier(on ? null : p.key)}
-                          className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 bg-surface p-5 pt-12 text-start transition ${on ? "border-cobalt shadow-[var(--shadow-float)]" : "border-line hover:border-line-strong"}`}>
-                    <span className={`absolute -start-9 top-4 w-36 -rotate-45 py-1 text-center text-[11px] font-bold text-white rtl:rotate-45 ${TONE_BG[p.tone]}`}>{p.ribbon}</span>
+                          className={`relative overflow-hidden rounded-[var(--radius-card)] border-2 bg-surface p-5 pt-14 text-start transition ${on ? "border-cobalt shadow-[var(--shadow-float)]" : "border-line hover:border-line-strong"}`}>
+                    <ToneRail tone={p.tone} />
+                    <span className="absolute start-4 top-4"><TierPill tierKey={p.key} tone={p.tone} label={p.ribbon} /></span>
                     {on && <Check size={18} className="absolute end-4 top-4 text-cobalt" />}
                     <span className="block text-lg font-bold">{p.name}</span>
                     <span className="mt-1 block text-sm text-ink-soft">{p.description}</span>
@@ -158,7 +159,7 @@ function Promote() {
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold">
                         <Sparkles size={14} className="text-signal" /> {t("onlyOnVendii")}
                       </span>
-                      <span className="display mt-3 block text-[28px] font-bold"><span className="halo-text">{p.name}</span></span>
+                      <span className="display mt-3 block text-[28px] font-bold"><span className="halo-text-on-dark">{p.name}</span></span>
                       <span className="mt-2 block max-w-xl text-white/75">{p.description}</span>
                       <ul className="mt-4 grid gap-1.5 text-sm text-white/85 sm:grid-cols-2">
                         {["double_width", "pinned", "spotlight", "saved_search_push"].map((b) => (
@@ -193,7 +194,7 @@ function Promote() {
                   <div key={p.key} className={`rounded-[var(--radius-card)] border-2 bg-surface p-4 transition ${on ? "border-cobalt" : "border-line"} ${full ? "opacity-50" : ""}`}>
                     <button type="button" disabled={full} aria-pressed={on} className="flex w-full items-center gap-3 text-start"
                             onClick={() => setRibbons((r) => { const n = { ...r }; if (on) delete n[p.key]; else n[p.key] = "7d"; return n; })}>
-                      <span className={`rounded-e-full py-1 ps-3 pe-4 text-[12px] font-bold ${TONE_BG[p.tone]} ${p.tone === "signal" ? "text-[#182033]" : "text-white"}`}>{p.ribbon}</span>
+                      <RibbonTag tone={p.tone} label={p.ribbon} />
                       <span className="ms-auto text-sm text-ink-soft">{t("from")} <b className="tabular text-ink">{money(Math.min(...Object.values(p.prices)))}</b></span>
                       <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
                     </button>

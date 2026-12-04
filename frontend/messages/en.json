@@ -1,6 +1,7 @@
 {
   "brand": {
-    "tagline": "Buy, sell and rent with people you can trust"
+    "tagline": "Buy, sell and rent with people you can trust",
+    "description": "The AI-powered marketplace for homes and vehicles in Albania. Buy, sell and rent with people you can trust. By OpenQCore Albania."
   },
   "nav": {
     "search": "Search",
@@ -118,7 +119,12 @@
     "copyLink": "Copy link",
     "copied": "Link copied",
     "showPhone": "Show phone number",
-    "revealFailed": "Couldn't show the number. Try again."
+    "revealFailed": "Couldn't show the number. Try again.",
+    "show": "Show",
+    "signInToSee": "Sign in to see the full number.",
+    "agentOffer": "Let my agent negotiate",
+    "agentOfferHint": "It answers the seller for you and never goes above your limit. You confirm the final price.",
+    "agentMax": "The most I'll pay"
   },
   "sell": {
     "title": "Post a listing",
@@ -165,7 +171,31 @@
     "whatsappNote": "No password needed — we send a 6-digit code to your WhatsApp.",
     "mfaTitle": "Two-step sign-in",
     "mfaCode": "Code from your authenticator app",
-    "mfaHint": "Lost your phone? Use one of your recovery codes."
+    "mfaHint": "Lost your phone? Use one of your recovery codes.",
+    "continueWith": {
+      "google": "Continue with Google",
+      "apple": "Continue with Apple",
+      "microsoft": "Continue with Microsoft"
+    },
+    "or": "or",
+    "provider": {
+      "google": "Google",
+      "apple": "Apple",
+      "microsoft": "Microsoft (Outlook)"
+    },
+    "oauthError": {
+      "failed": "We couldn't sign you in. Try again.",
+      "expired": "That sign-in took too long. Start again.",
+      "cancelled": "Sign-in was cancelled.",
+      "email_exists": "An account with this email already exists. Sign in with it, then connect this provider in Security.",
+      "email_required": "This provider didn't share an email address. Use another way to sign in.",
+      "account_suspended": "This account is suspended.",
+      "provider_disabled": "This sign-in option isn't available right now.",
+      "identity_taken": "That account is already connected to another VENDII user."
+    },
+    "signingIn": "Signing you in…",
+    "tryAgain": "Try again",
+    "consent": "By continuing you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
   },
   "inbox": {
     "title": "Messages",
@@ -509,7 +539,8 @@
       "profile": "Public profile",
       "verification": "Verification",
       "saved": "Saved",
-      "security": "Security & privacy"
+      "security": "Security & privacy",
+      "deals": "Offers & deals"
     },
     "kpi": {
       "active": "Live listings",
@@ -565,7 +596,8 @@
     "quality": "Quality {q}/100",
     "noListings": "No listings here yet.",
     "details": "Details",
-    "promote": "Promote"
+    "promote": "Promote",
+    "agent": "Agent"
   },
   "assist": {
     "title": "Listing coach",
@@ -802,10 +834,16 @@
     "deleteBody": "Your listings are removed and your personal details are erased. Messages others received stay, without your name. This can't be undone.",
     "typeDelete": "Type DELETE to confirm.",
     "delete": "Delete my account",
-    "failed": "Something went wrong."
+    "failed": "Something went wrong.",
+    "methodsTitle": "Sign-in methods",
+    "methodsHint": "Connect Google, Apple or Microsoft to sign in with one tap.",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connect": "Connect",
+    "disconnect": "Disconnect"
   },
   "footer": {
-    "about": "Homes and vehicles from people and businesses you can check.",
+    "about": "An AI-powered marketplace for homes and vehicles, from people and businesses you can check.",
     "buy": "Find",
     "homes": "Homes",
     "vehicles": "Vehicles",
@@ -816,7 +854,10 @@
     "dashboard": "Seller dashboard",
     "safety": "Safety",
     "verify": "Get verified",
-    "privacy": "Privacy"
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "security": "Security & privacy",
+    "builtBy": "Built with AI by OpenQCore Albania"
   },
   "pagination": {
     "label": "Pages",
@@ -831,14 +872,21 @@
       "daylight": "Daylight",
       "mist": "Mist",
       "dusk": "Dusk",
-      "midnight": "Midnight"
+      "midnight": "Midnight",
+      "graphite": "Graphite"
     },
     "hint": {
       "system": "Follows your device",
       "daylight": "Bright and crisp",
       "mist": "Soft grey, easy on the eyes",
-      "dusk": "Warm dim light for evenings",
-      "midnight": "Deep dark for night"
+      "dusk": "The softest dark, blue-grey",
+      "midnight": "Near-black, for night and OLED",
+      "graphite": "Neutral charcoal, easy on the eyes"
+    },
+    "group": {
+      "dark": "Dark",
+      "light": "Light",
+      "auto": "Automatic"
     }
   },
   "ads": {
@@ -893,5 +941,128 @@
       "listing_not_live": "Only live listings can be promoted.",
       "mixed_currency": "Options must be priced in the same currency."
     }
+  },
+  "legal": {
+    "contents": "Contents",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "updated": "Last updated {date}",
+    "englishOnly": "This document is shown in English while the translation is prepared.",
+    "operator": "VENDII is developed and operated by {company}."
+  },
+  "deals": {
+    "title": "Offers & deals",
+    "subtitle": "Every offer you made or received, what your agents are doing, and what's waiting for you.",
+    "role": {
+      "all": "All",
+      "buying": "Buying",
+      "selling": "Selling"
+    },
+    "waiting": "Waiting for you",
+    "open": "In progress",
+    "closed": "Closed",
+    "noneOpen": "No negotiations in progress.",
+    "huntsTitle": "Agents looking for you",
+    "newHunt": "Start from a saved search",
+    "huntUnnamed": "Saved search",
+    "huntStats": "{open} in progress, {started} started, {agreed} agreed",
+    "noHunts": "No agents yet. On a saved search, choose “Let an agent hunt” and set your budget.",
+    "side": {
+      "buyer": "You're buying",
+      "seller": "You're selling"
+    },
+    "sideShort": {
+      "buyer": "Buyer",
+      "seller": "Seller"
+    },
+    "byHunt": "found by your agent",
+    "asking": "Asking",
+    "lastOffer": "Latest",
+    "agent": "Agent",
+    "agentOn": "Agent on",
+    "status": {
+      "confirm": "Confirm price",
+      "yourTurn": "Your turn",
+      "theirTurn": "Their turn",
+      "agreed": "Agreed",
+      "no_agreement": "No agreement",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "escalated_to_humans": "In your hands"
+    },
+    "openChat": "Open chat",
+    "history": "Offers",
+    "you": "You",
+    "yourAgent": "Your agent",
+    "theirAgent": "Their agent",
+    "final": "Final",
+    "offerStatus": {
+      "pending": "Waiting for an answer",
+      "accepted": "Accepted",
+      "rejected": "Declined",
+      "countered": "Countered",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn",
+      "awaiting_approval": "Waiting for confirmation"
+    },
+    "gapTitle": "Where the prices stand",
+    "gapClosed": "Prices met",
+    "gapLeft": "Gap",
+    "agreedTitle": "Deal agreed",
+    "agreedBody": "Both of you confirmed. Arrange the viewing, documents and payment in the chat.",
+    "confirmTitle": "The agents agreed on a price",
+    "confirmed": "Confirmed",
+    "notYet": "Not yet",
+    "confirm": "Confirm",
+    "decline": "Decline",
+    "waitingOther": "You confirmed. Waiting for the other side.",
+    "confirmNote": "Nothing is final until both of you confirm. Declining stops the agents and reopens talks.",
+    "theirOffer": "Their offer",
+    "theirFinal": "Their final offer",
+    "accept": "Accept",
+    "reject": "Decline",
+    "counter": "Counter",
+    "counterPlaceholder": "Your price in {currency}",
+    "waitingFor": "Waiting for {name} to answer.",
+    "letAgent": "Let my agent negotiate",
+    "letAgentBuyer": "It makes offers for you, step by step, and never pays more than your limit.",
+    "letAgentSeller": "It answers offers for you and never goes below your lowest price.",
+    "maxPrice": "Most I'll pay",
+    "minPrice": "Lowest price I'll accept",
+    "limitSealed": "Encrypted. Nobody else ever sees it.",
+    "startAgent": "Start my agent",
+    "updateAgent": "Update my agent",
+    "agentWorking": "Your agent is negotiating",
+    "agentWorkingBody": "Strategy: {strategy}. It will ask you before any price is final.",
+    "takeOver": "Take over",
+    "agentNeverCloses": "Your agent never closes a deal alone: you confirm the final price.",
+    "strategy": "How it negotiates",
+    "strategyName": {
+      "firm": "Firm",
+      "balanced": "Balanced",
+      "flexible": "Flexible"
+    },
+    "strategyHint": {
+      "firm": "Holds out, gives ground late",
+      "balanced": "Steady steps",
+      "flexible": "Moves early, closes fast"
+    },
+    "backToListings": "My listings",
+    "sellerAgentTitle": "Agent for this listing",
+    "sellerAgentOn": "Your agent is on.",
+    "sellerAgentStats": "Strategy: {strategy}. Negotiations handled: {n}.",
+    "sellerAgentHow1": "It answers every offer on this listing for you, day and night.",
+    "sellerAgentHow2": "It never goes below the lowest price you set, and nobody else can see that price.",
+    "sellerAgentHow3": "When a buyer and your agent meet on a price, you confirm it before anything is final.",
+    "sellerAgentSaved": "Saved. Your agent now answers offers on this listing.",
+    "pause": "Pause",
+    "letAgentHunt": "Let an agent hunt",
+    "huntOn": "Agent hunting",
+    "huntPaused": "Agent paused",
+    "huntHow": "When a listing matches this search, your agent opens a negotiation below the asking price and works up to your budget. You confirm any final price.",
+    "openBelow": "Start {pct}% below the asking price",
+    "startHunt": "Start hunting",
+    "errorGeneric": "Something went wrong. Try again.",
+    "proposed": "Proposed"
   }
 }

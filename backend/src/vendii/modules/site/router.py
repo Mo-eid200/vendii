@@ -17,7 +17,9 @@ router = APIRouter(tags=["site"])
 
 PUBLIC_SETTINGS = {"listing.max_images", "messaging.max_message_chars", "booking.hold_minutes",
                    "site.support_email", "site.support_phone", "site.social_links", "site.announcement",
-                   "site.default_theme", "ads.label_sponsored", "promotions.max_ribbons"}
+                   "site.default_theme", "ads.label_sponsored", "promotions.max_ribbons",
+                   "legal.company_name", "legal.company_nipt", "legal.company_address", "legal.privacy_email",
+                   "legal.terms_version", "legal.updated_at"}
 
 
 @router.get("/v1/site/config")

@@ -66,6 +66,15 @@ class Settings(BaseSettings):
 
     # Speech-to-text for voice search (OpenAI-compatible /audio/transcriptions); empty = browser speech only
     # Payments for promotions. Provider is chosen in Dashboard → Settings (payments.provider).
+    # Social sign-in (OpenID Connect). A provider shows on the sign-in page only once its keys are set.
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    microsoft_client_id: str = ""
+    microsoft_client_secret: SecretStr = SecretStr("")
+    apple_client_id: str = ""            # the Services ID, e.g. com.vendii.web
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: SecretStr = SecretStr("")   # contents of the .p8 key (PEM)
     stripe_secret_key: SecretStr = SecretStr("")
     stripe_webhook_secret: SecretStr = SecretStr("")
     import_proxy_url: str = ""          # egress proxy for the listing importer (blocks private ranges)

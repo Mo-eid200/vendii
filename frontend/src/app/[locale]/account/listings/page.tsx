@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles } from "lucide-react";
+import { Bot, ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -83,6 +83,9 @@ function AccountListings() {
                   <Link href={`/account/listings/${r.id}/promote`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
                     <Sparkles size={14} /> {t("promote")}
                   </Link>
+                )}
+                {["active", "under_offer"].includes(r.status) && (
+                  <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
                 )}
                 {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}
                 {(r.status === "paused" || r.status === "expired") && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}

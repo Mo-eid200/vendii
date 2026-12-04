@@ -15,7 +15,7 @@ never crosses the reservation price. Decisions:
     accept           counter-offer is at least as good as what we would offer next
     request_approval same, but the mandate says a human confirms acceptance
     counter          make `amount`
-    escalate         the gap is small enough that humans should close it
+    escalate         the gap is small: propose meeting in the middle (`amount`); both humans still confirm the result
     walk_away        out of rounds / past deadline without agreement
 
 Output is a `Decision`, which by construction has no field that could carry the reservation
@@ -134,7 +134,12 @@ def decide(m: Mandate, s: State) -> Decision:
         if _better_or_equal(m.side, their, m.reservation):
             gap = abs(their - proposal)
             if gap * 10_000 <= m.near_deal_gap_bps * max(proposal, 1):
-                return Decision("escalate", reason="within near-deal gap; humans should close")
+                # Close enough: offer to meet in the middle. Built only from the two visible prices, never the limit.
+                step = max(m.rounding, 1)
+                mid = (their + proposal) / 2
+                mid_r = math.floor(mid / step) * step if m.side == "buyer" else math.ceil(mid / step) * step
+                lo, hi = sorted((their, proposal))
+                return Decision("escalate", amount=int(min(max(mid_r, lo), hi)), reason="near deal: split the difference")
     return Decision("counter", amount=proposal)
 
 
@@ -142,6 +147,17 @@ def _accept(m: Mandate, amount: int, reason: str) -> Decision:
     if m.auto_accept:
         return Decision("accept", amount=amount, reason=reason)
     return Decision("request_approval", amount=amount, reason=reason)
+
+
+def nice_step(amount: int) -> int:
+    """Round offers like a person would: €1 under €1k, €10 under €10k, €100 under €100k, then €500 (minor units)."""
+    if amount < 100_000:
+        return 100
+    if amount < 1_000_000:
+        return 1_000
+    if amount < 10_000_000:
+        return 10_000
+    return 50_000
 
 
 def beta_for(strategy: str, custom: float | None = None) -> float:

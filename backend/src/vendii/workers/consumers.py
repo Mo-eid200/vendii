@@ -96,6 +96,13 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
             await email_account(conn, settings, s["account_id"], "saved_search_match",
                                 {"title": title, "search": s["name"] or ""}, f"/l/{code}")
             await push_realtime(s["account_id"], {"type": "saved_search_match", "listing_id": str(ev.aggregate_id)})
+            hunt = await db.fetch_val(conn, "SELECT id FROM negotiation.hunts WHERE saved_search_id = :s AND status = 'active'",
+                                      {"s": s["id"]})
+            if hunt:  # the buyer's agent takes it from here (negotiation-agent group)
+                from vendii.core.outbox import emit
+
+                await emit(conn, None, event_type="hunt.matched", aggregate_type="hunt", aggregate_id=hunt,
+                           payload={"listing_id": str(ev.aggregate_id)})
 
 
 async def notifier(settings: Settings, ev: Event) -> None:
@@ -133,18 +140,39 @@ async def notifier(settings: Settings, ev: Event) -> None:
         elif ev.type == "offer.created":
             to = ev.payload.get("to_account_id")
             if to:
+                link = f"/account/deals/{ev.aggregate_id}"
                 await push_realtime(to, {"type": "offer", "negotiation_id": str(ev.aggregate_id), **ev.payload})
                 await notify(conn, account_id=to, kind="offer_received", title_key="notify.offer_received",
                              params={"amount": ev.payload.get("amount"), "currency": ev.payload.get("currency")},
-                             link=f"/negotiations/{ev.aggregate_id}")
-        elif ev.type in {"negotiation.agreed", "negotiation.approval_requested", "negotiation.escalated"}:
-            parties = await db.fetch_one(conn, "SELECT buyer_account_id, seller_account_id FROM negotiation.negotiations "
-                                               "WHERE id = :id", {"id": ev.aggregate_id})
+                             link=link, dedupe_window_s=600 if ev.payload.get("made_by") == "agent" else 0)
+                if ev.payload.get("made_by") != "agent":  # agent-to-agent rounds would flood inboxes
+                    await email_account(conn, settings, to, "offer_received",
+                                        {"amount": _money(ev.payload.get("amount"), ev.payload.get("currency"))}, link)
+        elif ev.type == "negotiation.confirmation_needed":
+            link = f"/account/deals/{ev.aggregate_id}"
+            title = await db.fetch_val(conn, "SELECT l.title FROM negotiation.negotiations n JOIN listing.listings l "
+                                             "ON l.id = n.listing_id WHERE n.id = :id", {"id": ev.aggregate_id})
+            for acc in ev.payload.get("to_account_ids", []):
+                await notify(conn, account_id=acc, kind="confirm_needed", title_key="notify.confirm_needed",
+                             params={"amount": ev.payload.get("amount"), "currency": ev.payload.get("currency")}, link=link)
+                await push_realtime(acc, {"type": ev.type, "negotiation_id": str(ev.aggregate_id)})
+                await email_account(conn, settings, acc, "confirm_needed",
+                                    {"title": title or "", "amount": _money(ev.payload.get("amount"), ev.payload.get("currency"))},
+                                    link)
+        elif ev.type in {"negotiation.agreed", "negotiation.escalated", "negotiation.declined", "negotiation.closed"}:
+            parties = await db.fetch_one(conn, "SELECT n.buyer_account_id, n.seller_account_id, l.title FROM "
+                                               "negotiation.negotiations n JOIN listing.listings l ON l.id = n.listing_id "
+                                               "WHERE n.id = :id", {"id": ev.aggregate_id})
             if parties:
-                for acc in parties.values():
+                link = f"/account/deals/{ev.aggregate_id}"
+                for acc in (parties["buyer_account_id"], parties["seller_account_id"]):
                     await notify(conn, account_id=acc, kind=ev.type.replace(".", "_"),
-                                 title_key=f"notify.{ev.type}", link=f"/negotiations/{ev.aggregate_id}")
+                                 title_key=f"notify.{ev.type}", link=link)
                     await push_realtime(acc, {"type": ev.type, "negotiation_id": str(ev.aggregate_id)})
+                    if ev.type == "negotiation.agreed":
+                        await email_account(conn, settings, acc, "deal_agreed",
+                                            {"title": parties["title"],
+                                             "amount": _money(ev.payload.get("amount"), ev.payload.get("currency"))}, link)
         elif ev.type == "conversation.read":
             others = await db.fetch_all(conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = :c "
                                               "AND account_id <> CAST(:a AS uuid)",
@@ -153,7 +181,15 @@ async def notifier(settings: Settings, ev: Event) -> None:
                 await push_realtime(r["account_id"], {"type": "read", "conversation_id": str(ev.aggregate_id), **ev.payload})
 
 
+def _money(amount: object, currency: object) -> str:
+    try:
+        return f"{int(amount) / 100:,.0f} {currency or ''}".strip()  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return ""
+
+
 async def negotiation_agent(settings: Settings, ev: Event) -> None:
+    from vendii.modules.negotiation import agents
     from vendii.modules.negotiation.service import agent_step
 
     if ev.type == "offer.created":
@@ -161,6 +197,10 @@ async def negotiation_agent(settings: Settings, ev: Event) -> None:
         await agent_step(settings, ev.aggregate_id, other)  # type: ignore[arg-type]
     elif ev.type == "negotiation.agent_enabled":
         await agent_step(settings, ev.aggregate_id, ev.payload["side"])
+    elif ev.type == "hunt.matched":
+        await agents.hunt_matched(settings, ev.aggregate_id, uuid.UUID(ev.payload["listing_id"]))
+    elif ev.type == "hunt.started":
+        await agents.hunt_scan(settings, ev.aggregate_id)
 
 
 async def media_importer(settings: Settings, ev: Event) -> None:

@@ -99,6 +99,7 @@ export interface Listing {
   listing_badges?: string[];
   promo?: Promo;
   contact_options: { chat: boolean; phone: boolean; whatsapp: boolean };
+  phone_hint?: string | null;
   quality_score: number | null;
   published_at: string | null;
   is_owner: boolean;
@@ -249,6 +250,7 @@ export interface Profile extends ProfileCard {
   open_now: boolean | null;
   social_links: Record<string, string>;
   contact: { chat: boolean; phone: boolean; whatsapp: boolean };
+  phone_hint?: string | null;
   license: { number: string | null; authority: string | null; status: string; expires_at: string | null } | null;
   organization: { legal_name: string; trade_name: string | null; kind: string; founded_year: number | null;
                   employees_range: string | null; website: string | null; team_size: number } | null;
@@ -343,4 +345,76 @@ export interface PromoteQuote {
   discount: number;
   total: number;
   lines: { product_key: string; kind: string; duration_key: string; hours: number; amount: number }[];
+}
+
+// --- negotiations, agents, hunts ----------------------------------------------------------------------------
+export type Side = "buyer" | "seller";
+export type Strategy = "firm" | "balanced" | "flexible";
+
+export interface NegotiationRow {
+  id: string;
+  status: "open" | "agreed" | "no_agreement" | "cancelled" | "expired" | "escalated_to_humans";
+  currency: string;
+  list_amount: number | null;
+  agreed_amount: number | null;
+  round: number;
+  max_rounds: number;
+  deadline_at: string | null;
+  opened_at: string;
+  updated_at: string;
+  buyer_mode: "manual" | "assisted" | "agent";
+  seller_mode: "manual" | "assisted" | "agent";
+  pending_offer_id: string | null;
+  buyer_confirmed_at: string | null;
+  seller_confirmed_at: string | null;
+  from_hunt: boolean;
+  my_side: Side;
+  listing_id: string;
+  public_code: string;
+  title: string;
+  price_amount: number | null;
+  price_currency: string | null;
+  cover: { key?: string; url?: string } | null;
+  counterpart_name: string;
+  counterpart_handle: string | null;
+  last_amount: number | null;
+  last_side: Side | null;
+  last_made_by: "human" | "agent" | null;
+  last_status: string | null;
+  deal_id: string | null;
+  needs_me: boolean;
+}
+
+export interface Offer {
+  id: string;
+  round: number;
+  from_side: Side;
+  made_by: "human" | "agent";
+  amount: number;
+  currency: string;
+  kind: "offer" | "counter_offer" | "final_offer";
+  status: "pending" | "accepted" | "rejected" | "countered" | "expired" | "withdrawn" | "awaiting_approval";
+  created_at: string;
+}
+
+export interface NegotiationView extends NegotiationRow {
+  conversation_id: string;
+  offers: Offer[];
+  timeline: { event: string; actor_side: Side | "system" | null; actor_kind: string; offer_id: string | null; data: Record<string, unknown>; created_at: string }[];
+  my_agent: { strategy: Strategy; status: string; auto_accept: boolean; opening_amount: number } | null;
+}
+
+export interface Hunt {
+  id: string;
+  saved_search_id: string;
+  search_name: string | null;
+  natural_query: string | null;
+  currency: string;
+  opening_discount_bps: number;
+  strategy: Strategy;
+  max_open: number;
+  status: "active" | "paused" | "ended";
+  negotiations_started: number;
+  open_now: number;
+  agreed: number;
 }

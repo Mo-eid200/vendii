@@ -9,7 +9,7 @@ import { Announcement } from "@/components/Announcement";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
-import { THEME_COOKIE, THEMES, type Theme } from "@/components/ThemeSwitcher";
+import { DEFAULT_THEME, isTheme, THEME_COOKIE, type Theme } from "@/lib/theme";
 import { api } from "@/lib/api";
 import { routing, rtlLocales } from "@/i18n/routing";
 import "../globals.css";
@@ -18,7 +18,7 @@ const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], variable:
 const body = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree", display: "swap" });
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-arabic", display: "swap" });
 
-export const viewport = { themeColor: "#2747d6", width: "device-width", initialScale: 1 };
+export const viewport = { themeColor: "#15171b", width: "device-width", initialScale: 1 };
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: "brand" });
   return {
     title: { default: "VENDII", template: "%s · VENDII" },
-    description: t("tagline"),
+    description: t("description"),
+    authors: [{ name: "OpenQCore Albania" }],
     alternates: { languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])) },
     manifest: "/manifest.webmanifest",
     applicationName: "VENDII",
@@ -42,11 +43,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();
-  // Visitor's choice (cookie) → owner's default (Dashboard → Settings → site.default_theme) → follow the device.
+  // Visitor's choice (cookie) → owner's default (Dashboard → Settings → site.default_theme) → graphite (dark).
   const chosen = (await cookies()).get(THEME_COOKIE)?.value;
   const siteDefault = chosen ? null : await api<{ settings: Record<string, unknown> }>("/v1/site/config", { locale, revalidate: 300 })
     .then((c) => c.settings["site.default_theme"]).catch(() => null);
-  const theme: Theme = [chosen, siteDefault].find((v): v is Theme => THEMES.includes(v as Theme)) ?? "system";
+  const theme: Theme = [chosen, siteDefault].find(isTheme) ?? DEFAULT_THEME;
 
   return (
     <html lang={locale} dir={rtlLocales.has(locale) ? "rtl" : "ltr"} data-theme={theme} suppressHydrationWarning

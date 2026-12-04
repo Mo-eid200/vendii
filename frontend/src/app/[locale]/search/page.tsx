@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { List, Map as MapIcon, X } from "lucide-react";
-import { cardSpan, ListingCard } from "@/components/ListingCard";
+import { ListingCard } from "@/components/ListingCard";
+import { cardSpan } from "@/lib/promo";
 import { AdSlot, type Slot } from "@/components/AdSlot";
 import { MapView } from "@/components/MapView";
 import { Pagination } from "@/components/Pagination";

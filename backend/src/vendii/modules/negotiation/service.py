@@ -66,7 +66,8 @@ async def _timeline(conn: AsyncConnection, nid: uuid.UUID, event: str, side: str
                      {"n": nid, "e": event, "s": side, "k": kind, "o": offer_id, "d": db.jsonb(data or {})})
 
 
-async def open_negotiation(ctx: RequestContext, body: OpenIn) -> dict[str, Any]:
+async def open_negotiation(ctx: RequestContext, body: OpenIn, *, hunt_id: uuid.UUID | None = None,
+                           buyer_mandate: dict[str, Any] | None = None) -> dict[str, Any]:
     from vendii.modules.messaging.service import StartIn, start_listing_conversation
 
     buyer = ctx.actor.require_account()
@@ -92,8 +93,16 @@ async def open_negotiation(ctx: RequestContext, body: OpenIn) -> dict[str, Any]:
             {"id": nid, "l": body.listing_id, "c": conv["conversation_id"], "b": buyer, "s": listing["account_id"],
              "cur": listing["price_currency"] or "EUR", "list": listing["price_amount"],
              "rounds": await setting_int(conn, "negotiation.default_max_rounds", 12, lo=1, hi=50)})
-        await _timeline(conn, nid, "opened", "buyer", "human")
-        offer = await _make_offer(conn, ctx, nid, "buyer", body.amount, body.terms, made_by="human")
+        await _timeline(conn, nid, "opened", "buyer", "agent" if hunt_id else "human")
+        if hunt_id:
+            await db.execute(conn, "UPDATE negotiation.negotiations SET hunt_id = :h WHERE id = :n", {"h": hunt_id, "n": nid})
+        from vendii.modules.negotiation import agents
+
+        await agents.attach_listing_agent(conn, nid, body.listing_id, listing["price_amount"])
+        if buyer_mandate is not None:
+            await agents.store_mandate(conn, nid, buyer_mandate)
+        offer = await _make_offer(conn, ctx, nid, "buyer", body.amount, body.terms,
+                                  made_by="agent" if hunt_id else "human")
         await db.execute(conn, "UPDATE listing.stats SET offers = offers + 1 WHERE listing_id = :l", {"l": body.listing_id})
     return {"negotiation_id": nid, "conversation_id": conv["conversation_id"], "offer": offer}
 
@@ -104,17 +113,20 @@ async def _make_offer(conn: AsyncConnection, ctx: RequestContext, nid: uuid.UUID
     assert n is not None
     if n["status"] != "open":
         raise Conflict("this negotiation is closed", code="negotiation_closed")
-    last = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE negotiation_id = :n ORDER BY created_at DESC "
-                                    "LIMIT 1", {"n": nid})
+    last = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE negotiation_id = :n ORDER BY created_at DESC, "
+                                    "id DESC LIMIT 1", {"n": nid})
     if last and last["from_side"] == side and last["status"] in {"pending", "awaiting_approval"}:
         raise Conflict("wait for the other side to answer your offer", code="not_your_turn")
     own_round = await db.fetch_val(conn, "SELECT coalesce(max(round), 0) FROM negotiation.offers "
                                          "WHERE negotiation_id = :n AND from_side = :s", {"n": nid, "s": side})
     if own_round >= n["max_rounds"]:
         raise Conflict("no rounds left", code="max_rounds")
-    if last and last["status"] == "pending":
+    if last and last["status"] in {"pending", "awaiting_approval"}:
         await db.execute(conn, "UPDATE negotiation.offers SET status = 'countered', decided_at = now() WHERE id = :id",
                          {"id": last["id"]})
+    if n["pending_offer_id"] is not None:  # a new price replaces an agreement that was waiting for confirmation
+        await db.execute(conn, "UPDATE negotiation.negotiations SET pending_offer_id = NULL, buyer_confirmed_at = NULL, "
+                               "seller_confirmed_at = NULL WHERE id = :n", {"n": nid})
     oid = uuid7()
     account = n["buyer_account_id"] if side == "buyer" else n["seller_account_id"]
     await db.execute(
@@ -157,24 +169,94 @@ async def respond(settings: Settings, ctx: RequestContext, offer_id: uuid.UUID,
             raise Conflict(f"this offer is already {offer['status']}", code="offer_closed")
         if n["status"] != "open":
             raise Conflict("this negotiation is closed", code="negotiation_closed")
-        new_status = "accepted" if decision == "accept" else "rejected"
-        await db.execute(conn, "UPDATE negotiation.offers SET status = :s, decided_at = now(), decided_by_user_id = :u "
-                               "WHERE id = :id", {"s": new_status, "u": ctx.actor.user_id, "id": offer_id})
-        await _timeline(conn, nid, "agreement" if decision == "accept" else "rejected", side, "human", offer_id)
         if decision == "reject":
+            await db.execute(conn, "UPDATE negotiation.offers SET status = 'rejected', decided_at = now(), "
+                                   "decided_by_user_id = :u WHERE id = :id", {"u": ctx.actor.user_id, "id": offer_id})
+            await db.execute(conn, "UPDATE negotiation.negotiations SET pending_offer_id = NULL, buyer_confirmed_at = NULL, "
+                                   "seller_confirmed_at = NULL WHERE id = :n", {"n": nid})
+            await _timeline(conn, nid, "rejected", side, "human", offer_id)
             await emit(conn, ctx, event_type="offer.rejected", aggregate_type="negotiation", aggregate_id=nid,
                        payload={"offer_id": str(offer_id)})
             return {"status": "rejected"}
-        await db.execute(conn, "UPDATE negotiation.negotiations SET status = 'agreed', agreed_amount = :a, agreed_offer_id = :o, "
-                               "close_reason = 'agreement', closed_at = now() WHERE id = :n",
-                         {"a": offer["amount"], "o": offer_id, "n": nid})
-        await db.execute(conn, "UPDATE negotiation.mandates SET status = 'completed' WHERE negotiation_id = :n", {"n": nid})
-        await audit(conn, ctx, action="offer.accept", target_type="offer", target_id=offer_id,
-                    after={"amount": offer["amount"], "currency": offer["currency"]})
-        deal_id = await deals.create_from_negotiation(conn, ctx, nid)
-        await emit(conn, ctx, event_type="negotiation.agreed", aggregate_type="negotiation", aggregate_id=nid,
-                   payload={"offer_id": str(offer_id), "amount": offer["amount"], "deal_id": str(deal_id)})
-        return {"status": "accepted", "deal_id": deal_id}
+        # Accepting an offer an agent made means its owner has not said yes yet: ask them before closing.
+        return await _agree(conn, ctx, n, offer, confirmed_by=side)
+
+
+async def _agree(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any], offer: dict[str, Any], *,
+                 confirmed_by: Literal["buyer", "seller"] | None) -> dict[str, Any]:
+    """Both sides must have said yes to `offer`. A human who made or accepted it has; an agent's yes needs its owner.
+
+    Records who has confirmed. When both have, the deal is created; otherwise both are asked and the offer waits.
+    """
+    nid = n["id"]
+    maker = offer["from_side"]
+    confirmed = {"buyer": n.get("buyer_confirmed_at") is not None and n.get("pending_offer_id") == offer["id"],
+                 "seller": n.get("seller_confirmed_at") is not None and n.get("pending_offer_id") == offer["id"]}
+    if offer["made_by"] == "human":
+        confirmed[maker] = True
+    if confirmed_by:
+        confirmed[confirmed_by] = True
+    if all(confirmed.values()):
+        return await _finalize(conn, ctx, n, offer)
+    await db.execute(
+        conn, "UPDATE negotiation.offers SET status = 'awaiting_approval' WHERE id = :id", {"id": offer["id"]})
+    await db.execute(
+        conn, "UPDATE negotiation.negotiations SET pending_offer_id = :o, "
+              "buyer_confirmed_at = CASE WHEN :b THEN coalesce(buyer_confirmed_at, now()) END, "
+              "seller_confirmed_at = CASE WHEN :s THEN coalesce(seller_confirmed_at, now()) END, "
+              "buyer_mode = 'manual', seller_mode = 'manual' WHERE id = :n",
+        {"o": offer["id"], "b": confirmed["buyer"], "s": confirmed["seller"], "n": nid})
+    waiting = [k for k, v in confirmed.items() if not v]
+    await _timeline(conn, nid, "approval_requested", confirmed_by or "system", "human" if confirmed_by else "agent",
+                    offer["id"], {"waiting_for": waiting})
+    await emit(conn, ctx, event_type="negotiation.confirmation_needed", aggregate_type="negotiation", aggregate_id=nid,
+               payload={"offer_id": str(offer["id"]), "amount": offer["amount"], "currency": offer["currency"],
+                        "waiting_for": waiting,
+                        "to_account_ids": [str(n[f"{w}_account_id"]) for w in waiting]})
+    return {"status": "awaiting_confirmation", "waiting_for": waiting}
+
+
+async def _finalize(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any], offer: dict[str, Any]) -> dict[str, Any]:
+    nid, offer_id = n["id"], offer["id"]
+    await db.execute(conn, "UPDATE negotiation.offers SET status = 'accepted', decided_at = now(), decided_by_user_id = :u "
+                           "WHERE id = :id", {"u": ctx.actor.user_id, "id": offer_id})
+    await db.execute(conn, "UPDATE negotiation.negotiations SET status = 'agreed', agreed_amount = :a, agreed_offer_id = :o, "
+                           "pending_offer_id = NULL, close_reason = 'agreement', closed_at = now(), "
+                           "buyer_confirmed_at = coalesce(buyer_confirmed_at, now()), "
+                           "seller_confirmed_at = coalesce(seller_confirmed_at, now()) WHERE id = :n",
+                     {"a": offer["amount"], "o": offer_id, "n": nid})
+    await db.execute(conn, "UPDATE negotiation.mandates SET status = 'completed' WHERE negotiation_id = :n", {"n": nid})
+    await _timeline(conn, nid, "agreement", None, "system", offer_id)
+    await audit(conn, ctx, action="offer.accept", target_type="offer", target_id=offer_id,
+                after={"amount": offer["amount"], "currency": offer["currency"]})
+    deal_id = await deals.create_from_negotiation(conn, ctx, nid)
+    await emit(conn, ctx, event_type="negotiation.agreed", aggregate_type="negotiation", aggregate_id=nid,
+               payload={"offer_id": str(offer_id), "amount": offer["amount"], "currency": offer["currency"],
+                        "deal_id": str(deal_id)})
+    return {"status": "accepted", "deal_id": deal_id}
+
+
+async def confirm(ctx: RequestContext, nid: uuid.UUID, decision: Literal["confirm", "decline"]) -> dict[str, Any]:
+    """Each side's human says yes (or no) to the price their agents reached."""
+    async with db.transaction(ctx) as conn:
+        n = await _lock(conn, nid)
+        side = _side(n, ctx.actor.account_id)
+        if n["status"] != "open" or n["pending_offer_id"] is None:
+            raise Conflict("there is nothing to confirm", code="nothing_to_confirm")
+        offer = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE id = :id", {"id": n["pending_offer_id"]})
+        assert offer is not None
+        if decision == "decline":
+            await db.execute(conn, "UPDATE negotiation.offers SET status = 'rejected', decided_at = now(), "
+                                   "decided_by_user_id = :u WHERE id = :id", {"u": ctx.actor.user_id, "id": offer["id"]})
+            await db.execute(conn, "UPDATE negotiation.negotiations SET pending_offer_id = NULL, buyer_confirmed_at = NULL, "
+                                   "seller_confirmed_at = NULL WHERE id = :n", {"n": nid})
+            await db.execute(conn, "UPDATE negotiation.mandates SET status = 'paused' WHERE negotiation_id = :n "
+                                   "AND status = 'active'", {"n": nid})
+            await _timeline(conn, nid, "declined", side, "human", offer["id"])
+            await emit(conn, ctx, event_type="negotiation.declined", aggregate_type="negotiation", aggregate_id=nid,
+                       payload={"side": side, "to_account_id": str(n["seller_account_id" if side == "buyer" else "buyer_account_id"])})
+            return {"status": "declined"}
+        return await _agree(conn, ctx, n, offer, confirmed_by=side)
 
 
 async def set_mandate(settings: Settings, ctx: RequestContext, nid: uuid.UUID, body: MandateIn) -> dict[str, Any]:
@@ -205,6 +287,18 @@ async def set_mandate(settings: Settings, ctx: RequestContext, nid: uuid.UUID, b
     return {"mandate_id": mid, "side": side, "strategy": body.strategy}
 
 
+async def revoke_mandate(ctx: RequestContext, nid: uuid.UUID) -> dict[str, Any]:
+    """Take back control: the agent stops, the person negotiates by hand."""
+    async with db.transaction(ctx) as conn:
+        n = await _lock(conn, nid)
+        side = _side(n, ctx.actor.account_id)
+        await db.execute(conn, "UPDATE negotiation.mandates SET status = 'revoked' WHERE negotiation_id = :n AND side = :s "
+                               "AND status IN ('active','paused')", {"n": nid, "s": side})
+        await db.execute(conn, f"UPDATE negotiation.negotiations SET {side}_mode = 'manual' WHERE id = :n", {"n": nid})
+        await _timeline(conn, nid, "agent_stopped", side, "human")
+    return {"side": side, "mode": "manual"}
+
+
 async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", "seller"]) -> str:
     """Run by the worker when it is `side`'s turn and that side has an active mandate."""
     ctx = RequestContext(actor=Actor(kind="agent"), trace_id=f"agent-{nid}")
@@ -217,7 +311,7 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
         if m is None:
             return "skip"
         last = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE negotiation_id = :n "
-                                        "ORDER BY created_at DESC LIMIT 1", {"n": nid})
+                                        "ORDER BY created_at DESC, id DESC LIMIT 1", {"n": nid})
         if last and last["from_side"] == side:
             return "not_our_turn"
         own = await db.fetch_one(conn, "SELECT max(round) AS r, (array_agg(amount ORDER BY round DESC))[1] AS amt "
@@ -229,7 +323,8 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
         mandate = engine.Mandate(side=side, reservation=reservation, opening=m["opening_amount"],
                                  beta=float(m["concession_beta"]), min_step=m["min_step_amount"],
                                  jitter_bps=m["jitter_bps"], auto_accept=m["auto_accept"],
-                                 near_deal_gap_bps=m["near_deal_gap_bps"])
+                                 near_deal_gap_bps=m["near_deal_gap_bps"],
+                                 rounding=engine.nice_step(n["list_amount"] or m["opening_amount"]))
         del reservation
         d = engine.decide(mandate, engine.State(
             round=own["r"] or 0, max_rounds=n["max_rounds"], last_own_offer=own["amt"],
@@ -239,18 +334,15 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
         if d.action == "counter":
             assert d.amount is not None
             await _make_offer(conn, actor_ctx, nid, side, d.amount, {}, made_by="agent")
-        elif d.action == "request_approval":
+        elif d.action in {"request_approval", "accept"}:
+            # The price is inside this side's mandate. Both humans still confirm unless they pre-approved (auto_accept).
             assert last is not None
-            await db.execute(conn, "UPDATE negotiation.offers SET status = 'awaiting_approval' WHERE id = :id", {"id": last["id"]})
-            await _timeline(conn, nid, "approval_requested", side, "agent", last["id"])
-            await emit(conn, actor_ctx, event_type="negotiation.approval_requested", aggregate_type="negotiation",
-                       aggregate_id=nid, payload={"offer_id": str(last["id"]), "side": side})
+            await _agree(conn, actor_ctx, n, last, confirmed_by=side if d.action == "accept" else None)
         elif d.action == "escalate":
-            # Gap is small: hand the last mile back to both humans; the negotiation stays open.
-            await db.execute(conn, "UPDATE negotiation.negotiations SET buyer_mode = 'manual', seller_mode = 'manual' "
-                                   "WHERE id = :n", {"n": nid})
-            await _timeline(conn, nid, "escalated", side, "agent", data={"reason": d.reason})
-            await emit(conn, actor_ctx, event_type="negotiation.escalated", aggregate_type="negotiation", aggregate_id=nid)
+            # Gap is small: propose the midpoint as a final offer. If the other side takes it, both humans confirm.
+            assert d.amount is not None
+            await _timeline(conn, nid, "split_difference", side, "agent", data={"amount": d.amount})
+            await _make_offer(conn, actor_ctx, nid, side, d.amount, {}, made_by="agent", final=True)
         elif d.action == "walk_away":
             await db.execute(conn, "UPDATE negotiation.negotiations SET status = 'no_agreement', close_reason = :r, "
                                    "closed_at = now() WHERE id = :n", {"r": d.reason, "n": nid})
@@ -258,27 +350,70 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
             await _timeline(conn, nid, "no_agreement", side, "agent", data={"reason": d.reason})
             await emit(conn, actor_ctx, event_type="negotiation.closed", aggregate_type="negotiation", aggregate_id=nid,
                        payload={"reason": d.reason})
-        elif d.action == "accept":
-            assert last is not None
-            await db.execute(conn, "UPDATE negotiation.offers SET status = 'awaiting_approval' WHERE id = :id", {"id": last["id"]})
         await audit(conn, actor_ctx, action=f"agent.negotiation.{d.action}", target_type="negotiation", target_id=nid,
                     after={"amount": d.amount, "reason": d.reason})
         return d.action
 
 
-async def view(ctx: RequestContext, nid: uuid.UUID) -> dict[str, Any]:
+LIST_SQL = """
+SELECT n.id, n.status, n.currency, n.list_amount, n.agreed_amount, n.round, n.max_rounds, n.deadline_at, n.opened_at,
+       n.closed_at, n.updated_at, n.buyer_mode, n.seller_mode, n.pending_offer_id, n.buyer_confirmed_at,
+       n.seller_confirmed_at, n.hunt_id IS NOT NULL AS from_hunt,
+       CASE WHEN n.buyer_account_id = :me THEN 'buyer' ELSE 'seller' END AS my_side,
+       l.id AS listing_id, l.public_code, l.title, l.price_amount, l.price_currency,
+       (SELECT d.card->'cover' FROM search.listing_documents d WHERE d.listing_id = l.id) AS cover,
+       other.display_name AS counterpart_name, other.handle AS counterpart_handle,
+       lo.amount AS last_amount, lo.from_side AS last_side, lo.made_by AS last_made_by, lo.status AS last_status,
+       (SELECT dl.id FROM deal.deals dl WHERE dl.negotiation_id = n.id) AS deal_id
+  FROM negotiation.negotiations n
+  JOIN listing.listings l ON l.id = n.listing_id
+  JOIN identity.accounts other ON other.id = CASE WHEN n.buyer_account_id = :me THEN n.seller_account_id
+                                                 ELSE n.buyer_account_id END
+  LEFT JOIN LATERAL (SELECT amount, from_side, made_by, status FROM negotiation.offers o WHERE o.negotiation_id = n.id
+                      ORDER BY o.created_at DESC, o.id DESC LIMIT 1) lo ON true
+"""
+
+
+def _needs_me(r: dict[str, Any]) -> bool:
+    if r["status"] != "open":
+        return False
+    if r["pending_offer_id"] is not None:
+        return r[f"{r['my_side']}_confirmed_at"] is None
+    return r["last_side"] is not None and r["last_side"] != r["my_side"] and r["last_status"] == "pending" \
+        and r[f"{r['my_side']}_mode"] != "agent"
+
+
+async def my_negotiations(ctx: RequestContext, role: Literal["buying", "selling", "all"] = "all",
+                          status: Literal["open", "closed", "all"] = "all") -> list[dict[str, Any]]:
+    me = ctx.actor.require_account()
+    where = {"buying": "n.buyer_account_id = :me", "selling": "n.seller_account_id = :me",
+             "all": "(n.buyer_account_id = :me OR n.seller_account_id = :me)"}[role]
+    if status == "open":
+        where += " AND n.status = 'open'"
+    elif status == "closed":
+        where += " AND n.status <> 'open'"
     async with db.read_only() as conn:
-        n = await db.fetch_one(conn, "SELECT id, listing_id, conversation_id, buyer_account_id, seller_account_id, currency, "
-                                     "list_amount, status, buyer_mode, seller_mode, round, max_rounds, deadline_at, "
-                                     "agreed_amount, close_reason, opened_at, closed_at "
-                                     "FROM negotiation.negotiations WHERE id = :id", {"id": nid})
-        if n is None:
+        rows = await db.fetch_all(conn, LIST_SQL + f" WHERE {where} ORDER BY n.updated_at DESC LIMIT 200", {"me": me})
+    return [{**r, "needs_me": _needs_me(r)} for r in rows]
+
+
+async def view(ctx: RequestContext, nid: uuid.UUID) -> dict[str, Any]:
+    me = ctx.actor.account_id
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(conn, LIST_SQL + " WHERE n.id = :id", {"me": me, "id": nid})
+        n = rows[0] if rows else None
+        raw = await db.fetch_one(conn, "SELECT buyer_account_id, seller_account_id, conversation_id "
+                                       "FROM negotiation.negotiations WHERE id = :id", {"id": nid})
+        if n is None or raw is None:
             raise NotFound("negotiation not found")
-        _side(n, ctx.actor.account_id)
+        side = _side(raw, me)
         offers = await db.fetch_all(conn, "SELECT id, round, from_side, made_by, amount, currency, terms, kind, status, "
                                           "expires_at, created_at FROM negotiation.offers WHERE negotiation_id = :n "
-                                          "ORDER BY created_at", {"n": nid})
+                                          "ORDER BY created_at, id", {"n": nid})
         timeline = await db.fetch_all(conn, "SELECT event, actor_side, actor_kind, offer_id, data, created_at "
                                             "FROM negotiation.timeline WHERE negotiation_id = :n ORDER BY created_at",
                                       {"n": nid})
-    return {**n, "offers": offers, "timeline": timeline}
+        mine = await db.fetch_one(conn, "SELECT strategy, status, auto_accept, opening_amount FROM negotiation.mandates "
+                                        "WHERE negotiation_id = :n AND side = :s", {"n": nid, "s": side})
+    return {**n, "needs_me": _needs_me(n), "conversation_id": raw["conversation_id"], "offers": offers,
+            "timeline": timeline, "my_agent": mine}

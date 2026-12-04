@@ -225,7 +225,8 @@ async def get_profile(settings: Settings, ctx: RequestContext, handle_or_id: str
         if r is None or r["status"] == "closed" or (not r["is_public"] and not own and not ctx.actor.is_staff):
             raise NotFound("profile not found")
         v = await _variants(conn, [_picture_id(r), r.get("cover_media_id")])  # type: ignore[list-item]
-    return _to_profile(settings, r, v, ctx.actor.locale)
+        hint = await phone_hint(conn, r["id"])
+    return _to_profile(settings, r, v, ctx.actor.locale).model_copy(update={"phone_hint": hint})
 
 
 async def profile_listings(ctx: RequestContext, handle_or_id: str, *, sector: str | None, cursor: str | None,
@@ -271,6 +272,34 @@ async def directory(settings: Settings, ctx: RequestContext, *, seller_type: str
                            next_cursor=_cursor(off + limit) if len(rows) > limit else None)
 
 
+def mask_phone(e164: str) -> str:
+    """'+355691234567' → '+35569 ••• ••67': enough to recognise the operator, not enough to call."""
+    digits = e164.lstrip("+")
+    if len(digits) < 8:
+        return "+" + "•" * len(digits)
+    head, tail = digits[: len(digits) - 7], digits[-2:]
+    return f"+{head} ••• ••{tail}"
+
+
+async def _number(conn: AsyncConnection, account_id: uuid.UUID, user_id: uuid.UUID | None, channel: str) -> str | None:
+    value = await db.fetch_val(
+        conn, "SELECT value FROM identity.contact_channels WHERE account_id = :a AND kind = :k AND verified_at IS NOT NULL "
+              "ORDER BY created_at LIMIT 1", {"a": account_id, "k": channel})
+    if value is None and user_id:
+        value = await db.fetch_val(conn, "SELECT phone_e164 FROM identity.users WHERE id = :u AND phone_verified_at "
+                                         "IS NOT NULL", {"u": user_id})
+    return str(value) if value else None
+
+
+async def phone_hint(conn: AsyncConnection, account_id: uuid.UUID) -> str | None:
+    """Masked number shown to everyone; the full one needs a signed-in visitor (see reveal_phone)."""
+    r = await db.fetch_one(conn, "SELECT id, show_phone, user_id FROM identity.accounts WHERE id = :a", {"a": account_id})
+    if r is None or not r["show_phone"]:
+        return None
+    value = await _number(conn, r["id"], r["user_id"], "phone") or await _number(conn, r["id"], r["user_id"], "whatsapp")
+    return mask_phone(value) if value else None
+
+
 async def reveal_phone(ctx: RequestContext, handle_or_id: str, channel: str) -> dict[str, str]:
     from vendii.core.redis import rate_limit
 
@@ -281,12 +310,7 @@ async def reveal_phone(ctx: RequestContext, handle_or_id: str, channel: str) -> 
                   "AND a.status = 'active'", {"h": handle_or_id.lower()})
         if r is None or not r["show_phone"]:
             raise NotFound("this seller prefers chat")
-        value = await db.fetch_val(
-            conn, "SELECT value FROM identity.contact_channels WHERE account_id = :a AND kind = :k AND verified_at IS NOT NULL "
-                  "ORDER BY created_at LIMIT 1", {"a": r["id"], "k": channel})
-        if value is None and r["user_id"]:
-            value = await db.fetch_val(conn, "SELECT phone_e164 FROM identity.users WHERE id = :u AND phone_verified_at "
-                                             "IS NOT NULL", {"u": r["user_id"]})
+        value = await _number(conn, r["id"], r["user_id"], channel)
         if value is None:
             raise NotFound("no verified number")
         await emit(conn, ctx, event_type="profile.phone_revealed", aggregate_type="account", aggregate_id=r["id"],

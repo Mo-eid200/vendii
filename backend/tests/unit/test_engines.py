@@ -154,6 +154,7 @@ def test_near_deal_escalates_to_humans():
     m = Mandate(side="buyer", reservation=150_000_00, opening=120_000_00, near_deal_gap_bps=500, jitter_bps=0)
     d = decide(m, State(5, 12, 135_000_00, 141_000_00, seed="x"))
     assert d.action == "escalate"
+    assert d.amount is not None and 135_000_00 <= d.amount <= 141_000_00 and d.amount % 100 == 0
 
 
 def test_decision_cannot_carry_the_reservation():

@@ -3,9 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState, type FormEvent } from "react";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { SocialSignIn } from "@/components/account/SocialSignIn";
 import type { Session } from "@/lib/types";
 
 export default function LoginPage() {
@@ -23,7 +24,9 @@ function Login() {
   const te = useTranslations("errors");
   const { signIn } = useAuth();
   const router = useRouter();
-  const next = useSearchParams().get("next");
+  const params = useSearchParams();
+  const next = params.get("next");
+  const oauthError = params.get("oauth_error");
   const [mode, setMode] = useState<Mode>("phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -92,6 +95,12 @@ function Login() {
             <p className="hint">{t("mfaHint")}</p>
           </div>
         ) : (<>
+        {oauthError && (
+          <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">
+            {t.has(`oauthError.${oauthError}`) ? t(`oauthError.${oauthError}`) : t("oauthError.failed")}
+          </p>
+        )}
+        <SocialSignIn next={next} />
         <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-canvas p-1 text-sm font-semibold">
           {(["phone", "email"] as const).map((m) => (
             <button key={m} type="button" onClick={() => { setMode(m); setChallenge(null); }}
@@ -151,6 +160,14 @@ function Login() {
           {mfaToken ? t("verify") : mode === "phone" ? (challenge ? t("verify") : t("sendWhatsapp")) : mode === "register" ? t("register") : t("verify")}
         </button>
         {mode === "phone" && !mfaToken && <p className="text-center text-sm text-ink-soft">{t("whatsappNote")}</p>}
+        {!mfaToken && (
+          <p className="text-center text-xs text-ink-faint">
+            {t.rich("consent", {
+              terms: (c) => <Link href="/legal/terms" className="underline hover:text-ink">{c}</Link>,
+              privacy: (c) => <Link href="/legal/privacy" className="underline hover:text-ink">{c}</Link>,
+            })}
+          </p>
+        )}
         {mode !== "phone" && !mfaToken && (
           <p className="text-center text-sm text-ink-soft">
             {mode === "email" ? t("noAccount") : t("haveAccount")}{" "}

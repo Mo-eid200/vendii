@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import type { ListingCard as Card } from "@/lib/types";
-import { cardSpan, ListingCard, type CardLabels } from "./ListingCard";
+import { ListingCard, type CardLabels } from "./ListingCard";
+import { cardSpan } from "@/lib/promo";
 
 /** A titled, horizontally scrolling row of cards (grid on wide screens when it fits). */
 export function Rail({ id, title, subtitle, moreHref, moreLabel, items, locale, labels, accent, bare = false }: {

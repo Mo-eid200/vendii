@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { SignInMethods } from "@/components/account/SignInMethods";
 
 /** Two-step sign-in, a copy of your data, and closing your account. */
 export default function Security() {
@@ -91,6 +92,7 @@ export default function Security() {
         )}
       </section>
 
+      <SignInMethods />
       <section className="panel space-y-3 p-5 sm:p-6">
         <h2 className="text-lg font-bold">{t("exportTitle")}</h2>
         <p className="text-sm text-ink-soft">{t("exportBody")}</p>

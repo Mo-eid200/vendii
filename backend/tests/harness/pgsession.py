@@ -149,6 +149,8 @@ def render(sql: str, params: dict[str, Any] | None) -> str:
 
 
 def _revive(v: Any) -> Any:
+    if isinstance(v, str) and v.startswith("\\x") and re.fullmatch(r"\\x(?:[0-9a-f]{2})+", v):
+        return bytes.fromhex(v[2:])  # bytea comes back from json_agg as '\x…' hex
     if isinstance(v, str):
         if UUID_RE.match(v):
             return uuid.UUID(v)
@@ -271,6 +273,12 @@ def patch_db(session: Session) -> None:
 
     db.fetch_all, db.fetch_one, db.fetch_val, db.execute = fetch_all, fetch_one, fetch_val, execute  # type: ignore[assignment]
     db.transaction, db.read_only = transaction, read_only  # type: ignore[assignment]
+
+    class _Engine:  # workers use db.engine().begin()
+        def begin(self):  # type: ignore[no-untyped-def]
+            return transaction(None)
+
+    db.engine = lambda: _Engine()  # type: ignore[assignment]
 
 
 def available() -> bool:

@@ -48,8 +48,13 @@ export function ShareButton({ title, url }: { title: string; url: string }) {
   );
 }
 
-/** Phone and WhatsApp are revealed on request (signed in, rate limited) — never in the page source. */
-export function RevealContact({ handle, phone, whatsapp, next }: { handle: string; phone: boolean; whatsapp: boolean; next: string }) {
+/**
+ * Phone and WhatsApp: everyone sees a masked number ("+35569 ••• ••67"); the full one is revealed on request to a
+ * signed-in visitor (Google, Apple, Microsoft, email or phone), rate limited, and never sits in the page source.
+ */
+export function RevealContact({ handle, phone, whatsapp, next, hint }: {
+  handle: string; phone: boolean; whatsapp: boolean; next: string; hint?: string | null;
+}) {
   const t = useTranslations("listing");
   const { session } = useAuth();
   const router = useRouter();
@@ -74,13 +79,18 @@ export function RevealContact({ handle, phone, whatsapp, next }: { handle: strin
           shown?.channel === "phone" ? (
             <a href={shown.link} className="btn-outline flex-1 tabular" dir="ltr"><Phone size={16} /> {shown.value}</a>
           ) : (
-            <button type="button" onClick={() => void reveal("phone")} className="btn-outline flex-1"><Phone size={16} /> {t("showPhone")}</button>
+            <button type="button" onClick={() => void reveal("phone")} className="btn-outline flex-1 justify-between gap-3">
+              <span className="inline-flex items-center gap-2"><Phone size={16} />
+                {hint ? <span className="tabular tracking-wide" dir="ltr">{hint}</span> : t("showPhone")}</span>
+              {hint && <span className="text-sm font-semibold text-cobalt">{t("show")}</span>}
+            </button>
           )
         )}
         {whatsapp && (
           <button type="button" onClick={() => void reveal("whatsapp")} className="btn-outline flex-1"><WhatsAppIcon /> WhatsApp</button>
         )}
       </div>
+      {!session && !shown && <p className="text-xs text-ink-soft">{t("signInToSee")}</p>}
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
     </div>
   );

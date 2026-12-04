@@ -407,7 +407,11 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
     attributes = row["attributes"] if is_owner else public_attributes(
         schema["json_schema"], row["transaction_type"], row["attributes"])
     views = await db.fetch_val(conn, "SELECT views FROM listing.stats WHERE listing_id = :id", {"id": row["id"]})
+    from vendii.modules.profiles.service import phone_hint
     from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
+
+    co = row["contact_options"] or {}
+    hint = await phone_hint(conn, row["account_id"]) if co.get("phone") or co.get("whatsapp") else None
 
     promo = await db.fetch_val(conn, PROMO_JSON_SQL, {"id": row["id"]})
     original_photos = not await db.fetch_val(
@@ -439,7 +443,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
                 "urls": {k: public_url(settings, v) for k, v in m["variants"].items()}} for m in media],
         seller={k: v for k, v in (seller or {}).items() if k != "created_at"} | (
             {"member_since": seller["created_at"].date().isoformat()} if seller else {}),
-        contact_options=row["contact_options"], quality_score=row["quality_score"],
+        contact_options=row["contact_options"], phone_hint=hint, quality_score=row["quality_score"],
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
         updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
         listing_badges=["original_photos"] if original_photos and media else [],

@@ -17,9 +17,13 @@ export function Footer() {
           [t("pros"), "/pros"],
         ]} />
         <FooterCol title={t("sell")} links={[[t("post"), "/sell"], [t("import"), "/sell?import=1"], [t("dashboard"), "/account"]]} />
-        <FooterCol title={t("safety")} links={[[t("verify"), "/account/verification"], [t("privacy"), "/account/security"]]} />
+        <FooterCol title={t("safety")} links={[[t("verify"), "/account/verification"], [t("terms"), "/legal/terms"],
+          [t("privacy"), "/legal/privacy"], [t("security"), "/account/security"]]} />
       </div>
-      <div className="container-page border-t border-line py-5 text-sm text-ink-soft">© {year} VENDII</div>
+      <div className="container-page flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-sm text-ink-soft">
+        <span>© {year} VENDII</span>
+        <span>{t("builtBy")}</span>
+      </div>
     </footer>
   );
 }

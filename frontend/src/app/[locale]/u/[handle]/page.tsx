@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Clock3, IdCard, Languages, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { cardSpan, ListingCard } from "@/components/ListingCard";
+import { ListingCard } from "@/components/ListingCard";
+import { cardSpan } from "@/lib/promo";
 import { MapView } from "@/components/MapView";
 import { RevealContact } from "@/components/listing/ListingExtras";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
@@ -60,7 +61,7 @@ export default async function ProfilePage({ params, searchParams }: {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <ProfileHeader p={p} actions={
         <div className="w-full min-w-[260px]">
-          <RevealContact handle={p.handle ?? p.id} phone={p.contact.phone} whatsapp={p.contact.whatsapp} next={`/u/${handle}`} />
+          <RevealContact handle={p.handle ?? p.id} phone={p.contact.phone} whatsapp={p.contact.whatsapp} next={`/u/${handle}`} hint={p.phone_hint} />
         </div>
       } />
 

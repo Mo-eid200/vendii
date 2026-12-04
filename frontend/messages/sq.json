@@ -1,6 +1,7 @@
 {
   "brand": {
-    "tagline": "Bli, shit dhe jep me qira me njerëz të besueshëm"
+    "tagline": "Bli, shit dhe jep me qira me njerëz të besueshëm",
+    "description": "Tregu i pronave dhe automjeteve në Shqipëri, i fuqizuar nga inteligjenca artificiale. Bli, shit dhe jep me qira me njerëz të besueshëm. Nga OpenQCore Albania."
   },
   "nav": {
     "search": "Kërko",
@@ -118,7 +119,12 @@
     "copyLink": "Kopjo lidhjen",
     "copied": "Lidhja u kopjua",
     "showPhone": "Shfaq numrin",
-    "revealFailed": "Numri nuk u shfaq. Provo sërish."
+    "revealFailed": "Numri nuk u shfaq. Provo sërish.",
+    "show": "Shfaq",
+    "signInToSee": "Hyni për të parë numrin e plotë.",
+    "agentOffer": "Lëre agjentin tim të negociojë",
+    "agentOfferHint": "I përgjigjet shitësit për ju dhe nuk e kalon kurrë kufirin tuaj. Ju konfirmoni çmimin final.",
+    "agentMax": "Sa më shumë që paguaj"
   },
   "sell": {
     "title": "Shto njoftim",
@@ -165,7 +171,31 @@
     "whatsappNote": "Pa fjalëkalim — të dërgojmë një kod 6-shifror në WhatsApp.",
     "mfaTitle": "Hyrje me dy hapa",
     "mfaCode": "Kodi nga aplikacioni i autentifikimit",
-    "mfaHint": "Humbe telefonin? Përdor një nga kodet e rikuperimit."
+    "mfaHint": "Humbe telefonin? Përdor një nga kodet e rikuperimit.",
+    "continueWith": {
+      "google": "Vazhdo me Google",
+      "apple": "Vazhdo me Apple",
+      "microsoft": "Vazhdo me Microsoft"
+    },
+    "or": "ose",
+    "provider": {
+      "google": "Google",
+      "apple": "Apple",
+      "microsoft": "Microsoft (Outlook)"
+    },
+    "oauthError": {
+      "failed": "Nuk arritëm t'ju identifikojmë. Provoni sërish.",
+      "expired": "Hyrja zgjati shumë. Filloni nga e para.",
+      "cancelled": "Hyrja u anulua.",
+      "email_exists": "Ekziston një llogari me këtë email. Hyni me të, pastaj lidhni këtë ofrues te Siguria.",
+      "email_required": "Ky ofrues nuk ndau email. Përdorni një mënyrë tjetër hyrjeje.",
+      "account_suspended": "Kjo llogari është e pezulluar.",
+      "provider_disabled": "Ky opsion hyrjeje nuk ofrohet tani.",
+      "identity_taken": "Kjo llogari është e lidhur me një përdorues tjetër të VENDII."
+    },
+    "signingIn": "Po ju identifikojmë…",
+    "tryAgain": "Provo sërish",
+    "consent": "Duke vazhduar, pranoni <terms>Kushtet e Përdorimit</terms> dhe <privacy>Politikën e Privatësisë</privacy>."
   },
   "inbox": {
     "title": "Mesazhet",
@@ -493,7 +523,8 @@
       "profile": "Profili publik",
       "verification": "Verifikimi",
       "saved": "Të ruajturat",
-      "security": "Siguria & privatësia"
+      "security": "Siguria & privatësia",
+      "deals": "Oferta & marrëveshje"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -549,7 +580,8 @@
     "quality": "Cilësia {q}/100",
     "noListings": "Ende asnjë njoftim këtu.",
     "details": "Detaje",
-    "promote": "Promovo"
+    "promote": "Promovo",
+    "agent": "Agjenti"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -786,10 +818,16 @@
     "deleteBody": "Njoftimet hiqen dhe të dhënat personale fshihen. Mesazhet që morën të tjerët mbeten pa emrin tënd. Kjo nuk kthehet pas.",
     "typeDelete": "Shkruaj DELETE për të konfirmuar.",
     "delete": "Fshi llogarinë time",
-    "failed": "Diçka shkoi keq."
+    "failed": "Diçka shkoi keq.",
+    "methodsTitle": "Mënyrat e hyrjes",
+    "methodsHint": "Lidhni Google, Apple ose Microsoft për të hyrë me një prekje.",
+    "connected": "E lidhur",
+    "notConnected": "Jo e lidhur",
+    "connect": "Lidh",
+    "disconnect": "Shkëput"
   },
   "footer": {
-    "about": "Prona dhe automjete nga njerëz dhe biznese që mund t'i verifikosh.",
+    "about": "Treg për prona dhe automjete i fuqizuar nga inteligjenca artificiale, me njerëz dhe biznese që mund t'i verifikoni.",
     "buy": "Gjej",
     "homes": "Prona",
     "vehicles": "Automjete",
@@ -800,7 +838,10 @@
     "dashboard": "Paneli i shitësit",
     "safety": "Siguria",
     "verify": "Verifikohu",
-    "privacy": "Privatësia"
+    "privacy": "Politika e Privatësisë",
+    "terms": "Kushtet e Përdorimit",
+    "security": "Siguria & privatësia",
+    "builtBy": "Ndërtuar me IA nga OpenQCore Albania"
   },
   "pagination": {
     "label": "Faqet",
@@ -815,14 +856,21 @@
       "daylight": "Ditë",
       "mist": "Mjegull",
       "dusk": "Muzg",
-      "midnight": "Mesnatë"
+      "midnight": "Mesnatë",
+      "graphite": "Grafit"
     },
     "hint": {
       "system": "Ndjek pajisjen tënde",
       "daylight": "E ndritshme dhe e qartë",
       "mist": "Gri e butë, e qetë për sytë",
-      "dusk": "Dritë e ngrohtë për mbrëmjet",
-      "midnight": "E errët për natën"
+      "dusk": "E errëta më e butë, gri-blu",
+      "midnight": "Pothuajse e zezë, për natën dhe OLED",
+      "graphite": "Qymyr neutral, i qetë për sytë"
+    },
+    "group": {
+      "dark": "E errët",
+      "light": "E çelët",
+      "auto": "Automatike"
     }
   },
   "ads": {
@@ -877,5 +925,128 @@
       "listing_not_live": "Promovohen vetëm njoftimet aktive.",
       "mixed_currency": "Opsionet duhet të kenë të njëjtën monedhë."
     }
+  },
+  "legal": {
+    "contents": "Përmbajtja",
+    "terms": "Kushtet",
+    "privacy": "Privatësia",
+    "updated": "Përditësuar më {date}",
+    "englishOnly": "Ky dokument shfaqet në anglisht derisa të përgatitet përkthimi.",
+    "operator": "VENDII zhvillohet dhe drejtohet nga {company}."
+  },
+  "deals": {
+    "title": "Oferta & marrëveshje",
+    "subtitle": "Çdo ofertë që keni bërë ose marrë, çfarë po bëjnë agjentët tuaj dhe çfarë ju pret.",
+    "role": {
+      "all": "Të gjitha",
+      "buying": "Blerje",
+      "selling": "Shitje"
+    },
+    "waiting": "Ju presin",
+    "open": "Në vazhdim",
+    "closed": "Të mbyllura",
+    "noneOpen": "Nuk ka negocime në vazhdim.",
+    "huntsTitle": "Agjentë që kërkojnë për ju",
+    "newHunt": "Nisni nga një kërkim i ruajtur",
+    "huntUnnamed": "Kërkim i ruajtur",
+    "huntStats": "{open} në vazhdim, {started} të nisura, {agreed} të rëna dakord",
+    "noHunts": "Ende asnjë agjent. Te një kërkim i ruajtur zgjidhni “Lëre një agjent të kërkojë” dhe vendosni buxhetin.",
+    "side": {
+      "buyer": "Po blini",
+      "seller": "Po shisni"
+    },
+    "sideShort": {
+      "buyer": "Blerësi",
+      "seller": "Shitësi"
+    },
+    "byHunt": "gjetur nga agjenti juaj",
+    "asking": "Kërkohet",
+    "lastOffer": "E fundit",
+    "agent": "Agjent",
+    "agentOn": "Agjenti aktiv",
+    "status": {
+      "confirm": "Konfirmo çmimin",
+      "yourTurn": "Radha juaj",
+      "theirTurn": "Radha e tyre",
+      "agreed": "Rënë dakord",
+      "no_agreement": "Pa marrëveshje",
+      "expired": "Skaduar",
+      "cancelled": "Anuluar",
+      "escalated_to_humans": "Në duart tuaja"
+    },
+    "openChat": "Hap bisedën",
+    "history": "Ofertat",
+    "you": "Ju",
+    "yourAgent": "Agjenti juaj",
+    "theirAgent": "Agjenti i tyre",
+    "final": "Finale",
+    "offerStatus": {
+      "pending": "Pret përgjigje",
+      "accepted": "Pranuar",
+      "rejected": "Refuzuar",
+      "countered": "Kundërofertë",
+      "expired": "Skaduar",
+      "withdrawn": "Tërhequr",
+      "awaiting_approval": "Pret konfirmim"
+    },
+    "gapTitle": "Ku janë çmimet",
+    "gapClosed": "Çmimet u takuan",
+    "gapLeft": "Diferenca",
+    "agreedTitle": "Marrëveshje e arritur",
+    "agreedBody": "Të dy konfirmuat. Organizoni vizitën, dokumentet dhe pagesën në bisedë.",
+    "confirmTitle": "Agjentët ranë dakord për një çmim",
+    "confirmed": "Konfirmuar",
+    "notYet": "Jo ende",
+    "confirm": "Konfirmo",
+    "decline": "Refuzo",
+    "waitingOther": "Konfirmuat. Po presim palën tjetër.",
+    "confirmNote": "Asgjë nuk është finale derisa të konfirmoni të dy. Refuzimi ndalon agjentët dhe rihap bisedimet.",
+    "theirOffer": "Oferta e tyre",
+    "theirFinal": "Oferta e tyre finale",
+    "accept": "Prano",
+    "reject": "Refuzo",
+    "counter": "Kundërofertë",
+    "counterPlaceholder": "Çmimi juaj në {currency}",
+    "waitingFor": "Po presim përgjigjen e {name}.",
+    "letAgent": "Lëre agjentin tim të negociojë",
+    "letAgentBuyer": "Bën oferta për ju, hap pas hapi, dhe nuk paguan kurrë më shumë se kufiri juaj.",
+    "letAgentSeller": "U përgjigjet ofertave për ju dhe nuk zbret kurrë nën çmimin tuaj më të ulët.",
+    "maxPrice": "Sa më shumë që paguaj",
+    "minPrice": "Çmimi më i ulët që pranoj",
+    "limitSealed": "I enkriptuar. Askush tjetër nuk e sheh.",
+    "startAgent": "Nis agjentin",
+    "updateAgent": "Përditëso agjentin",
+    "agentWorking": "Agjenti juaj po negocion",
+    "agentWorkingBody": "Strategjia: {strategy}. Do t'ju pyesë para se çdo çmim të bëhet final.",
+    "takeOver": "Merre vetë",
+    "agentNeverCloses": "Agjenti nuk e mbyll kurrë vetëm një marrëveshje: ju konfirmoni çmimin final.",
+    "strategy": "Si negocion",
+    "strategyName": {
+      "firm": "I vendosur",
+      "balanced": "I balancuar",
+      "flexible": "Fleksibël"
+    },
+    "strategyHint": {
+      "firm": "Qëndron, lëshon vonë",
+      "balanced": "Hapa të qëndrueshëm",
+      "flexible": "Lëviz herët, mbyll shpejt"
+    },
+    "backToListings": "Njoftimet e mia",
+    "sellerAgentTitle": "Agjent për këtë njoftim",
+    "sellerAgentOn": "Agjenti juaj është aktiv.",
+    "sellerAgentStats": "Strategjia: {strategy}. Negocime të trajtuara: {n}.",
+    "sellerAgentHow1": "U përgjigjet të gjitha ofertave për këtë njoftim, ditë e natë.",
+    "sellerAgentHow2": "Nuk zbret kurrë nën çmimin më të ulët që vendosni, dhe askush tjetër nuk e sheh atë çmim.",
+    "sellerAgentHow3": "Kur blerësi dhe agjenti juaj takohen në një çmim, ju e konfirmoni para se të bëhet final.",
+    "sellerAgentSaved": "U ruajt. Agjenti juaj tani u përgjigjet ofertave për këtë njoftim.",
+    "pause": "Pezullo",
+    "letAgentHunt": "Lëre një agjent të kërkojë",
+    "huntOn": "Agjenti po kërkon",
+    "huntPaused": "Agjenti në pauzë",
+    "huntHow": "Kur një njoftim përputhet me këtë kërkim, agjenti juaj nis një negocim nën çmimin e kërkuar dhe ngjitet deri te buxheti juaj. Ju konfirmoni çdo çmim final.",
+    "openBelow": "Nis {pct}% nën çmimin e kërkuar",
+    "startHunt": "Nis kërkimin",
+    "errorGeneric": "Diçka shkoi keq. Provoni sërish.",
+    "proposed": "I propozuar"
   }
 }

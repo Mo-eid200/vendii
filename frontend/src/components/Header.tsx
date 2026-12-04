@@ -10,7 +10,8 @@ import { useAuth } from "@/lib/auth";
 import type { MyProfile } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { CountrySwitcher } from "./CountrySwitcher";
-import { ThemeSwitcher, type Theme } from "./ThemeSwitcher";
+import { ThemeSwitcher } from "./ThemeSwitcher";
+import type { Theme } from "@/lib/theme";
 
 const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "Italiano", ar: "العربية" };
 

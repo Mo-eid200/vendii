@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Check, Eye, MapPin, ShieldAlert, Sparkles, X, Zap } from "lucide-react";
+import { Check, Eye, MapPin, ShieldAlert, X, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
 import { Countdown } from "@/components/Countdown";
 import { ListingActions } from "@/components/ListingActions";
-import { TONE_BG } from "@/components/ListingCard";
+import { RibbonTag, TierPill } from "@/components/PromoBadges";
 import { Rail } from "@/components/Rail";
 import { MapView } from "@/components/MapView";
 import { Gallery } from "@/components/listing/Gallery";
@@ -115,12 +115,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           <header>
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge-quiet">{ttx(l.transaction_type)}</span>
-              {tier && (tier.key === "halo"
-                ? <span className="badge bg-[#0f1626] text-white"><Sparkles size={14} className="text-signal" /> <span className="halo-text-on-dark">{tc("halo")}</span></span>
-                : <span className={`badge text-white ${TONE_BG[tier.tone]}`}>{pick(tier.text, locale)}</span>)}
-              {(l.promo?.ribbons ?? []).map((r) => (
-                <span key={r.key} className={`badge ${TONE_BG[r.tone]} ${r.tone === "signal" ? "text-[#182033]" : "text-white"}`}>{pick(r.text, locale)}</span>
-              ))}
+              {tier && <TierPill tierKey={tier.key} tone={tier.tone} size="md" label={tier.key === "halo" ? tc("halo") : pick(tier.text, locale)} />}
+              {(l.promo?.ribbons ?? []).map((r) => <RibbonTag key={r.key} tone={r.tone} label={pick(r.text, locale)} />)}
               <TrustBadges badges={l.listing_badges ?? []} compact />
               {l.views != null && l.views > 0 && (
                 <span className="ms-auto inline-flex items-center gap-1.5 text-sm text-ink-soft"><Eye size={15} /> {t("views", { count: l.views })}</span>
@@ -198,7 +194,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <ListingActions listing={l} />
             {!l.is_owner && (
               <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}
-                             whatsapp={l.contact_options.whatsapp} next={`/l/${l.public_code}`} />
+                             whatsapp={l.contact_options.whatsapp} next={`/l/${l.public_code}`} hint={l.phone_hint} />
             )}
             <div className="border-t border-line pt-5"><SellerCard seller={l.seller} /></div>
             <ShareButton title={title} url={url} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Gauge, LayoutList, Plus, ShieldCheck, UserRound, BadgeCheck } from "lucide-react";
+import { Bookmark, Gauge, LayoutList, Plus, ShieldCheck, UserRound, BadgeCheck, Handshake } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -9,6 +9,7 @@ import { useRequireAuth } from "@/lib/useRequireAuth";
 const NAV = [
   { href: "/account", key: "overview", icon: Gauge },
   { href: "/account/listings", key: "listings", icon: LayoutList },
+  { href: "/account/deals", key: "deals", icon: Handshake },
   { href: "/account/profile", key: "profile", icon: UserRound },
   { href: "/account/verification", key: "verification", icon: BadgeCheck },
   { href: "/account/saved", key: "saved", icon: Bookmark },

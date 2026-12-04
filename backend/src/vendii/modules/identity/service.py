@@ -137,8 +137,10 @@ async def _create_user(conn: AsyncConnection, ctx: RequestContext, *, email: str
     await db.execute(
         conn,
         "INSERT INTO identity.users (id, email, phone_e164, phone_verified_at, password_hash, locale, country_code, "
-        "currency, timezone) SELECT :id, :email, :phone, CASE WHEN :pv THEN now() END, :ph, :loc, c.code, "
-        "c.default_currency, c.timezone FROM geo.countries c WHERE c.code = :cc",
+        "currency, timezone, terms_version, terms_accepted_at) SELECT :id, :email, :phone, CASE WHEN :pv THEN now() END, "
+        ":ph, :loc, c.code, c.default_currency, c.timezone, "
+        "coalesce((SELECT value #>> '{}' FROM admin.settings WHERE key = 'legal.terms_version'), '2026-12'), now() "
+        "FROM geo.countries c WHERE c.code = :cc",
         {"id": user_id, "email": email, "phone": phone, "pv": phone_verified, "ph": password_hash, "loc": lang,
          "cc": ctx.country},
     )

@@ -70,6 +70,7 @@ class Profile(ProfileCard):
     open_now: bool | None = None
     social_links: dict[str, str] = {}
     contact: dict[str, bool]        # {"chat": true, "phone": true, "whatsapp": true} — numbers are revealed on request
+    phone_hint: str | None = None   # masked, e.g. "+35569 ••• ••67"; the full number needs a signed-in visitor
     license: License | None = None
     organization: dict[str, object] | None = None  # trade/legal name, founded, employees range, team size
     stats: Stats

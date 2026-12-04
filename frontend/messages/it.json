@@ -97,7 +97,7 @@
     }
   },
   "footer": {
-    "about": "Case e veicoli da persone e aziende verificabili.",
+    "about": "Un marketplace di case e veicoli basato sull'intelligenza artificiale, con persone e aziende verificabili.",
     "buy": "Trova",
     "homes": "Case",
     "vehicles": "Veicoli",
@@ -108,7 +108,10 @@
     "dashboard": "Pannello venditore",
     "safety": "Sicurezza",
     "verify": "Verificati",
-    "privacy": "Privacy"
+    "privacy": "Informativa privacy",
+    "terms": "Termini d'uso",
+    "security": "Sicurezza e privacy",
+    "builtBy": "Sviluppato con l'IA da OpenQCore Albania"
   },
   "pagination": {
     "label": "Pagine",
@@ -123,19 +126,54 @@
       "daylight": "Giorno",
       "mist": "Nebbia",
       "dusk": "Tramonto",
-      "midnight": "Mezzanotte"
+      "midnight": "Mezzanotte",
+      "graphite": "Grafite"
     },
     "hint": {
       "system": "Segue il dispositivo",
       "daylight": "Luminoso e nitido",
       "mist": "Grigio morbido, riposante",
-      "dusk": "Luce calda per la sera",
-      "midnight": "Scuro profondo per la notte"
+      "dusk": "Lo scuro più morbido, grigio-blu",
+      "midnight": "Quasi nero, per la notte e OLED",
+      "graphite": "Antracite neutro, riposante"
+    },
+    "group": {
+      "dark": "Scuro",
+      "light": "Chiaro",
+      "auto": "Automatico"
     }
   },
   "ads": {
     "sponsored": "Sponsorizzato",
     "sponsoredBy": "Sponsorizzato da {name}",
     "hide": "Nascondi questo annuncio"
+  },
+  "auth": {
+    "continueWith": {
+      "google": "Continua con Google",
+      "apple": "Continua con Apple",
+      "microsoft": "Continua con Microsoft"
+    },
+    "or": "oppure",
+    "provider": {
+      "google": "Google",
+      "apple": "Apple",
+      "microsoft": "Microsoft (Outlook)"
+    },
+    "consent": "Continuando accetti i <terms>Termini d'uso</terms> e l'<privacy>Informativa privacy</privacy>."
+  },
+  "legal": {
+    "contents": "Indice",
+    "terms": "Termini",
+    "privacy": "Privacy",
+    "updated": "Ultimo aggiornamento {date}",
+    "englishOnly": "Questo documento è mostrato in inglese mentre la traduzione è in preparazione.",
+    "operator": "VENDII è sviluppato e gestito da {company}."
+  },
+  "deals": {
+    "proposed": "Proposto"
+  },
+  "brand": {
+    "description": "Il marketplace di case e veicoli in Albania basato sull'intelligenza artificiale. Compra, vendi e affitta con persone affidabili. Da OpenQCore Albania."
   }
 }

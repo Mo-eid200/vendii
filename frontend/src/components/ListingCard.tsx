@@ -1,13 +1,15 @@
 "use client";
 
-import { BedDouble, Fuel, Gauge, Heart, Maximize2, Settings2, Sparkles, Zap } from "lucide-react";
+import { BedDouble, Fuel, Gauge, Heart, Maximize2, Settings2, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { formatMeasure, formatMoney, pick } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
-import type { ListingCard as Card, Tone } from "@/lib/types";
+import type { ListingCard as Card } from "@/lib/types";
+import { TONE_BG } from "@/lib/promo";
 import { Avatar } from "./Avatar";
 import { Countdown } from "./Countdown";
+import { RibbonTag, TierPill, ToneRail } from "./PromoBadges";
 
 export interface CardLabels {
   tx: Record<string, string>;
@@ -24,24 +26,15 @@ export interface CardLabels {
 
 const ROTATE_MS = 3200;
 
-/** Background colour of a tier sash or an add-on strip. Same in every theme so a level always looks like itself. */
-export const TONE_BG: Record<Tone, string> = {
-  blue: "bg-tier-blue", orange: "bg-tier-orange", red: "bg-tier-red", halo: "bg-ribbon-ink",
-  ink: "bg-ribbon-ink", signal: "bg-signal", violet: "bg-ribbon-violet", teal: "bg-ribbon-teal", rose: "bg-ribbon-rose",
-};
 const TIER_RING: Record<string, string> = {
-  blue: "ring-1 ring-tier-blue/35", orange: "ring-2 ring-tier-orange/55", red: "ring-2 ring-tier-red/65",
+  blue: "ring-1 ring-tier-blue/40", orange: "ring-1 ring-tier-orange/60", red: "ring-2 ring-tier-red/55",
 };
 
-/** Halo listings take two columns in grids and a wider slot in rails. */
-export function cardSpan(item: Card): string {
-  return item.promo?.tier?.key === "halo" ? "sm:col-span-2" : "";
-}
 
 /**
  * Listing card. Photos rotate only while the card is on screen, pause on hover/focus, never run for
- * reduced-motion users. Paid levels show a corner sash (blue, orange, red); Halo gets the living
- * frame, a wide layout and its own seal. Add-on ribbons sit on the photo's edge; a flash deal shows
+ * reduced-motion users. Paid levels get a light-rail on the top edge and a glass pill (blue, orange, red);
+ * Halo gets the living frame and a wide layout. Add-on tags glow in their own colour on the photo; a flash deal shows
  * the new price, the old one struck through, and a live countdown.
  */
 export function ListingCard({ item, locale, labels, priority = false }: {
@@ -117,29 +110,20 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/45 to-transparent" />
 
-      {/* tier: a corner sash for Featured / Premium / Top; Halo has its own seal */}
-      {tier && !halo && (
-        <span className={`pointer-events-none absolute -start-10 top-5 w-40 -rotate-45 py-1 text-center text-[11px] font-bold tracking-wide text-white shadow-lg rtl:rotate-45 ${TONE_BG[tier.tone]}`}>
-          {pick(tier.text, locale)}
-        </span>
-      )}
-      {halo && (
-        <span className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-          <Sparkles size={14} className="text-signal" /> <span className="halo-text-on-dark">{labels.halo ?? "VENDII Halo"}</span>
+      {/* level: frosted pill with a gradient icon chip (Halo included) */}
+      {tier && (
+        <span className="absolute start-3 top-3">
+          <TierPill tierKey={tier.key} tone={tier.tone} label={halo ? (labels.halo ?? "VENDII Halo") : pick(tier.text, locale)} />
         </span>
       )}
       <span className="absolute end-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#182033]">
         {labels.tx[item.transaction_type]}
       </span>
 
-      {/* add-on ribbons: strips that start at the photo's edge */}
+      {/* add-on tags: glowing gradient labels above the photo dots */}
       {ribbons.length > 0 && (
-        <div className="absolute start-0 bottom-9 flex flex-col items-start gap-1">
-          {ribbons.map((r) => (
-            <span key={r.key} className={`rounded-e-full py-1 ps-3 pe-3.5 text-[12px] font-bold shadow-md ${TONE_BG[r.tone]} ${r.tone === "signal" ? "text-[#182033]" : "text-white"}`}>
-              {pick(r.text, locale)}
-            </span>
-          ))}
+        <div className="absolute start-3 bottom-8 flex flex-wrap items-center gap-1.5">
+          {ribbons.map((r) => <RibbonTag key={r.key} tone={r.tone} label={pick(r.text, locale)} />)}
         </div>
       )}
 
@@ -197,12 +181,13 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     <Link
       ref={ref}
       href={`/l/${item.code}`}
-      className={`group block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 transition-shadow hover:shadow-[var(--shadow-float)] ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
+      className={`group relative block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 transition-shadow hover:shadow-[var(--shadow-float)] ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
+      {tier && !halo && <ToneRail tone={tier.tone} />}
       {photo}
       {body}
     </Link>

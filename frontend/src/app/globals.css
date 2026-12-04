@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /*
- * VENDII design tokens — four themes, one system.
+ * VENDII design tokens — dark by default, five themes, one system.
  *  - Utilities (bg-canvas, text-ink, bg-cobalt …) read CSS variables, so a theme is just a set of values on <html data-theme>.
- *    daylight  cool and bright (default light)        mist      soft, low-glare green-grey (long reading sessions)
- *    dusk      dim blue-grey (evenings)               midnight  deep dark, OLED-friendly (night)
- *    system    follows the device: daylight by day, midnight when the OS is in dark mode
+ *    dark:  dusk (lightest, blue-grey) · graphite (neutral charcoal, the default) · midnight (near-black, OLED)
+ *    light: daylight (bright) · mist (soft, low-glare green-grey)
+ *    system follows the device: graphite in dark mode, daylight in light mode
  *  - Cobalt is the only action colour; green is reserved for trust; signal yellow for promotion and flash deals.
  *  - Tier colours (blue, orange, red) and the Halo spectrum stay the same in every theme so a paid level
  *    always looks like itself. Three soft "tints" give sections their own mood without fighting each other.
@@ -68,8 +68,59 @@
   --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
 }
 
-/* daylight — also the fallback before a theme is chosen */
-:root, [data-theme="daylight"], [data-theme="system"] {
+/* graphite — neutral charcoal dark; the site default and the fallback before a theme is chosen */
+:root, [data-theme="graphite"] {
+  color-scheme: dark;
+  --ink: #eceef1; --ink-soft: #afb4bd; --ink-faint: #7b818c;
+  --canvas: #15171b; --surface: #1e2126; --raised: #252930;
+  --line: #2d3138; --line-strong: #40454f;
+  --cobalt: #8aa0ff; --cobalt-strong: #b0bfff; --cobalt-tint: #222a48; --on-cobalt: #0e1120; --on-ink: #15171b;
+  --trust: #45c49b; --trust-tint: #163129;
+  --signal: #f5c518; --signal-tint: #332d14;
+  --danger: #ff7d71; --danger-tint: #3d2224;
+  --night: #0c0d10;
+  --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
+  --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-float-v: 0 22px 52px -20px rgb(0 0 0 / 0.8);
+}
+
+/* dusk — the lightest dark: blue-grey, low contrast, for evenings */
+[data-theme="dusk"] {
+  color-scheme: dark;
+  --ink: #e7eaf1; --ink-soft: #afb7c7; --ink-faint: #7f889c;
+  --canvas: #1d2331; --surface: #262e3e; --raised: #2d3647;
+  --line: #364055; --line-strong: #4a5670;
+  --cobalt: #95a7ff; --cobalt-strong: #b8c4ff; --cobalt-tint: #2e3859; --on-cobalt: #10142a; --on-ink: #1d2331;
+  --trust: #4ccaa2; --trust-tint: #20403a;
+  --signal: #f5c518; --signal-tint: #3d361b;
+  --danger: #ff8579; --danger-tint: #472a2c;
+  --night: #121722;
+  --tint-1: #253050; --tint-2: #382d22; --tint-3: #2e2946;
+  --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.55);
+  --shadow-float-v: 0 22px 50px -20px rgb(0 0 0 / 0.65);
+}
+
+/* midnight — the deepest dark, near-black and OLED-friendly */
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --ink: #edf0f6; --ink-soft: #a7b0c0; --ink-faint: #707a8c;
+  --canvas: #08090d; --surface: #111419; --raised: #171b22;
+  --line: #1f242d; --line-strong: #313846;
+  --cobalt: #7f97ff; --cobalt-strong: #a8b7ff; --cobalt-tint: #18203d; --on-cobalt: #08090d; --on-ink: #08090d;
+  --trust: #3fbf95; --trust-tint: #102b25;
+  --signal: #f5c518; --signal-tint: #2b2610;
+  --danger: #ff7366; --danger-tint: #361c1d;
+  --night: #030405;
+  --tint-1: #0f162a; --tint-2: #1d160f; --tint-3: #161226;
+  --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.025) inset, 0 10px 30px -14px rgb(0 0 0 / 0.85);
+  --shadow-float-v: 0 24px 54px -18px rgb(0 0 0 / 0.9);
+}
+
+/* daylight — bright and crisp */
+[data-theme="daylight"] {
   color-scheme: light;
   --ink: #182033; --ink-soft: #4b5468; --ink-faint: #8790a3;
   --canvas: #f3f5f8; --surface: #ffffff; --raised: #ffffff;
@@ -80,6 +131,7 @@
   --danger: #c8372d; --danger-tint: #fcebea;
   --night: #0f1626;
   --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
+  --halo-stops: #7b5cff, #2f6feb, #19c2b0, #e0a800, #ff5c8a;
   --shadow-card-v: 0 1px 0 rgb(24 32 51 / 0.04), 0 8px 24px -12px rgb(24 32 51 / 0.18);
   --shadow-float-v: 0 20px 48px -20px rgb(24 32 51 / 0.35);
 }
@@ -96,55 +148,42 @@
   --danger: #b33a31; --danger-tint: #f3dfdc;
   --night: #132024;
   --tint-1: #dfe8f3; --tint-2: #efe8dc; --tint-3: #e5e2f1;
+  --halo-stops: #6a4cf0, #2a62d8, #128f82, #b98a00, #e0446f;
   --shadow-card-v: 0 1px 0 rgb(29 42 43 / 0.05), 0 8px 22px -14px rgb(29 42 43 / 0.22);
   --shadow-float-v: 0 18px 44px -20px rgb(29 42 43 / 0.35);
 }
 
-/* dusk — dim, blue-grey dark */
-[data-theme="dusk"] {
+/* system — follows the device: graphite when it is dark, daylight when it is light */
+[data-theme="system"] {
   color-scheme: dark;
-  --ink: #e7eaf1; --ink-soft: #afb7c7; --ink-faint: #7f889c;
-  --canvas: #1a1f2b; --surface: #232a38; --raised: #2a3242;
-  --line: #333c4e; --line-strong: #46516a;
-  --cobalt: #8ea1ff; --cobalt-strong: #b3c0ff; --cobalt-tint: #2b3456; --on-cobalt: #10142a; --on-ink: #1a1f2b;
-  --trust: #4ccaa2; --trust-tint: #1f3a34;
-  --signal: #f5c518; --signal-tint: #3a3319;
-  --danger: #ff8579; --danger-tint: #432628;
-  --night: #10141c;
-  --tint-1: #222c45; --tint-2: #33291f; --tint-3: #2a2540;
-  --shadow-card-v: 0 1px 0 rgb(0 0 0 / 0.25), 0 10px 28px -14px rgb(0 0 0 / 0.6);
-  --shadow-float-v: 0 22px 50px -20px rgb(0 0 0 / 0.7);
+  --ink: #eceef1; --ink-soft: #afb4bd; --ink-faint: #7b818c;
+  --canvas: #15171b; --surface: #1e2126; --raised: #252930;
+  --line: #2d3138; --line-strong: #40454f;
+  --cobalt: #8aa0ff; --cobalt-strong: #b0bfff; --cobalt-tint: #222a48; --on-cobalt: #0e1120; --on-ink: #15171b;
+  --trust: #45c49b; --trust-tint: #163129;
+  --signal: #f5c518; --signal-tint: #332d14;
+  --danger: #ff7d71; --danger-tint: #3d2224;
+  --night: #0c0d10;
+  --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
+  --halo-stops: #c4b5ff, #8fb8ff, #6ee7d6, #ffe066, #ff9fbf;
+  --shadow-card-v: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-float-v: 0 22px 52px -20px rgb(0 0 0 / 0.8);
 }
-
-/* midnight — deep dark; also what "system" becomes when the device is in dark mode */
-[data-theme="midnight"] {
-  color-scheme: dark;
-  --ink: #edf0f6; --ink-soft: #a7b0c0; --ink-faint: #707a8c;
-  --canvas: #0b0e14; --surface: #141922; --raised: #1a202b;
-  --line: #232a36; --line-strong: #343d4e;
-  --cobalt: #7f97ff; --cobalt-strong: #a8b7ff; --cobalt-tint: #1b2343; --on-cobalt: #0b0e14; --on-ink: #0b0e14;
-  --trust: #3fbf95; --trust-tint: #12302a;
-  --signal: #f5c518; --signal-tint: #2f2a12;
-  --danger: #ff7366; --danger-tint: #3a1f20;
-  --night: #05070b;
-  --tint-1: #121a30; --tint-2: #221a12; --tint-3: #1a152c;
-  --shadow-card-v: 0 1px 0 rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.8);
-  --shadow-float-v: 0 24px 54px -18px rgb(0 0 0 / 0.85);
-}
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   [data-theme="system"] {
-    color-scheme: dark;
-    --ink: #edf0f6; --ink-soft: #a7b0c0; --ink-faint: #707a8c;
-    --canvas: #0b0e14; --surface: #141922; --raised: #1a202b;
-    --line: #232a36; --line-strong: #343d4e;
-    --cobalt: #7f97ff; --cobalt-strong: #a8b7ff; --cobalt-tint: #1b2343; --on-cobalt: #0b0e14; --on-ink: #0b0e14;
-    --trust: #3fbf95; --trust-tint: #12302a;
-    --signal: #f5c518; --signal-tint: #2f2a12;
-    --danger: #ff7366; --danger-tint: #3a1f20;
-    --night: #05070b;
-    --tint-1: #121a30; --tint-2: #221a12; --tint-3: #1a152c;
-    --shadow-card-v: 0 1px 0 rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.8);
-    --shadow-float-v: 0 24px 54px -18px rgb(0 0 0 / 0.85);
+    color-scheme: light;
+    --ink: #182033; --ink-soft: #4b5468; --ink-faint: #8790a3;
+    --canvas: #f3f5f8; --surface: #ffffff; --raised: #ffffff;
+    --line: #e2e6ee; --line-strong: #cbd2de;
+    --cobalt: #2747d6; --cobalt-strong: #1d36a8; --cobalt-tint: #e8edfd; --on-cobalt: #ffffff; --on-ink: #ffffff;
+    --trust: #13896b; --trust-tint: #e3f4ee;
+    --signal: #f5c518; --signal-tint: #fef7d6;
+    --danger: #c8372d; --danger-tint: #fcebea;
+    --night: #0f1626;
+    --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
+    --halo-stops: #7b5cff, #2f6feb, #19c2b0, #e0a800, #ff5c8a;
+    --shadow-card-v: 0 1px 0 rgb(24 32 51 / 0.04), 0 8px 24px -12px rgb(24 32 51 / 0.18);
+    --shadow-float-v: 0 20px 48px -20px rgb(24 32 51 / 0.35);
   }
 }
 html { transition: background-color 250ms ease, color 250ms ease; }
@@ -162,7 +201,7 @@ html { transition: background-color 250ms ease, color 250ms ease; }
   background: inherit;
 }
 .halo-text {
-  background: linear-gradient(90deg, #7b5cff, #2f6feb, #19c2b0, #f5c518, #ff5c8a);
+  background: linear-gradient(90deg, var(--halo-stops));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 /* same spectrum, lifted for dark pills and badges so it stays readable */
@@ -171,6 +210,18 @@ html { transition: background-color 250ms ease, color 250ms ease; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 @media (prefers-reduced-motion: reduce) { .halo-frame { animation: none; } }
+
+/* Promotion tones: one gradient per level or tag, identical in every theme; --tone-glow feeds soft coloured shadows. */
+.tone-blue   { background: linear-gradient(135deg, #4f8bff, #1d4ed8); --tone-glow: rgb(37 99 235 / 0.55); }
+.tone-orange { background: linear-gradient(135deg, #ffa24a, #d9480f); --tone-glow: rgb(234 88 12 / 0.55); }
+.tone-red    { background: linear-gradient(135deg, #ff5d73, #c81e3a); --tone-glow: rgb(225 29 72 / 0.55); }
+.tone-halo   { background: linear-gradient(135deg, #7b5cff, #2f6feb 35%, #19c2b0 65%, #f5c518); --tone-glow: rgb(123 92 255 / 0.55); }
+.tone-ink    { background: linear-gradient(135deg, #4b5563, #111827); --tone-glow: rgb(17 24 39 / 0.6); }
+.tone-signal { background: linear-gradient(135deg, #ffe066, #f5b700); --tone-glow: rgb(245 183 0 / 0.55); }
+.tone-violet { background: linear-gradient(135deg, #a47bff, #6d28d9); --tone-glow: rgb(109 40 217 / 0.55); }
+.tone-teal   { background: linear-gradient(135deg, #2dd4bf, #0f766e); --tone-glow: rgb(13 148 136 / 0.55); }
+.tone-rose   { background: linear-gradient(135deg, #ff6fa8, #be185d); --tone-glow: rgb(219 39 119 / 0.55); }
+.tone-glow   { box-shadow: 0 6px 18px -6px var(--tone-glow), inset 0 1px 0 rgb(255 255 255 / 0.25); }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--cobalt) 45%, transparent); } 100% { box-shadow: 0 0 0 18px transparent; } }
