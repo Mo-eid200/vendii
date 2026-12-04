@@ -36,13 +36,13 @@ def ctx(user: uuid.UUID, account: uuid.UUID | None) -> RequestContext:
     return RequestContext(actor=Actor(kind="user", user_id=user, account_id=account), trace_id="t", country="AL")
 
 
-def run(coro):  # noqa: ANN001
+def run(coro):
     return asyncio.run(coro)
 
 
 @pytest.fixture
 def s(monkeypatch):
-    async def no_limit(*a, **k):  # noqa: ANN002, ANN003
+    async def no_limit(*a, **k):
         return None
 
     monkeypatch.setattr(vredis, "rate_limit", no_limit)
@@ -71,13 +71,13 @@ def s(monkeypatch):
     sess.close()
 
 
-def test_business_type_follows_organization_kind(s) -> None:  # noqa: ANN001
+def test_business_type_follows_organization_kind(s) -> None:
     assert s.query(f"SELECT seller_type FROM identity.accounts WHERE id = '{DEALER_ACC}'", None)[0]["seller_type"] == "dealership"
     with pytest.raises(Exception, match="private or broker"):
         s.run(f"UPDATE identity.accounts SET seller_type = 'store' WHERE id = '{PERSON_ACC}'")
 
 
-def test_person_sets_photo_and_becomes_broker(s) -> None:  # noqa: ANN001
+def test_person_sets_photo_and_becomes_broker(s) -> None:
     me = ctx(PERSON, PERSON_ACC)
     out = run(service.update_my_profile(SETTINGS, me, ps.ProfilePatch(
         handle="ana-homes", avatar_media_id=PHOTO, seller_type="broker", license_number="AL-123",
@@ -92,14 +92,14 @@ def test_person_sets_photo_and_becomes_broker(s) -> None:  # noqa: ANN001
     assert revealed["value"] == "+355690000001" and revealed["link"] == "tel:+355690000001"
 
 
-def test_media_must_be_yours_and_right_purpose(s) -> None:  # noqa: ANN001
+def test_media_must_be_yours_and_right_purpose(s) -> None:
     with pytest.raises(ValidationFailed):
         run(service.update_my_profile(SETTINGS, ctx(PERSON, PERSON_ACC), ps.ProfilePatch(avatar_media_id=LOGO)))
     with pytest.raises(ValidationFailed):
         run(service.update_my_profile(SETTINGS, ctx(PERSON, PERSON_ACC), ps.ProfilePatch(cover_media_id=PHOTO)))
 
 
-def test_handles_are_unique_and_reserved(s) -> None:  # noqa: ANN001
+def test_handles_are_unique_and_reserved(s) -> None:
     run(service.update_my_profile(SETTINGS, ctx(PERSON, PERSON_ACC), ps.ProfilePatch(handle="ana")))
     with pytest.raises(Conflict):
         run(service.update_my_profile(SETTINGS, ctx(DEALER_OWNER, DEALER_ACC), ps.ProfilePatch(handle="ana")))
@@ -107,7 +107,7 @@ def test_handles_are_unique_and_reserved(s) -> None:  # noqa: ANN001
         run(service.update_my_profile(SETTINGS, ctx(PERSON, PERSON_ACC), ps.ProfilePatch(handle="admin")))
 
 
-def test_dealership_logo_hours_and_directory(s) -> None:  # noqa: ANN001
+def test_dealership_logo_hours_and_directory(s) -> None:
     with pytest.raises(Forbidden):  # agents cannot rebrand the business
         run(service.update_my_profile(SETTINGS, ctx(DEALER_AGENT, DEALER_ACC), ps.ProfilePatch(tagline="x")))
     with pytest.raises(ValidationFailed):
@@ -129,14 +129,14 @@ def test_dealership_logo_hours_and_directory(s) -> None:  # noqa: ANN001
     assert cards[DEALER_ACC].name == "Auto Tirana" and cards[DEALER_ACC].avatar.medium and not cards[PERSON_ACC].avatar.small
 
 
-def test_hidden_profiles_are_404_to_others(s) -> None:  # noqa: ANN001
+def test_hidden_profiles_are_404_to_others(s) -> None:
     run(service.update_my_profile(SETTINGS, ctx(PERSON, PERSON_ACC), ps.ProfilePatch(handle="ana", is_public=False)))
     with pytest.raises(NotFound):
         run(service.get_profile(SETTINGS, ctx(DEALER_OWNER, None), "ana"))
     assert run(service.get_profile(SETTINGS, ctx(PERSON, PERSON_ACC), "ana")).name == "Ana"
 
 
-def test_export_and_delete_my_account(s) -> None:  # noqa: ANN001
+def test_export_and_delete_my_account(s) -> None:
     me = ctx(PERSON, PERSON_ACC)
     data = run(identity.export_my_data(me))
     assert data["user"][0]["email"] == "ana@t.v" and data["accounts"][0]["display_name"] == "Ana"

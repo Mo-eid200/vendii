@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import signal
 
 from vendii.config import get_settings
@@ -49,10 +50,8 @@ async def python_job(name: str, every_s: int, target: str, stop: asyncio.Event) 
                     await getattr(importlib.import_module(module), fn)(conn)
         except Exception:
             log.exception("periodic_failed", job=name)
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=every_s)
-        except TimeoutError:
-            pass
 
 
 async def periodic(name: str, every_s: int, sql: str, stop: asyncio.Event) -> None:
@@ -67,10 +66,8 @@ async def periodic(name: str, every_s: int, sql: str, stop: asyncio.Event) -> No
                     await conn.execute(text(sql))
         except Exception:
             log.exception("periodic_failed", job=name)
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=every_s)
-        except TimeoutError:
-            pass
 
 
 async def main(only: list[str] | None = None) -> None:

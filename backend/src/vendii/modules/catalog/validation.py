@@ -4,13 +4,13 @@ and convert measures between canonical SI units and display units."""
 from __future__ import annotations
 
 import copy
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
-import json
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
@@ -40,7 +40,8 @@ def schema_for(json_schema: Mapping[str, Any], transaction_type: str, *, draft: 
     if draft:
         # Drafts may be incomplete but what is filled in must still be valid.
         sub.pop("required", None)
-    return sub
+    out: dict[str, Any] = sub
+    return out
 
 
 @lru_cache(maxsize=512)

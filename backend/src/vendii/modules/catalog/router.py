@@ -61,12 +61,12 @@ async def validate(category_id: uuid.UUID, body: dict[str, Any], transaction_typ
 
 
 @router.post("/v1/admin/catalog/categories/{category_id}/publish")
-async def publish(category_id: uuid.UUID, ctx: RequestContext = require_staff("catalog.write")) -> dict[str, int]:
+async def publish(category_id: uuid.UUID, ctx: RequestContext = require_staff("catalog.write")) -> dict[str, int]:  # noqa: B008
     async with db.transaction(ctx) as conn:
         return {"version": await service.publish(conn, ctx, category_id)}
 
 
 @router.post("/v1/admin/catalog/publish-all")
-async def publish_all(ctx: RequestContext = require_staff("catalog.write")) -> dict[str, Any]:
+async def publish_all(ctx: RequestContext = require_staff("catalog.write")) -> dict[str, Any]:  # noqa: B008
     async with db.transaction(ctx) as conn:
         return await service.publish_all_safe(conn, ctx)

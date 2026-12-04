@@ -91,7 +91,7 @@ def install_stubs() -> None:
         class EmailNotValidError(ValueError):
             pass
 
-        def validate_email(email: str, check_deliverability: bool = False):  # noqa: ANN202
+        def validate_email(email: str, check_deliverability: bool = False):
             if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
                 raise EmailNotValidError("bad email")
             return types.SimpleNamespace(normalized=email, local_part=email.split("@")[0])

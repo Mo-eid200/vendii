@@ -4,9 +4,9 @@ site config (languages, flags, public settings), homepage sections, and text ove
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Request, Response
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep

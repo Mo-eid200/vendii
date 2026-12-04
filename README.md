@@ -1,146 +1,286 @@
+<div align="center">
+
 # VENDII
 
-Trust-first marketplace for real estate and vehicles, launching in Albania (Phase 1).
-Monorepo: **Python backend** (FastAPI, PostgreSQL 16 + PostGIS + pgvector, Redis) and
-**TypeScript frontend** (Next.js 15, App Router, next-intl with Albanian / English / Italian / Arabic + RTL).
+**The trust-first marketplace for homes and vehicles.**
+Search by asking. Sell by pasting a link. Know who you are dealing with.
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-modular%20monolith-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-Streams-DC382D?logo=redis&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-238%20passing-13896B)
+![License](https://img.shields.io/badge/license-proprietary-182033)
+
+Designed and developed by **[OpenQCore AI](#about-openqcore-ai)**
+
+[Overview](#overview) ·
+[Features](#features) ·
+[Architecture](#architecture) ·
+[Quick start](#quick-start) ·
+[Configuration](#configuration) ·
+[Testing](#testing) ·
+[Deployment](#deployment)
+
+</div>
+
+---
+
+## Overview
+
+VENDII is a multi-country marketplace for **real estate** and **vehicles**, launching first in
+Albania. It is built around three ideas:
+
+1. **Finding should feel like asking.** Buyers type or *say* what they want — in Albanian, English,
+   Italian or Arabic — and get filters they can see and edit.
+2. **Selling should take a minute.** Sellers bring an ad they already published elsewhere by pasting
+   its link; the draft fills itself and a coach shows what is still missing.
+3. **Trust should be visible.** Every seller has a profile, a trust score built from real behaviour,
+   and badges that explain themselves. Prices are shown in the context of the market.
+
+The whole platform — categories, fields, homepage, countries, prices, staff and permissions — is
+run from an **Owner Dashboard**, without code releases.
+
+## Features
+
+### For buyers
+| | |
+|---|---|
+| **Voice & natural-language search** | "2+1 në Bllok deri 150 mijë", "BMW X5 diesel after 2018", or the same request spoken in Egyptian Arabic — Arabic-Indic digits, thousands/millions words and spoken ranges included. Voice runs in the browser; a server fallback covers the rest. |
+| **Living listing cards** | Photos rotate on their own only while the card is on screen, pause on hover, and never move for reduced-motion users. |
+| **Complete listing pages** | Photo viewer, grouped specifications, map of the approximate area (or a car's inspection place), price check against comparable listings, mortgage calculator, similar listings, share to WhatsApp, view count, report. |
+| **Map search** | Switch any result set to a map. |
+| **Saved searches & favourites** | Instant, daily or weekly alerts. |
+
+### For sellers, brokers and businesses
+| | |
+|---|---|
+| **Import from another site** | Paste a link or the ad's text. Title, price, details, location and photos are extracted (JSON-LD, OpenGraph, free text in four languages) and mapped onto the category form; only the missing fields are asked for. |
+| **Listing coach** | Live quality score, missing fields in the order buyers care about, suggested title and description, photo checklist, and where the price sits in the market. |
+| **Public profiles** | A photo for every person; a logo, cover, opening hours ("open now"), address with map, licence and team size for agencies, dealerships, developers and stores. A directory of professionals per country. |
+| **Seller dashboard** | KPIs and 30-day views, items needing attention, per-listing statistics and coaching, profile editor with image upload, verification centre, security and privacy controls. |
+
+### Trust & safety
+- **Verification** — phone codes over **WhatsApp**, email codes via **Resend**, ID / business / broker-licence review by staff.
+- **Trust score (0–100) and nine explainable badges**, recomputed from verification, history, reviews, response behaviour and confirmed reports.
+- **Reused-photo and duplicate detection** on every upload and new listing.
+- **Contact on request** — phone numbers never appear in page source; reveals are signed-in, rate-limited and logged.
+- **Reports → cases** with automatic pausing past a threshold.
+
+### For the owner and staff
+- **Owner Dashboard** with 67 editable sections: catalog, places, languages and every site text, users, listings, moderation, deals, finance, promotions, homepage, settings, feature switches, staff, audit log.
+- **Country launch wizard** — add a country, copy setup from a live one (prices converted at today's rate), go live once the readiness checklist is green.
+- **Staff security** — live per-area permissions, per-country scope, mandatory two-step sign-in (TOTP + recovery codes), append-only audit trail.
+
+### Platform
+- Four languages with full **RTL** support for Arabic; per-country currency, phone format and units.
+- **Privacy by design** — data export and account deletion (GDPR art. 15/17/20).
+- Installable **PWA**.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client
+    W[Next.js 15 web app<br/>SSR + client islands]
+  end
+  subgraph API["FastAPI — modular monolith"]
+    direction TB
+    M1[identity · profiles · trust]
+    M2[catalog · listing · media]
+    M3[search · ai · messaging]
+    M4[deal · negotiation · notify]
+    M5[admin · geo · site]
+  end
+  W -- REST + WebSocket --> API
+  API -- one transaction:<br/>write + outbox event --> PG[(PostgreSQL 16<br/>PostGIS · pgvector)]
+  PG -- outbox relay --> RS[[Redis Streams]]
+  RS --> WK[Workers<br/>search indexer · trust · duplicates<br/>media pipeline · importer · notifier]
+  WK --> PG
+  API -- presigned PUT --> S3[(Object storage<br/>R2 / MinIO)]
+  WK --> S3
+  WK -- email --> RE[Resend]
+  WK -- codes --> WA[WhatsApp Cloud API]
+```
+
+**Key decisions**
+
+- **Modular monolith** — one Python module per Postgres schema; modules talk through services and events, never each other's tables.
+- **Transactional outbox** — every write and its event commit together; Redis Streams consumer groups keep the search index, trust scores, notifications and media in sync.
+- **Categories are data** — attributes and options compile into versioned JSON Schema (2020-12); a new category or field ships from the dashboard.
+- **Rules live in the database** — append-only audit and ledger, balanced journals, no double bookings, history triggers, enforced by constraints and tested.
+- **SQL-first migrations** — plain `.sql` files, wrapped by Alembic.
+
+Full write-up: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · decisions: [`docs/adr/`](docs/adr/).
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI, SQLAlchemy Core (async, asyncpg), Pydantic v2, Argon2id, JWT + rotating refresh tokens |
+| Data | PostgreSQL 16 + PostGIS + pgvector (Neon in production), Redis 7 (Streams, rate limits, caches) |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, TanStack Query, next-intl, MapLibre GL + OpenFreeMap |
+| Media | S3-compatible storage (Cloudflare R2 / MinIO), Pillow pipeline (WebP variants, EXIF strip, perceptual hashes) |
+| Messaging | Resend (email), WhatsApp Cloud API (authentication templates), WebSocket |
+| Tooling | Docker Compose, Alembic, pytest, mypy, ruff, GitHub Actions |
+
+## Repository structure
 
 ```
 vendii/
-├── backend/                 FastAPI modular monolith — one module per Postgres schema
-│   ├── migrations/sql/      0001 foundation schema · 0002 seed · 0003 hardening · 0004 reference data
+├── backend/
+│   ├── migrations/sql/          0001 foundation … 0007 profiles (plain SQL, forward-only)
 │   ├── src/vendii/
-│   │   ├── core/            config, db, ids (UUIDv7), money, security, outbox, idempotency, errors
-│   │   ├── modules/         identity · geo · catalog · media · listing · search · messaging
-│   │   │                    negotiation · deal · notify · ai
-│   │   └── workers/         outbox relay → Redis Streams → consumers + periodic jobs
-│   └── tests/               unit tests, SQL-backed tests, database invariant tests
-├── frontend/                Next.js app (server-rendered search & listing pages, client wizard & inbox)
-├── infra/postgres/          Postgres 16 + PostGIS + pgvector image
-├── docs/                    architecture and decision records
-└── docker-compose.yml       the whole stack locally
+│   │   ├── core/                config, db, security, money, ids, outbox, errors, country, phone
+│   │   ├── modules/             identity · profiles · trust · geo · catalog · media · listing
+│   │   │                        search · ai · messaging · negotiation · deal · notify · site · admin
+│   │   └── workers/             outbox relay, stream consumers, periodic jobs
+│   └── tests/                   unit, SQL-on-Postgres, integration, database invariants
+├── frontend/
+│   ├── messages/                sq · en · it · ar
+│   └── src/
+│       ├── app/[locale]/        home, search, listing, profiles, pros, sell, account, admin, login
+│       ├── components/          cards, search, map, gallery, trust, account, sell, admin
+│       └── lib/                 API client, auth, formatting, media upload, types
+├── infra/                       Postgres image with extensions, MinIO init
+├── docs/                        architecture and decision records
+├── docker-compose.yml           the full stack locally
+└── Makefile                     shortcuts (Linux/macOS/WSL)
 ```
 
-## Run it
+## Quick start
 
-Requirements: Docker with Compose v2.
+**Requirements:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) and [Git](https://git-scm.com/).
 
 ```bash
-make up          # builds, migrates, publishes category schemas, seeds demo data
+git clone https://github.com/<your-account>/vendii.git
+cd vendii
+cp .env.example backend/.env          # Windows PowerShell: copy .env.example backend\.env
+docker compose up --build             # or: make up
 ```
 
-| What | Where |
+The first run builds images, applies migrations, publishes category schemas and loads demo data
+(5–15 minutes depending on your connection).
+
+| Service | URL |
 |---|---|
 | Web app | http://localhost:3000 |
-| **Owner Dashboard** | http://localhost:3000/ar/admin (sign in as `admin@demo.vendii`) |
-| API + interactive docs | http://localhost:8000/docs |
-| Emails (OTP codes, notifications) | http://localhost:8025 |
-| Object storage console | http://localhost:9001 (vendii / vendii-secret) |
+| Owner Dashboard | http://localhost:3000/en/admin |
+| API & interactive docs | http://localhost:8000/docs |
+| Local inbox (emails, codes) | http://localhost:8025 |
+| Object storage console | http://localhost:9001 |
 
-Demo accounts (password `vendii-demo-2026`): `ana@demo.vendii` (real estate seller),
-`marco@demo.vendii` (car seller), `admin@demo.vendii` (staff owner).
-Phone sign-in works too: in dev, OTP codes are printed in the `api` logs (`make logs`).
+**Demo accounts** (password `vendii-demo-2026`): `ana@demo.vendii` (property seller),
+`marco@demo.vendii` (car seller), `admin@demo.vendii` (owner). In development, login codes are also
+printed in the API logs (`docker compose logs -f api`).
 
-## Owner Dashboard
-
-Everything the platform runs on is editable from `/admin` — 67 sections in 16 groups, each with
-search, filters, sorting, paging, create / edit / delete, bulk delete, CSV export and row actions:
-
-| Group | What you control |
-|---|---|
-| Catalog | sectors, the category tree (add / move / rename sub-categories), attributes and their options, which attributes each category uses, transaction types, deal workflows, published schemas |
-| Places | countries, currencies, exchange rates, the location tree, points of interest |
-| Languages & text | languages, **every text on the website** per language, glossary, content translations |
-| Users & accounts | users (suspend / restore / sign out everywhere), accounts, organisations, members, verifications (approve / reject), broker licences, delegations, blocks |
-| Listings | all listings (approve / reject / take down / restore / re-index), photos, status and price history, saved searches |
-| Messages · Trust & safety · Reviews | conversations, hide messages, reports → cases, risk, signals, duplicates, review criteria, reviews |
-| Deals · Bookings · Finance | deals, disputes, bookings, calendar blocks, nightly rates, payments, chart of accounts, ledger, commission rules, plans, subscriptions |
-| Promotions & ads | packages, prices, placements, campaigns (approve / reject) |
-| Website | **homepage sections** (order, titles, rails, banners), platform settings, feature switches |
-| Team · AI · System | staff roles and members, AI prompts and usage, audit log, event queue (retry) |
-
-Changes reach the site without a deploy: catalog edits re-publish the seller forms and search
-filters immediately, homepage sections and site texts are read live, feature switches hide or show
-features, and settings (listing expiry, review threshold, negotiation rounds) are read by the services.
-
-Safety rails: permissions per area (`catalog.write`, `listings.read`, …) with ready-made roles
-(owner, admin, moderator, support, finance, content, viewer); every change is written to the
-append-only audit log with before/after values; records other data depend on are deactivated
-instead of deleted; nobody can suspend themselves, remove the last owner, or grant owner rights
-without being an owner.
-
-## Test it
+<details>
+<summary><b>Running the apps without Docker (for development)</b></summary>
 
 ```bash
-make test               # backend tests + database invariants against the docker database
-make test-sql-vanilla   # invariants on any plain Postgres 16 (PostGIS/pgvector shimmed)
-make lint
+# infrastructure only
+docker compose up -d postgres redis minio mailpit
+
+# backend
+cd backend
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+vendii migrate && vendii catalog publish --all && vendii dev seed
+uvicorn vendii.main:app --reload                  # API on :8000
+vendii worker                                     # in a second terminal
+
+# frontend
+cd frontend
+npm install
+npm run dev                                       # web on :3000
+```
+</details>
+
+## Configuration
+
+All backend settings are environment variables prefixed with `VENDII_`; the full list with
+comments is in [`.env.example`](.env.example). The API **refuses to start in production** with
+development secrets or insecure cookies.
+
+| Area | Variables |
+|---|---|
+| Core | `VENDII_ENV`, `VENDII_DATABASE_URL`, `VENDII_REDIS_URL`, `VENDII_WEB_ORIGINS`, `VENDII_PUBLIC_WEB_URL` |
+| Secrets | `VENDII_JWT_SECRET`, `VENDII_OTP_HMAC_KEY`, `VENDII_TRUST_HMAC_KEY`, `VENDII_NEGOTIATION_ENC_KEY`, `VENDII_MFA_ENC_KEY` |
+| Storage | `VENDII_S3_ENDPOINT_URL`, `VENDII_S3_PUBLIC_URL`, `VENDII_S3_BUCKET`, `VENDII_S3_ACCESS_KEY_ID`, `VENDII_S3_SECRET_ACCESS_KEY` |
+| Email | `VENDII_RESEND_API_KEY`, `VENDII_MAIL_FROM`, `VENDII_MAIL_REPLY_TO` |
+| WhatsApp | `VENDII_WHATSAPP_TOKEN`, `VENDII_WHATSAPP_PHONE_NUMBER_ID`, `VENDII_WHATSAPP_OTP_TEMPLATE`, `VENDII_WHATSAPP_API_VERSION` |
+| Voice & import | `VENDII_STT_URL`, `VENDII_STT_API_KEY`, `VENDII_STT_MODEL`, `VENDII_IMPORT_PROXY_URL` |
+| Web | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MAP_STYLE_URL` |
+
+Generate a secret:
+```bash
+python -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-What the tests pin down (190 backend tests):
+## Testing
 
-- **Database invariants** (`backend/tests/sql/test_invariants.sql`, 26 checks): append-only audit log
-  and ledger, every ledger journal balances at commit, no double booking (exclusion constraint),
-  one open negotiation per buyer per listing, a phone can be verified by only one user,
-  reservation prices can never enter the event outbox, status/price history written by triggers
-  with the request's actor, UUIDv7 ordering.
-- **Catalog engine**: every seeded category compiles to a JSON Schema 2020-12 document; the demo
-  listings validate against them; a car model must belong to its make; overrides narrow options.
-- **Search**: the generated SQL runs on real Postgres for every sort mode; an indexed listing is
-  found by title, typo ("appartament"), alias ("Bllok"), Albanian option label, and filters — and
-  not by wrong filters.
-- **Negotiation agent**: offers never cross the reservation price, never go backwards, reach a deal
-  when zones overlap, walk away when they do not; the decision type cannot carry the reservation.
-- **Owner Dashboard**: all 621 dashboard fields match real columns and types; every section's
-  list / count / get / lookup SQL runs on Postgres; the real service code (via a psql-backed test
-  harness) creates and renames categories with subtree moves, re-publishes forms after an option is
-  added, refuses deleting in-use records, suspends users and revokes their sessions, protects the
-  last owner, enforces per-area permissions, approves and takes down listings with notifications
-  and audit entries, and neutralises spreadsheet formulas in CSV exports.
-- **Workflows**: every seeded deal workflow is valid (no unreachable states, no ambiguous events);
-  guards and roles are enforced.
+```bash
+make test                 # backend tests + database invariants on the Docker database
+make test-sql-vanilla     # invariants on any plain Postgres 16
+make lint                 # ruff + mypy
+```
 
-## What buyers and sellers get
+**238 backend tests**, including:
 
-- **Home page**: voice or text search ("عاوز شقة 3 غرف في بلوكو من 400 لـ 700 يورو" works as well as
-  "2+1 në Bllok deri 150 mijë"), then Homes and Vehicles rails whose cards rotate through each listing's
-  photos (only while on screen, never for reduced-motion users).
-- **Listing page**: photo viewer, grouped specifications, map of the approximate area (or the car's
-  inspection place), price check against similar listings, mortgage calculator, seller card with trust
-  score and badges, phone/WhatsApp revealed on request, share, report, view count, similar listings.
-- **Profiles** (`/u/<handle>`): every person has a photo; agencies, dealerships, developers and stores
-  have a logo, cover, opening hours ("open now"), address with map, licence, team size and all listings.
-  `/pros` is the directory of professionals for the current country.
-- **Seller dashboard** (`/account`): KPIs and 30-day views, what needs attention, listings with per-listing
-  stats and coaching, public-profile editor (photo/logo/cover upload), WhatsApp and email verification,
-  saved searches and favourites, two-step sign-in, data export and account deletion.
-- **Import**: paste the link (or text) of an ad you already published elsewhere; the draft is filled
-  from that one page, photos are copied through the normal pipeline, and only missing fields are asked for.
-- **Listing coach**: live quality score, missing fields in the order buyers care about, title and
-  description suggestions, photo checklist, price range of comparables.
-- **Countries**: add one in Dashboard → Countries, copy setup from a live country (prices converted at
-  today's rate), and go live once the checklist is green. Visitors switch country from the header.
+- **Database invariants** — append-only audit log and ledger, balanced journals, no double booking, one open negotiation per buyer, history triggers, UUIDv7 ordering.
+- **Catalog engine** — every seeded category compiles to valid JSON Schema; demo listings validate; dependent options (model ↔ make) are enforced.
+- **Search** — generated SQL runs on real Postgres; typos, aliases, Albanian labels and filters; Arabic, Egyptian-dialect and spoken queries parse into the right filters.
+- **Seller tools** — import extraction from JSON-LD, OpenGraph and pasted text; SSRF protection (private, loopback, link-local and metadata addresses refused); schema fitting; price-insight statistics.
+- **Profiles & privacy** — photo/logo/cover variants, ownership and purpose of images, unique and reserved handles, business-type rules, directory, phone reveal, data export, account deletion.
+- **Trust, notifications, countries** — trust scoring and badges, duplicate probability, TOTP, WhatsApp template payloads, email templates, FX conversion, country resolution, phone normalisation.
+- **Owner Dashboard** — every field maps to a real column; list/get/create/update/delete SQL runs on Postgres; permissions, country scope and last-owner protection.
 
-## How it fits together
+## Deployment
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In one paragraph: every write happens in one
-Postgres transaction that also inserts an outbox event; a relay publishes events to a Redis
-Stream; consumer groups update the search read model, match saved searches, notify users over
-WebSocket, run the negotiation agent, and process images. Categories, attributes and deal
-workflows are **data**, compiled into versioned schemas, so a new category or attribute ships from
-the Owner Dashboard without a code release.
+| Component | Recommended |
+|---|---|
+| Database | Neon (Postgres 16 + PostGIS + pgvector) — run `vendii migrate` from CI |
+| API + workers | Two deployments of the backend image (`uvicorn` with 2+ workers, and `vendii worker`); both scale horizontally |
+| Web | Vercel or any Node host (`npm run build && npm start`) |
+| Objects | Cloudflare R2 with CORS allowing `PUT` from the web origin |
+| Redis | Managed Redis 7 (Upstash, Redis Cloud) |
 
-## Going to production
+**Before going live**
 
-- Database: Neon (Postgres 16 with PostGIS + pgvector) — run `vendii migrate` from CI.
-- Objects: Cloudflare R2. Configure bucket CORS to allow `PUT` from the web origin (browsers upload directly).
-- Set real secrets (see `.env.example`). The API **refuses to start** in `prod` with development
-  secrets or non-secure cookies.
-- Email goes through **Resend**: verify the sending domain, then set `VENDII_RESEND_API_KEY`.
-- Phone codes go over **WhatsApp Cloud API**: create an *authentication* template named `vendii_otp`
-  (copy-code button) in each language you serve, then set `VENDII_WHATSAPP_TOKEN` and `VENDII_WHATSAPP_PHONE_NUMBER_ID`.
-- Staff must turn on two-step sign-in (TOTP) before the dashboard opens (`admin.require_mfa`).
-- Voice search runs in the browser; for Firefox and in-app browsers set `VENDII_STT_URL` (any
-  OpenAI-compatible transcription endpoint).
-- Route the listing importer through an egress proxy that refuses private ranges (`VENDII_IMPORT_PROXY_URL`).
-- PWA icons live in `frontend/public/icon-*.png`; replace them with the final brand mark.
-- Run `api` (uvicorn, 2+ workers) and `worker` (`vendii worker`) as separate deployments; both scale horizontally.
+- [ ] Verify the sending domain in **Resend** and set `VENDII_RESEND_API_KEY`.
+- [ ] Create a WhatsApp **authentication** template `vendii_otp` (copy-code button) in each language you serve, and get it approved by Meta.
+- [ ] Generate real secrets; set `VENDII_ENV=prod` and secure cookies.
+- [ ] Route the importer through an egress proxy that blocks private ranges (`VENDII_IMPORT_PROXY_URL`).
+- [ ] Replace `frontend/public/icon-*.png` with the final brand mark.
+- [ ] Ask every staff member to enable two-step sign-in.
+
+## Security
+
+- Argon2id passwords, short-lived JWT access tokens, rotating refresh tokens with reuse detection, httpOnly cookies.
+- Mandatory TOTP for staff; live permission checks on every dashboard request; per-country staff scope.
+- Rate limits on sign-in, codes, search, imports, voice and contact reveals.
+- SSRF-hardened importer; images re-encoded and stripped of metadata.
+- Sensitive values (negotiation limits, MFA secrets) sealed with AES-GCM; never emitted to events.
+- Every staff change in an append-only audit log with before/after values.
+
+Found a vulnerability? Please report it privately to the OpenQCore AI team — do not open a public issue.
+
+## Contributing
+
+1. Branch from `main`: `feature/<short-name>` or `fix/<short-name>`.
+2. Database changes go in a new numbered file in `backend/migrations/sql/` with a matching Alembic version — never edit an applied migration.
+3. Run `make test` and `make lint` before pushing; CI runs the same checks.
+4. Add translations for every new UI text in `frontend/messages/` (English is the fallback).
+5. Open a pull request with a short description of what changed and why.
+
+## About OpenQCore AI
+
+VENDII is designed, engineered and maintained by **OpenQCore AI**.
+
+## License
+
+Copyright © 2026 OpenQCore AI. All rights reserved.
+This repository is proprietary and confidential. No part of it may be copied, modified or
+distributed without written permission from OpenQCore AI.

@@ -57,15 +57,11 @@ def flags_for(body: str | None) -> list[str]:
             continue
         if host in SHORTENERS:
             out.append("shortened_link")
-        elif re.search(r"(vendii|vendi1|vendll|v3ndii)", host) and host not in TRUSTED_HOSTS:
-            out.append("phishing_link")
-        elif host.startswith("xn--") or ".xn--" in host:
+        elif (re.search(r"(vendii|vendi1|vendll|v3ndii)", host) and host not in TRUSTED_HOSTS) or host.startswith("xn--") or ".xn--" in host:
             out.append("phishing_link")
         else:
             out.append("external_link")
-    if PHONE.search(text) and sum(c.isdigit() for c in text) >= 8:
-        out.append("contact_shared")
-    elif EMAIL.search(text):
+    if (PHONE.search(text) and sum(c.isdigit() for c in text) >= 8) or EMAIL.search(text):
         out.append("contact_shared")
     return sorted(set(out))
 

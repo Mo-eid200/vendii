@@ -31,7 +31,8 @@ def main() -> None:
 @click.option("--revision", default="head")
 def migrate(revision: str) -> None:
     """Run Alembic migrations."""
-    sys.exit(subprocess.call(["alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", revision], cwd=BACKEND))
+    sys.exit(subprocess.call(["alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", revision],  # noqa: S603, S607
+                             cwd=BACKEND))
 
 
 @main.group()

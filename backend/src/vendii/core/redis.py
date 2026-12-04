@@ -52,7 +52,7 @@ return {1, 0}
 
 async def rate_limit(key: str, *, limit: int, window_s: int) -> None:
     now_ms = int(time.time() * 1000)
-    allowed, retry_after = await redis().eval(  # type: ignore[misc]
+    allowed, retry_after = await redis().eval(  # type: ignore[misc,unused-ignore]
         _LIMIT_LUA, 1, f"rl:{key}", now_ms, window_s * 1000, limit, f"{now_ms}-{time.perf_counter_ns()}"
     )
     if not int(allowed):

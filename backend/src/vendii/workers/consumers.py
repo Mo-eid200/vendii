@@ -184,7 +184,7 @@ async def media_importer(settings: Settings, ev: Event) -> None:
                                             proxy=settings.import_proxy_url or None, timeout_s=15)
             if ctype not in {"image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"}:
                 raise ImportBlocked(f"not a photo ({ctype or 'unknown type'})", code="import_not_image")
-        except Exception as exc:  # noqa: BLE001 - any failure just rejects this one photo
+        except Exception as exc:
             reason = getattr(exc, "message", None) or "could not download"
             await db.execute(conn, "UPDATE media.assets SET status = 'rejected', moderation = moderation || "
                                    "jsonb_build_object('rejected', CAST(:r AS text)) WHERE id = :id", {"r": reason, "id": a["id"]})
@@ -300,9 +300,9 @@ async def trust_updater(settings: Settings, ev: Event) -> None:
     targets: list[str] = []
     if ev.aggregate_type == "account":
         targets.append(str(ev.aggregate_id))
-    if ev.type in {"deal.state_changed", "trust.report_received"} or ev.type.startswith("identity."):
-        if ev.actor_account_id:
-            targets.append(ev.actor_account_id)
+    if (ev.type in {"deal.state_changed", "trust.report_received"} or ev.type.startswith("identity.")) \
+            and ev.actor_account_id:
+        targets.append(ev.actor_account_id)
     if targets:
         async with db.engine().begin() as conn:
             await recompute(conn, [uuid.UUID(t) for t in dict.fromkeys(targets)])

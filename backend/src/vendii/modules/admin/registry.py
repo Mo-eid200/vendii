@@ -67,7 +67,7 @@ UNIT_KINDS = ("area", "length", "distance", "power", "energy", "volume", "weight
 ACCOUNT_STATUS = ("active", "restricted", "suspended", "closed")
 ORG_KINDS = ("business", "real_estate_agency", "developer", "dealership", "car_rental", "store", "property_manager",
              "service_provider", "other")
-SELLER_TYPES = ("private", "broker", "agency", "developer", "dealership", "store", "company")
+ACCOUNT_SELLER_TYPES = ("private", "broker", "agency", "developer", "dealership", "store", "company")
 
 # --- resources ----------------------------------------------------------------------------------------
 
@@ -301,7 +301,7 @@ RESOURCES_RAW: list[Resource] = [
                  ref("organization_id", "organizations", readonly=True),
                  F("handle", "text", search=True, max_length=40),
                  F("display_name", "text", required=True, list=True, search=True, sort=True, max_length=80),
-                 F("seller_type", "enum", options=SELLER_TYPES, list=True, filter=True),
+                 F("seller_type", "enum", options=ACCOUNT_SELLER_TYPES, list=True, filter=True),
                  F("tagline", "text", max_length=120),
                  F("bio", "textarea", max_length=2000),
                  F("avatar_media_id", "uuid", readonly=True),

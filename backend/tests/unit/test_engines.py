@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from dataclasses import fields
@@ -97,7 +98,7 @@ def test_agent_offers_through_decide_never_go_backwards():
             assert d.action == "counter"
             seen.append(d.amount)
             last = d.amount
-        pairs = list(zip(seen, seen[1:]))
+        pairs = list(itertools.pairwise(seen))
         assert all(b >= a for a, b in pairs) if m.side == "buyer" else all(b <= a for a, b in pairs)
         assert seen[-1] == m.reservation
 

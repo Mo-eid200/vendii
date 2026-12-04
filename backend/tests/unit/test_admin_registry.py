@@ -47,10 +47,7 @@ def test_every_field_matches_a_real_column():
                 problems.append(f"{r.key}.{f.name}: no column {r.table}.{f.name}")
                 continue
             kind = f.kind
-            if kind == "ref":
-                ok = {"text", "bpchar"} if f.ref_text else {"uuid"}
-            else:
-                ok = COMPATIBLE[kind]
+            ok = ({"text", "bpchar"} if f.ref_text else {"uuid"}) if kind == "ref" else COMPATIBLE[kind]
             if col["u"] not in ok:
                 problems.append(f"{r.key}.{f.name}: kind {kind} vs column type {col['u']}")
             if r.can_create and not col["null"] and not col["def"] and not f.required and not f.readonly:

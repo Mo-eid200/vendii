@@ -90,7 +90,7 @@ def _offset(cursor: str | None) -> int:
         return 0
     try:
         return max(0, int(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise ValidationFailed("bad cursor", code="bad_cursor") from exc
 
 
@@ -373,7 +373,6 @@ async def update_my_profile(settings: Settings, ctx: RequestContext, body: s.Pro
             await _check_asset(conn, patch["cover_media_id"], a["id"], {"cover"})
             sets["cover_media_id"] = patch["cover_media_id"]
 
-        picture_col = "logo_media_id" if is_org else "avatar_media_id"
         picture: Any = ... if not (patch.get("remove_avatar") or patch.get("avatar_media_id")) else None
         if patch.get("avatar_media_id"):
             await _check_asset(conn, patch["avatar_media_id"], a["id"], {"logo", "avatar"} if is_org else {"avatar"})
@@ -416,12 +415,12 @@ async def update_my_profile(settings: Settings, ctx: RequestContext, body: s.Pro
                 org_sets["about"] = patch["bio"]
             if org_sets:
                 cols = ", ".join(f"{k} = :{k}" for k in org_sets)
-                await db.execute(conn, f"UPDATE identity.organizations SET {cols} WHERE id = :oid",  # noqa: S608
+                await db.execute(conn, f"UPDATE identity.organizations SET {cols} WHERE id = :oid",
                                  {**org_sets, "oid": a["organization_id"]})
         if sets:
             cols = ", ".join(f"{k} = CAST(:{k} AS jsonb)" if k in {"opening_hours", "social_links"} else f"{k} = :{k}"
                              for k in sets)
-            await db.execute(conn, f"UPDATE identity.accounts SET {cols} WHERE id = :aid", {**sets, "aid": a["id"]})  # noqa: S608
+            await db.execute(conn, f"UPDATE identity.accounts SET {cols} WHERE id = :aid", {**sets, "aid": a["id"]})
         await audit(conn, ctx, action="profile.update", target_type="account", target_id=a["id"],
                     after={k: v for k, v in body.model_dump(mode="json", exclude_unset=True).items() if k != "license_number"})
         await emit(conn, ctx, event_type="identity.profile_updated", aggregate_type="account", aggregate_id=a["id"])

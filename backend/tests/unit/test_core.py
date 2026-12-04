@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import time
 import uuid
 from decimal import Decimal
@@ -10,7 +11,6 @@ import pytest
 from vendii.core import i18n, ids, security
 from vendii.core.money import Money, MoneyError, parse_human_amount
 
-
 # --- ids -----------------------------------------------------------------------------------------
 
 def test_uuid7_layout_and_order():
@@ -18,7 +18,7 @@ def test_uuid7_layout_and_order():
     assert a.version == 7 and a.variant == uuid.RFC_4122
     assert abs(ids.uuid7_time_ms(a) - time.time_ns() // 1_000_000) < 1000
     seq = [ids.uuid7() for _ in range(5000)]
-    out_of_order = sum(1 for x, y in zip(seq, seq[1:]) if y <= x)
+    out_of_order = sum(1 for x, y in itertools.pairwise(seq) if y <= x)
     assert out_of_order < 25  # only same-microsecond ties may fall either way
 
 
@@ -118,7 +118,7 @@ def test_sealed_reservation_amount():
     sealed = security.seal_amount(key, 12_500_000, context="mandate-1")
     assert b"12500000" not in sealed
     assert security.open_amount(key, sealed, context="mandate-1") == 12_500_000
-    with pytest.raises(Exception):  # noqa: B017 - InvalidTag; context is authenticated
+    with pytest.raises(Exception):
         security.open_amount(key, sealed, context="mandate-2")
 
 

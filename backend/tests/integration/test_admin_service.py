@@ -50,7 +50,7 @@ def s(monkeypatch):
     sess.close()
 
 
-def run(coro):  # noqa: ANN001
+def run(coro):
     return asyncio.run(coro)
 
 
@@ -93,7 +93,7 @@ def test_category_cannot_move_under_itself_or_float_at_top(s):
 
 def test_new_attribute_option_reaches_the_published_form(s):
     furnishing = s.query("SELECT id FROM catalog.attribute_definitions WHERE key = 'furnishing'", None)[0]["id"]
-    run(service.publish_all_safe(None, OWNER)) if False else None  # noqa: SIM210 - first publish happens below
+    run(service.publish_all_safe(None, OWNER)) if False else None
     out = run(service.create_row(OWNER, "attribute_options", {
         "attribute_id": str(furnishing), "value_key": "luxury_furnished",
         "label_i18n": {"en": "Luxury furnished", "ar": "مفروش فاخر"}, "sort_order": 9}))

@@ -19,7 +19,15 @@ from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, DomainError, Forbidden, NotFound, ValidationFailed
 from vendii.core.outbox import audit
 from vendii.modules.admin import hooks, sqlgen
-from vendii.modules.admin.model import CoercionError, PayloadInvalid, Resource, coerce, coerce_payload, decode_key, encode_key
+from vendii.modules.admin.model import (
+    CoercionError,
+    PayloadInvalid,
+    Resource,
+    coerce,
+    coerce_payload,
+    decode_key,
+    encode_key,
+)
 from vendii.modules.admin.registry import RESOURCES, SECTIONS
 
 CATALOG_AREA = "catalog"
@@ -334,7 +342,8 @@ def _uuid_or_none(row: dict[str, Any]) -> Any:
 def _jsonable(row: dict[str, Any]) -> dict[str, Any]:
     import json
 
-    return json.loads(json.dumps(row, default=str))
+    out: dict[str, Any] = json.loads(json.dumps(row, default=str))
+    return out
 
 
 # --- dashboard -----------------------------------------------------------------------------------------------

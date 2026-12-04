@@ -45,7 +45,7 @@ def read_mfa_token(settings: Settings, token: str) -> uuid.UUID:
 
 
 async def setup(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
-    uid = ctx.actor.user_id
+    uid = ctx.actor.require_user()
     async with db.transaction(ctx) as conn:
         if await has_totp(conn, uid):
             raise Conflict("an authenticator is already set up", code="mfa_exists")
@@ -74,7 +74,7 @@ async def _factor(conn: AsyncConnection, settings: Settings, uid: uuid.UUID, ver
 async def confirm(settings: Settings, ctx: RequestContext, code: str) -> dict[str, Any]:
     from vendii.modules.identity.service import _issue
 
-    uid = ctx.actor.user_id
+    uid = ctx.actor.require_user()
     async with db.transaction(ctx) as conn:
         row, secret = await _factor(conn, settings, uid, verified=False)
         step = security.verify_totp(secret, code)

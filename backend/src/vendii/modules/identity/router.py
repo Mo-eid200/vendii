@@ -3,14 +3,13 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Response
+from pydantic import BaseModel, Field
 
 from vendii.config import Settings
 from vendii.core.deps import Ctx, SettingsDep, UserCtx
+from vendii.modules.identity import mfa, service
 from vendii.modules.identity import schemas as s
-from vendii.modules.identity import service
-from vendii.modules.identity import mfa
 from vendii.modules.identity.service import IssuedSession, MfaChallenge
-from pydantic import BaseModel, Field
 
 
 class MfaChallengeOut(BaseModel):

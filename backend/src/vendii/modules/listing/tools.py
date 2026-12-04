@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Any
 
 from vendii.core import db
 from vendii.core.context import RequestContext
-from vendii.core.ids import uuid7
 from vendii.core.errors import Forbidden, NotAvailable, NotFound, ValidationFailed
+from vendii.core.ids import uuid7
 from vendii.core.money import minor_units
 from vendii.core.outbox import emit
 from vendii.modules.ai.query_parser import fold
@@ -42,7 +42,7 @@ async def _category(conn: AsyncConnection, *, category_id: uuid.UUID | None, pat
     else:
         return None
     return await db.fetch_one(conn, "SELECT c.id, c.path::text AS path, c.sector_key, c.name_i18n, c.current_schema_version "
-                                    f"FROM catalog.categories c WHERE {where} AND c.is_active AND c.is_leaf", p)  # noqa: S608
+                                    f"FROM catalog.categories c WHERE {where} AND c.is_active AND c.is_leaf", p)
 
 
 async def _ui_for(conn: AsyncConnection, category_id: uuid.UUID, tx: str | None) -> tuple[str, dict[str, Any]]:
@@ -62,7 +62,7 @@ async def _guess_location(conn: AsyncConnection, country: str, *texts: str | Non
     best: tuple[int, int, str] | None = None
     for loc in (await vocabulary(conn, country))["locations"]:
         for n in loc["names"]:
-            if len(n) >= 3 and f" {n} " in hay or (len(n) >= 4 and f" {n}," in hay):
+            if (len(n) >= 3 and f" {n} " in hay) or (len(n) >= 4 and f" {n}," in hay):
                 depth = loc["path"].count(".")
                 if best is None or (depth, len(n)) > (best[0], best[1]):
                     best = (depth, len(n), loc["path"])

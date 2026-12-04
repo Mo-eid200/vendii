@@ -11,3 +11,6 @@ node_modules/
 out/
 coverage/
 .DS_Store
+
+# local env files
+.env*.local

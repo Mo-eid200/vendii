@@ -24,7 +24,7 @@ def enabled(key: str, flag_on: bool, rules: Mapping[str, Any] | None, *, country
         return False
     # Stable bucket per (flag, account): the same user keeps the same answer as percent grows.
     bucket = int.from_bytes(hashlib.sha256(f"{key}:{account_id}".encode()).digest()[:4], "big") % 100
-    return bucket < percent
+    return bool(bucket < percent)
 
 
 async def flag_on(conn: Any, key: str, *, country: str | None, account_id: Any, default: bool = False) -> bool:

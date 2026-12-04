@@ -162,7 +162,7 @@ SEAL_VERSION = b"\x01"
 def seal_amount(key_b64: str, amount: int, *, context: str) -> bytes:
     """Encrypt an integer; `context` (e.g. the mandate id) is authenticated, not stored."""
     nonce = os.urandom(12)
-    ct = _aesgcm(key_b64).encrypt(nonce, str(amount).encode(), context.encode())
+    ct: bytes = _aesgcm(key_b64).encrypt(nonce, str(amount).encode(), context.encode())
     return SEAL_VERSION + nonce + ct
 
 
@@ -175,7 +175,8 @@ def open_amount(key_b64: str, sealed: bytes, *, context: str) -> int:
 
 def seal_bytes(key_b64: str, data: bytes, *, context: str) -> bytes:
     nonce = os.urandom(12)
-    return SEAL_VERSION + nonce + _aesgcm(key_b64).encrypt(nonce, data, context.encode())
+    sealed: bytes = SEAL_VERSION + nonce + _aesgcm(key_b64).encrypt(nonce, data, context.encode())
+    return sealed
 
 
 def open_bytes(key_b64: str, sealed: bytes, *, context: str) -> bytes:

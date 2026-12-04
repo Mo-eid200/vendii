@@ -12,8 +12,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from vendii.core.context import RequestContext
 from vendii.core import db
+from vendii.core.context import RequestContext
 
 FORBIDDEN_PAYLOAD_KEYS = frozenset({"reservation_amount", "reservation_amount_enc", "password", "password_hash"})
 

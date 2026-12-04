@@ -6,7 +6,7 @@ import hashlib
 import secrets
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, ClassVar
 
 import orjson
 import structlog
@@ -104,7 +104,7 @@ class IdempotencyMiddleware:
     Keys are scoped per caller (Authorization header hash) so users cannot collide.
     """
 
-    METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+    METHODS: ClassVar[frozenset[str]] = frozenset({"POST", "PUT", "PATCH", "DELETE"})
     MAX_BODY = 1024 * 1024
 
     def __init__(self, app: ASGIApp) -> None:

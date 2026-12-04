@@ -17,6 +17,7 @@ ranges) to close DNS-rebinding races.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import html as htmllib
 import ipaddress
 import json
@@ -368,10 +369,8 @@ def mine_text(text: str, ex: Extracted | None = None) -> Extracted:
 
 def extract(page: str, url: str) -> Extracted:
     c = _Collector()
-    try:
+    with contextlib.suppress(Exception):  # broken HTML still gives partial data
         c.feed(page)
-    except Exception:  # noqa: BLE001 - broken HTML still gives partial data
-        pass
     ex = Extracted(source_url=url, site=(urlsplit(url).hostname or "").removeprefix("www."))
     nodes = [n for raw in c.ld for n in _ld_items(raw)]
     if nodes:

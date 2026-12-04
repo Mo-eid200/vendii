@@ -37,7 +37,7 @@ def test_list_get_lookup_sql_runs(key):
     filt = next((f for f in res.fields if f.filter and f.kind in {"bool", "enum", "text"}), None)
     if filt:
         value = True if filt.kind == "bool" else (filt.options[0] if filt.kind == "enum" else "x")
-        s2, c2, p2 = sqlgen.build_list(res, sqlgen.ListQuery(filters={filt.name: value}))
+        s2, _c2, p2 = sqlgen.build_list(res, sqlgen.ListQuery(filters={filt.name: value}))
         statements += [_render(s2, p2)]
     key_values = []
     for name in res.pk:

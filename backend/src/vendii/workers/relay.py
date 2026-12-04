@@ -8,6 +8,7 @@ is at-least-once; consumers are idempotent by event id.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from typing import Any
 
 import orjson
@@ -75,10 +76,8 @@ async def run_relay(stop: asyncio.Event) -> None:
             if sent == BATCH:
                 continue  # backlog: keep draining
             wake.clear()
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(wake.wait(), timeout=2.0)
-            except TimeoutError:
-                pass
     finally:
         await driver.remove_listener("vendii_outbox", _on_notify)
         raw.close()

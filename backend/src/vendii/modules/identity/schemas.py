@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -67,7 +66,7 @@ class OtpChallengeOut(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
-    token_type: Literal["Bearer"] = "Bearer"
+    token_type: Literal["Bearer"] = "Bearer"  # noqa: S105 - OAuth token type, not a secret
     expires_in: int
     account_id: uuid.UUID
     refresh_token: str | None = None  # also set as httpOnly cookie; returned for mobile apps

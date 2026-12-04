@@ -36,6 +36,13 @@ class Actor:
     def is_staff(self) -> bool:
         return bool(self.staff_permissions)
 
+    def require_user(self) -> uuid.UUID:
+        from vendii.core.errors import Unauthenticated
+
+        if self.user_id is None:
+            raise Unauthenticated("sign in to do this")
+        return self.user_id
+
     def require_account(self) -> uuid.UUID:
         from vendii.core.errors import Unauthenticated
 

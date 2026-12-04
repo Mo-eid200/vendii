@@ -24,7 +24,7 @@ jobs:
       - run: ruff check src tests
       - run: mypy src
       - name: Database invariants (vanilla PG16 + shim)
-        run: ./tests/sql/run_vanilla.sh
+        run: bash tests/sql/run_vanilla.sh
       - name: Unit + SQL-backed tests
         run: pytest -q
         env: { VENDII_SQLTEST_DB: vendii_sqltest, PGHOST: localhost, PGUSER: postgres }
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build postgres migrate
-      - run: docker compose up -d postgres redis
+      - run: docker compose up -d --wait postgres redis
       - run: docker compose run --rm migrate
       - run: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U vendii -d vendii < backend/tests/sql/test_invariants.sql
 

@@ -60,7 +60,20 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PT"]
-ignore = ["S101", "S608"]   # asserts in tests; S608: SQL is built from whitelisted fragments only
+ignore = [
+  "S101",            # asserts (tests, invariants)
+  "S608",            # SQL is assembled from whitelisted fragments only; values are always bound
+  "E501",            # long SQL strings read better on one line
+  "RUF001", "RUF002", "RUF003",  # multilingual text (Albanian, Arabic, typographic dashes) is intentional
+  "PT018",           # compact multi-part asserts in tests
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form", "fastapi.Header",
+                          "fastapi.Body", "fastapi.Path", "fastapi.Cookie"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S110", "S311", "S603", "S607", "PT011", "SIM105", "B017"]
 
 [tool.mypy]
 python_version = "3.12"

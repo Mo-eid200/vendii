@@ -1,6 +1,6 @@
 """Demo listings for local development (validated against the compiled seed catalog in tests)."""
 
-DEMO_PASSWORD = "vendii-demo-2026"
+DEMO_PASSWORD = "vendii-demo-2026"  # noqa: S105 - public demo account, dev only
 
 REAL_ESTATE = [
     ("Bright 2+1 apartment in Blloku with balcony", "al.tirana.tirana.blloku", (41.3189, 19.8172), "sale", 185_000_00,

@@ -16,9 +16,9 @@ pgsession.install_stubs()
 
 from vendii.core import security  # noqa: E402
 from vendii.core.country import CountryInfo, pick_country  # noqa: E402
+from vendii.core.phone import normalize_phone  # noqa: E402
 from vendii.modules.admin.countries import convert  # noqa: E402
 from vendii.modules.geo.fx import rates_to_eur  # noqa: E402
-from vendii.core.phone import normalize_phone  # noqa: E402
 from vendii.modules.media.processing import process  # noqa: E402
 from vendii.modules.notify.channels import whatsapp_otp_payload  # noqa: E402
 from vendii.modules.notify.templates import render  # noqa: E402

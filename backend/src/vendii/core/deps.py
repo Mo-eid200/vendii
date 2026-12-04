@@ -23,7 +23,7 @@ def client_ip(request: Request, settings: Settings) -> str:
     if settings.trusted_proxies > 0:
         fwd = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
         if len(fwd) >= settings.trusted_proxies:
-            return fwd[-settings.trusted_proxies]
+            return str(fwd[-settings.trusted_proxies])
     return request.client.host if request.client else "0.0.0.0"  # noqa: S104 - placeholder, never bound
 
 

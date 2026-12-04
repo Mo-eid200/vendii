@@ -15,6 +15,7 @@ from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, NotFound, RateLimited, Unauthenticated, ValidationFailed
 from vendii.core.ids import uuid7
 from vendii.core.outbox import audit, emit
+from vendii.core.phone import normalize_phone
 from vendii.core.redis import rate_limit
 from vendii.modules.identity import schemas as s
 from vendii.modules.notify import channels
@@ -121,7 +122,7 @@ async def normalize_for(ctx: RequestContext, raw: str) -> str:
 
     info = (await countries()).get(ctx.country)
     try:
-        return s.normalize_phone(raw, info.phone_prefix if info else "+355", info.trunk_prefix if info else "0")
+        return normalize_phone(raw, info.phone_prefix if info else "+355", info.trunk_prefix if info else "0")
     except ValueError as exc:
         raise ValidationFailed("not a valid phone number", code="bad_phone",
                                details={"fields": [{"field": "phone", "code": "bad_format", "message": str(exc)}]}) from exc
@@ -450,7 +451,7 @@ async def export_my_data(ctx: RequestContext) -> dict[str, Any]:
 
 async def delete_my_account(ctx: RequestContext) -> None:
     """Erase personal data, keep what others rely on (messages they received, deals) without identifying the person."""
-    uid = ctx.actor.user_id
+    uid = ctx.actor.require_user()
     async with db.transaction(ctx) as conn:
         owner_left = await db.fetch_val(
             conn, "SELECT count(*) FROM admin.staff_members m JOIN admin.staff_roles r ON r.key = m.role_key "

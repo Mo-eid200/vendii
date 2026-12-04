@@ -33,7 +33,7 @@ async def reveal_contact(handle: str, ctx: UserCtx,
 
 @router.get("/v1/directory", response_model=s.DirectoryPage)
 async def directory(ctx: Ctx, settings: SettingsDep,
-                    type: Literal["broker", "agency", "developer", "dealership", "store", "company"] | None = None,  # noqa: A002
+                    type: Literal["broker", "agency", "developer", "dealership", "store", "company"] | None = None,
                     location_id: str | None = None, q: Annotated[str | None, Query(max_length=80)] = None,
                     verified: bool = False, cursor: str | None = None,
                     limit: Annotated[int, Query(ge=1, le=48)] = 24) -> s.DirectoryPage:

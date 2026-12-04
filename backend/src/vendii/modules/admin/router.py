@@ -15,7 +15,6 @@ from vendii.core.errors import Forbidden
 from vendii.modules.admin import service
 
 
-
 async def staff_ctx(ctx: UserCtx) -> RequestContext:
     """Permissions and country scope are read from the database on every request, so a role change
     or removal takes effect immediately (not when the 15-minute access token expires)."""

@@ -26,7 +26,8 @@ _engine: AsyncEngine | None = None
 
 
 def _json_dumps(obj: Any) -> str:
-    return orjson.dumps(obj, option=orjson.OPT_NON_STR_KEYS).decode()
+    out: str = orjson.dumps(obj, option=orjson.OPT_NON_STR_KEYS).decode()
+    return out
 
 
 def init_engine(settings: Settings) -> AsyncEngine:

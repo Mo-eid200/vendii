@@ -223,6 +223,7 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
         own = await db.fetch_one(conn, "SELECT max(round) AS r, (array_agg(amount ORDER BY round DESC))[1] AS amt "
                                        "FROM negotiation.offers WHERE negotiation_id = :n AND from_side = :s",
                                  {"n": nid, "s": side})
+        assert own is not None  # aggregate query always returns one row
         reservation = security.open_amount(settings.negotiation_enc_key.get_secret_value(),
                                            bytes(m["reservation_amount_enc"]), context=str(m["id"]))
         mandate = engine.Mandate(side=side, reservation=reservation, opening=m["opening_amount"],

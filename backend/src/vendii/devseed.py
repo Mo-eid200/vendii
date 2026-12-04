@@ -8,11 +8,10 @@ from typing import Any
 from vendii.config import get_settings
 from vendii.core import db, security
 from vendii.core.ids import uuid7
+from vendii.devseed_data import CARS, DEMO_PASSWORD, REAL_ESTATE
 from vendii.modules.catalog.validation import project, validate_attributes
 from vendii.modules.listing.domain import public_point
 from vendii.modules.search.indexer import reindex
-
-from vendii.devseed_data import CARS, DEMO_PASSWORD, REAL_ESTATE
 
 
 async def seed() -> None:
@@ -41,7 +40,7 @@ async def seed() -> None:
         if await db.fetch_val(conn, "SELECT count(*) FROM listing.listings WHERE title = :t", {"t": REAL_ESTATE[0][0]}):
             print("demo data already present")
             return
-        rnd = random.Random(7)
+        rnd = random.Random(7)  # noqa: S311 - deterministic demo coordinates
         jobs = [(accounts["ana@demo.vendii"], "real_estate.residential.apartments" if "studio" in t.lower() or "apart" in t.lower()
                  else ("real_estate.residential.villas" if "Villa" in t else "real_estate.residential.houses"),
                  t, loc, pt, tx, price, attrs) for t, loc, pt, tx, price, attrs in REAL_ESTATE]
@@ -50,6 +49,7 @@ async def seed() -> None:
         for account, cat_path, title, loc_path, (lat, lng), tx, price, attrs in jobs:
             cat = await db.fetch_one(conn, "SELECT id, sector_key, current_schema_version FROM catalog.categories "
                                            "WHERE path = CAST(:p AS ltree)", {"p": cat_path})
+            assert cat is not None, f"category {cat_path} missing — run migrations first"
             schema = await db.fetch_one(conn, "SELECT json_schema FROM catalog.category_schemas WHERE category_id = :c "
                                               "AND version = :v", {"c": cat["id"], "v": cat["current_schema_version"]})
             if schema is None:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal
@@ -171,12 +171,12 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
             f"EXISTS (SELECT 1 FROM listing.attr_numeric b{i} WHERE b{i}.listing_id = d.listing_id"
             f" AND b{i}.attribute_id = CAST(:fa{i} AS uuid) AND b{i}.value = :fv{i})"
         )
-    for i, (key, values) in enumerate(sorted(query.options.items())):
+    for i, (key, opts) in enumerate(sorted(query.options.items())):
         info = _attr(attrs, key, {"enum", "multi_enum"})
-        if not values or len(values) > 50:
+        if not opts or len(opts) > 50:
             raise ValidationFailed(f"filter {key} needs 1..50 values", code="bad_filter")
         p[f"oa{i}"] = info.id
-        p[f"ov{i}"] = list(values)
+        p[f"ov{i}"] = list(opts)
         where.append(
             f"EXISTS (SELECT 1 FROM listing.attr_option o{i} WHERE o{i}.listing_id = d.listing_id"
             f" AND o{i}.attribute_id = CAST(:oa{i} AS uuid) AND o{i}.option_key = ANY(:ov{i}))"
@@ -203,15 +203,15 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     keyset = query.sort in {"newest", "price_asc", "price_desc"}
     paging = ""
     if query.cursor:
-        values = decode_cursor(query.cursor)
+        cursor_values = decode_cursor(query.cursor)
         if keyset:
-            if len(values) != len(order_cols):
+            if len(cursor_values) != len(order_cols):
                 raise ValidationFailed("bad cursor", code="bad_cursor")
             where.append(_keyset_condition(order_cols, p))
-            for i, v in enumerate(values):
+            for i, v in enumerate(cursor_values):
                 p[f"k{i}"] = v
         else:
-            offset = values[0] if values and isinstance(values[0], int) else -1
+            offset = cursor_values[0] if cursor_values and isinstance(cursor_values[0], int) else -1
             if not 0 <= offset <= MAX_OFFSET:
                 raise ValidationFailed("bad cursor", code="bad_cursor")
             paging = f" OFFSET {int(offset)}"
@@ -251,7 +251,7 @@ def _cast(expr: str) -> str:
     return "bigint"
 
 
-def next_cursor(rows: list[Mapping[str, Any]], built: BuiltQuery, query: SearchQuery) -> str | None:
+def next_cursor(rows: Sequence[Mapping[str, Any]], built: BuiltQuery, query: SearchQuery) -> str | None:
     if len(rows) <= query.limit:
         return None
     last = rows[query.limit - 1]

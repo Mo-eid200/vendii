@@ -70,7 +70,7 @@ def phash(img: Image.Image) -> int:
     flat = [dct[v][u] for v in range(8) for u in range(8)][1:]  # drop DC term
     median = sorted(flat)[len(flat) // 2]
     bits = 0
-    for value in flat + [0.0]:
+    for value in [*flat, 0.0]:
         bits = (bits << 1) | (1 if value > median else 0)
     return _signed64(bits)
 

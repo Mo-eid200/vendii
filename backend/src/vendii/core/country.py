@@ -14,7 +14,7 @@ from typing import Any
 from vendii.core import db
 
 _TTL = 60.0
-_cache: tuple[float, dict[str, "CountryInfo"]] | None = None
+_cache: tuple[float, dict[str, CountryInfo]] | None = None
 
 
 @dataclass(frozen=True)

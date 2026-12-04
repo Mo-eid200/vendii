@@ -25,10 +25,10 @@ from vendii.modules.media.router import router as media_router
 from vendii.modules.messaging.router import router as messaging_router
 from vendii.modules.negotiation.router import router as negotiation_router
 from vendii.modules.notify.router import router as notify_router
+from vendii.modules.profiles.router import router as profiles_router
 from vendii.modules.search.router import router as search_router
 from vendii.modules.site.router import router as site_router
 from vendii.modules.trust.router import router as trust_router
-from vendii.modules.profiles.router import router as profiles_router
 
 
 def create_app() -> FastAPI:
