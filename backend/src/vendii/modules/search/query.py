@@ -20,7 +20,7 @@ from vendii.core.errors import ValidationFailed
 
 Sort = Literal["relevance", "newest", "price_asc", "price_desc", "distance"]
 MAX_PAGE_SIZE = 60
-MAX_OFFSET = 1000
+MAX_OFFSET = 2400          # deepest row reachable by offset (100 pages of 24)
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,7 @@ class SearchQuery:
     sort: Sort = "relevance"
     limit: int = 24
     cursor: str | None = None
+    page: int | None = None               # numbered pages (1-based); ignores keyset and uses an offset
     only_listing_id: str | None = None    # saved-search matcher
 
 
@@ -200,9 +201,14 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     order_cols.append(("d.listing_id", "DESC" if order_cols[-1][1] == "DESC" else "ASC"))
 
     # Keyset pagination for deterministic sorts; bounded offset for relevance/distance.
-    keyset = query.sort in {"newest", "price_asc", "price_desc"}
+    keyset = query.sort in {"newest", "price_asc", "price_desc"} and not query.page
     paging = ""
-    if query.cursor:
+    if query.page and not query.cursor:
+        offset = (query.page - 1) * query.limit
+        if not 0 <= offset <= MAX_OFFSET:
+            raise ValidationFailed("page out of range", code="bad_page")
+        paging = f" OFFSET {int(offset)}" if offset else ""
+    elif query.cursor:
         cursor_values = decode_cursor(query.cursor)
         if keyset:
             if len(cursor_values) != len(order_cols):
@@ -258,7 +264,10 @@ def next_cursor(rows: Sequence[Mapping[str, Any]], built: BuiltQuery, query: Sea
     if built.keyset:
         keys = sorted(k for k in last if k.startswith("_k"))
         return encode_cursor([last[k] for k in keys])
-    current = decode_cursor(query.cursor)[0] if query.cursor else 0
+    if query.page:
+        current = (query.page - 1) * query.limit
+    else:
+        current = decode_cursor(query.cursor)[0] if query.cursor else 0
     nxt = int(current) + query.limit
     return encode_cursor([nxt]) if nxt <= MAX_OFFSET else None
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 import json
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator
@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     # HTTP
     public_api_url: str = "http://localhost:8000"
+    # Comma-separated ("https://a.al,https://b.al") or a JSON list. NoDecode stops pydantic-settings from
+    # insisting on JSON before our validator sees the value.
     web_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
     trusted_proxies: int = 0
 

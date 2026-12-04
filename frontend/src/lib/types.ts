@@ -45,6 +45,9 @@ export interface SearchResponse {
   items: ListingCard[];
   next_cursor: string | null;
   total: number | "10000+" | null;
+  /** Present on numbered-page requests. */
+  page?: number;
+  pages?: number;
 }
 
 export interface Listing {

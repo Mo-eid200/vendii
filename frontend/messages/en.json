@@ -811,5 +811,11 @@
     "safety": "Safety",
     "verify": "Get verified",
     "privacy": "Privacy"
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {n}"
   }
 }

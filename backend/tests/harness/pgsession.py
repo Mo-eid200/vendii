@@ -72,7 +72,7 @@ def install_stubs() -> None:
         ps = types.ModuleType("pydantic_settings")
         ps.BaseSettings = BaseModel  # type: ignore[attr-defined]
         ps.SettingsConfigDict = dict  # type: ignore[attr-defined]
-        ps.NoDecode = object()  # type: ignore[attr-defined]
+        ps.NoDecode = object()  # type: ignore[attr-defined]  # marker only
         sys.modules["pydantic_settings"] = ps
     try:
         import httpx  # noqa: F401

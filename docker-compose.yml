@@ -36,10 +36,11 @@ services:
       interval: 3s
       retries: 20
 
-  # MinIO stopped publishing free images, so we use Chainguard's free build (local only; production uses R2).
+  # MinIO stopped publishing free images (Docker Hub and quay.io), so we use Chainguard's free build.
+  # Production uses Cloudflare R2; this is only the local S3-compatible store.
   minio:
     image: cgr.dev/chainguard/minio:latest
-    user: "0:0"
+    user: "0:0"   # dev only: lets the non-root image write to the named volume
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: vendii
@@ -47,7 +48,8 @@ services:
     ports: ["9000:9000", "9001:9001"]
     volumes: [miniodata:/data]
 
-  # Creates the bucket and makes public/* readable, using the backend image (boto3).
+  # Creates the bucket and makes public/* readable (listing photos, avatars, logos). Uses the backend
+  # image (boto3), so no extra client image is needed.
   minio-init:
     build: ./backend
     depends_on: [minio]
@@ -70,7 +72,9 @@ services:
         s3.put_bucket_policy(Bucket="vendii-media", Policy=json.dumps({"Version": "2012-10-17", "Statement": [
             {"Effect": "Allow", "Principal": {"AWS": ["*"]}, "Action": ["s3:GetObject"],
              "Resource": ["arn:aws:s3:::vendii-media/public/*"]}]}))
+        # MinIO answers CORS for every origin by default; R2/S3 need a bucket CORS rule (see README).
         print("bucket ready")
+
   mailpit:
     image: axllent/mailpit:latest
     ports: ["8025:8025", "1025:1025"]

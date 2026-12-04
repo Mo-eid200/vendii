@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { List, Map as MapIcon, X } from "lucide-react";
 import { ListingCard } from "@/components/ListingCard";
 import { MapView } from "@/components/MapView";
+import { Pagination } from "@/components/Pagination";
 import { SearchFilters } from "@/components/SearchFilters";
 import { SmartSearch } from "@/components/SmartSearch";
 import { Link } from "@/i18n/routing";
@@ -16,7 +17,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : undefined;
   // Deep filter combinations should not be indexed; plain category/location pages should.
-  const deep = Object.keys(sp).some((k) => k.startsWith("a.") || k === "cursor" || k === "sort");
+  const deep = Object.keys(sp).some((k) => k.startsWith("a.") || k === "cursor" || k === "sort" || k === "page");
   return { title: q ?? "Search", robots: deep ? { index: false, follow: true } : undefined };
 }
 
@@ -31,7 +32,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const t = await getTranslations("search");
   const labels = await getCardLabels();
   const [results, categories] = await Promise.all([
-    api<SearchResponse>("/v1/search", { query: { limit: view === "map" ? 100 : 24, ...apiQuery }, locale, revalidate: 15 }).catch(
+    api<SearchResponse>("/v1/search", { query: { limit: view === "map" ? 60 : 24, page: apiQuery.cursor ? undefined : apiQuery.page ?? "1", ...apiQuery }, locale, revalidate: 15 }).catch(
       (): SearchResponse => ({ items: [], next_cursor: null, total: 0 }),
     ),
     api<Category[]>("/v1/catalog/categories", { query: { sector: query.sector }, locale, revalidate: 300 }).catch(() => []),
@@ -40,8 +41,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const sorts = ["relevance", "newest", "price_asc", "price_desc"] as const;
   const tc = await getTranslations("chips");
   const ttx = await getTranslations("tx");
-  const chips = Object.entries(apiQuery).filter(([k]) => !["cursor", "sort", "currency", "q"].includes(k)).map(([k, v]) => {
-    const { [k]: _drop, cursor: _c, ...without } = query;
+  const chips = Object.entries(apiQuery).filter(([k]) => !["cursor", "sort", "currency", "q", "page"].includes(k)).map(([k, v]) => {
+    const { [k]: _drop, cursor: _c, page: _p, ...without } = query;
     let text = v;
     if (k === "tx") text = ttx(v);
     else if (k === "sector") text = labels.sectors[v] ?? v;
@@ -89,7 +90,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
             <nav className="flex flex-wrap gap-1.5" aria-label="sort">
               {sorts.map((s) => {
                 const active = (query.sort ?? "relevance") === s;
-                const { cursor: _cursor, ...rest } = query;
+                const { cursor: _cursor, page: _page, ...rest } = query;
                 return (
                   <Link key={s} href={{ pathname: "/search", query: { ...rest, sort: s } }}
                         className={`chip ${active ? "chip-on" : ""}`} aria-current={active ? "true" : undefined}>
@@ -111,13 +112,15 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
               ))}
             </div>
           )}
-          {results.next_cursor && (
+          {results.pages && results.pages > 1 ? (
+            <Pagination page={results.page ?? 1} pages={results.pages} pathname="/search" query={query} />
+          ) : results.next_cursor ? (
             <div className="mt-8 flex justify-center">
               <Link href={{ pathname: "/search", query: { ...query, cursor: results.next_cursor } }} className="btn-outline">
                 {t("loadMore")}
               </Link>
             </div>
-          )}
+          ) : null}
         </section>
       </div>
     </div>

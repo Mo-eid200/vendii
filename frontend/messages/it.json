@@ -104,5 +104,11 @@
     "safety": "Sicurezza",
     "verify": "Verificati",
     "privacy": "Privacy"
+  },
+  "pagination": {
+    "label": "Pagine",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "page": "Pagina {n}"
   }
 }

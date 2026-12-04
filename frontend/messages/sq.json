@@ -795,5 +795,11 @@
     "safety": "Siguria",
     "verify": "Verifikohu",
     "privacy": "Privatësia"
+  },
+  "pagination": {
+    "label": "Faqet",
+    "previous": "Para",
+    "next": "Tjetra",
+    "page": "Faqja {n}"
   }
 }

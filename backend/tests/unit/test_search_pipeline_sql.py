@@ -79,3 +79,22 @@ def test_card_carries_what_the_result_list_needs():
                     f"SELECT card->>'code' IS NOT NULL, card->'price'->>'amount', card->'location'->>'path', "
                     f"card->'seller'->>'name' FROM search.listing_documents WHERE listing_id = '{LID}';")
     assert "t|15000000|al.tirana.tirana.blloku|Idx Seller" in out
+
+
+@pytest.mark.parametrize("sort", ["relevance", "newest", "price_asc", "price_desc"])
+def test_numbered_pages_use_an_offset_for_every_sort(sort):
+    first = build(SearchQuery(country="AL", sort=sort, page=1, limit=1), ids())  # type: ignore[arg-type]
+    second = build(SearchQuery(country="AL", sort=sort, page=2, limit=1), ids())  # type: ignore[arg-type]
+    assert not first.keyset and not second.keyset
+    assert "OFFSET" not in first.sql and second.sql.endswith("OFFSET 1")
+    out = run_in_tx(_render(UPSERT, {"id": LID}) + ";",
+                    f"SELECT 'P1:' || listing_id FROM ({_render(first.sql, first.params)}) a;",
+                    f"SELECT 'P2:' || count(*) FROM ({_render(second.sql, second.params)}) b;")
+    assert f"P1:{LID}" in out
+
+
+def test_page_beyond_the_limit_is_refused():
+    from vendii.core.errors import ValidationFailed
+
+    with pytest.raises(ValidationFailed):
+        build(SearchQuery(country="AL", page=500, limit=24), ids())

@@ -65,11 +65,11 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none; }
-  .btn-primary { @apply btn bg-cobalt text-white hover:bg-cobalt-strong; }
-  .btn-dark { @apply btn bg-ink text-white hover:bg-night; }
-  .btn-ghost { @apply btn bg-transparent text-ink hover:bg-ink/5; }
-  .btn-outline { @apply btn border border-line-strong bg-surface text-ink hover:border-ink-faint; }
-  .btn-danger { @apply btn bg-danger text-white hover:brightness-95; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-cobalt text-white hover:bg-cobalt-strong; }
+  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-ink text-white hover:bg-night; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-transparent text-ink hover:bg-ink/5; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none border border-line-strong bg-surface text-ink hover:border-ink-faint; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-danger text-white hover:brightness-95; }
   .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-ink/5; }
 
   .field { @apply w-full h-12 rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-[15px] outline-none transition placeholder:text-ink-faint focus:border-cobalt focus:ring-4 focus:ring-cobalt/12; }
@@ -88,9 +88,9 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 
   /* trust vocabulary */
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold; }
-  .badge-trust { @apply badge bg-trust-tint text-trust; }
-  .badge-promo { @apply badge bg-signal text-ink; }
-  .badge-quiet { @apply badge bg-canvas text-ink-soft; }
+  .badge-trust { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-trust-tint text-trust; }
+  .badge-promo { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-signal text-ink; }
+  .badge-quiet { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-canvas text-ink-soft; }
 
   .scroller { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden; }
 }
