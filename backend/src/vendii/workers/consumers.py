@@ -340,19 +340,20 @@ async def run_group(settings: Settings, group: str, handler: Handler, stop: asyn
         batch: list[tuple[str, dict[str, str]]] = []
         if loop_time - last_claim > 30:  # pick up events whose consumer died mid-flight
             last_claim = loop_time
-            _, claimed, _ = await r.xautoclaim(EVENTS_STREAM, group, consumer, min_idle_time=60_000, count=50)
-            batch.extend(claimed)
+            claimed_resp: Any = await r.xautoclaim(EVENTS_STREAM, group, consumer, min_idle_time=60_000, count=50)
+            batch.extend(claimed_resp[1])
         if not batch:
-            resp = await r.xreadgroup(group, consumer, {EVENTS_STREAM: ">"}, count=50, block=2000)
+            resp: Any = await r.xreadgroup(group, consumer, {EVENTS_STREAM: ">"}, count=50, block=2000)
             batch = [e for _, entries in resp for e in entries] if resp else []
         for entry_id, fields in batch:
             try:
                 await handler(settings, _decode(entry_id, fields))
                 await r.xack(EVENTS_STREAM, group, entry_id)
             except Exception as exc:
-                pending = await r.xpending_range(EVENTS_STREAM, group, min=entry_id, max=entry_id, count=1)
+                pending: Any = await r.xpending_range(EVENTS_STREAM, group, min=entry_id, max=entry_id, count=1)
                 deliveries = pending[0]["times_delivered"] if pending else 1
                 log.exception("event_handler_failed", group=group, event=fields.get("type"), deliveries=deliveries)
                 if deliveries >= MAX_DELIVERIES:
-                    await r.xadd(DEAD_LETTER, {**fields, "group": group, "error": str(exc)[:500]}, maxlen=100_000)
+                    dead: dict[Any, Any] = {**fields, "group": group, "error": str(exc)[:500]}
+                    await r.xadd(DEAD_LETTER, dead, maxlen=100_000)
                     await r.xack(EVENTS_STREAM, group, entry_id)

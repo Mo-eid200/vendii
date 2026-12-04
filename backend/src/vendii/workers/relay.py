@@ -32,7 +32,8 @@ async def relay_once() -> int:
             return 0
         pipe = redis().pipeline(transaction=False)
         for r in rows:
-            pipe.xadd(EVENTS_STREAM, _fields(r), maxlen=STREAM_MAXLEN, approximate=True)
+            fields: dict[Any, Any] = dict(_fields(r))
+            pipe.xadd(EVENTS_STREAM, fields, maxlen=STREAM_MAXLEN, approximate=True)
         try:
             await pipe.execute()
         except Exception as exc:
@@ -64,6 +65,7 @@ async def run_relay(stop: asyncio.Event) -> None:
     wake = asyncio.Event()
     raw = await db.engine().raw_connection()
     driver = raw.driver_connection  # asyncpg.Connection
+    assert driver is not None, "relay needs a live asyncpg connection"
 
     def _on_notify(*_: Any) -> None:
         wake.set()
