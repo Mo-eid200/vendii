@@ -1,0 +1,122 @@
+"""Operator CLI.
+
+    vendii migrate                     apply database migrations
+    vendii catalog publish [--all]     compile + publish category schemas
+    vendii search reindex              rebuild the search read model
+    vendii worker [--only relay,...]   run relay, consumers, periodic jobs
+    vendii staff grant EMAIL ROLE      make a user staff (owner/admin/moderator/...)
+    vendii dev seed                    demo users + listings for local development
+"""
+
+from __future__ import annotations
+
+import asyncio
+import subprocess
+import sys
+from pathlib import Path
+
+import click
+
+from vendii.config import get_settings
+
+BACKEND = Path(__file__).resolve().parents[2]
+
+
+@click.group()
+def main() -> None:
+    pass
+
+
+@main.command()
+@click.option("--revision", default="head")
+def migrate(revision: str) -> None:
+    """Run Alembic migrations."""
+    sys.exit(subprocess.call(["alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", revision], cwd=BACKEND))
+
+
+@main.group()
+def catalog() -> None:
+    pass
+
+
+@catalog.command("publish")
+@click.option("--all", "all_", is_flag=True, default=True)
+def catalog_publish(all_: bool) -> None:
+    async def run() -> None:
+        from vendii.core import db
+        from vendii.modules.catalog.service import publish_all
+
+        db.init_engine(get_settings())
+        async with db.transaction() as conn:
+            for path, version in (await publish_all(conn, None)).items():
+                click.echo(f"{path:55s} v{version}")
+        await db.dispose_engine()
+
+    asyncio.run(run())
+
+
+@main.group()
+def search() -> None:
+    pass
+
+
+@search.command("reindex")
+def search_reindex() -> None:
+    async def run() -> None:
+        from vendii.core import db
+        from vendii.modules.search.indexer import reindex_all
+
+        db.init_engine(get_settings())
+        async with db.transaction() as conn:
+            click.echo(f"indexed {await reindex_all(conn)} listings")
+        await db.dispose_engine()
+
+    asyncio.run(run())
+
+
+@main.command()
+@click.option("--only", default="", help="comma list: relay,periodic,search-indexer,notifier,...")
+def worker(only: str) -> None:
+    from vendii.workers.runner import main as run
+
+    asyncio.run(run([x for x in only.split(",") if x] or None))
+
+
+@main.group()
+def staff() -> None:
+    pass
+
+
+@staff.command("grant")
+@click.argument("email")
+@click.argument("role")
+def staff_grant(email: str, role: str) -> None:
+    async def run() -> None:
+        from vendii.core import db
+
+        db.init_engine(get_settings())
+        async with db.transaction() as conn:
+            n = await db.execute(conn, "INSERT INTO admin.staff_members (user_id, role_key) "
+                                       "SELECT id, :r FROM identity.users WHERE email = :e ON CONFLICT DO NOTHING",
+                                 {"r": role, "e": email})
+        click.echo("granted" if n else "no change (unknown email, or already granted)")
+        await db.dispose_engine()
+
+    asyncio.run(run())
+
+
+@main.group()
+def dev() -> None:
+    pass
+
+
+@dev.command("seed")
+def dev_seed() -> None:
+    """Demo data: run after `migrate` and `catalog publish`."""
+    from vendii.devseed import seed
+
+    asyncio.run(seed())
+
+
+if __name__ == "__main__":
+    main()

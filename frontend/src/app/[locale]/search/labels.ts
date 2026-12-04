@@ -1,0 +1,21 @@
+import { getTranslations } from "next-intl/server";
+import type { CardLabels } from "@/components/ListingCard";
+
+/** Labels the listing cards need, resolved once per request on the server. */
+export async function getCardLabels(): Promise<CardLabels & { sectors: Record<string, string> }> {
+  const tx = await getTranslations("tx");
+  const period = await getTranslations("period");
+  const listing = await getTranslations("listing");
+  const sectors = await getTranslations("sectors");
+  const card = await getTranslations("card");
+  const st = await getTranslations("sellerType");
+  return {
+    tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short") },
+    period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, period(p)])),
+    priceOnRequest: listing("priceOnRequest"),
+    promoted: card("promoted"),
+    photoOf: card("photoOf"),
+    sellerType: Object.fromEntries(["private", "broker", "agency", "developer", "dealership", "store", "company"].map((k) => [k, st(k)])),
+    sectors: { real_estate: sectors("real_estate"), vehicles: sectors("vehicles") },
+  };
+}

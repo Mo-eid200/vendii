@@ -1,0 +1,312 @@
+// Shapes returned by the VENDII API (backend/src/vendii/modules/*/schemas.py).
+
+export type I18nLabel = Record<string, string>;
+
+export interface Money {
+  amount: number | null; // minor units
+  currency: string | null;
+  period?: string | null;
+  negotiable?: boolean;
+  deposit_amount?: number | null;
+}
+
+export interface ListingCard {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+  category_path: string;
+  category_name: I18nLabel;
+  transaction_type: "sale" | "rent_long" | "rent_short";
+  price: Money;
+  location: { path: string | null; name: I18nLabel | null; precision: string } | null;
+  cover: { key: string; url?: string; w: number | null; h: number | null } | null;
+  /** Up to six photos so cards can rotate through them. */
+  images?: { key: string; w: number | null; h: number | null }[];
+  /** Approximate pin (already fuzzed by the seller's chosen precision). */
+  map?: { lat: number; lng: number; precision: string } | null;
+  attributes: Record<string, unknown>;
+  seller: {
+    id?: string;
+    name: string;
+    kind: string;
+    handle?: string | null;
+    type?: SellerType;
+    trust: number | null;
+    badges?: string[];
+    avatar_key?: string | null;
+  } | null;
+  promotion_level: number;
+  published_at: string | null;
+  distance_m?: number;
+}
+
+export interface SearchResponse {
+  items: ListingCard[];
+  next_cursor: string | null;
+  total: number | "10000+" | null;
+}
+
+export interface Listing {
+  id: string;
+  public_code: string;
+  status: string;
+  account_id: string;
+  sector_key: string;
+  category_id: string;
+  category_path: string;
+  transaction_type: "sale" | "rent_long" | "rent_short";
+  schema_version: number;
+  title: string;
+  description: string;
+  original_locale: string;
+  translated: Record<string, string> | null;
+  price: Money;
+  location: {
+    location_id: string;
+    path: string;
+    name: string;
+    precision: "exact" | "approximate" | "area";
+    lat: number | null;
+    lng: number | null;
+  } | null;
+  attributes: Record<string, unknown>;
+  media: { asset_id: string; is_cover: boolean; status: string; width: number | null; height: number | null; urls: Record<string, string> }[];
+  seller: {
+    id: string;
+    kind: string;
+    display_name: string;
+    name?: string;
+    handle?: string | null;
+    seller_type?: SellerType;
+    avatar?: Images;
+    verified?: boolean;
+    badges?: string[];
+    trust_score: number | null;
+    rating: number | null;
+    completed_deals?: number | null;
+    response_rate?: number | null;
+    median_response_minutes?: number | null;
+    member_since?: string;
+    license_status?: string | null;
+  };
+  views?: number;
+  listing_badges?: string[];
+  contact_options: { chat: boolean; phone: boolean; whatsapp: boolean };
+  quality_score: number | null;
+  published_at: string | null;
+  is_owner: boolean;
+  stats: Record<string, number> | null;
+}
+
+export interface Category {
+  id: string;
+  sector_key: string;
+  parent_id: string | null;
+  slug: string;
+  path: string;
+  depth: number;
+  name: string;
+  name_i18n: I18nLabel;
+  icon: string | null;
+  is_leaf: boolean;
+  transaction_types: string[];
+}
+
+export interface FieldOption {
+  value: string;
+  label: I18nLabel;
+  parent?: string;
+}
+
+export interface FormField {
+  key: string;
+  widget: "text" | "textarea" | "number" | "switch" | "select" | "chips" | "date" | "year" | "measure" | "reference";
+  label: I18nLabel;
+  required: boolean;
+  options?: FieldOption[];
+  depends_on?: string;
+  unit?: string;
+  unit_kind?: string;
+  display_units?: string[];
+  min?: number;
+  max?: number;
+  default?: unknown;
+  pii?: boolean;
+}
+
+export interface FilterField {
+  key: string;
+  widget: "range" | "select" | "multi_select" | "toggle" | "text";
+  label: I18nLabel;
+  data_type: string;
+  options?: FieldOption[];
+  depends_on?: string;
+  unit?: string;
+}
+
+export interface UiSchemaForTx {
+  groups: { key: string; fields: FormField[] }[];
+  filters: FilterField[];
+  card: string[];
+  searchable: string[];
+}
+
+export interface CategorySchema {
+  category_id: string;
+  version: number;
+  json_schema: Record<string, unknown>;
+  ui_schema: { category: string; version: number; by_transaction_type: Record<string, UiSchemaForTx> };
+}
+
+export interface Location {
+  id: string;
+  path: string;
+  level: string;
+  name: string;
+  parent_id: string | null;
+  is_popular: boolean;
+}
+
+export interface Problem {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+  details?: { fields?: { field: string; code: string; message: string }[]; [k: string]: unknown };
+}
+
+export interface Session {
+  access_token: string;
+  expires_in: number;
+  account_id: string;
+}
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  sender_account_id: string | null;
+  sent_by: "human" | "agent" | "system";
+  kind: string;
+  body: string | null;
+  translation?: string | null;
+  risk_flags: string[];
+  client_message_id: string | null;
+  created_at: string;
+  pending?: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  kind: string;
+  listing_id: string | null;
+  listing_code: string | null;
+  title: string | null;
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  unread_count: number;
+  others: { account_id: string; name: string; role: string }[] | null;
+}
+
+
+// --- profiles ---------------------------------------------------------------------------------------------
+
+export type SellerType = "private" | "broker" | "agency" | "developer" | "dealership" | "store" | "company";
+
+export interface Images {
+  small: string | null;
+  medium: string | null;
+  large: string | null;
+}
+
+export interface ProfileCard {
+  id: string;
+  handle: string | null;
+  name: string;
+  kind: "individual" | "organization";
+  seller_type: SellerType;
+  avatar: Images;
+  trust_score: number | null;
+  badges: string[];
+  verified: boolean;
+}
+
+export interface Profile extends ProfileCard {
+  tagline: string | null;
+  bio: string | null;
+  cover: { medium: string | null; large: string | null };
+  languages: string[];
+  city: string | null;
+  public_address: string | null;
+  map: { lat: number; lng: number } | null;
+  opening_hours: Record<string, [string, string][]>;
+  open_now: boolean | null;
+  social_links: Record<string, string>;
+  contact: { chat: boolean; phone: boolean; whatsapp: boolean };
+  license: { number: string | null; authority: string | null; status: string; expires_at: string | null } | null;
+  organization: { legal_name: string; trade_name: string | null; kind: string; founded_year: number | null;
+                  employees_range: string | null; website: string | null; team_size: number } | null;
+  stats: { active_listings: number; completed_deals: number; review_count: number; rating: number | null;
+           response_rate: number | null; median_response_minutes: number | null; member_since: string };
+  specialties: string[];
+}
+
+export interface MyProfile {
+  profile: Profile;
+  completeness: { percent: number; missing: string[] };
+  show_phone: boolean;
+  is_public: boolean;
+}
+
+// --- seller tools -----------------------------------------------------------------------------------------
+
+export interface ImportPreview {
+  source: { url?: string; site?: string; text?: boolean; found: string[] };
+  category: { id: string; path: string; sector: string; name: string } | null;
+  transaction_type: string | null;
+  title: string | null;
+  description: string | null;
+  suggested_title: string | null;
+  suggested_description: string | null;
+  price: { amount_minor: number; currency: string } | null;
+  attributes: Record<string, unknown>;
+  unmatched: Record<string, string | number | boolean>;
+  missing_required: { key: string; label: string; widget: string }[];
+  missing_recommended: { key: string; label: string; widget: string }[];
+  location: { id: string; path: string; name: string } | null;
+  point: { lat: number; lng: number } | null;
+  images: string[];
+  warnings: string[];
+}
+
+export interface AssistTip {
+  code: string;
+  severity: "block" | "warn" | "tip";
+  field?: string;
+  label?: string;
+  have?: number;
+  recommended?: number;
+  checklist?: string[];
+}
+
+export interface PriceInsight {
+  basis: "per_m2" | "price";
+  median: number;
+  p25: number;
+  p75: number;
+  count: number;
+  currency: string;
+  area: string | null;
+  position?: "low" | "fair" | "high";
+  difference_pct?: number;
+  estimate?: { low: number; mid: number; high: number };
+}
+
+export interface AssistResult {
+  quality: number;
+  tips: AssistTip[];
+  suggested_title: string;
+  suggested_description: string;
+  photo_checklist: string[];
+  price_insight: PriceInsight | null;
+}

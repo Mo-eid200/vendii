@@ -1,0 +1,102 @@
+# Local stack:  make up   (API :8000, web :3000, MinIO console :9001, Mailpit :8025)
+name: vendii
+
+x-backend-env: &backend-env
+  VENDII_ENV: dev
+  VENDII_DATABASE_URL: postgresql+asyncpg://vendii:vendii@postgres:5432/vendii
+  VENDII_REDIS_URL: redis://redis:6379/0
+  VENDII_S3_ENDPOINT_URL: http://minio:9000
+  VENDII_S3_PUBLIC_URL: http://localhost:9000/vendii-media
+  VENDII_WEB_ORIGINS: http://localhost:3000
+  VENDII_SMTP_HOST: mailpit
+  VENDII_SMTP_PORT: "1025"
+
+services:
+  postgres:
+    build: ./infra/postgres
+    environment:
+      POSTGRES_USER: vendii
+      POSTGRES_PASSWORD: vendii
+      POSTGRES_DB: vendii
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "max_connections=200"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vendii -d vendii"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: vendii
+      MINIO_ROOT_PASSWORD: vendii-secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 vendii vendii-secret; do sleep 1; done;
+      mc mb -p local/vendii-media;
+      mc anonymous set download local/vendii-media/public;
+      echo ready"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025", "1025:1025"]
+
+  migrate:
+    build: ./backend
+    environment: *backend-env
+    command: ["sh", "-c", "vendii migrate && vendii catalog publish && vendii dev seed"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  api:
+    build: ./backend
+    environment: *backend-env
+    command: ["uvicorn", "vendii.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
+    volumes: ["./backend/src:/app/src"]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker:
+    build: ./backend
+    environment: *backend-env
+    command: ["vendii", "worker"]
+    volumes: ["./backend/src:/app/src"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  web:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_INTERNAL_URL: http://api:8000
+      NEXT_PUBLIC_MEDIA_URL: http://localhost:9000/vendii-media
+    ports: ["3000:3000"]
+    volumes: ["./frontend/src:/app/src", "./frontend/messages:/app/messages"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

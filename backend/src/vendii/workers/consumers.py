@@ -1,0 +1,358 @@
+"""Event consumers (Redis Streams consumer groups). Each group sees every event once; handlers
+are idempotent because delivery is at-least-once. Failed events are retried, then dead-lettered."""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import socket
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import Any
+
+import orjson
+from redis.exceptions import ResponseError
+
+from vendii.config import Settings
+from vendii.core import db
+from vendii.core.logging import log
+from vendii.core.redis import EVENTS_STREAM, redis
+
+
+@dataclass(frozen=True)
+class Event:
+    id: str
+    type: str
+    aggregate_type: str
+    aggregate_id: uuid.UUID
+    actor_account_id: str
+    payload: dict[str, Any]
+
+
+Handler = Callable[[Settings, Event], Awaitable[None]]
+MAX_DELIVERIES = 5
+DEAD_LETTER = "vendii:events:dead"
+
+
+# --- handlers --------------------------------------------------------------------------------------
+
+async def search_indexer(settings: Settings, ev: Event) -> None:
+    from vendii.modules.search.indexer import reindex
+
+    if ev.aggregate_type != "listing":
+        return
+    async with db.engine().begin() as conn:
+        await reindex(conn, ev.aggregate_id)
+
+
+async def saved_search_matcher(settings: Settings, ev: Event) -> None:
+    """New listing → run every active saved search restricted to this one listing (same SQL as search)."""
+    from vendii.modules.catalog.service import filterable_attributes
+    from vendii.modules.notify.service import notify, push_realtime
+    from vendii.modules.search.query import SearchQuery, build, parse_attr_params
+
+    if ev.type != "listing.published":
+        return
+    async with db.engine().begin() as conn:
+        doc = await db.fetch_one(conn, "SELECT listing_id, country_code, category_path::text AS cat FROM "
+                                       "search.listing_documents WHERE listing_id = :id", {"id": ev.aggregate_id})
+        if doc is None:
+            return
+        searches = await db.fetch_all(
+            conn,
+            "SELECT s.id, s.account_id, s.structured_query AS p, s.name FROM search.saved_searches s "
+            "JOIN listing.listings l ON l.id = :id WHERE s.is_active AND s.notify <> 'off' "
+            "AND 'new_listing' = ANY(s.watch_events) AND s.account_id <> l.account_id "
+            "AND (s.structured_query->>'category' IS NULL OR CAST(:cat AS ltree) <@ CAST(s.structured_query->>'category' AS ltree))",
+            {"id": ev.aggregate_id, "cat": doc["cat"]})
+        attrs = await filterable_attributes(conn)
+        for s in searches:
+            p = s["p"]
+            try:
+                ranges, options, flags = parse_attr_params(p)
+                q = SearchQuery(country=p.get("country", doc["country_code"]), q=p.get("q"), sector=p.get("sector"),
+                                category_path=p.get("category"), transaction_type=p.get("tx"),
+                                location_path=p.get("location"), ranges=ranges, options=options, flags=flags,
+                                only_listing_id=str(ev.aggregate_id), limit=1)
+                built = build(q, attrs)
+            except Exception as exc:  # a stale saved search must not stop the others
+                log.warning("saved_search_invalid", saved_search_id=str(s["id"]), error=str(exc))
+                continue
+            if not await db.fetch_all(conn, built.sql, built.params):
+                continue
+            inserted = await db.execute(
+                conn, "INSERT INTO search.saved_search_hits (saved_search_id, listing_id, reason) "
+                      "VALUES (:s, :l, 'new_listing') ON CONFLICT DO NOTHING", {"s": s["id"], "l": ev.aggregate_id})
+            if not inserted:
+                continue
+            await db.execute(conn, "UPDATE search.saved_searches SET last_match_at = now() WHERE id = :id", {"id": s["id"]})
+            code = await db.fetch_val(conn, "SELECT public_code FROM listing.listings WHERE id = :id", {"id": ev.aggregate_id})
+            title = await db.fetch_val(conn, "SELECT title FROM listing.listings WHERE id = :id", {"id": ev.aggregate_id})
+            await notify(conn, account_id=s["account_id"], kind="saved_search_match", title_key="notify.saved_search_match",
+                         params={"saved_search": s["name"], "listing_id": str(ev.aggregate_id)}, link=f"/l/{code}")
+            from vendii.modules.notify.service import email_account
+
+            await email_account(conn, settings, s["account_id"], "saved_search_match",
+                                {"title": title, "search": s["name"] or ""}, f"/l/{code}")
+            await push_realtime(s["account_id"], {"type": "saved_search_match", "listing_id": str(ev.aggregate_id)})
+
+
+async def notifier(settings: Settings, ev: Event) -> None:
+    from vendii.modules.notify.service import email_account, notify, push_realtime
+
+    async with db.engine().begin() as conn:
+        if ev.type in {"listing.published", "listing.rejected"} and ev.payload.get("by") == "staff":
+            row = await db.fetch_one(conn, "SELECT account_id, title, public_code FROM listing.listings WHERE id = :id",
+                                     {"id": ev.aggregate_id})
+            if row:
+                await email_account(conn, settings, row["account_id"],
+                                    "listing_approved" if ev.type == "listing.published" else "listing_rejected",
+                                    {"title": row["title"], "reason": ev.payload.get("reason") or ""},
+                                    f"/l/{row['public_code']}" if ev.type == "listing.published" else "/account/listings")
+            return
+        if ev.type == "message.created":
+            recipients = await db.fetch_all(
+                conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = :c AND left_at IS NULL "
+                      "AND account_id IS DISTINCT FROM CAST(NULLIF(:a, '') AS uuid) "
+                      "AND (muted_until IS NULL OR muted_until < now())",
+                {"c": ev.aggregate_id, "a": ev.actor_account_id})
+            for r in recipients:
+                await push_realtime(r["account_id"], {"type": "message", "conversation_id": str(ev.aggregate_id),
+                                                      **ev.payload})
+                fresh = await notify(conn, account_id=r["account_id"], kind="new_message", title_key="notify.new_message",
+                                     link=f"/inbox?c={ev.aggregate_id}", dedupe_window_s=600)
+                if fresh:  # one email per conversation burst, not one per message
+                    conv = await db.fetch_one(
+                        conn, "SELECT c.title, a.display_name FROM messaging.conversations c "
+                              "LEFT JOIN identity.accounts a ON a.id = CAST(NULLIF(:s, '') AS uuid) WHERE c.id = :c",
+                        {"c": ev.aggregate_id, "s": ev.actor_account_id})
+                    await email_account(conn, settings, r["account_id"], "new_message",
+                                        {"title": (conv or {}).get("title") or "", "sender": (conv or {}).get("display_name") or ""},
+                                        f"/inbox?c={ev.aggregate_id}")
+        elif ev.type == "offer.created":
+            to = ev.payload.get("to_account_id")
+            if to:
+                await push_realtime(to, {"type": "offer", "negotiation_id": str(ev.aggregate_id), **ev.payload})
+                await notify(conn, account_id=to, kind="offer_received", title_key="notify.offer_received",
+                             params={"amount": ev.payload.get("amount"), "currency": ev.payload.get("currency")},
+                             link=f"/negotiations/{ev.aggregate_id}")
+        elif ev.type in {"negotiation.agreed", "negotiation.approval_requested", "negotiation.escalated"}:
+            parties = await db.fetch_one(conn, "SELECT buyer_account_id, seller_account_id FROM negotiation.negotiations "
+                                               "WHERE id = :id", {"id": ev.aggregate_id})
+            if parties:
+                for acc in parties.values():
+                    await notify(conn, account_id=acc, kind=ev.type.replace(".", "_"),
+                                 title_key=f"notify.{ev.type}", link=f"/negotiations/{ev.aggregate_id}")
+                    await push_realtime(acc, {"type": ev.type, "negotiation_id": str(ev.aggregate_id)})
+        elif ev.type == "conversation.read":
+            others = await db.fetch_all(conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = :c "
+                                              "AND account_id <> CAST(:a AS uuid)",
+                                        {"c": ev.aggregate_id, "a": ev.payload.get("account_id")})
+            for r in others:
+                await push_realtime(r["account_id"], {"type": "read", "conversation_id": str(ev.aggregate_id), **ev.payload})
+
+
+async def negotiation_agent(settings: Settings, ev: Event) -> None:
+    from vendii.modules.negotiation.service import agent_step
+
+    if ev.type == "offer.created":
+        other = "seller" if ev.payload.get("side") == "buyer" else "buyer"
+        await agent_step(settings, ev.aggregate_id, other)  # type: ignore[arg-type]
+    elif ev.type == "negotiation.agent_enabled":
+        await agent_step(settings, ev.aggregate_id, ev.payload["side"])
+
+
+async def media_importer(settings: Settings, ev: Event) -> None:
+    """Copies a photo from the page a seller imported, then hands it to the normal media pipeline."""
+    import hashlib
+
+    from vendii.core.outbox import emit
+    from vendii.modules.listing.importer import MAX_IMAGE_BYTES, ImportBlocked, safe_get
+    from vendii.modules.media.service import s3
+
+    if ev.type != "media.import_requested":
+        return
+    async with db.engine().begin() as conn:
+        a = await db.fetch_one(conn, "SELECT id, storage_key, status FROM media.assets WHERE id = :id FOR UPDATE",
+                               {"id": ev.aggregate_id})
+        if a is None or a["status"] != "uploaded":
+            return
+        try:
+            _, ctype, data = await safe_get(ev.payload["url"], max_bytes=MAX_IMAGE_BYTES,
+                                            accept="image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8",
+                                            proxy=settings.import_proxy_url or None, timeout_s=15)
+            if ctype not in {"image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"}:
+                raise ImportBlocked(f"not a photo ({ctype or 'unknown type'})", code="import_not_image")
+        except Exception as exc:  # noqa: BLE001 - any failure just rejects this one photo
+            reason = getattr(exc, "message", None) or "could not download"
+            await db.execute(conn, "UPDATE media.assets SET status = 'rejected', moderation = moderation || "
+                                   "jsonb_build_object('rejected', CAST(:r AS text)) WHERE id = :id", {"r": reason, "id": a["id"]})
+            return
+        await asyncio.to_thread(s3(settings).upload_fileobj, io.BytesIO(data), settings.s3_bucket, a["storage_key"],
+                                ExtraArgs={"ContentType": ctype})
+        await db.execute(conn, "UPDATE media.assets SET mime_type = :m, bytes = :b, sha256 = :s, status = 'processing' "
+                               "WHERE id = :id", {"m": ctype, "b": len(data), "s": hashlib.sha256(data).hexdigest(),
+                                                  "id": a["id"]})
+        await emit(conn, None, event_type="media.uploaded", aggregate_type="media", aggregate_id=a["id"])
+
+
+async def media_processor(settings: Settings, ev: Event) -> None:
+    from vendii.modules.media.processing import ImageRejected, hamming, process
+    from vendii.modules.media.service import s3
+
+    if ev.type != "media.uploaded":
+        return
+    async with db.engine().begin() as conn:
+        a = await db.fetch_one(conn, "SELECT * FROM media.assets WHERE id = :id FOR UPDATE", {"id": ev.aggregate_id})
+        if a is None or a["status"] != "processing":
+            return
+        if a["kind"] != "image":
+            await db.execute(conn, "UPDATE media.assets SET status = 'ready' WHERE id = :id", {"id": a["id"]})
+            return
+        client = s3(settings)
+        obj = await asyncio.to_thread(client.get_object, Bucket=settings.s3_bucket, Key=a["storage_key"])
+        data = await asyncio.to_thread(obj["Body"].read)
+        try:
+            result = await asyncio.to_thread(process, data, a["purpose"])
+        except ImageRejected as exc:
+            await db.execute(conn, "UPDATE media.assets SET status = 'rejected', moderation = "
+                                   "jsonb_set(moderation, '{rejected}', to_jsonb(CAST(:r AS text))) WHERE id = :id",
+                             {"r": str(exc), "id": a["id"]})
+            return
+        if result.sha256 != a["sha256"]:
+            await db.execute(conn, "UPDATE media.assets SET status = 'rejected' WHERE id = :id", {"id": a["id"]})
+            return
+        base = a["storage_key"].rsplit("/", 1)[0]
+        for v in result.variants:
+            key = f"{base}/{v.name}.webp"
+            await asyncio.to_thread(client.upload_fileobj, io.BytesIO(v.data), settings.s3_bucket, key,
+                                    ExtraArgs={"ContentType": v.mime, "CacheControl": "public, max-age=31536000, immutable"})
+            await db.execute(conn, "INSERT INTO media.variants (asset_id, variant, storage_key, width, height, bytes) "
+                                   "VALUES (:a, :v, :k, :w, :h, :b) ON CONFLICT (asset_id, variant) DO UPDATE SET "
+                                   "storage_key = EXCLUDED.storage_key",
+                             {"a": a["id"], "v": v.name, "k": key, "w": v.width, "h": v.height, "b": len(v.data)})
+        # Same photo used by someone else = strong duplicate/scam signal (stolen listing photos).
+        near = await db.fetch_all(conn, "SELECT id, owner_account_id, dhash FROM media.assets WHERE dhash IS NOT NULL "
+                                        "AND purpose = 'listing' AND owner_account_id <> :o AND id <> :id "
+                                        "AND (sha256 = :sha OR phash = :ph) LIMIT 20",
+                                  {"o": a["owner_account_id"], "id": a["id"], "sha": result.sha256, "ph": result.phash})
+        reused = [r for r in near if hamming(r["dhash"], result.dhash) <= 6]
+        moderation = {"reused_by_other_accounts": len(reused)}
+        await db.execute(conn, "UPDATE media.assets SET status = 'ready', width = :w, height = :h, dhash = :d, phash = :p, "
+                               "exif_stripped = true, moderation = moderation || CAST(:m AS jsonb) WHERE id = :id",
+                         {"w": result.width, "h": result.height, "d": result.dhash, "p": result.phash,
+                          "m": db.jsonb(moderation), "id": a["id"]})
+        if reused:
+            await db.execute(conn, "INSERT INTO trust.signals (subject_type, subject_id, signal_key, polarity, source, evidence) "
+                                   "VALUES ('account', :a, 'image_reused_from_other_account', 'negative', 'system', "
+                                   "CAST(:e AS jsonb))",
+                             {"a": a["owner_account_id"], "e": db.jsonb({"asset_id": str(a["id"]),
+                                                                         "matches": [str(r["id"]) for r in reused]})})
+
+
+async def duplicate_detector(settings: Settings, ev: Event) -> None:
+    """On publish: compare with active neighbours (same category + transaction, nearby or same area)."""
+    from vendii.modules.trust.service import duplicate_probability
+
+    if ev.type not in {"listing.published", "listing.submitted_for_review"}:
+        return
+    async with db.engine().begin() as conn:
+        me = await db.fetch_one(conn, "SELECT id, account_id, category_id, transaction_type, location_id, point, "
+                                      "price_eur_minor, attributes, title FROM listing.listings WHERE id = :id", {"id": ev.aggregate_id})
+        if me is None:
+            return
+        others = await db.fetch_all(conn, """
+            SELECT o.id, o.account_id, o.location_id, o.price_eur_minor, o.attributes, o.title,
+                   CASE WHEN o.point IS NOT NULL AND m.point IS NOT NULL THEN ST_Distance(o.point, m.point) END AS distance_m,
+                   (SELECT count(*) FROM listing.listing_media a JOIN media.assets x ON x.id = a.asset_id
+                      JOIN listing.listing_media b ON b.listing_id = m.id JOIN media.assets y ON y.id = b.asset_id
+                     WHERE a.listing_id = o.id AND (x.sha256 = y.sha256 OR (x.dhash IS NOT NULL AND x.dhash = y.dhash))) AS image_matches
+              FROM listing.listings m JOIN listing.listings o ON o.category_id = m.category_id
+               AND o.transaction_type = m.transaction_type AND o.id <> m.id AND o.deleted_at IS NULL
+               AND o.status IN ('active','pending_review','reserved','under_offer')
+               AND (o.location_id = m.location_id OR (o.point IS NOT NULL AND m.point IS NOT NULL
+                    AND ST_DWithin(o.point, m.point, 300)))
+             WHERE m.id = :id LIMIT 200""", {"id": ev.aggregate_id})
+        worst = 0
+        for o in others:
+            prob, comp = duplicate_probability(me, o, image_matches=o["image_matches"], distance_m=o["distance_m"])
+            if prob < 60:
+                continue
+            worst = max(worst, prob)
+            a, b = sorted([me["id"], o["id"]], key=str)
+            await db.execute(conn, "INSERT INTO trust.duplicate_candidates (listing_a_id, listing_b_id, probability, components, "
+                                   "same_owner) VALUES (:a, :b, :p, CAST(:c AS jsonb), :so) ON CONFLICT (listing_a_id, listing_b_id) "
+                                   "DO UPDATE SET probability = EXCLUDED.probability, components = EXCLUDED.components",
+                             {"a": a, "b": b, "p": prob, "c": db.jsonb(comp), "so": o["account_id"] == me["account_id"]})
+            if o["account_id"] != me["account_id"] and prob >= 75:
+                await db.execute(conn, "INSERT INTO trust.moderation_cases (queue, subject_type, subject_id, priority, "
+                                       "ai_recommendation) SELECT 'duplicates', 'listing', :id, 2, CAST(:r AS jsonb) WHERE NOT EXISTS "
+                                       "(SELECT 1 FROM trust.moderation_cases WHERE subject_id = :id AND queue = 'duplicates' "
+                                       "AND status <> 'resolved')",
+                                 {"id": me["id"], "r": db.jsonb({"duplicate_of": str(o["id"]), "probability": prob})})
+        await db.execute(conn, "UPDATE listing.listings SET duplicate_risk = :w WHERE id = :id", {"w": worst, "id": me["id"]})
+
+
+async def trust_updater(settings: Settings, ev: Event) -> None:
+    from vendii.modules.trust.service import recompute
+
+    targets: list[str] = []
+    if ev.aggregate_type == "account":
+        targets.append(str(ev.aggregate_id))
+    if ev.type in {"deal.state_changed", "trust.report_received"} or ev.type.startswith("identity."):
+        if ev.actor_account_id:
+            targets.append(ev.actor_account_id)
+    if targets:
+        async with db.engine().begin() as conn:
+            await recompute(conn, [uuid.UUID(t) for t in dict.fromkeys(targets)])
+
+
+GROUPS: dict[str, Handler] = {
+    "duplicate-detector": duplicate_detector,
+    "trust-updater": trust_updater,
+    "search-indexer": search_indexer,
+    "saved-search-matcher": saved_search_matcher,
+    "notifier": notifier,
+    "negotiation-agent": negotiation_agent,
+    "media-importer": media_importer,
+    "media-processor": media_processor,
+}
+
+
+def _decode(entry_id: str, f: dict[str, str]) -> Event:
+    return Event(id=f["id"], type=f["type"], aggregate_type=f["agg"], aggregate_id=uuid.UUID(f["agg_id"]),
+                 actor_account_id=f.get("actor", ""), payload=orjson.loads(f["payload"]))
+
+
+async def run_group(settings: Settings, group: str, handler: Handler, stop: asyncio.Event) -> None:
+    r = redis()
+    consumer = f"{socket.gethostname()}-{uuid.uuid4().hex[:6]}"
+    try:
+        await r.xgroup_create(EVENTS_STREAM, group, id="0", mkstream=True)
+    except ResponseError as exc:
+        if "BUSYGROUP" not in str(exc):
+            raise
+    log.info("consumer_started", group=group, consumer=consumer)
+    last_claim = 0.0
+    while not stop.is_set():
+        loop_time = asyncio.get_running_loop().time()
+        batch: list[tuple[str, dict[str, str]]] = []
+        if loop_time - last_claim > 30:  # pick up events whose consumer died mid-flight
+            last_claim = loop_time
+            _, claimed, _ = await r.xautoclaim(EVENTS_STREAM, group, consumer, min_idle_time=60_000, count=50)
+            batch.extend(claimed)
+        if not batch:
+            resp = await r.xreadgroup(group, consumer, {EVENTS_STREAM: ">"}, count=50, block=2000)
+            batch = [e for _, entries in resp for e in entries] if resp else []
+        for entry_id, fields in batch:
+            try:
+                await handler(settings, _decode(entry_id, fields))
+                await r.xack(EVENTS_STREAM, group, entry_id)
+            except Exception as exc:
+                pending = await r.xpending_range(EVENTS_STREAM, group, min=entry_id, max=entry_id, count=1)
+                deliveries = pending[0]["times_delivered"] if pending else 1
+                log.exception("event_handler_failed", group=group, event=fields.get("type"), deliveries=deliveries)
+                if deliveries >= MAX_DELIVERIES:
+                    await r.xadd(DEAD_LETTER, {**fields, "group": group, "error": str(exc)[:500]}, maxlen=100_000)
+                    await r.xack(EVENTS_STREAM, group, entry_id)

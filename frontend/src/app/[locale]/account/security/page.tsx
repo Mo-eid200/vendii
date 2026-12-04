@@ -1,0 +1,112 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Download, KeyRound, ShieldCheck, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState, type FormEvent } from "react";
+import { useRouter } from "@/i18n/routing";
+import { api, ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+
+/** Two-step sign-in, a copy of your data, and closing your account. */
+export default function Security() {
+  const t = useTranslations("security");
+  const { signIn, signOut } = useAuth();
+  const router = useRouter();
+  const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => api<{ verification: { mfa_enabled: boolean } }>("/v1/me/dashboard") });
+  const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [recovery, setRecovery] = useState<string[] | null>(null);
+  const [confirmText, setConfirmText] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const mfaOn = dash.data?.verification.mfa_enabled || Boolean(recovery);
+
+  async function confirmMfa(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const r = await api<{ recovery_codes: string[]; session: Parameters<typeof signIn>[0] }>("/v1/me/mfa/totp/confirm", { method: "POST", body: { code } });
+      signIn(r.session);
+      setRecovery(r.recovery_codes);
+      setSetup(null);
+    } catch (err) {
+      setMsg(err instanceof ApiError ? err.problem.title : t("wrongCode"));
+    }
+  }
+
+  async function exportData() {
+    const data = await api<unknown>("/v1/me/export");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "vendii-my-data.json" });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function deleteAccount(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await api("/v1/me/delete", { method: "POST", body: { confirm: "DELETE" } });
+      await signOut();
+      router.replace("/");
+    } catch (err) {
+      setMsg(err instanceof ApiError ? err.problem.title : t("failed"));
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-[30px] font-bold">{t("title")}</h1>
+
+      <section className="panel space-y-4 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <KeyRound className="mt-0.5 text-cobalt" />
+          <div className="me-auto">
+            <h2 className="text-lg font-bold">{t("mfaTitle")}</h2>
+            <p className="text-sm text-ink-soft">{t("mfaBody")}</p>
+          </div>
+          {mfaOn && <span className="badge-trust"><ShieldCheck size={14} /> {t("on")}</span>}
+        </div>
+        {!mfaOn && !setup && (
+          <button className="btn-primary" onClick={async () => setSetup(await api("/v1/me/mfa/totp/setup", { method: "POST", body: {} }))}>{t("turnOn")}</button>
+        )}
+        {setup && (
+          <form onSubmit={confirmMfa} className="space-y-3">
+            <ol className="list-decimal space-y-2 ps-5 text-sm">
+              <li>{t("step1")} <a className="font-semibold text-cobalt underline" href={setup.otpauth_uri}>{t("openApp")}</a></li>
+              <li>{t("step2")} <code className="rounded bg-canvas px-2 py-1 font-mono text-[13px] tracking-wider" dir="ltr">{setup.secret}</code></li>
+              <li>{t("step3")}</li>
+            </ol>
+            <div className="flex gap-2">
+              <input className="field w-40 text-center tracking-[0.4em] tabular" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                     value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-label={t("code")} dir="ltr" />
+              <button className="btn-primary" disabled={code.length !== 6}>{t("confirm")}</button>
+            </div>
+          </form>
+        )}
+        {recovery && (
+          <div className="rounded-[var(--radius-control)] bg-signal-tint p-4">
+            <p className="font-semibold">{t("recoveryTitle")}</p>
+            <p className="text-sm">{t("recoveryBody")}</p>
+            <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm sm:grid-cols-5" dir="ltr">{recovery.map((c) => <li key={c}>{c}</li>)}</ul>
+          </div>
+        )}
+      </section>
+
+      <section className="panel space-y-3 p-5 sm:p-6">
+        <h2 className="text-lg font-bold">{t("exportTitle")}</h2>
+        <p className="text-sm text-ink-soft">{t("exportBody")}</p>
+        <button className="btn-outline" onClick={() => void exportData().catch(() => setMsg(t("failed")))}><Download size={16} /> {t("export")}</button>
+      </section>
+
+      <section className="panel space-y-3 border-danger/30 p-5 sm:p-6">
+        <h2 className="text-lg font-bold text-danger">{t("deleteTitle")}</h2>
+        <p className="text-sm text-ink-soft">{t("deleteBody")}</p>
+        <form onSubmit={deleteAccount} className="flex flex-wrap gap-2">
+          <input className="field max-w-xs" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="DELETE" dir="ltr" aria-label={t("typeDelete")} />
+          <button className="btn-danger" disabled={confirmText !== "DELETE"}><Trash2 size={16} /> {t("delete")}</button>
+        </form>
+        <p className="text-xs text-ink-soft">{t("typeDelete")}</p>
+      </section>
+      {msg && <p className="text-sm text-danger" role="alert">{msg}</p>}
+    </div>
+  );
+}

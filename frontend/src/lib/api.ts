@@ -1,0 +1,120 @@
+import type { Problem } from "./types";
+
+/** Browser: public URL. Server components: the in-cluster URL (faster, no TLS hop). */
+export const API_URL =
+  typeof window === "undefined"
+    ? process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+    : process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  constructor(public readonly problem: Problem) {
+    super(problem.title);
+  }
+  get status(): number {
+    return this.problem.status;
+  }
+  fieldErrors(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const f of this.problem.details?.fields ?? []) out[f.field] ??= f.code;
+    return out;
+  }
+}
+
+type TokenSource = { get(): string | null; refresh(): Promise<string | null> };
+let tokens: TokenSource | null = null;
+export function bindTokenSource(source: TokenSource): void {
+  tokens = source;
+}
+
+/** Current access token (for the realtime socket, which authenticates with its first frame). */
+export function currentAccessToken(): string | null {
+  return tokens?.get() ?? null;
+}
+
+export interface RequestOptions extends Omit<RequestInit, "body"> {
+  body?: unknown;
+  /** Multipart upload (voice search); sent as-is so the browser sets the boundary. */
+  form?: FormData;
+  locale?: string;
+  /** Marketplace country (ISO-2). Browser: defaults to the vendii_country cookie. */
+  country?: string;
+  /** Act as an organisation account the user belongs to (business profile, team listings). */
+  actingAccount?: string;
+  idempotencyKey?: string;
+  query?: Record<string, string | number | boolean | undefined | null>;
+  /** Next.js fetch cache hints for server components. */
+  revalidate?: number | false;
+}
+
+export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const url = new URL(path, API_URL);
+  for (const [k, v] of Object.entries(opts.query ?? {})) {
+    if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
+  }
+  const send = async (token: string | null): Promise<Response> => {
+    const headers = new Headers(opts.headers);
+    headers.set("Accept", "application/json");
+    if (opts.locale) headers.set("Accept-Language", opts.locale);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
+    const country = opts.country ?? browserCountry();
+    if (country) headers.set("X-Country", country);
+    if (opts.actingAccount) headers.set("X-Acting-Account", opts.actingAccount);
+    let body: BodyInit | undefined;
+    if (opts.form) {
+      body = opts.form;
+    } else if (opts.body !== undefined) {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(opts.body);
+    }
+    const init: RequestInit & { next?: { revalidate?: number | false } } = {
+      ...opts,
+      headers,
+      body,
+      credentials: "include",
+    };
+    if (opts.revalidate !== undefined) init.next = { revalidate: opts.revalidate };
+    return fetch(url, init);
+  };
+
+  let res: Response;
+  try {
+    res = await send(tokens?.get() ?? null);
+    if (res.status === 401 && tokens) {
+      const fresh = await tokens.refresh();
+      if (fresh) res = await send(fresh);
+    }
+  } catch {
+    throw new ApiError({ type: "network", title: "network error", status: 0, code: "network" });
+  }
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  const data: unknown = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const p = (data ?? {}) as Partial<Problem>;
+    throw new ApiError({
+      type: p.type ?? "about:blank",
+      title: p.title ?? res.statusText,
+      status: res.status,
+      code: p.code ?? "http_error",
+      details: p.details,
+    });
+  }
+  return data as T;
+}
+
+export const COUNTRY_COOKIE = "vendii_country";
+
+export function browserCountry(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const m = document.cookie.match(new RegExp(`(?:^|; )${COUNTRY_COOKIE}=([A-Z]{2})`));
+  return m?.[1];
+}
+
+export function setBrowserCountry(code: string): void {
+  document.cookie = `${COUNTRY_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
+}
+
+export function newClientId(): string {
+  return crypto.randomUUID();
+}

@@ -1,0 +1,162 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Query, Response
+from pydantic import BaseModel, Field
+
+from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.modules.listing import schemas as s
+from vendii.modules.listing import service
+
+router = APIRouter(tags=["listings"])
+
+
+@router.post("/v1/listings", response_model=s.ListingOut, status_code=201,
+             dependencies=[limit("listing_create", per_ip=60, window_s=3600, per_user=40)])
+async def create(body: s.ListingCreate, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    return await service.create(settings, ctx, body)
+
+
+@router.get("/v1/listings/{listing_id}", response_model=s.ListingOut)
+async def get(listing_id: uuid.UUID, ctx: Ctx, settings: SettingsDep) -> s.ListingOut:
+    return await service.get(settings, ctx, listing_id)
+
+
+@router.get("/v1/l/{code}", response_model=s.ListingOut)
+async def get_by_code(code: str, ctx: Ctx, settings: SettingsDep, response: Response) -> s.ListingOut:
+    out = await service.get_by_code(settings, ctx, code)
+    if not out.is_owner:
+        response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=300"
+        response.headers["Vary"] = "Accept-Language, Authorization"
+    return out
+
+
+@router.patch("/v1/listings/{listing_id}", response_model=s.ListingOut)
+async def update(listing_id: uuid.UUID, body: s.ListingPatch, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    return await service.update(settings, ctx, listing_id, body)
+
+
+@router.post("/v1/listings/{listing_id}/publish", response_model=s.ListingOut)
+async def publish(listing_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    return await service.publish(settings, ctx, listing_id)
+
+
+@router.post("/v1/listings/{listing_id}/status", response_model=s.ListingOut)
+async def status(listing_id: uuid.UUID, body: s.StatusChange, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    return await service.change_status(settings, ctx, listing_id, body)
+
+
+@router.put("/v1/listings/{listing_id}/media", response_model=s.ListingOut)
+async def media(listing_id: uuid.UUID, body: s.MediaAttach, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    return await service.attach_media(settings, ctx, listing_id, body)
+
+
+@router.put("/v1/listings/{listing_id}/save", status_code=204)
+async def save(listing_id: uuid.UUID, ctx: UserCtx) -> None:
+    await service.save(ctx, listing_id, True)
+
+
+@router.delete("/v1/listings/{listing_id}/save", status_code=204)
+async def unsave(listing_id: uuid.UUID, ctx: UserCtx) -> None:
+    await service.save(ctx, listing_id, False)
+
+
+@router.get("/v1/me/listings")
+async def mine(
+    ctx: UserCtx,
+    status: str | None = None,
+    limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 30,
+    before: datetime | None = None,
+) -> list[dict[str, Any]]:
+    return await service.my_listings(ctx, status, limit_, before)
+
+
+@router.post("/v1/listings/{listing_id}/view", dependencies=[limit("view", per_ip=600, window_s=3600)])
+async def view(listing_id: uuid.UUID, ctx: Ctx) -> dict[str, int]:
+    return await service.record_view(ctx, listing_id)
+
+
+@router.get("/v1/me/listings/{listing_id}/stats")
+async def stats(listing_id: uuid.UUID, ctx: UserCtx,
+                days: Annotated[int, Query(ge=7, le=180)] = 30) -> dict[str, Any]:
+    return await service.seller_stats(ctx, listing_id, days)
+
+
+@router.get("/v1/me/dashboard")
+async def dashboard(ctx: UserCtx) -> dict[str, Any]:
+    return await service.seller_overview(ctx)
+
+
+
+# --- seller tools: import, assistant, price insight, similar --------------------------------------------------
+
+class ImportIn(BaseModel):
+    url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://")
+    text: str | None = Field(default=None, max_length=20_000)
+    attested: bool = False                  # "this ad is mine and I may republish it"
+    category_id: uuid.UUID | None = None
+
+
+@router.post("/v1/listings/import/preview", dependencies=[limit("import", per_ip=60, window_s=3600)])
+async def import_preview(body: ImportIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Read one page (or pasted text) and return a pre-filled draft; nothing is saved yet."""
+    from vendii.modules.listing import tools
+
+    return await tools.import_preview(settings, ctx, url=body.url, text=body.text, attested=body.attested,
+                                      category_id=body.category_id)
+
+
+class ImportImagesIn(BaseModel):
+    urls: list[str] = Field(min_length=1, max_length=40)
+
+
+@router.post("/v1/media/import", status_code=202)
+async def import_images(body: ImportImagesIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Copy the seller's photos from the imported page; poll GET /v1/media/{id} until 'ready'."""
+    from vendii.modules.listing import tools
+
+    return {"items": await tools.import_images(settings, ctx, body.urls)}
+
+
+class AssistIn(BaseModel):
+    category_id: uuid.UUID
+    transaction_type: str | None = None
+    title: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, max_length=10_000)
+    attributes: dict[str, Any] = {}
+    price_amount: int | None = Field(default=None, ge=0)
+    price_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    location_id: uuid.UUID | None = None
+    photos: int = Field(default=0, ge=0, le=100)
+
+
+@router.post("/v1/listings/assist")
+async def assist_draft(body: AssistIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    from vendii.modules.listing import tools
+
+    return await tools.assist(settings, ctx, draft=body.model_dump())
+
+
+@router.get("/v1/listings/{listing_id}/assist")
+async def assist_listing(listing_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    from vendii.modules.listing import tools
+
+    return await tools.assist(settings, ctx, listing_id=listing_id)
+
+
+@router.get("/v1/listings/{listing_id}/price-insight")
+async def price_insight(listing_id: uuid.UUID, ctx: Ctx) -> dict[str, Any]:
+    from vendii.modules.listing import tools
+
+    return {"insight": await tools.price_insight(ctx, listing_id)}
+
+
+@router.get("/v1/listings/{listing_id}/similar")
+async def similar(listing_id: uuid.UUID, ctx: Ctx, settings: SettingsDep,
+                  limit_: Annotated[int, Query(alias="limit", ge=1, le=24)] = 8) -> dict[str, Any]:
+    from vendii.modules.listing import tools
+
+    return {"items": await tools.similar(settings, ctx, listing_id, limit_)}

@@ -1,0 +1,196 @@
+import type { Metadata } from "next";
+import { Check, Eye, MapPin, ShieldAlert, X } from "lucide-react";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { ListingActions } from "@/components/ListingActions";
+import { Rail } from "@/components/Rail";
+import { MapView } from "@/components/MapView";
+import { Gallery } from "@/components/listing/Gallery";
+import { ReportButton, RevealContact, ShareButton, ViewBeacon } from "@/components/listing/ListingExtras";
+import { MortgageCalculator } from "@/components/listing/MortgageCalculator";
+import { PriceInsight } from "@/components/listing/PriceInsight";
+import { SellerCard } from "@/components/listing/SellerCard";
+import { TrustBadges } from "@/components/TrustBadges";
+import { api, ApiError } from "@/lib/api";
+import { formatMeasure, formatMoney, pick } from "@/lib/format";
+import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
+import { getCardLabels } from "../../search/labels";
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+async function load(code: string, locale: string): Promise<Listing> {
+  try {
+    return await api<Listing>(`/v1/l/${encodeURIComponent(code)}`, { locale, revalidate: 30 });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; code: string }> }): Promise<Metadata> {
+  const { locale, code } = await params;
+  const l = await load(code, locale);
+  const cover = l.media.find((m) => m.is_cover)?.urls.full_1600 ?? l.media[0]?.urls.full_1600;
+  const description = (l.translated?.description ?? l.description).slice(0, 160);
+  return {
+    title: l.translated?.title ?? l.title,
+    description,
+    alternates: { canonical: `/${locale}/l/${l.public_code}` },
+    openGraph: { title: l.title, description, images: cover ? [cover] : [], type: "website" },
+  };
+}
+
+export default async function ListingPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
+  const { locale, code } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations("listing");
+  const ttx = await getTranslations("tx");
+  const tp = await getTranslations("period");
+  const tg = await getTranslations("groups");
+  const l = await load(code, locale);
+  const [schema, similar, labels] = await Promise.all([
+    api<CategorySchema>(`/v1/catalog/categories/${l.category_id}/schema`, {
+      query: { version: l.schema_version, transaction_type: l.transaction_type }, locale, revalidate: 3600,
+    }).catch(() => null),
+    api<{ items: ListingCard[] }>(`/v1/listings/${l.id}/similar`, { locale, revalidate: 300 }).catch(() => ({ items: [] })),
+    getCardLabels(),
+  ]);
+  const groups = schema?.ui_schema.by_transaction_type[l.transaction_type]?.groups ?? [];
+  const price = formatMoney(l.price, locale);
+  const title = l.translated?.title ?? l.title;
+  const description = l.translated?.description ?? l.description;
+  const vehicles = l.sector_key === "vehicles";
+  const url = `${SITE}/${locale}/l/${l.public_code}`;
+
+  const specGroups = groups
+    .map((g) => ({
+      key: g.key,
+      rows: g.fields
+        .filter((f) => l.attributes[f.key] !== undefined && l.attributes[f.key] !== null && !f.pii)
+        .map((f) => {
+          const v = l.attributes[f.key];
+          let text: string | boolean;
+          if (f.widget === "measure" && typeof v === "number") text = formatMeasure(v, f.unit ?? "", locale);
+          else if (typeof v === "boolean") text = v;
+          else if (Array.isArray(v)) text = v.map((x) => pick(f.options?.find((o) => o.value === x)?.label, locale) || String(x)).join(", ");
+          else if (f.options) text = pick(f.options.find((o) => o.value === v)?.label, locale) || String(v);
+          else text = String(v);
+          return { key: f.key, label: pick(f.label, locale), text };
+        }),
+    }))
+    .filter((g) => g.rows.length);
+
+  const images = l.media
+    .filter((m) => m.status === "ready" || m.urls.card_640)
+    .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
+    .map((m) => ({ id: m.asset_id, card: m.urls.card_640 ?? m.urls.full_1600 ?? "", full: m.urls.full_1600 ?? m.urls.card_640 ?? "" }))
+    .filter((m) => m.full);
+
+  // Structured data for search engines (never exact coordinates).
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": vehicles ? "Car" : "Residence",
+    name: l.title,
+    description: l.description.slice(0, 500),
+    image: images.slice(0, 5).map((i) => i.full),
+    offers: price ? { "@type": "Offer", price: (l.price.amount ?? 0) / 100, priceCurrency: l.price.currency, url } : undefined,
+  };
+
+  return (
+    <article className="container-page py-5 sm:py-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <ViewBeacon listingId={l.id} isOwner={l.is_owner} />
+      <Gallery images={images} title={title} />
+
+      <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
+        <div className="min-w-0 space-y-10">
+          <header>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge-quiet">{ttx(l.transaction_type)}</span>
+              <TrustBadges badges={l.listing_badges ?? []} compact />
+              {l.views != null && l.views > 0 && (
+                <span className="ms-auto inline-flex items-center gap-1.5 text-sm text-ink-soft"><Eye size={15} /> {t("views", { count: l.views })}</span>
+              )}
+            </div>
+            <h1 className="mt-3 text-[30px] font-bold sm:text-[40px]">{title}</h1>
+            {l.location && (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-ink-soft"><MapPin size={16} /> {l.location.name}</p>
+            )}
+            {l.translated && <p className="mt-2 text-xs text-ink-faint">{t("translated")}</p>}
+          </header>
+
+          {specGroups.length > 0 && (
+            <section aria-labelledby="specs" className="space-y-6">
+              <h2 id="specs" className="text-2xl font-bold">{t("details")}</h2>
+              {specGroups.map((g) => (
+                <div key={g.key}>
+                  {specGroups.length > 1 && <h3 className="mb-2 text-base font-semibold text-ink-soft">{tg.has(g.key) ? tg(g.key) : g.key}</h3>}
+                  <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                    {g.rows.map((r) => (
+                      <div key={r.key} className="flex items-center justify-between gap-4 border-b border-line py-3">
+                        <dt className="text-ink-soft">{r.label}</dt>
+                        <dd className="text-end font-semibold">
+                          {typeof r.text === "boolean"
+                            ? r.text ? <Check size={18} className="inline text-trust" aria-label={t("yes")} /> : <X size={18} className="inline text-ink-faint" aria-label={t("no")} />
+                            : r.text}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {description && (
+            <section aria-labelledby="desc">
+              <h2 id="desc" className="mb-3 text-2xl font-bold">{t("description")}</h2>
+              <p className="max-w-[70ch] whitespace-pre-line leading-relaxed text-ink" dir="auto">{description}</p>
+            </section>
+          )}
+
+          {l.location?.lat != null && l.location.lng != null && (
+            <section aria-labelledby="where">
+              <h2 id="where" className="mb-1 text-2xl font-bold">{vehicles ? t("inspectionLocation") : t("location")}</h2>
+              <p className="mb-4 text-sm text-ink-soft">
+                {l.location.precision === "exact" ? l.location.name : vehicles ? t("inspectionApprox") : t("approximate")}
+              </p>
+              <MapView ariaLabel={vehicles ? t("inspectionLocation") : t("location")}
+                       points={[{ lat: l.location.lat, lng: l.location.lng, precision: l.location.precision }]} />
+            </section>
+          )}
+
+          <PriceInsight listingId={l.id} />
+          {l.sector_key === "real_estate" && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
+            <MortgageCalculator price={l.price.amount} currency={l.price.currency} />
+          )}
+        </div>
+
+        <aside className="space-y-4">
+          <div className="card space-y-5 p-6 lg:sticky lg:top-24">
+            <div>
+              <p className="display text-[34px] font-bold tabular">{price ?? t("priceOnRequest")}
+                {price && l.price.period && l.price.period !== "once" && <span className="text-lg font-medium text-ink-soft"> {tp(l.price.period)}</span>}
+              </p>
+              {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
+            </div>
+            <ListingActions listing={l} />
+            {!l.is_owner && (
+              <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}
+                             whatsapp={l.contact_options.whatsapp} next={`/l/${l.public_code}`} />
+            )}
+            <div className="border-t border-line pt-5"><SellerCard seller={l.seller} /></div>
+            <ShareButton title={title} url={url} />
+          </div>
+          <div className="flex gap-3 rounded-[var(--radius-card)] bg-signal-tint p-4 text-sm leading-relaxed">
+            <ShieldAlert size={20} className="shrink-0 text-ink" aria-hidden />
+            <p>{t("safety")}</p>
+          </div>
+          <div className="px-1"><ReportButton listingId={l.id} /></div>
+        </aside>
+      </div>
+
+      <Rail id="similar" bare title={t("similar")} items={similar.items} locale={locale} labels={labels} />
+    </article>
+  );
+}

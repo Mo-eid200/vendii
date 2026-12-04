@@ -1,0 +1,100 @@
+"""`vendii worker` — relay + consumers + periodic jobs in one process (scale by running more)."""
+
+from __future__ import annotations
+
+import asyncio
+import signal
+
+from vendii.config import get_settings
+from vendii.core import db
+from vendii.core.logging import configure_logging, log
+from vendii.core.redis import close_redis, init_redis
+from vendii.workers.consumers import GROUPS, run_group
+from vendii.workers.relay import run_relay
+
+PERIODIC: list[tuple[str, int, str]] = [
+    ("release_holds", 60, "SELECT booking.release_expired_holds()"),
+    ("expire_listings", 300,
+     "WITH x AS (UPDATE listing.listings SET status = 'expired' WHERE status = 'active' AND expires_at < now() "
+     "RETURNING id) INSERT INTO core.outbox_events (event_type, aggregate_type, aggregate_id, actor_kind) "
+     "SELECT 'listing.expired', 'listing', id, 'system' FROM x"),
+    ("expire_offers", 300,
+     "UPDATE negotiation.offers SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now()"),
+    ("cleanup_idempotency", 3600, "DELETE FROM core.idempotency_keys WHERE expires_at < now()"),
+    ("cleanup_otps", 3600, "DELETE FROM identity.otp_challenges WHERE expires_at < now() - interval '1 day'"),
+    ("cleanup_refresh", 86400, "DELETE FROM identity.refresh_tokens WHERE expires_at < now() - interval '7 days'"),
+    ("anonymize_query_log", 86400,
+     "UPDATE search.query_log SET account_id = NULL, session_id = NULL WHERE created_at < now() - interval '90 days' "
+     "AND (account_id IS NOT NULL OR session_id IS NOT NULL)"),
+]
+
+
+PYTHON_JOBS: list[tuple[str, int, str]] = [
+    ("fx_refresh", 6 * 3600, "vendii.modules.geo.fx:refresh"),
+    ("trust_scores", 900, "vendii.modules.trust.service:recompute_recent"),
+]
+
+
+async def python_job(name: str, every_s: int, target: str, stop: asyncio.Event) -> None:
+    import importlib
+
+    from sqlalchemy import text
+
+    module, fn = target.split(":")
+    while not stop.is_set():
+        try:
+            async with db.engine().begin() as conn:
+                got = (await conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtext(:n))"), {"n": name})).scalar()
+                if got:
+                    await getattr(importlib.import_module(module), fn)(conn)
+        except Exception:
+            log.exception("periodic_failed", job=name)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=every_s)
+        except TimeoutError:
+            pass
+
+
+async def periodic(name: str, every_s: int, sql: str, stop: asyncio.Event) -> None:
+    from sqlalchemy import text
+
+    while not stop.is_set():
+        try:
+            async with db.engine().begin() as conn:
+                # Only one worker runs a job at a time across the fleet.
+                got = (await conn.execute(text("SELECT pg_try_advisory_xact_lock(hashtext(:n))"), {"n": name})).scalar()
+                if got:
+                    await conn.execute(text(sql))
+        except Exception:
+            log.exception("periodic_failed", job=name)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=every_s)
+        except TimeoutError:
+            pass
+
+
+async def main(only: list[str] | None = None) -> None:
+    settings = get_settings()
+    configure_logging(settings.log_level, json=settings.log_json)
+    db.init_engine(settings)
+    init_redis(settings)
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+    tasks = []
+    if not only or "relay" in only:
+        tasks.append(asyncio.create_task(run_relay(stop)))
+    for group, handler in GROUPS.items():
+        if not only or group in only:
+            tasks.append(asyncio.create_task(run_group(settings, group, handler, stop)))
+    if not only or "periodic" in only:
+        tasks += [asyncio.create_task(periodic(n, s, q, stop)) for n, s, q in PERIODIC]
+        tasks += [asyncio.create_task(python_job(n, s, t, stop)) for n, s, t in PYTHON_JOBS]
+    await stop.wait()
+    log.info("worker_stopping")
+    for t in tasks:
+        t.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    await close_redis()
+    await db.dispose_engine()

@@ -1,0 +1,91 @@
+"""ASGI app factory.  uvicorn vendii.main:app"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+
+from vendii import __version__
+from vendii.config import get_settings
+from vendii.core import db
+from vendii.core.http import IdempotencyMiddleware, RequestContextMiddleware, install_error_handlers
+from vendii.core.logging import configure_logging
+from vendii.core.redis import close_redis, init_redis, redis
+from vendii.modules.admin.router import router as admin_router
+from vendii.modules.catalog.router import router as catalog_router
+from vendii.modules.geo.router import router as geo_router
+from vendii.modules.identity.router import router as identity_router
+from vendii.modules.listing.router import router as listing_router
+from vendii.modules.media.router import router as media_router
+from vendii.modules.messaging.router import router as messaging_router
+from vendii.modules.negotiation.router import router as negotiation_router
+from vendii.modules.notify.router import router as notify_router
+from vendii.modules.search.router import router as search_router
+from vendii.modules.site.router import router as site_router
+from vendii.modules.trust.router import router as trust_router
+from vendii.modules.profiles.router import router as profiles_router
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    settings.assert_safe_for_prod()
+    configure_logging(settings.log_level, json=settings.log_json)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        db.init_engine(settings)
+        init_redis(settings)
+        yield
+        await close_redis()
+        await db.dispose_engine()
+
+    app = FastAPI(
+        title="VENDII API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url=None if settings.is_prod else "/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_prod else "/openapi.json",
+    )
+    install_error_handlers(app)
+    # Order: outermost first. Context wraps everything so even errors get a request id.
+    app.add_middleware(IdempotencyMiddleware)
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.web_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Acting-Account", "Accept-Language",
+                       "X-Request-Id"],
+        expose_headers=["X-Request-Id", "Retry-After", "Idempotent-Replayed"],
+        max_age=600,
+    )
+    app.add_middleware(RequestContextMiddleware, hsts=settings.is_prod)
+
+    for r in (identity_router, geo_router, catalog_router, media_router, listing_router, search_router,
+              messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, admin_router):
+        app.include_router(r)
+
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/readyz", include_in_schema=False)
+    async def readyz() -> dict[str, Any]:
+        async with db.engine().connect() as conn:
+            from sqlalchemy import text
+
+            await conn.execute(text("SELECT 1"))
+        await redis().ping()
+        return {"status": "ready", "version": __version__}
+
+    return app
+
+
+app = create_app()

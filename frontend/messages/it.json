@@ -1,0 +1,108 @@
+{
+  "home": {
+    "title": "Case e auto, basta chiedere",
+    "subtitle": "Scrivilo o dillo a voce, in italiano, albanese, inglese o arabo. Lo trasformiamo in filtri che puoi vedere e cambiare.",
+    "example1": "trilocale a Blloku fino a 150 mila",
+    "example2": "BMW X5 diesel dopo il 2018",
+    "example3": "appartamento in affitto a Durazzo",
+    "homes": "Case",
+    "homesSub": "Appartamenti, case, ville, terreni",
+    "vehicles": "Veicoli",
+    "vehiclesSub": "Auto, elettriche, moto, furgoni",
+    "trust1Title": "Venditori verificabili",
+    "trust1Body": "Numero verificato via WhatsApp, punteggio di fiducia dal comportamento reale, badge che si spiegano da soli.",
+    "trust2Title": "Prezzi nel contesto",
+    "trust2Body": "Ogni annuncio mostra dove si colloca il prezzo rispetto a quelli simili vicini.",
+    "trust3Title": "Agenzie e concessionari",
+    "trust3Body": "Sfoglia i professionisti con logo, orari, licenza e tutti gli annunci."
+  },
+  "nav": {
+    "search": "Cerca",
+    "sell": "Pubblica annuncio",
+    "inbox": "Messaggi",
+    "myListings": "I miei annunci",
+    "login": "Accedi",
+    "logout": "Esci",
+    "account": "Il tuo account",
+    "dashboard": "Pannello",
+    "homes": "Case",
+    "vehicles": "Veicoli",
+    "pros": "Agenzie e concessionari",
+    "language": "Lingua",
+    "main": "Principale",
+    "viewProfile": "Il tuo profilo pubblico"
+  },
+  "tx": {
+    "sale": "In vendita",
+    "rent_long": "In affitto",
+    "rent_short": "Affitto breve"
+  },
+  "sectors": {
+    "real_estate": "Immobili",
+    "vehicles": "Veicoli"
+  },
+  "voice": {
+    "placeholder": "Cerca o di' cosa ti serve",
+    "listening": "Ti ascolto… di' cosa cerchi",
+    "search": "Cerca",
+    "speak": "Cerca con la voce",
+    "stop": "Ferma",
+    "clear": "Cancella",
+    "try": "Prova",
+    "micBlocked": "Consenti il microfono nel browser per cercare con la voce.",
+    "noSpeech": "Non abbiamo sentito nulla. Tocca il microfono e parla.",
+    "typeInstead": "La ricerca vocale non è disponibile in questo browser — scrivilo.",
+    "notUnderstood": "Non abbiamo capito. Riprova o scrivilo."
+  },
+  "card": {
+    "promoted": "Annuncio sponsorizzato",
+    "photoOf": "Foto {n} di {total}"
+  },
+  "sellerType": {
+    "private": "Privato",
+    "broker": "Agente",
+    "agency": "Agenzia immobiliare",
+    "developer": "Costruttore",
+    "dealership": "Concessionaria",
+    "store": "Negozio",
+    "company": "Azienda"
+  },
+  "search": {
+    "seeAll": "Vedi tutti",
+    "list": "Elenco",
+    "map": "Mappa"
+  },
+  "trust": {
+    "level": {
+      "high": "Molto affidabile",
+      "good": "Affidabile",
+      "new": "Nuovo venditore"
+    },
+    "badge": {
+      "phone_verified": "Telefono verificato",
+      "email_verified": "Email verificata",
+      "id_verified": "Identità verificata",
+      "business_verified": "Azienda verificata",
+      "licensed_agent": "Agente abilitato",
+      "fast_responder": "Risponde in fretta",
+      "top_rated": "Molto apprezzato",
+      "established": "Affermato",
+      "trusted_seller": "Venditore affidabile",
+      "original_photos": "Foto originali"
+    }
+  },
+  "footer": {
+    "about": "Case e veicoli da persone e aziende verificabili.",
+    "buy": "Trova",
+    "homes": "Case",
+    "vehicles": "Veicoli",
+    "pros": "Agenzie e concessionari",
+    "sell": "Vendi",
+    "post": "Pubblica un annuncio",
+    "import": "Importa un annuncio",
+    "dashboard": "Pannello venditore",
+    "safety": "Sicurezza",
+    "verify": "Verificati",
+    "privacy": "Privacy"
+  }
+}

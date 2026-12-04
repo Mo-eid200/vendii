@@ -1,0 +1,69 @@
+[project]
+name = "vendii"
+version = "0.1.0"
+description = "VENDII marketplace backend — modular monolith (FastAPI + PostgreSQL)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "psycopg[binary]>=3.2",          # migrations (Alembic runs sync)
+  "alembic>=1.14",
+  "redis>=5.2",
+  "argon2-cffi>=23.1",
+  "pyjwt[crypto]>=2.10",
+  "cryptography>=43",
+  "jsonschema>=4.23",
+  "orjson>=3.10",
+  "structlog>=24.4",
+  "boto3>=1.35",                    # S3-compatible presigning (Cloudflare R2 / MinIO)
+  "pillow>=11",
+  "httpx>=0.28",
+  "click>=8.1",
+  "python-multipart>=0.0.17",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.8",
+  "mypy>=1.13",
+]
+
+[project.scripts]
+vendii = "vendii.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vendii"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+markers = [
+  "integration: needs PostgreSQL + Redis (docker compose up) and the full dependency set",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PT"]
+ignore = ["S101", "S608"]   # asserts in tests; S608: SQL is built from whitelisted fragments only
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]

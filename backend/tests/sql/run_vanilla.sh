@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Rebuild a throwaway database on a vanilla PostgreSQL 16 (no PostGIS / pgvector) and run the
+# invariant tests. For the full stack use `make db-test`, which runs against the docker image.
+#   PGURL=postgresql://postgres@localhost/postgres ./tests/sql/run_vanilla.sh
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+sql="$here/../../migrations/sql"
+db="${TEST_DB:-vendii_sqltest}"
+psql_admin=(psql -v ON_ERROR_STOP=1 -q "${PGURL:-postgresql:///postgres}")
+work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+
+"${psql_admin[@]}" -c "DROP DATABASE IF EXISTS $db" -c "CREATE DATABASE $db"
+python3 "$here/shim_for_vanilla_pg.py" "$sql"/0001_foundation.sql "$sql"/0002_seed.sql \
+  "$sql"/0003_hardening.sql "$sql"/0004_reference_data.sql "$sql"/0005_admin.sql "$sql"/0006_multicountry_trust_import.sql "$sql"/0007_profiles.sql > "$work/all.sql"
+cp "$here/test_invariants.sql" "$work/"
+chmod -R a+rX "$work"
+
+target="${PGURL:-postgresql:///postgres}"; target="${target%/*}/$db"
+psql -v ON_ERROR_STOP=1 -q "$target" -1 -f "$work/all.sql" >/dev/null
+psql -v ON_ERROR_STOP=1 "$target" -f "$work/test_invariants.sql" 2>&1 \
+  | sed -n 's/^.*NOTICE:  //p; /passed/p; /FAIL/p; /ERROR/p'

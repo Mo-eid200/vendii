@@ -1,0 +1,142 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { pick } from "@/lib/format";
+import type { FormField, UiSchemaForTx } from "@/lib/types";
+
+type Values = Record<string, unknown>;
+
+/**
+ * Renders any category's form from its compiled ui_schema. Validation lives on the server (the
+ * same JSON Schema validates the listing); `errors` are the field codes the API returns.
+ */
+export function DynamicForm({ ui, values, onChange, errors, locale, groups }: {
+  ui: UiSchemaForTx;
+  values: Values;
+  onChange(next: Values): void;
+  errors: Record<string, string>;
+  locale: string;
+  groups?: string[];
+}) {
+  const te = useTranslations("errors");
+  const ts = useTranslations("sell");
+  const set = (key: string, v: unknown) => {
+    const next = { ...values };
+    if (v === undefined || v === "" || (Array.isArray(v) && v.length === 0)) delete next[key];
+    else next[key] = v;
+    // Changing a parent (make) clears children (model) that no longer fit.
+    for (const f of ui.groups.flatMap((g) => g.fields)) {
+      if (f.depends_on === key && next[f.key] && !f.options?.some((o) => o.value === next[f.key] && o.parent === v)) delete next[f.key];
+    }
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-8">
+      {ui.groups.filter((g) => !groups || groups.includes(g.key)).map((g) => (
+        <section key={g.key}>
+          <h3 className="mb-4 text-lg font-bold">{ts.has(g.key) ? ts(g.key) : g.key}</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {g.fields.map((f) => (
+              <Field key={f.key} field={f} value={values[f.key]} parentValue={f.depends_on ? values[f.depends_on] : undefined}
+                     onChange={(v) => set(f.key, v)} error={errors[f.key] ? (te.has(errors[f.key]!) ? te(errors[f.key]!) : errors[f.key]) : undefined}
+                     locale={locale} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Field({ field, value, parentValue, onChange, error, locale }: {
+  field: FormField; value: unknown; parentValue: unknown; onChange(v: unknown): void; error?: string; locale: string;
+}) {
+  const id = `f-${field.key}`;
+  const label = (
+    <label htmlFor={id} className="label">
+      {pick(field.label, locale)}{field.required && <span className="text-danger"> *</span>}
+      {field.unit && <span className="text-ink-faint"> ({field.unit === "m2" ? "m²" : field.unit})</span>}
+    </label>
+  );
+  const describedBy = error ? `${id}-err` : undefined;
+  const errorEl = error && <p id={`${id}-err`} className="mt-1 text-sm text-danger">{error}</p>;
+  const cls = `field ${error ? "border-danger" : ""}`;
+
+  switch (field.widget) {
+    case "switch":
+      return (
+        <label className="flex h-11 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 text-[15px]">
+          {pick(field.label, locale)}
+          <input id={id} type="checkbox" className="h-5 w-5 accent-[var(--color-brand)]" checked={value === true}
+                 onChange={(e) => onChange(e.target.checked)} />
+        </label>
+      );
+    case "select": {
+      const opts = (field.options ?? []).filter((o) => !field.depends_on || o.parent === parentValue);
+      return (
+        <div>
+          {label}
+          <select id={id} className={cls} value={typeof value === "string" ? value : ""} aria-describedby={describedBy}
+                  disabled={Boolean(field.depends_on && !parentValue)} onChange={(e) => onChange(e.target.value || undefined)}>
+            <option value="">—</option>
+            {opts.map((o) => <option key={o.value} value={o.value}>{pick(o.label, locale)}</option>)}
+          </select>
+          {errorEl}
+        </div>
+      );
+    }
+    case "chips": {
+      const picked = new Set(Array.isArray(value) ? (value as string[]) : []);
+      return (
+        <fieldset className="sm:col-span-2">
+          <legend className="label">{pick(field.label, locale)}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {(field.options ?? []).map((o) => (
+              <button type="button" key={o.value} aria-pressed={picked.has(o.value)}
+                      className={`chip ${picked.has(o.value) ? "chip-on" : ""}`}
+                      onClick={() => {
+                        const next = new Set(picked);
+                        next.has(o.value) ? next.delete(o.value) : next.add(o.value);
+                        onChange([...next]);
+                      }}>
+                {pick(o.label, locale)}
+              </button>
+            ))}
+          </div>
+          {errorEl}
+        </fieldset>
+      );
+    }
+    case "textarea":
+      return (
+        <div className="sm:col-span-2">
+          {label}
+          <textarea id={id} className={`${cls} h-32 py-3`} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)} />
+          {errorEl}
+        </div>
+      );
+    case "number":
+    case "year":
+    case "measure":
+      return (
+        <div>
+          {label}
+          <input id={id} className={cls} inputMode="decimal" type="number" min={field.min} max={field.max}
+                 step={field.widget === "measure" ? "any" : 1} aria-describedby={describedBy}
+                 value={typeof value === "number" ? value : ""}
+                 onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} />
+          {errorEl}
+        </div>
+      );
+    default:
+      return (
+        <div>
+          {label}
+          <input id={id} className={cls} value={typeof value === "string" ? value : ""} aria-describedby={describedBy}
+                 autoComplete={field.pii ? "off" : undefined} onChange={(e) => onChange(e.target.value)} />
+          {errorEl}
+        </div>
+      );
+  }
+}

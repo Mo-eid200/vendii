@@ -1,0 +1,117 @@
+"""Runtime configuration. Every value comes from the environment (12-factor); see .env.example."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="VENDII_", env_file=".env", extra="ignore")
+
+    env: Literal["dev", "test", "staging", "prod"] = "dev"
+    service_name: str = "vendii-api"
+    log_level: str = "INFO"
+    log_json: bool = False
+
+    # HTTP
+    public_api_url: str = "http://localhost:8000"
+    web_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    trusted_proxies: int = 0
+
+    # Data stores
+    database_url: str = "postgresql+asyncpg://vendii:vendii@localhost:5432/vendii"
+    db_pool_size: int = 10
+    db_max_overflow: int = 10
+    db_statement_timeout_ms: int = 8000
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Object storage (Cloudflare R2 in prod, MinIO locally)
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_public_url: str = "http://localhost:9000/vendii-media"
+    s3_bucket: str = "vendii-media"
+    s3_region: str = "auto"
+    s3_access_key_id: str = "vendii"
+    s3_secret_access_key: SecretStr = SecretStr("vendii-secret")
+    upload_max_bytes: int = 25 * 1024 * 1024
+
+    # Security
+    jwt_secret: SecretStr = SecretStr("dev-only-change-me-dev-only-change-me")
+    jwt_issuer: str = "vendii"
+    access_token_ttl_s: int = 15 * 60
+    refresh_token_ttl_s: int = 30 * 24 * 3600
+    refresh_cookie_name: str = "vendii_rt"
+    cookie_secure: bool = False
+    otp_hmac_key: SecretStr = SecretStr("dev-only-otp-key")
+    trust_hmac_key: SecretStr = SecretStr("dev-only-trust-key")
+    # 32 bytes, urlsafe base64. Reservation prices are sealed with this (AES-256-GCM).
+    negotiation_enc_key: SecretStr = SecretStr("ZGV2LW9ubHktbmVnb3RpYXRpb24ta2V5LTMyYnl0ZXM=")
+    mfa_enc_key: SecretStr = SecretStr("ZGV2LW9ubHktbWZhLWtleS0zMi1ieXRlcy1sb25nISE=")
+
+    # Messaging providers
+    resend_api_key: SecretStr = SecretStr("")
+    mail_from: str = "VENDII <no-reply@vendii.com>"
+    mail_reply_to: str | None = None
+    whatsapp_token: SecretStr = SecretStr("")
+    whatsapp_phone_number_id: str = ""
+    whatsapp_otp_template: str = "vendii_otp"
+    whatsapp_api_version: str = "v21.0"
+    public_web_url: str = "http://localhost:3000"
+
+    # Speech-to-text for voice search (OpenAI-compatible /audio/transcriptions); empty = browser speech only
+    import_proxy_url: str = ""          # egress proxy for the listing importer (blocks private ranges)
+    stt_url: str = ""
+    stt_api_key: SecretStr = SecretStr("")
+    stt_model: str = "whisper-1"
+
+    # Product
+    default_country: str = "AL"
+    default_locale: str = "en"
+    listing_expiry_days: int = 60
+
+    # AI (OpenQCore)
+    ai_base_url: str = ""
+    ai_api_key: SecretStr = SecretStr("")
+    ai_timeout_s: float = 20.0
+
+    @field_validator("web_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, v: object) -> object:
+        if isinstance(v, str) and not v.startswith("["):
+            return [o.strip() for o in v.split(",") if o.strip()]
+        return v
+
+    @property
+    def is_prod(self) -> bool:
+        return self.env == "prod"
+
+    @property
+    def sync_database_url(self) -> str:
+        """URL for Alembic (sync psycopg driver)."""
+        return self.database_url.replace("+asyncpg", "+psycopg")
+
+    def assert_safe_for_prod(self) -> None:
+        if not self.is_prod:
+            return
+        weak = [
+            name
+            for name in ("jwt_secret", "otp_hmac_key", "trust_hmac_key", "negotiation_enc_key", "mfa_enc_key")
+            if "dev-only" in getattr(self, name).get_secret_value()
+            or getattr(self, name).get_secret_value().startswith("ZGV2")
+        ]
+        if weak:
+            raise RuntimeError(f"refusing to start in prod with development secrets: {', '.join(weak)}")
+        if not self.cookie_secure:
+            raise RuntimeError("cookie_secure must be true in prod")
+        if not self.resend_api_key.get_secret_value():
+            raise RuntimeError("VENDII_RESEND_API_KEY is required in prod (emails)")
+        if not (self.whatsapp_token.get_secret_value() and self.whatsapp_phone_number_id):
+            raise RuntimeError("WhatsApp Cloud API credentials are required in prod (phone verification)")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
