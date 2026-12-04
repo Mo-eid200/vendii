@@ -21,7 +21,7 @@ from __future__ import annotations
 import time
 import uuid
 from datetime import UTC, datetime
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, cast
 
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -48,8 +48,7 @@ class RedisLike(Protocol):
 def _r() -> RedisLike:
     from vendii.core.redis import redis
 
-    r: RedisLike = redis()
-    return r
+    return cast("RedisLike", redis())
 
 
 def effective(mode: str, live: bool, all_idle: bool) -> Status:
