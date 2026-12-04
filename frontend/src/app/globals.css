@@ -65,6 +65,15 @@
   --radius-card: 20px;
   --radius-control: 14px;
   --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* Motion: one vocabulary for the whole site. Fast enough to feel instant, soft enough to read. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);          /* settles gently: entrances, expanding */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);      /* moves across the screen */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);              /* leaves quickly: exits */
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%,
+                 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+  --d-fast: 140ms;
+  --d-base: 220ms;
+  --d-slow: 380ms;
   --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
 }
 
@@ -239,27 +248,30 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 }
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none; }
-  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-cobalt text-on-cobalt hover:bg-cobalt-strong; }
-  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-ink text-on-ink hover:opacity-90; }
-  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-transparent text-ink hover:bg-ink/5; }
-  .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none border border-line-strong bg-surface text-ink hover:border-ink-faint; }
-  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 select-none bg-danger text-on-cobalt hover:brightness-95; }
-  .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-ink/5; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-cobalt text-on-cobalt hover:bg-cobalt-strong; }
+  .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-ink text-on-ink hover:opacity-90; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-transparent text-ink hover:bg-ink/5; }
+  .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none border border-line-strong bg-surface text-ink hover:border-ink-faint; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-danger text-on-cobalt hover:brightness-95; }
+  .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,color,transform] duration-[var(--d-fast)] ease-[var(--ease-out)] hover:bg-ink/5 active:scale-[0.92]; }
 
-  .field { @apply w-full h-12 rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-[15px] outline-none transition placeholder:text-ink-faint focus:border-cobalt focus:ring-4 focus:ring-cobalt/12; }
+  .field { @apply w-full h-12 rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-[15px] outline-none transition duration-[var(--d-base)] ease-[var(--ease-out)] placeholder:text-ink-faint focus:border-cobalt focus:ring-4 focus:ring-cobalt/12; }
   textarea.field { @apply h-auto py-3 leading-relaxed; }
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
   .hint { @apply mt-1.5 text-sm text-ink-soft; }
 
   .card { @apply rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)]; }
   .panel { @apply rounded-[var(--radius-card)] border border-line bg-surface; }
-  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 h-9 text-sm font-medium transition-colors hover:border-ink-faint; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 h-9 text-sm font-medium transition-[color,background-color,border-color,transform] duration-[var(--d-fast)] ease-[var(--ease-out)] hover:border-ink-faint active:scale-[0.96]; }
   .chip-on { @apply border-cobalt bg-cobalt-tint text-cobalt-strong; }
   .container-page { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8; }
   .section-title { @apply text-[26px] font-bold sm:text-[32px]; }
   .eyebrow-free { @apply text-sm font-medium text-ink-soft; }
-  .skeleton { @apply animate-pulse rounded-xl bg-line; }
+  /* Loading placeholders: a soft light passing over, instead of blinking. */
+  .skeleton { border-radius: var(--radius-control); animation: shimmer 1.4s var(--ease-in-out) infinite;
+    background: linear-gradient(100deg, var(--line) 30%, color-mix(in oklab, var(--line) 50%, var(--surface)) 50%, var(--line) 70%);
+    background-size: 200% 100%; }
 
   /* trust vocabulary */
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold; }
@@ -268,4 +280,114 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
   .badge-quiet { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-canvas text-ink-soft; }
 
   .scroller { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden; }
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────────────────────────
+ * Motion
+ *   Every moving thing uses the tokens above. Menus pop from where they were opened, dialogs rise,
+ *   drawers slide from the reading edge (mirrored in Arabic), pages settle in once per navigation.
+ *   Components set data-state="open|closed" (see lib/motion.ts) so exits animate too.
+ *   Only transform and opacity animate, so it stays on the GPU and never shifts layout.
+ * ───────────────────────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: color-mix(in oklab, var(--cobalt) 30%, transparent); }
+  :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+  a, button, input, select, textarea, summary { transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--d-fast); transition-timing-function: var(--ease-out); }
+}
+
+
+@keyframes pop-in   { from { opacity: 0; transform: translateY(-6px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes pop-out  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rise-in  { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes sink-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes zoom-in  { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes drawer-in  { from { transform: translateX(var(--drawer-from, 100%)); } to { transform: none; } }
+@keyframes drawer-out { from { transform: none; } to { transform: translateX(var(--drawer-from, 100%)); } }
+@keyframes page-in  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes shimmer  { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes progress-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+[dir="rtl"] { --drawer-from: -100%; }
+
+/* Popovers and menus: open with a small spring, close faster than they open. */
+.motion-pop { transform-origin: var(--origin, top right); }
+[dir="rtl"] .motion-pop { --origin: top left; }
+.motion-pop[data-state="open"]   { animation: pop-in var(--d-base) var(--ease-spring) both; }
+.motion-pop[data-state="closed"] { animation: pop-out var(--d-fast) var(--ease-in) both; pointer-events: none; }
+
+/* Backdrops, dialogs, drawers */
+.motion-fade[data-state="open"]   { animation: fade-in var(--d-base) var(--ease-out) both; }
+.motion-fade[data-state="closed"] { animation: fade-out var(--d-fast) var(--ease-in) both; }
+.motion-rise[data-state="open"]   { animation: rise-in var(--d-slow) var(--ease-spring) both; }
+.motion-rise[data-state="closed"] { animation: sink-out var(--d-fast) var(--ease-in) both; }
+.motion-drawer[data-state="open"]   { animation: drawer-in var(--d-slow) var(--ease-out) both; }
+.motion-drawer[data-state="closed"] { animation: drawer-out var(--d-base) var(--ease-in) both; }
+.motion-zoom { animation: zoom-in var(--d-base) var(--ease-out) both; }
+@keyframes slide-next { from { opacity: 0; transform: translateX(48px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes slide-prev { from { opacity: 0; transform: translateX(-48px) scale(0.98); } to { opacity: 1; transform: none; } }
+.slide-next { animation: slide-next var(--d-slow) var(--ease-out) backwards; }
+.slide-prev { animation: slide-prev var(--d-slow) var(--ease-out) backwards; }
+[dir="rtl"] .slide-next { animation-name: slide-prev; }
+[dir="rtl"] .slide-prev { animation-name: slide-next; }
+
+/* Native <dialog>: enters and leaves without JavaScript. */
+dialog { opacity: 0; transform: translateY(12px) scale(0.98);
+  transition: opacity var(--d-base) var(--ease-out), transform var(--d-slow) var(--ease-spring), overlay var(--d-base) allow-discrete, display var(--d-base) allow-discrete; }
+dialog[open] { opacity: 1; transform: none; }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(12px) scale(0.98); } }
+dialog::backdrop { background: transparent; transition: background-color var(--d-base) var(--ease-out), overlay var(--d-base) allow-discrete, display var(--d-base) allow-discrete; }
+dialog[open]::backdrop { background: color-mix(in oklab, var(--night) 55%, transparent); }
+@starting-style { dialog[open]::backdrop { background: transparent; } }
+
+/* Things that appear in place (a form that opens, a result that arrives). */
+.appear { animation: rise-in var(--d-base) var(--ease-out) both; }
+
+/* Expand / collapse without measuring heights: grid rows go 0fr → 1fr. */
+.collapse { display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows var(--d-slow) var(--ease-out), opacity var(--d-base) var(--ease-out); }
+.collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.collapse > * { min-height: 0; overflow: hidden; }
+
+@keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 60% { transform: scale(0.92); } 100% { transform: scale(1); } }
+.heart-pop { animation: heart-pop 420ms var(--ease-out); }
+
+/* Newly mounted open sections still animate open. */
+@starting-style { .collapse[data-open="true"] { grid-template-rows: 0fr; opacity: 0; } }
+
+/* Page content settles in once per navigation (see app/[locale]/template.tsx). */
+.page-enter { animation: page-in var(--d-slow) var(--ease-out) both; }
+
+/* Cards lift a little under the pointer; photos drift slowly. */
+.lift { transition: transform var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out); }
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-3px); box-shadow: var(--shadow-float); }
+  .group:hover .drift { transform: scale(1.045); }
+}
+.drift { transition: transform 900ms var(--ease-out), opacity 700ms var(--ease-out); }
+.lift:active { transform: translateY(-1px) scale(0.995); transition-duration: var(--d-fast); }
+
+/* Images fade in when they arrive instead of popping. */
+img.fade-img { opacity: 0; transition: opacity var(--d-slow) var(--ease-out); }
+img.fade-img[data-loaded="true"] { opacity: 1; }
+
+/* Navigation progress (components/NavProgress.tsx). */
+.nav-progress { position: fixed; inset-inline: 0; top: 0; z-index: 100; height: 2.5px; pointer-events: none;
+  transform-origin: left; background: linear-gradient(90deg, var(--cobalt), color-mix(in oklab, var(--cobalt) 60%, #19c2b0));
+  box-shadow: 0 0 12px color-mix(in oklab, var(--cobalt) 60%, transparent); transition: transform var(--d-slow) var(--ease-out), opacity var(--d-base) var(--ease-out); }
+[dir="rtl"] .nav-progress { transform-origin: right; }
+
+/* Theme switch: the new look spreads out in a circle from where it was chosen (View Transitions). */
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); } to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0)); } }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: theme-reveal 620ms var(--ease-in-out) both; mix-blend-mode: normal; }
+
+/* Respect people who asked for less motion: everything still works, it just doesn't travel. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .lift:hover, .group:hover .drift { transform: none; }
 }

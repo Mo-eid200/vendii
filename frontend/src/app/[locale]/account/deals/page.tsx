@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bot, CheckCircle2, CircleDot, Handshake, Radar } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { Segmented } from "@/components/motion/Segmented";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -36,14 +37,8 @@ export default function DealsPage() {
           <h1 className="text-[30px] font-bold">{t("title")}</h1>
           <p className="mt-1 max-w-xl text-ink-soft">{t("subtitle")}</p>
         </div>
-        <div className="grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-surface p-1 text-sm font-semibold ring-1 ring-line">
-          {(["all", "buying", "selling"] as const).map((r) => (
-            <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}
-                    className={`h-9 rounded-[11px] px-4 ${role === r ? "bg-cobalt text-on-cobalt" : "text-ink-soft hover:text-ink"}`}>
-              {t(`role.${r}`)}
-            </button>
-          ))}
-        </div>
+        <Segmented<Role> value={role} onChange={setRole} label={t("title")}
+                   options={(["all", "buying", "selling"] as const).map((r) => ({ value: r, label: t(`role.${r}`) }))} />
       </header>
 
       {waiting.length > 0 && (
@@ -100,7 +95,7 @@ function Row({ r, money, highlight = false }: { r: NegotiationRow; money: (a: nu
   return (
     <li>
       <Link href={`/account/deals/${r.id}`}
-            className={`panel flex items-center gap-4 p-3 pe-4 transition hover:shadow-[var(--shadow-float)] ${highlight ? "ring-2 ring-signal/70" : ""}`}>
+            className={`panel lift flex items-center gap-4 p-3 pe-4 ${highlight ? "ring-2 ring-signal/70" : ""}`}>
         <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-line">
           {/* eslint-disable-next-line @next/next/no-img-element -- media CDN variant */}
           {cover && <img src={cover} alt="" className="h-full w-full object-cover" />}

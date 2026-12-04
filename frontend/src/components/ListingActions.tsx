@@ -83,15 +83,18 @@ export function ListingActions({ listing }: { listing: Listing }) {
             aria-pressed={saved}
             onClick={async () => {
               if (requireLogin()) return;
-              await api(`/v1/listings/${listing.id}/save`, { method: saved ? "DELETE" : "PUT" }).catch(() => undefined);
-              setSaved(!saved);
+              const next = !saved;
+              setSaved(next); // answer at once; undo if the server says no
+              const ok = await api(`/v1/listings/${listing.id}/save`, { method: next ? "PUT" : "DELETE" }).then(() => true, () => false);
+              if (!ok) setSaved(!next);
             }}
           >
-            <Heart size={18} fill={saved ? "currentColor" : "none"} /> {saved ? t("saved") : t("save")}
+            <Heart key={String(saved)} size={18} fill={saved ? "currentColor" : "none"} className={saved ? "heart-pop text-danger" : ""} />
+            {saved ? t("saved") : t("save")}
           </button>
         </>
       ) : (
-        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form className="appear space-y-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           {mode === "message" ? (
             <textarea className="field h-28 py-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} required autoFocus />
           ) : (
@@ -104,7 +107,7 @@ export function ListingActions({ listing }: { listing: Listing }) {
                   <span className="block text-ink-soft">{t("agentOfferHint")}</span></span>
               </label>
               {useAgent && (
-                <input className="field" inputMode="decimal" value={agentMax} onChange={(e) => setAgentMax(e.target.value)}
+                <input className="field appear" inputMode="decimal" value={agentMax} onChange={(e) => setAgentMax(e.target.value)}
                        placeholder={t("agentMax")} aria-label={t("agentMax")} required />
               )}
             </>

@@ -26,7 +26,7 @@ export default function NegotiationRoom() {
   });
   const [error, setError] = useState<string | null>(null);
   const n = q.data;
-  if (!n) return <div className="panel h-72 animate-pulse" />;
+  if (!n) return <div className="skeleton h-72 rounded-[var(--radius-card)]" />;
 
   const cur = n.currency;
   const money = (a: number | null | undefined) => (a == null ? "—" : formatMoney({ amount: a, currency: cur }, locale) ?? "—");
@@ -75,7 +75,7 @@ export default function NegotiationRoom() {
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           {n.status === "agreed" && (
-            <div className="panel space-y-2 border-trust/40 bg-trust-tint p-5">
+            <div className="appear panel space-y-2 border-trust/40 bg-trust-tint p-5">
               <p className="flex items-center gap-2 font-bold text-trust"><CheckCircle2 size={20} /> {t("agreedTitle")}</p>
               <p className="display text-3xl font-bold tabular">{money(n.agreed_amount)}</p>
               <p className="text-sm text-ink-soft">{t("agreedBody")}</p>
@@ -174,7 +174,7 @@ function Marker({ at, tone, label, sub, above = false }: { at: string; tone: str
 function OfferBubble({ o, mine, money }: { o: Offer; mine: boolean; money: Money }) {
   const t = useTranslations("deals");
   return (
-    <li className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+    <li className={`appear flex ${mine ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${mine ? "bg-cobalt-tint" : "bg-canvas ring-1 ring-line"}`}>
         <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
           {o.made_by === "agent" && <Bot size={13} className="text-cobalt" />}
@@ -194,7 +194,7 @@ function ConfirmCard({ n, pending, me, money, onDecide }: {
   const t = useTranslations("deals");
   const done = (s: Side) => n[`${s}_confirmed_at`] != null;
   return (
-    <div className="panel space-y-4 p-5 ring-2 ring-signal/70">
+    <div className="appear panel space-y-4 p-5 ring-2 ring-signal/70">
       <p className="flex items-center gap-2 font-bold"><Handshake size={20} className="text-signal" /> {t("confirmTitle")}</p>
       <p className="display text-[34px] font-bold leading-none tabular">{money(pending.amount)}</p>
       <ul className="space-y-1.5 text-sm">
@@ -229,7 +229,7 @@ function RespondCard({ offer, money, currency, final, onAccept, onReject, onCoun
     if (amount) onCounter(amount);
   };
   return (
-    <div className="panel space-y-4 p-5 ring-2 ring-cobalt/50">
+    <div className="appear panel space-y-4 p-5 ring-2 ring-cobalt/50">
       <p className="text-sm font-semibold text-ink-soft">{final ? t("theirFinal") : t("theirOffer")}</p>
       <p className="display text-[34px] font-bold leading-none tabular">{money(offer.amount)}</p>
       <div className="flex gap-2">

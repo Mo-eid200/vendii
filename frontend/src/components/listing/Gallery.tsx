@@ -3,6 +3,8 @@
 import { ChevronLeft, ChevronRight, Grid2x2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FadeImg } from "@/components/motion/FadeImg";
+import { usePresence } from "@/lib/motion";
 
 export interface GalleryImage {
   id: string;
@@ -10,14 +12,32 @@ export interface GalleryImage {
   full: string;
 }
 
-/** Mosaic on the page, full-screen viewer on click: arrows, swipe, Esc, focus kept inside. */
+/**
+ * Mosaic on the page, full-screen viewer on click: arrows, swipe that follows the finger, Esc, focus kept inside.
+ * The viewer fades in and out; photos slide in from the side you moved toward.
+ */
 export function Gallery({ images, title }: { images: GalleryImage[]; title: string }) {
   const t = useTranslations("listing");
   const [open, setOpen] = useState<number | null>(null);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const [drag, setDrag] = useState(0);
+  const last = useRef(0);
   const dialog = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const touch = useRef<number | null>(null);
   const n = images.length;
-  const go = useCallback((d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n)), [n]);
+  const pres = usePresence(open !== null, 200);
+  if (open !== null) last.current = open;
+  const shown = open ?? last.current;
+  const go = useCallback((d: number) => {
+    setDir(d > 0 ? 1 : -1);
+    setOpen((i) => (i === null ? i : (i + d + n) % n));
+  }, [n]);
+
+  useEffect(() => {
+    if (open === null) return;
+    strip.current?.querySelector<HTMLElement>(`[data-i="${open}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [open]);
 
   useEffect(() => {
     if (open === null) return;
@@ -43,14 +63,12 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
   return (
     <>
       <div className="relative grid h-[min(62vh,560px)] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[var(--radius-page)]">
-        <button type="button" onClick={() => setOpen(0)} className="col-span-4 row-span-2 sm:col-span-2" aria-label={t("openPhoto", { n: 1 })}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={first!.full} alt={title} fetchPriority="high" className="h-full w-full object-cover transition-opacity hover:opacity-95" />
+        <button type="button" onClick={() => setOpen(0)} className="group col-span-4 row-span-2 overflow-hidden sm:col-span-2" aria-label={t("openPhoto", { n: 1 })}>
+          <FadeImg src={first!.full} alt={title} fetchPriority="high" className="drift h-full w-full object-cover" />
         </button>
         {rest.slice(0, 4).map((m, i) => (
-          <button key={m.id} type="button" onClick={() => setOpen(i + 1)} className="hidden sm:block" aria-label={t("openPhoto", { n: i + 2 })}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={m.card} alt="" loading="lazy" className="h-full w-full object-cover transition-opacity hover:opacity-90" />
+          <button key={m.id} type="button" onClick={() => setOpen(i + 1)} className="group hidden overflow-hidden sm:block" aria-label={t("openPhoto", { n: i + 2 })}>
+            <FadeImg src={m.card} alt="" loading="lazy" className="drift h-full w-full object-cover" />
           </button>
         ))}
         {n > 1 && (
@@ -60,25 +78,33 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
         )}
       </div>
 
-      {open !== null && (
-        <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-             className="fixed inset-0 z-50 flex flex-col bg-night/97 text-white outline-none"
+      {pres.mounted && (
+        <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} data-state={pres.state}
+             className="motion-fade fixed inset-0 z-50 flex flex-col bg-night/97 text-white outline-none backdrop-blur-sm"
              onTouchStart={(e) => { touch.current = e.touches[0]?.clientX ?? null; }}
+             onTouchMove={(e) => {
+               const start = touch.current;
+               const x = e.touches[0]?.clientX;
+               if (start != null && x != null) setDrag(x - start);
+             }}
              onTouchEnd={(e) => {
                const start = touch.current;
                const end = e.changedTouches[0]?.clientX;
-               if (start != null && end != null && Math.abs(end - start) > 50) go(end < start ? 1 : -1);
+               if (start != null && end != null && Math.abs(end - start) > 50) go((end < start) !== (document.dir === "rtl") ? 1 : -1);
                touch.current = null;
+               setDrag(0);
              }}>
           <div className="flex items-center gap-3 p-4">
-            <span className="tabular text-sm text-white/75">{open + 1} / {n}</span>
+            <span className="tabular text-sm text-white/75">{shown + 1} / {n}</span>
             <button type="button" onClick={() => setOpen(null)} className="btn-icon ms-auto text-white hover:bg-white/10" aria-label={t("close")}>
               <X size={22} />
             </button>
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[open]!.full} alt={`${title} — ${open + 1}`} className="max-h-full max-w-full rounded-lg object-contain" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- full-size variant from the media CDN */}
+            <img key={shown} src={images[shown]!.full} alt={`${title} — ${shown + 1}`}
+                 className={`max-h-full max-w-full select-none rounded-lg object-contain ${pres.state === "open" ? (dir > 0 ? "slide-next" : "slide-prev") : ""}`}
+                 style={drag ? { transform: `translateX(${drag}px)`, transition: "none" } : undefined} draggable={false} />
             {n > 1 && (
               <>
                 <button type="button" onClick={() => go(-1)} aria-label={t("previous")}
@@ -92,10 +118,10 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
               </>
             )}
           </div>
-          <div className="scroller justify-center px-4 pb-4">
+          <div ref={strip} className="scroller justify-center px-4 pb-4">
             {images.map((m, i) => (
-              <button key={m.id} type="button" onClick={() => setOpen(i)} aria-label={t("openPhoto", { n: i + 1 })}
-                      className={`h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition ${i === open ? "ring-white" : "opacity-60 ring-transparent hover:opacity-100"}`}>
+              <button key={m.id} type="button" data-i={i} onClick={() => { setDir(i >= shown ? 1 : -1); setOpen(i); }} aria-label={t("openPhoto", { n: i + 1 })}
+                      className={`h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition duration-[var(--d-base)] ${i === shown ? "scale-105 ring-white" : "opacity-60 ring-transparent hover:opacity-100"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={m.card} alt="" loading="lazy" className="h-full w-full object-cover" />
               </button>

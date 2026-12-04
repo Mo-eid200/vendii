@@ -4,10 +4,11 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Announcement } from "@/components/Announcement";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { NavProgress } from "@/components/NavProgress";
 import { Providers } from "@/components/Providers";
 import { DEFAULT_THEME, isTheme, THEME_COOKIE, type Theme } from "@/lib/theme";
 import { api } from "@/lib/api";
@@ -56,6 +57,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             <Announcement />
+            <Suspense fallback={null}><NavProgress /></Suspense>
             <Header theme={theme} />
             <main className="min-h-[70dvh]">{children}</main>
             <Footer />

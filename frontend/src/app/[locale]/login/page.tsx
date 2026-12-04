@@ -7,6 +7,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { SocialSignIn } from "@/components/account/SocialSignIn";
+import { Segmented } from "@/components/motion/Segmented";
 import type { Session } from "@/lib/types";
 
 export default function LoginPage() {
@@ -101,14 +102,8 @@ function Login() {
           </p>
         )}
         <SocialSignIn next={next} />
-        <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-control)] bg-canvas p-1 text-sm font-semibold">
-          {(["phone", "email"] as const).map((m) => (
-            <button key={m} type="button" onClick={() => { setMode(m); setChallenge(null); }}
-                    className={`h-10 rounded-[11px] ${mode === m || (m === "email" && mode === "register") ? "bg-card shadow" : ""}`}>
-              {m === "phone" ? t("withPhone") : t("withEmail")}
-            </button>
-          ))}
-        </div>
+        <Segmented value={mode === "register" ? "email" : mode} onChange={(m) => { setMode(m); setChallenge(null); }}
+                   options={[{ value: "phone", label: t("withPhone") }, { value: "email", label: t("withEmail") }] as const} />
 
         {mode === "phone" && (
           <>

@@ -102,7 +102,7 @@ export function ListingCard({ item, locale, labels, priority = false }: {
           loaded.has(i) ? (
             // eslint-disable-next-line @next/next/no-img-element -- sized webp variants from the media worker
             <img key={src} src={src} alt="" loading={priority && i === 0 ? "eager" : "lazy"} decoding="async"
-                 className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === index ? "opacity-100" : "opacity-0"}`} />
+                 className={`drift absolute inset-0 h-full w-full object-cover ${i === index ? "opacity-100" : "opacity-0"}`} />
           ) : null,
         )
       ) : (
@@ -181,7 +181,7 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     <Link
       ref={ref}
       href={`/l/${item.code}`}
-      className={`group relative block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 transition-shadow hover:shadow-[var(--shadow-float)] ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
+      className={`lift group relative block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError } from "@/lib/api";
 import { toMinor } from "@/lib/format";
 import type { Hunt, Strategy } from "@/lib/types";
+import { Collapse } from "@/components/motion/Collapse";
 import { StrategyPicker } from "./StrategyPicker";
 
 /** On a saved search: let an agent negotiate on new matches, up to a sealed budget. */
@@ -48,8 +49,8 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
       <button type="button" className="chip border-transparent bg-cobalt text-on-cobalt" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <Bot size={14} /> {t("letAgentHunt")}
       </button>
-      {open && (
-        <form onSubmit={submit} className="mt-3 basis-full space-y-4 rounded-[var(--radius-card)] bg-canvas p-4 ring-1 ring-line">
+      <Collapse open={open} className="basis-full">
+        <form onSubmit={submit} className="mt-3 space-y-4 rounded-[var(--radius-card)] bg-canvas p-4 ring-1 ring-line">
           <p className="text-sm text-ink-soft">{t("huntHow")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -68,7 +69,7 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
           <button type="submit" className="btn-primary w-full"><Radar size={16} /> {t("startHunt")}</button>
           <p className="text-xs text-ink-faint">{t("agentNeverCloses")}</p>
         </form>
-      )}
+      </Collapse>
     </>
   );
 }

@@ -12,9 +12,17 @@ import { FieldInput } from "./FieldInput";
 import { ConfirmDialog, useToast } from "./ui";
 
 /** Side panel for one record: create, edit, run actions, delete. Sends only changed fields. */
-export function RecordDrawer({ res, rowKey, preset, onClose }: {
+export function RecordDrawer({ res, rowKey, preset, onClose: close }: {
   res: AdminResource; rowKey: string | null; preset?: Record<string, unknown>; onClose(): void;
 }) {
+  // Slide out before unmounting: the parent's onClose runs once the exit animation has finished.
+  const [leaving, setLeaving] = useState(false);
+  const onClose = () => {
+    if (leaving) return;
+    setLeaving(true);
+    setTimeout(close, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
+  };
+  const state = leaving ? "closed" : "open";
   const t = useTranslations("admin");
   const te = useTranslations("errors");
   const locale = useLocale();
@@ -110,8 +118,9 @@ export function RecordDrawer({ res, rowKey, preset, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="flex h-full w-[min(640px,100vw)] flex-col bg-paper shadow-2xl" role="dialog" aria-modal="true"
+    <div data-state={state} className="motion-fade fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]"
+         onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <aside data-state={state} className="motion-drawer flex h-full w-[min(640px,100vw)] flex-col bg-paper shadow-2xl" role="dialog" aria-modal="true"
              aria-label={pick(res.title, locale)}>
         <header className="flex items-center gap-3 border-b border-line bg-card px-5 py-4">
           <div className="me-auto min-w-0">

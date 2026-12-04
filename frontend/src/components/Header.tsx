@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import type { MyProfile } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { CountrySwitcher } from "./CountrySwitcher";
+import { usePresence } from "@/lib/motion";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import type { Theme } from "@/lib/theme";
 
@@ -35,6 +36,18 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   });
   const isStaff = (me.data?.staff_roles.length ?? 0) > 0;
   const [menu, setMenu] = useState(false);
+  const menuP = usePresence(menu);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setScrolled(window.scrollY > 8));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, []);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -52,7 +65,8 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   const p = profile.data?.profile;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-md">
+    <header data-scrolled={scrolled}
+            className="sticky top-0 z-30 border-b border-transparent bg-surface/70 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-[var(--d-base)] ease-[var(--ease-out)] data-[scrolled=true]:border-line data-[scrolled=true]:bg-surface/88 data-[scrolled=true]:shadow-[0_8px_24px_-18px_rgb(0_0_0/0.45)]">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
         <Link href="/" className="display me-2 text-[22px] font-bold tracking-tight" aria-label="VENDII">
           VENDII<span className="text-cobalt">.</span>
@@ -78,8 +92,9 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                         className="flex items-center rounded-full p-0.5 ring-cobalt/40 hover:ring-4" aria-label={t("account")}>
                   <Avatar name={p?.name ?? "•"} images={p?.avatar} type={p?.seller_type} size="xs" />
                 </button>
-                {menu && (
-                  <div role="menu" className="absolute end-0 top-12 w-64 overflow-hidden rounded-[var(--radius-card)] bg-raised py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
+                {menuP.mounted && (
+                  <div role="menu" data-state={menuP.state}
+                       className="motion-pop absolute end-0 top-12 w-64 overflow-hidden rounded-[var(--radius-card)] bg-raised py-2 shadow-[var(--shadow-float)] ring-1 ring-line">
                     {p && (
                       <Link href={`/u/${p.handle ?? p.id}`} role="menuitem" className="flex items-center gap-3 px-4 py-3 hover:bg-canvas">
                         <Avatar name={p.name} images={p.avatar} type={p.seller_type} size="sm" />

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
 import { ViewsChart } from "@/components/account/ViewsChart";
+import { Collapse } from "@/components/motion/Collapse";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -34,6 +35,8 @@ function AccountListings() {
   const sp = useSearchParams();
   const [tab, setTab] = useState<(typeof TABS)[number]>(undefined);
   const [open, setOpen] = useState<string | null>(sp.get("open"));
+  // Insights mount on first open and stay mounted so closing can animate.
+  const [opened, setOpened] = useState<Set<string>>(() => new Set(sp.get("open") ? [sp.get("open")!] : []));
   const rows = useQuery({ queryKey: ["mine", tab], queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab } }) });
 
   async function setStatus(id: string, status: string) {
@@ -90,12 +93,12 @@ function AccountListings() {
                 {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}
                 {(r.status === "paused" || r.status === "expired") && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}
                 {["active", "under_offer", "reserved"].includes(r.status) && <button className="chip" onClick={() => void setStatus(r.id, "sold")}>{tm("sold")}</button>}
-                <button className="btn-icon" aria-expanded={open === r.id} aria-label={t("details")} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <button className="btn-icon" aria-expanded={open === r.id} aria-label={t("details")} onClick={() => { setOpened((o) => new Set(o).add(r.id)); setOpen(open === r.id ? null : r.id); }}>
                   <ChevronDown size={18} className={`transition-transform ${open === r.id ? "rotate-180" : ""}`} />
                 </button>
               </div>
             </div>
-            {open === r.id && <ListingInsights id={r.id} />}
+            <Collapse open={open === r.id}>{opened.has(r.id) && <ListingInsights id={r.id} />}</Collapse>
           </li>
         ))}
       </ul>
