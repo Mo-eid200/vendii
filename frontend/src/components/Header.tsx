@@ -73,13 +73,14 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
     <header data-scrolled={scrolled}
             className="sticky top-0 z-30 border-b border-transparent bg-surface/70 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-[var(--d-base)] ease-[var(--ease-out)] data-[scrolled=true]:border-line data-[scrolled=true]:bg-surface/88 data-[scrolled=true]:shadow-[0_8px_24px_-18px_rgb(0_0_0/0.45)]">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
+
         <Link
   href="/"
   className="me-2 flex shrink-0 items-center"
   aria-label="VENDII"
 >
   <Image
-    src="/vendii-logo.png"
+    src="/vendii-header.png"
     alt="VENDII"
     width={200}
     height={56}
