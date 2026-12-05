@@ -11,4 +11,4 @@ COPY tests ./tests
 RUN useradd --system --uid 10001 vendii && chown -R vendii /app
 USER vendii
 EXPOSE 8000
-CMD ["uvicorn", "vendii.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--workers", "2"]
+CMD ["sh", "-c", "uvicorn vendii.main:app --host 0.0.0.0 --port ${PORT:-8080} --proxy-headers --workers 2"]
