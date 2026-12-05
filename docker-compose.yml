@@ -22,6 +22,11 @@ x-backend-env: &backend-env
   VENDII_AI_BASE_URL: ${VENDII_AI_BASE_URL:-}
   VENDII_AI_API_KEY: ${VENDII_AI_API_KEY:-}
   VENDII_AI_MODEL: ${VENDII_AI_MODEL:-}
+  # Team workspace + translation (Q-pip). Off while VENDII_QPIP_BASE_URL is empty; see .env.example.
+  VENDII_QPIP_BASE_URL: ${VENDII_QPIP_BASE_URL:-}
+  VENDII_QPIP_PUBLIC_URL: ${VENDII_QPIP_PUBLIC_URL:-}
+  VENDII_QPIP_PLATFORM_KEY: ${QPIP_PLATFORM_KEY:-}
+  VENDII_QPIP_WEBHOOK_URL: ${VENDII_QPIP_WEBHOOK_URL:-}
 
 services:
   postgres:
@@ -128,7 +133,26 @@ services:
     volumes: ["./frontend/src:/app/src", "./frontend/messages:/app/messages"]
     depends_on: [api]
 
+  # Optional: Q-pip next to this repo (git clone https://github.com/Mo-eid200/Q-PIP ../Q-PIP), started with
+  #   COMPOSE_PROFILES=workspace make up      (console http://localhost:8080)
+  q-pip:
+    profiles: ["workspace"]
+    build: ${QPIP_DIR:-../Q-PIP}
+    environment:
+      PORT: "8080"
+      PUBLIC_URL: http://localhost:8080
+      DATA_DIR: /data
+      PLATFORM_API_KEY: ${QPIP_PLATFORM_KEY:-}
+      ALLOW_PRIVATE_WEBHOOKS: "1"              # it calls the api container on the private network
+      FRAME_ANCESTORS: http://localhost:3000    # VENDII embeds the workspace
+      OWNER_EMAIL: ${QPIP_OWNER_EMAIL:-owner@vendii.local}
+      OWNER_PASSWORD: ${QPIP_OWNER_PASSWORD:-}
+      OPENQCORE_API_KEY: ${OPENQCORE_API_KEY:-}
+    ports: ["8080:8080"]
+    volumes: ["qpipdata:/data"]
+
 volumes:
+  qpipdata:
   pgdata:
   redisdata:
   miniodata:

@@ -93,6 +93,13 @@ class Settings(BaseSettings):
     ai_timeout_s: float = 20.0
     ai_model: str = ""          # model name for the OpenAI-compatible endpoint at ai_base_url; empty = rules only
 
+    # Q-pip (team workspace for business accounts, translation). Empty base URL = the workspace is off.
+    qpip_base_url: str = ""              # server-to-server, e.g. http://q-pip:8080
+    qpip_public_url: str = ""            # what browsers load embed.js from, e.g. https://chat.vendii.al
+    qpip_platform_key: SecretStr = SecretStr("")
+    qpip_webhook_url: str = ""           # where Q-pip posts events, e.g. http://api:8000/v1/integrations/qpip/webhook
+    integrations_enc_key: SecretStr = SecretStr("ZGV2LW9ubHktaW50ZWdyYXRpb25zLWtleS0zMmJ5dGU=")
+
     @field_validator("web_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> object:
@@ -102,6 +109,10 @@ class Settings(BaseSettings):
                 return json.loads(v)
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
+
+    @property
+    def qpip_enabled(self) -> bool:
+        return bool(self.qpip_base_url and self.qpip_platform_key.get_secret_value())
 
     @property
     def is_prod(self) -> bool:
@@ -117,7 +128,8 @@ class Settings(BaseSettings):
             return
         weak = [
             name
-            for name in ("jwt_secret", "otp_hmac_key", "trust_hmac_key", "negotiation_enc_key", "mfa_enc_key")
+            for name in ("jwt_secret", "otp_hmac_key", "trust_hmac_key", "negotiation_enc_key", "mfa_enc_key",
+                         "integrations_enc_key")
             if "dev-only" in getattr(self, name).get_secret_value()
             or getattr(self, name).get_secret_value().startswith("ZGV2")
         ]

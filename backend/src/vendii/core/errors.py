@@ -65,3 +65,8 @@ class NotAvailable(DomainError):
 
 class UpstreamFailed(DomainError):
     status, code = 502, "upstream_failed"
+
+
+class QuotaExceeded(DomainError):
+    """The plan's monthly allowance for this is used up; the client offers an upgrade."""
+    status, code = 402, "quota_exceeded"

@@ -19,6 +19,7 @@ from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from vendii.core.ids import uuid7
 from vendii.core.outbox import audit, emit
 from vendii.core.platform_settings import setting_int
+from vendii.modules.billing import quota
 from vendii.modules.deal import service as deals
 from vendii.modules.negotiation import engine
 
@@ -265,6 +266,9 @@ async def set_mandate(settings: Settings, ctx: RequestContext, nid: uuid.UUID, b
         side = _side(n, ctx.actor.account_id)
         engine.Mandate(side=side, reservation=body.reservation_amount, opening=body.opening_amount,
                        beta=engine.beta_for(body.strategy))  # validates the shape before we store anything
+        # One agent negotiation on the plan (setting it again on the same negotiation is not counted twice).
+        await quota.consume(conn, ctx.actor.require_account(), "agent_negotiations", ref=f"negotiation:{nid}:{side}",
+                            strict=True)
         mid = uuid7()
         sealed = security.seal_amount(settings.negotiation_enc_key.get_secret_value(), body.reservation_amount,
                                       context=str(mid))

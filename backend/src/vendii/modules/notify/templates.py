@@ -47,6 +47,16 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
         "ar": {"subject": "رسالة جديدة بخصوص «{title}»", "title": "أرسل لك {sender} رسالة",
                "body": "ردّ بسرعة — أصحاب الردود السريعة يحصلون على شارة «يرد بسرعة».", "cta": "فتح المحادثة"},
     },
+    "team_message": {
+        "en": {"subject": "{sender} wrote in the {business} team chat", "title": "{sender} sent you a message",
+               "body": "{preview}", "cta": "Open the team chat"},
+        "sq": {"subject": "{sender} shkroi në bisedën e ekipit të {business}", "title": "{sender} ju dërgoi një mesazh",
+               "body": "{preview}", "cta": "Hap bisedën e ekipit"},
+        "it": {"subject": "{sender} ha scritto nella chat del team di {business}", "title": "{sender} ti ha scritto",
+               "body": "{preview}", "cta": "Apri la chat del team"},
+        "ar": {"subject": "{sender} كتب في محادثة فريق {business}", "title": "أرسل لك {sender} رسالة",
+               "body": "{preview}", "cta": "فتح محادثة الفريق"},
+    },
     "saved_search_match": {
         "en": {"subject": "New match: {title}", "title": "A new listing matches “{search}”", "body": "{title}", "cta": "See it"},
         "sq": {"subject": "Përputhje e re: {title}", "title": "Një njoftim i ri përputhet me “{search}”", "body": "{title}", "cta": "Shikoje"},

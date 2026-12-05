@@ -206,6 +206,34 @@ async def assistant(settings: Settings, ev: Event) -> None:
         await agent.run_session(settings, uuid.UUID(ev.payload["session_id"]))
 
 
+async def translator(settings: Settings, ev: Event) -> None:
+    """Chat messages translated for readers of another language (Q-pip engine, paid from AI credits)."""
+    from vendii.modules.messaging import translate
+
+    if ev.type == "message.created" and ev.payload.get("kind") == "text":
+        await translate.on_message(settings, ev.aggregate_id, uuid.UUID(ev.payload["message_id"]))
+
+
+async def workspace_sync(settings: Settings, ev: Event) -> None:
+    """Keep each business's Q-pip workspace in step: plan, suspension, who may sign in."""
+    from vendii.modules.integrations import workspace
+
+    if not settings.qpip_enabled:
+        return
+    if ev.type in {"subscription.activated", "subscription.expired", "account.status_changed"}:
+        await workspace.sync_plan(settings, ev.aggregate_id)
+    elif ev.type in {"organization.member_removed", "organization.member_restored"}:
+        await workspace.sign_out_person(settings, ev.aggregate_id, ev.payload["user_id"],
+                                        disabled=ev.type == "organization.member_removed")
+    elif ev.type == "identity.user_suspended":
+        async with db.engine().begin() as conn:
+            orgs = await db.fetch_all(conn, "SELECT w.account_id FROM integrations.qpip_workspaces w JOIN identity.accounts a "
+                                            "ON a.id = w.account_id JOIN identity.organization_members m ON m.organization_id "
+                                            "= a.organization_id WHERE m.user_id = :u", {"u": ev.aggregate_id})
+        for o in orgs:
+            await workspace.sign_out_person(settings, o["account_id"], ev.aggregate_id, disabled=True)
+
+
 async def negotiation_agent(settings: Settings, ev: Event) -> None:
     from vendii.modules.negotiation import agents
     from vendii.modules.negotiation.service import agent_step
@@ -373,6 +401,8 @@ GROUPS: dict[str, Handler] = {
     "saved-search-matcher": saved_search_matcher,
     "notifier": notifier,
     "assistant": assistant,
+    "translator": translator,
+    "workspace-sync": workspace_sync,
     "negotiation-agent": negotiation_agent,
     "media-importer": media_importer,
     "media-processor": media_processor,

@@ -1,0 +1,136 @@
+"""Server-to-server client for Q-pip's integration API (`/api/v1/integrations/*`, header X-Platform-Key).
+
+VENDII keeps its own people, plans and billing; Q-pip runs the team workspace of each business account.
+One Q-pip company per VENDII organisation account, keyed by `vendii:<account id>`.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import hmac
+import time
+import uuid
+from typing import Any
+
+import httpx
+import jwt
+
+from vendii.config import Settings
+from vendii.core.errors import Conflict, NotAvailable, UpstreamFailed
+from vendii.core.logging import log
+
+SSO_TTL_S = 300
+SIGNATURE_TOLERANCE_S = 300
+
+
+def ext_ref(account_id: uuid.UUID | str) -> str:
+    return f"vendii:{account_id}"
+
+
+def person_ref(user_id: uuid.UUID | str) -> str:
+    """The external id a VENDII person has in every Q-pip company."""
+    return f"user:{user_id}"
+
+
+def user_from_ref(ref: str | None) -> uuid.UUID | None:
+    if not ref or not ref.startswith("user:"):
+        return None
+    try:
+        return uuid.UUID(ref[5:])
+    except ValueError:
+        return None
+
+
+async def _call(settings: Settings, method: str, path: str, body: dict[str, Any] | None = None, *,
+                timeout_s: float = 15.0) -> dict[str, Any]:
+    if not settings.qpip_enabled:
+        raise NotAvailable("the team workspace is not set up on this server", code="workspace_unavailable")
+    url = settings.qpip_base_url.rstrip("/") + "/api/v1" + path
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(timeout_s, connect=5.0)) as c:
+            r = await c.request(method, url, json=body, headers={
+                "X-Platform-Key": settings.qpip_platform_key.get_secret_value(), "Accept": "application/json"})
+    except httpx.HTTPError as exc:
+        log.info(f"qpip_unreachable path={path} reason={type(exc).__name__}")
+        raise UpstreamFailed("the team workspace is not reachable right now — try again", code="workspace_unreachable") from exc
+    data: dict[str, Any] = {}
+    with contextlib.suppress(ValueError):
+        data = r.json()
+    if r.status_code == 402:
+        raise Conflict("the workspace's AI allowance is used up", code="workspace_ai_limit")
+    if r.status_code >= 300:
+        err = (data.get("error") or {}) if isinstance(data.get("error"), dict) else {}
+        log.info(f"qpip_error path={path} status={r.status_code} code={err.get('code')}")
+        raise UpstreamFailed("the team workspace refused the request", code="workspace_failed",
+                             details={"status": r.status_code, "qpip_code": err.get("code")})
+    return data
+
+
+async def ensure_company(settings: Settings, account_id: uuid.UUID | str, *, name: str, plan_id: str, admin_email: str,
+                         admin_name: str, lang: str, allowed_origins: list[str]) -> dict[str, Any]:
+    body: dict[str, Any] = {"name": name[:120], "plan_id": plan_id, "admin_email": admin_email, "admin_name": admin_name[:120],
+                            "lang": lang, "allowed_origins": allowed_origins}
+    if settings.qpip_webhook_url:
+        body["webhook_url"] = settings.qpip_webhook_url
+    return await _call(settings, "PUT", f"/integrations/companies/{ext_ref(account_id)}", body)
+
+
+async def get_company(settings: Settings, account_id: uuid.UUID | str) -> dict[str, Any]:
+    return await _call(settings, "GET", f"/integrations/companies/{ext_ref(account_id)}")
+
+
+async def update_company(settings: Settings, account_id: uuid.UUID | str, **patch: Any) -> dict[str, Any]:
+    return await _call(settings, "PATCH", f"/integrations/companies/{ext_ref(account_id)}", patch)
+
+
+async def rotate(settings: Settings, account_id: uuid.UUID | str, which: str) -> dict[str, Any]:
+    return await _call(settings, "POST", f"/integrations/companies/{ext_ref(account_id)}/rotate", {"secret": which})
+
+
+async def set_person(settings: Settings, account_id: uuid.UUID | str, user_id: uuid.UUID | str, *, disabled: bool) -> dict[str, Any]:
+    return await _call(settings, "PUT", f"/integrations/companies/{ext_ref(account_id)}/users/{person_ref(user_id)}",
+                       {"disabled": disabled})
+
+
+async def translate(settings: Settings, text: str, target: str, *, company: uuid.UUID | str | None = None,
+                    thread: str | None = None, context: list[dict[str, str]] | None = None) -> dict[str, Any] | None:
+    """Translate with Q-pip's engine. Never raises: None when unavailable, refused or over quota."""
+    if not settings.qpip_enabled:
+        return None
+    body: dict[str, Any] = {"text": text[:4000], "target": target}
+    if company:
+        body["company_ref"] = ext_ref(company)
+    if thread:
+        body["thread"] = thread[:80]
+    if context:
+        body["context"] = context[-6:]
+    try:
+        out = await _call(settings, "POST", "/integrations/translate", body, timeout_s=30.0)
+    except Exception as exc:
+        log.info(f"qpip_translate_skipped reason={getattr(exc, 'code', type(exc).__name__)}")
+        return None
+    return out if isinstance(out.get("text"), str) else None
+
+
+def sso_token(secret: str, *, user_id: uuid.UUID | str, name: str, email: str | None, role: str, lang: str,
+              now: int | None = None) -> str:
+    """Short-lived HS256 token the browser trades for a Q-pip session (POST /auth/sso)."""
+    iat = int(time.time()) if now is None else now
+    claims: dict[str, Any] = {"sub": person_ref(user_id), "name": name[:120], "role": role, "lang": lang,
+                              "iat": iat, "exp": iat + SSO_TTL_S}
+    if email:
+        claims["email"] = email
+    return jwt.encode(claims, secret, algorithm="HS256")
+
+
+def verify_signature(secret: str, timestamp: str, raw_body: bytes, signature: str, *, now: float | None = None) -> bool:
+    """X-Qpip-Signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>.<raw body>")>, timestamp within 5 minutes."""
+    try:
+        ts = int(timestamp)
+    except (TypeError, ValueError):
+        return False
+    if abs((now or time.time()) - ts) > SIGNATURE_TOLERANCE_S:
+        return False
+    expected = "sha256=" + hmac.new(secret.encode(), f"{ts}.".encode() + raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature or "")

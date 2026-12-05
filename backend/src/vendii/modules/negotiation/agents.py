@@ -23,6 +23,7 @@ from vendii.core.ids import uuid7
 from vendii.core.logging import log
 from vendii.core.outbox import audit, emit
 from vendii.core.platform_settings import setting_int
+from vendii.modules.billing import quota
 from vendii.modules.negotiation import engine
 
 Strategy = Literal["firm", "balanced", "flexible"]
@@ -32,9 +33,13 @@ def _key(settings: Settings | None = None) -> str:
     return (settings or get_settings()).negotiation_enc_key.get_secret_value()
 
 
-async def store_mandate(conn: AsyncConnection, nid: uuid.UUID, m: dict[str, Any]) -> uuid.UUID:
-    """m: side, account_id, user_id, reservation, opening, strategy, min_step. Seals the reservation."""
+async def store_mandate(conn: AsyncConnection, nid: uuid.UUID, m: dict[str, Any]) -> uuid.UUID | None:
+    """m: side, account_id, user_id, reservation, opening, strategy, min_step. Seals the reservation.
+    Counts one agent negotiation on the account's plan; None (nothing stored) when the allowance is used up."""
     engine.Mandate(side=m["side"], reservation=m["reservation"], opening=m["opening"], beta=engine.beta_for(m["strategy"]))
+    if not await quota.consume(conn, m["account_id"], "agent_negotiations", ref=f"negotiation:{nid}:{m['side']}"):
+        log.info(f"agent_quota_used_up negotiation_id={nid} side={m['side']}")
+        return None
     mid = uuid7()
     await db.execute(
         conn,
@@ -74,6 +79,7 @@ async def set_listing_agent(settings: Settings, ctx: RequestContext, listing_id:
             raise ValidationFailed("set a price on the listing first", code="needs_price")
         if body.floor_amount > row["price_amount"]:
             raise ValidationFailed("the lowest price cannot be above the asking price", code="floor_above_price")
+        await quota.require(conn, row["account_id"], "agent_negotiations")
         await db.execute(
             conn,
             "INSERT INTO negotiation.listing_agents (listing_id, account_id, granted_by_user_id, reservation_amount_enc, "
@@ -116,10 +122,12 @@ async def attach_listing_agent(conn: AsyncConnection, nid: uuid.UUID, listing_id
     if a is None or not list_price:
         return False
     floor = security.open_amount(_key(), bytes(a["reservation_amount_enc"]), context=f"listing-agent:{listing_id}")
-    await store_mandate(conn, nid, {"side": "seller", "account_id": a["account_id"], "user_id": a["granted_by_user_id"],
+    mid = await store_mandate(conn, nid, {"side": "seller", "account_id": a["account_id"], "user_id": a["granted_by_user_id"],
                                     "reservation": floor, "opening": max(list_price, floor), "strategy": a["strategy"],
                                     "min_step": a["min_step_amount"]})
     del floor
+    if mid is None:  # allowance used up: the seller negotiates this one by hand (they were notified)
+        return False
     await db.execute(conn, "UPDATE negotiation.listing_agents SET negotiations_started = negotiations_started + 1 "
                            "WHERE listing_id = :l", {"l": listing_id})
     return True
@@ -157,6 +165,7 @@ async def create_hunt(settings: Settings, ctx: RequestContext, body: HuntIn) -> 
         if await db.fetch_val(conn, "SELECT 1 FROM negotiation.hunts WHERE saved_search_id = :s AND status <> 'ended'",
                               {"s": body.saved_search_id}):
             raise Conflict("this search already has an agent", code="hunt_exists")
+        await quota.require(conn, acc, "agent_negotiations")
         hid = uuid7()
         cap = await setting_int(conn, "negotiation.hunt_max_open", 3, lo=1, hi=10)
         await db.execute(
@@ -234,6 +243,10 @@ async def hunt_matched(settings: Settings, hunt_id: uuid.UUID, listing_id: uuid.
                                       {"h": hunt_id})
         if open_now >= h["max_open"]:
             return "full"
+        if await quota.remaining(conn, h["account_id"], "agent_negotiations") == 0:
+            await quota.alert(conn, h["account_id"], "agent_negotiations",
+                              await db.fetch_val(conn, "SELECT date_trunc('month', now() AT TIME ZONE 'UTC')::date"))
+            return "quota"
         lst = await db.fetch_one(conn, "SELECT account_id, price_amount, price_currency, price_negotiable, status "
                                        "FROM listing.listings WHERE id = :id", {"id": listing_id})
         if lst is None or lst["status"] != "active" or not lst["price_amount"] or not lst["price_negotiable"] \
@@ -290,6 +303,6 @@ async def hunt_scan(settings: Settings, hunt_id: uuid.UUID) -> list[str]:
             continue
         res = await hunt_matched(settings, hunt_id, uuid.UUID(str(lid)))
         out.append(res)
-        if res == "full":
+        if res in {"full", "quota"}:
             break
     return out

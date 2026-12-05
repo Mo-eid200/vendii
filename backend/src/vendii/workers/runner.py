@@ -23,6 +23,7 @@ PERIODIC: list[tuple[str, int, str]] = [
      "UPDATE negotiation.offers SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now()"),
     ("cleanup_idempotency", 3600, "DELETE FROM core.idempotency_keys WHERE expires_at < now()"),
     ("cleanup_otps", 3600, "DELETE FROM identity.otp_challenges WHERE expires_at < now() - interval '1 day'"),
+    ("cleanup_inbound_events", 86400, "DELETE FROM integrations.inbound_events WHERE received_at < now() - interval '14 days'"),
     ("cleanup_refresh", 86400, "DELETE FROM identity.refresh_tokens WHERE expires_at < now() - interval '7 days'"),
     ("anonymize_query_log", 86400,
      "UPDATE search.query_log SET account_id = NULL, session_id = NULL WHERE created_at < now() - interval '90 days' "
@@ -34,6 +35,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("fx_refresh", 6 * 3600, "vendii.modules.geo.fx:refresh"),
     ("trust_scores", 900, "vendii.modules.trust.service:recompute_recent"),
     ("promotions", 60, "vendii.modules.promotions.service:refresh_all"),
+    ("plans", 300, "vendii.modules.billing.service:tick"),
 ]
 
 

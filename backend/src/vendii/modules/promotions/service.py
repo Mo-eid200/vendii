@@ -173,6 +173,11 @@ async def handle_stripe_webhook(settings: Settings, payload: bytes, signature_he
     if event.get("type") != "checkout.session.completed" or obj.get("payment_status") != "paid":
         return {"status": "ignored"}
     order_id = uuid.UUID(str(obj.get("metadata", {}).get("order_id") or obj.get("client_reference_id")))
+    if obj.get("metadata", {}).get("kind") == "subscription":
+        from vendii.modules.billing.service import capture_stripe
+
+        async with db.engine().begin() as conn:
+            return {"status": await capture_stripe(conn, order_id, obj)}
     async with db.engine().begin() as conn:
         o = await db.fetch_one(conn, "SELECT id, total, currency FROM ads.orders WHERE id = :id FOR UPDATE", {"id": order_id})
         if o is None:

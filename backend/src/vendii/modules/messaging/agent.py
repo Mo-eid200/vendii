@@ -334,10 +334,22 @@ TONE = {"friendly": "warm and friendly", "formal": "polite and formal", "brief":
 
 
 async def compose(settings: Settings, cfg: dict[str, Any], facts: Facts, history: list[dict[str, Any]],
-                  text: str, owner: str, *, first: bool) -> Reply:
+                  text: str, owner: str, *, first: bool, bill_to: uuid.UUID | str | None = None,
+                  bill_ref: str | None = None) -> Reply:
+    """AI-written when the AI endpoint is set and `bill_to` has AI credits left; otherwise the rules engine."""
+    from vendii.core.platform_settings import setting_int
+    from vendii.modules.billing import quota
+
     rules = compose_rules(cfg, facts, text, owner, first=first)
     if not llm.enabled(settings) or (rules.handoff and "negotiate" in intents(text)):
         return rules
+    cost = 1
+    if bill_to is not None:
+        async with db.engine().begin() as conn:
+            cost = await setting_int(conn, "billing.ai_cost_reply", 1, lo=0, hi=100)
+            left = await quota.remaining(conn, bill_to, "ai_credits")
+        if cost and left is not None and left < cost:
+            return rules  # credits used up this month: the rules engine still answers
     listing = "none" if not (facts.title and cfg.get("share_listing_facts", True)) else (
         f"{facts.title}; status {facts.status}; price {facts.price or 'on request'}"
         f"{' (negotiable)' if facts.negotiable else ''}; place {facts.place}; size {facts.size} m2; "
@@ -353,6 +365,9 @@ async def compose(settings: Settings, cfg: dict[str, Any], facts: Facts, history
     out = await llm.chat_json(settings, system, turns or [{"role": "user", "content": text}])
     if not out or not isinstance(out.get("reply"), str) or not out["reply"].strip():
         return rules
+    if bill_to is not None:
+        async with db.engine().begin() as conn:
+            await quota.consume(conn, bill_to, "ai_credits", ref=bill_ref or f"reply:{uuid.uuid4()}", amount=cost)
     return Reply(scrub(out["reply"])[:1200], bool(out.get("handoff")), rules.lang)
 
 
@@ -448,7 +463,7 @@ async def reply_now(settings: Settings, conversation_id: uuid.UUID, owner: uuid.
                                      {"c": conversation_id, "o": owner})
         facts = await listing_facts(conn, conversation_id, owner)
     reply = await compose(settings, dict(cfg), facts, list(reversed(history)), (msg or {}).get("body") or "",
-                          cfg["display_name"], first=mine == 0)
+                          cfg["display_name"], first=mine == 0, bill_to=owner, bill_ref=f"reply:{message_id}")
     ctx = RequestContext(actor=Actor(kind="agent", user_id=cfg["user_id"], account_id=owner), trace_id=f"assistant-{message_id}",
                          country="AL")
     async with db.transaction(ctx) as conn:
@@ -485,7 +500,7 @@ async def preview(settings: Settings, ctx: RequestContext, text: str, listing_id
                                   price=f"{tmp['price_amount'] / 100:,.0f} {tmp['price_currency']}" if tmp["price_amount"] else None,
                                   negotiable=tmp["price_negotiable"], place=place,
                                   size=str(a.get("area_m2") or "") or None, rooms=str(a.get("bedrooms") or "") or None)
-    reply = await compose(settings, {**cfg, "enabled": True}, facts, [], text, owner or "", first=True)
+    reply = await compose(settings, {**cfg, "enabled": True}, facts, [], text, owner or "", first=True, bill_to=acc)
     return {"reply": reply.text, "handoff": reply.handoff, "lang": reply.lang, "ai": llm.enabled(settings)}
 
 
@@ -561,7 +576,8 @@ async def run_session(settings: Settings, session_id: uuid.UUID, pace_s: float =
             facts = await listing_facts(conn, s["conversation_id"], other["id"])
         lines = []
         for i, q in enumerate(qs, 1):
-            r = await compose(settings, dict(cfg or {}), facts, [], q, other["display_name"], first=False)
+            r = await compose(settings, dict(cfg or {}), facts, [], q, other["display_name"], first=False,
+                              bill_to=other["id"], bill_ref=f"session:{session_id}:{i}")
             known = not r.handoff
             answers.append({"q": q, "answer": r.text if known else None, "answered_by": "agent" if known else None})
             lines.append(f"{i}. {r.text if known else say('unknown', lang, owner=other['display_name'])}")

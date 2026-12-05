@@ -783,7 +783,16 @@ RESOURCES_RAW: list[Resource] = [
                  F("price_amount", "money", required=True, list=True, min=0),
                  tref("currency", "currencies", required=True),
                  F("interval", "enum", options=("month", "year"), required=True, list=True),
-                 F("entitlements", "json", required=True),
+                 F("description_i18n", "i18n"),
+                 F("entitlements", "json", required=True,
+                   help=T("agent_negotiations and ai_credits per month (-1 = no limit), workspace (true/false), "
+                          "qpip_plan (free, business, enterprise)",
+                          "agent_negotiations و ai_credits شهريًا (‎-1 = بلا حد)، workspace (true/false)، "
+                          "qpip_plan (free أو business أو enterprise)",
+                          "agent_negotiations dhe ai_credits në muaj (-1 = pa kufi), workspace (true/false), "
+                          "qpip_plan (free, business, enterprise)")),
+                 F("sort", "int", list=True, sort=True),
+                 F("is_default", "bool", list=True),
                  F("is_active", "bool", list=True)]),
     Resource("subscriptions", "payment.subscriptions", T("Subscriptions", "الاشتراكات", "Abonimet"), "finance", "finance",
              can_create=False, can_delete=False, fields=[
@@ -792,8 +801,36 @@ RESOURCES_RAW: list[Resource] = [
                  tref("plan_key", "plans", readonly=True, list=True, filter=True),
                  F("status", "enum", options=("trialing", "active", "past_due", "cancelled", "expired"), list=True,
                    filter=True),
-                 F("current_period_end", "datetime", readonly=True, list=True),
+                 F("public_code", "text", readonly=True, list=True),
+                 F("amount", "money", readonly=True, list=True),
+                 F("current_period_start", "datetime", readonly=True),
+                 F("current_period_end", "datetime", list=True, sort=True),
                  F("cancel_at_period_end", "bool"),
+                 CREATED]),
+    Resource("usage", "payment.usage", T("Plan usage", "استهلاك الباقات", "Përdorimi i planeve"), "finance", "finance",
+             pk=("account_id", "metric", "period"), can_create=False, can_delete=False, default_sort="-period",
+             description=T("What each account used this month. Lower 'used' to give someone more this month.",
+                           "ما استهلكه كل حساب هذا الشهر. قلّل «used» لتمنح أحدًا رصيدًا إضافيًا هذا الشهر.",
+                           "Sa ka përdorur çdo llogari këtë muaj. Ulni 'used' për t'i dhënë dikujt më shumë."),
+             fields=[
+                 ref("account_id", "accounts", readonly=True, list=True, filter=True),
+                 F("metric", "enum", options=("agent_negotiations", "ai_credits"), readonly=True, list=True, filter=True),
+                 F("period", "date", readonly=True, list=True, sort=True),
+                 F("used", "int", list=True, sort=True, min=0),
+                 UPDATED]),
+    Resource("workspaces", "integrations.qpip_workspaces", T("Team workspaces", "مساحات عمل الفرق", "Hapësirat e ekipeve"),
+             "finance", "finance", pk=("account_id",), can_create=False, can_delete=False, default_sort="-created_at",
+             description=T("Business workspaces on Q-pip. The plan follows the business plan; suspend the business "
+                           "account to pause its workspace.",
+                           "مساحات عمل الشركات على Q-pip. الباقة تتبع باقة الشركة؛ علّق حساب الشركة لإيقاف مساحتها.",
+                           "Hapësirat e bizneseve në Q-pip. Plani ndjek planin e biznesit."),
+             fields=[
+                 ref("account_id", "accounts", readonly=True, list=True),
+                 F("tenant_id", "text", readonly=True, list=True),
+                 F("plan_id", "text", readonly=True, list=True, filter=True),
+                 F("status", "enum", options=("active", "suspended"), readonly=True, list=True, filter=True),
+                 F("last_synced_at", "datetime", readonly=True, list=True),
+                 F("last_error", "text", readonly=True),
                  CREATED]),
 
     # ============================== ADS & PROMOTIONS ==============================

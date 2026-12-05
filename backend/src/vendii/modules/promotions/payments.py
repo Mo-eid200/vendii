@@ -50,10 +50,11 @@ async def _stripe_checkout(settings: Settings, order: dict[str, Any], success_ur
         "cancel_url": cancel_url,
         "client_reference_id": str(order["id"]),
         "metadata[order_id]": str(order["id"]),
+        "metadata[kind]": str(order.get("kind") or "promotion"),
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": order["currency"].lower(),
         "line_items[0][price_data][unit_amount]": str(order["total"]),
-        "line_items[0][price_data][product_data][name]": f"VENDII promotion {order['public_code']}",
+        "line_items[0][price_data][product_data][name]": order.get("label") or f"VENDII promotion {order['public_code']}",
     }
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
         resp = await client.post(f"{STRIPE_API}/checkout/sessions", data=form, auth=(key, ""),

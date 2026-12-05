@@ -223,6 +223,30 @@ async def _org_after(conn: AsyncConnection, ctx: RequestContext, op: str, prev: 
                          {"o": row["id"], "t": row.get("trade_name"), "l": row["legal_name"], "c": row["country_code"]})
 
 
+@after("accounts")
+async def _accounts_after(conn: AsyncConnection, ctx: RequestContext, op: str, prev: Row | None, row: Row | None) -> None:
+    """A suspended or reactivated account: its team workspace follows (worker → Q-pip)."""
+    if row and prev and row.get("status") != prev.get("status"):
+        await emit(conn, ctx, event_type="account.status_changed", aggregate_type="account", aggregate_id=row["id"],
+                   payload={"status": row.get("status")})
+
+
+@after("organization_members")
+async def _members_after(conn: AsyncConnection, ctx: RequestContext, op: str, prev: Row | None, row: Row | None) -> None:
+    """Someone removed from a business is signed out of its team workspace at once; restored, let back in."""
+    before_in = bool(prev) and not (prev or {}).get("removed_at")
+    now_in = bool(row) and op != "delete" and not (row or {}).get("removed_at")
+    if before_in == now_in:
+        return
+    ref_row = row or prev
+    assert ref_row is not None
+    acc = await db.fetch_val(conn, "SELECT id FROM identity.accounts WHERE organization_id = :o",
+                             {"o": ref_row["organization_id"]})
+    if acc:
+        await emit(conn, ctx, event_type="organization.member_restored" if now_in else "organization.member_removed",
+                   aggregate_type="account", aggregate_id=acc, payload={"user_id": str(ref_row["user_id"])})
+
+
 @before("verifications")
 async def _ver_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
     if data.get("status") in {"verified", "rejected"}:
