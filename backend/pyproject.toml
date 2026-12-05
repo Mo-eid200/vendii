@@ -85,3 +85,6 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["boto3", "boto3.*", "botocore", "botocore.*"]   # no bundled types; presigning only
 ignore_missing_imports = true
+
+[tool.vercel]
+entrypoint = "src.vendii.main:app"
