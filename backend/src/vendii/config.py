@@ -139,8 +139,7 @@ class Settings(BaseSettings):
             raise RuntimeError("cookie_secure must be true in prod")
         if not self.resend_api_key.get_secret_value():
             raise RuntimeError("VENDII_RESEND_API_KEY is required in prod (emails)")
-        if not (self.whatsapp_token.get_secret_value() and self.whatsapp_phone_number_id):
-            raise RuntimeError("WhatsApp Cloud API credentials are required in prod (phone verification)")
+        # WhatsApp is optional until its production integration is configured.
 
 
 @lru_cache
