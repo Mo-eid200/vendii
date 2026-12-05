@@ -60,6 +60,8 @@ run from an **Owner Dashboard**, without code releases.
 | **Import from another site** | Paste a link or the ad's text. Title, price, details, location and photos are extracted (JSON-LD, OpenGraph, free text in four languages) and mapped onto the category form; only the missing fields are asked for. |
 | **Listing coach** | Live quality score, missing fields in the order buyers care about, suggested title and description, photo checklist, and where the price sits in the market. |
 | **Public profiles** | A photo for every person; a logo, cover, opening hours ("open now"), address with map, licence and team size for agencies, dealerships, developers and stores. A directory of professionals per country. |
+| **Plans and allowances** | Listing, chat and offers are free. Each month a plan includes a number of agent negotiations (one per negotiation an agent runs, however many rounds) and AI credits (AI-written assistant replies, message translations). When one runs out nothing breaks: the person negotiates by hand, the assistant answers from its rules. Plans are monthly passes, never charged automatically. |
+| **Team workspace (Q-pip)** | Businesses get a team chat inside VENDII: colleagues and customers, WhatsApp and Telegram, calls with live translation. People sign in with their VENDII account (SSO); whoever leaves the business is signed out at once; its messages ring the VENDII bell. Runs on [Q-pip](https://github.com/Mo-eid200/Q-PIP) through its integration API. |
 | **Seller dashboard** | KPIs and 30-day views, items needing attention, per-listing statistics and coaching, profile editor with image upload, verification centre, security and privacy controls. |
 
 ### Trust & safety
@@ -212,6 +214,8 @@ development secrets or insecure cookies.
 | Email | `VENDII_RESEND_API_KEY`, `VENDII_MAIL_FROM`, `VENDII_MAIL_REPLY_TO` |
 | WhatsApp | `VENDII_WHATSAPP_TOKEN`, `VENDII_WHATSAPP_PHONE_NUMBER_ID`, `VENDII_WHATSAPP_OTP_TEMPLATE`, `VENDII_WHATSAPP_API_VERSION` |
 | Voice & import | `VENDII_STT_URL`, `VENDII_STT_API_KEY`, `VENDII_STT_MODEL`, `VENDII_IMPORT_PROXY_URL` |
+| Workspace & translation | `VENDII_QPIP_BASE_URL`, `VENDII_QPIP_PUBLIC_URL`, `VENDII_QPIP_PLATFORM_KEY`, `VENDII_QPIP_WEBHOOK_URL`, `VENDII_INTEGRATIONS_ENC_KEY` |
+| AI | `VENDII_AI_BASE_URL`, `VENDII_AI_API_KEY`, `VENDII_AI_MODEL` |
 | Web | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_MEDIA_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_MAP_STYLE_URL` |
 
 Generate a secret:
