@@ -88,6 +88,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
     className="h-10 w-auto object-contain"
   />
 </Link>
+
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("main")}>
           <Link href={{ pathname: "/search", query: { sector: "real_estate" } }} className="btn-ghost h-9 px-3 text-sm"><Building2 size={16} /> {t("homes")}</Link>
           <Link href={{ pathname: "/search", query: { sector: "vehicles" } }} className="btn-ghost h-9 px-3 text-sm"><Car size={16} /> {t("vehicles")}</Link>
