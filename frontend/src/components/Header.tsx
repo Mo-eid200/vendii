@@ -16,6 +16,7 @@ import { useMyPresence } from "@/lib/live";
 import { usePresence } from "@/lib/motion";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import type { Theme } from "@/lib/theme";
+import Image from "next/image";
 
 const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "Italiano", ar: "العربية" };
 
@@ -72,9 +73,20 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
     <header data-scrolled={scrolled}
             className="sticky top-0 z-30 border-b border-transparent bg-surface/70 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-[var(--d-base)] ease-[var(--ease-out)] data-[scrolled=true]:border-line data-[scrolled=true]:bg-surface/88 data-[scrolled=true]:shadow-[0_8px_24px_-18px_rgb(0_0_0/0.45)]">
       <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
-        <Link href="/" className="display me-2 text-[22px] font-bold tracking-tight" aria-label="VENDII">
-          VENDII<span className="text-cobalt">.</span>
-        </Link>
+        <Link
+  href="/"
+  className="me-2 flex shrink-0 items-center"
+  aria-label="VENDII"
+>
+  <Image
+    src="/vendii-logo.png"
+    alt="VENDII"
+    width={200}
+    height={56}
+    priority
+    className="h-10 w-auto object-contain"
+  />
+</Link>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("main")}>
           <Link href={{ pathname: "/search", query: { sector: "real_estate" } }} className="btn-ghost h-9 px-3 text-sm"><Building2 size={16} /> {t("homes")}</Link>
           <Link href={{ pathname: "/search", query: { sector: "vehicles" } }} className="btn-ghost h-9 px-3 text-sm"><Car size={16} /> {t("vehicles")}</Link>
