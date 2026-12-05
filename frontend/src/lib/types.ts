@@ -455,3 +455,45 @@ export interface Hunt {
   open_now: number;
   agreed: number;
 }
+
+// --- plans, allowances, team workspace -------------------------------------------------------------------
+export type Metric = "agent_negotiations" | "ai_credits";
+
+export interface Plan {
+  key: string;
+  name: string;
+  description: string;
+  audience: "individual" | "organization";
+  price_amount: number;
+  currency: string;
+  interval: "month" | "year";
+  is_default: boolean;
+  agent_negotiations: number | null; // null = no limit
+  ai_credits: number | null;
+  workspace: boolean;
+  workspace_plan: string | null;
+}
+
+export interface Meter { used: number; limit: number | null; left: number | null }
+
+export interface MyPlan {
+  account: { id: string; kind: "individual" | "organization"; name: string };
+  plan: (Plan & { subscription_id: string | null; status: string | null; ends_at: string | null; cancel_at_period_end: boolean }) | null;
+  meters: Record<Metric, Meter>;
+  resets_at: string;
+  options: Plan[];
+  history: { id: string; public_code: string; plan_key: string; status: string; amount: number; currency: string;
+             current_period_start: string; current_period_end: string; provider: string | null; created_at: string }[];
+}
+
+export interface Workspace {
+  account_id: string;
+  name: string;
+  role: string;
+  can_manage: boolean;
+  available: boolean;
+  included: boolean;
+  plan: string | null;
+  workspace: { tenant_id: string; plan_id: string; status: "active" | "suspended"; last_synced_at: string | null; created_at: string } | null;
+  embed_base: string | null;
+}

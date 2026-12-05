@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Lock, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "@/lib/api";
+import { ProblemNote } from "@/components/billing/bits";
+import { api } from "@/lib/api";
 import { toMinor } from "@/lib/format";
 import type { Hunt, Strategy } from "@/lib/types";
 import { Collapse } from "@/components/motion/Collapse";
@@ -18,7 +19,7 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
   const [budget, setBudget] = useState("");
   const [discount, setDiscount] = useState(12);
   const [strategy, setStrategy] = useState<Strategy>("balanced");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ["hunts"] });
 
   if (hunt && hunt.status !== "ended") {
@@ -41,7 +42,7 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
       setOpen(false);
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.problem.title : t("errorGeneric"));
+      setError(err);
     }
   }
   return (
@@ -65,7 +66,7 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
             </div>
           </div>
           <StrategyPicker value={strategy} onChange={setStrategy} />
-          {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+          <ProblemNote error={error} fallback={t("errorGeneric")} />
           <button type="submit" className="btn-primary w-full"><Radar size={16} /> {t("startHunt")}</button>
           <p className="text-xs text-ink-faint">{t("agentNeverCloses")}</p>
         </form>

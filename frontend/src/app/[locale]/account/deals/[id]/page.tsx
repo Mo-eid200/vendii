@@ -2,9 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Bot, Check, CheckCircle2, Hand, Handshake, Lock, MessageCircle, X } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { ProblemNote } from "@/components/billing/bits";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
@@ -24,7 +25,8 @@ export default function NegotiationRoom() {
     queryFn: () => api<NegotiationView>(`/v1/negotiations/${id}`),
     refetchInterval: 8_000,
   });
-  const [error, setError] = useState<string | null>(null);
+  const sp = useSearchParams();
+  const [error, setError] = useState<unknown>(null);
   const n = q.data;
   if (!n) return <div className="skeleton h-72 rounded-[var(--radius-card)]" />;
 
@@ -43,7 +45,7 @@ export default function NegotiationRoom() {
       await refresh();
       void qc.invalidateQueries({ queryKey: ["negotiations"] });
     } catch (e) {
-      setError(e instanceof ApiError ? e.problem.title : t("errorGeneric"));
+      setError(e);
     }
   }
 
@@ -103,7 +105,9 @@ export default function NegotiationRoom() {
                        onStart={(body) => act(() => api(`/v1/negotiations/${id}/mandate`, { method: "PUT", body }))}
                        onStop={() => act(() => api(`/v1/negotiations/${id}/mandate`, { method: "DELETE" }))} />
           )}
-          {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}
+          <ProblemNote error={error ?? (sp.get("quota") ? new ApiError({ type: "", title: "", status: 402, code: "quota_exceeded",
+                                                                          details: { metric: sp.get("quota") } }) : null)}
+                       fallback={t("errorGeneric")} />
         </aside>
       </div>
     </div>

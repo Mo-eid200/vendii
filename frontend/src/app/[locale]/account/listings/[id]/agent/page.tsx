@@ -7,7 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
 import { Link } from "@/i18n/routing";
-import { api, ApiError } from "@/lib/api";
+import { ProblemNote } from "@/components/billing/bits";
+import { api } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
 import type { Listing, Strategy } from "@/lib/types";
 
@@ -24,7 +25,7 @@ export default function ListingAgentPage() {
   });
   const [floor, setFloor] = useState("");
   const [strategy, setStrategy] = useState<Strategy>("balanced");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const cur = listing.data?.price.currency ?? "EUR";
   const asking = listing.data?.price.amount ?? null;
@@ -42,7 +43,7 @@ export default function ListingAgentPage() {
       setSaved(true);
       await qc.invalidateQueries({ queryKey: ["listing-agent", id] });
     } catch (err) {
-      setError(err instanceof ApiError ? err.problem.title : t("errorGeneric"));
+      setError(err);
     }
   }
   async function stop() {
@@ -87,7 +88,7 @@ export default function ListingAgentPage() {
           <p className="label">{t("strategy")}</p>
           <StrategyPicker value={strategy} onChange={setStrategy} />
         </div>
-        {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}
+        <ProblemNote error={error} fallback={t("errorGeneric")} />
         {saved && <p className="rounded-lg bg-trust-tint p-3 text-sm text-trust" role="status">{t("sellerAgentSaved")}</p>}
         <button type="submit" className="btn-primary w-full"><Bot size={17} /> {agent.data?.active ? t("updateAgent") : t("startAgent")}</button>
       </form>

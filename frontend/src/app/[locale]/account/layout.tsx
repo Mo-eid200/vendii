@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Gauge, LayoutList, Plus, ShieldCheck, UserRound, BadgeCheck, Handshake, Bot, MessageCircleMore } from "lucide-react";
+import { Bookmark, Gauge, LayoutList, Plus, ShieldCheck, UserRound, BadgeCheck, Handshake, Bot, MessageCircleMore, CreditCard, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -12,6 +12,8 @@ const NAV = [
   { href: "/account/deals", key: "deals", icon: Handshake },
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
+  { href: "/account/workspace", key: "workspace", icon: UsersRound },
+  { href: "/account/plan", key: "plan", icon: CreditCard },
   { href: "/account/profile", key: "profile", icon: UserRound },
   { href: "/account/verification", key: "verification", icon: BadgeCheck },
   { href: "/account/saved", key: "saved", icon: Bookmark },

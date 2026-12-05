@@ -16,7 +16,8 @@ export function Footer() {
           [t("vehicles"), { pathname: "/search", query: { sector: "vehicles" } }],
           [t("pros"), "/pros"],
         ]} />
-        <FooterCol title={t("sell")} links={[[t("post"), "/sell"], [t("import"), "/sell?import=1"], [t("dashboard"), "/account"]]} />
+        <FooterCol title={t("sell")} links={[[t("post"), "/sell"], [t("import"), "/sell?import=1"], [t("pricing"), "/pricing"],
+          [t("business"), { pathname: "/pricing", query: { for: "business" } }], [t("dashboard"), "/account"]]} />
         <FooterCol title={t("safety")} links={[[t("verify"), "/account/verification"], [t("terms"), "/legal/terms"],
           [t("privacy"), "/legal/privacy"], [t("security"), "/account/security"]]} />
       </div>

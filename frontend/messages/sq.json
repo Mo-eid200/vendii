@@ -284,7 +284,8 @@
     "live": "Live",
     "connecting": "Po lidhet…",
     "pickTitle": "Zgjidhni një bisedë",
-    "pickBody": "Mesazhet, ofertat dhe përgjigjet e asistentit shfaqen këtu, në kohë reale."
+    "pickBody": "Mesazhet, ofertat dhe përgjigjet e asistentit shfaqen këtu, në kohë reale.",
+    "showTranslation": "Shfaq përkthimin"
   },
   "errors": {
     "generic": "Diçka shkoi keq. Provo përsëri.",
@@ -312,7 +313,12 @@
       "declined": "Një çmim u refuzua",
       "escalated": "Një negocim ka nevojë për ju",
       "closed": "Një negocim u mbyll"
-    }
+    },
+    "team_message": "{sender} në {business}: {preview}",
+    "quota_reached": "{metric, select, agent_negotiations {Negociatat me agjent për këtë muaj mbaruan} other {Kreditet AI për këtë muaj mbaruan}}",
+    "plan_active": "Plani juaj është aktiv",
+    "plan_ending": "Plani juaj mbaron së shpejti — shtoni një muaj për ta mbajtur",
+    "plan_ended": "Plani juaj mbaroi; jeni në planin falas"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -613,7 +619,9 @@
       "security": "Siguria & privatësia",
       "deals": "Oferta & marrëveshje",
       "assistant": "Asistenti",
-      "messenger": "Cilësimet e bisedave"
+      "messenger": "Cilësimet e bisedave",
+      "workspace": "Hapësira e ekipit",
+      "plan": "Plani dhe përdorimi"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -930,7 +938,9 @@
     "privacy": "Politika e Privatësisë",
     "terms": "Kushtet e Përdorimit",
     "security": "Siguria & privatësia",
-    "builtBy": "Ndërtuar me IA nga OpenQCore Albania"
+    "builtBy": "Ndërtuar me IA nga OpenQCore Albania",
+    "pricing": "Çmimet",
+    "business": "Për bizneset"
   },
   "pagination": {
     "label": "Faqet",
@@ -1254,5 +1264,139 @@
       "s2": "Cili është çmimi i fundit?",
       "s3": "Kur mund ta vizitoj?"
     }
+  },
+  "support": {
+    "open": "Ndihmë",
+    "close": "Mbyll ndihmën"
+  },
+  "billing": {
+    "title": "Plani dhe përdorimi",
+    "whichAccount": "Cila llogari",
+    "current": "Plani juaj",
+    "free": "Falas",
+    "perMonth": "/ muaj",
+    "negotiations": "{n} negociata me agjent në muaj",
+    "negotiationsUnlimited": "Negociata me agjent pa kufi",
+    "credits": "{n} kredite AI në muaj (përgjigje dhe përkthime)",
+    "creditsUnlimited": "Kredite AI pa kufi",
+    "workspace": "Hapësira e ekipit",
+    "workspacePlan": {
+      "free": "Hapësirë pune për deri në 5 persona",
+      "business": "Hapësirë pune për deri në 50 persona, me WhatsApp, Telegram dhe thirrje",
+      "enterprise": "Hapësirë pune pa kufi personash"
+    },
+    "always": "Njoftimet, bisedat dhe ofertat janë gjithmonë falas",
+    "metric": {
+      "agent_negotiations": "Negociata me agjent",
+      "ai_credits": "Kredite AI"
+    },
+    "usedUp": "Mbaruan",
+    "almostUsed": "Pothuajse mbaruan",
+    "usedNoLimit": "përdorur këtë muaj, pa kufi",
+    "usedOf": "{used} nga {limit} të përdorura",
+    "quota": {
+      "agent_negotiations": {
+        "title": "Negociatat me agjent për këtë muaj mbaruan",
+        "body": "Plani juaj përfshin {limit} në muaj. Mund të negocioni vetë, ose zgjidhni një plan me më shumë."
+      },
+      "ai_credits": {
+        "title": "Kreditet AI për këtë muaj mbaruan",
+        "body": "Plani juaj përfshin {limit} në muaj. Përgjigjet dhe përkthimet vazhdojnë pa AI deri në muajin tjetër."
+      },
+      "workspace": {
+        "title": "Ky plan nuk përfshin hapësirën e ekipit",
+        "body": "Zgjidhni një plan biznesi që e përfshin."
+      }
+    },
+    "seePlans": "Shiko planet",
+    "choose": "Zgjidh {name}",
+    "paidTitle": "Pagesa u mor.",
+    "paidBody": "Plani juaj është aktiv (referenca {code}).",
+    "dismiss": "Mbyll",
+    "yourPlan": "Plani juaj",
+    "freeForever": "Falas, pa datë mbarimi",
+    "endsOn": "Mbaron më {date} dhe nuk rinovohet",
+    "paidUntil": "Paguar deri më {date}",
+    "renew": "Paguaj një muaj tjetër",
+    "keepPlan": "Mbaj planin",
+    "stopAtEnd": "Ndalo në fund të muajit",
+    "thisMonth": "Këtë muaj",
+    "resetsOn": "Rifillon më {date}",
+    "whenUsedUp": "Kur mbaron një sasi, asgjë nuk ndalon: agjentët jua kthejnë negociatën, dhe asistenti përgjigjet nga përgjigjet tuaja të ruajtura.",
+    "testPayment": "Modalitet prove: nuk lëvizin para. Shtypni butonin për të aktivizuar {code}.",
+    "payTest": "Paguaj (provë)",
+    "errorGeneric": "Diçka shkoi keq. Provoni përsëri.",
+    "plansBusiness": "Plane për bizneset",
+    "plansPeople": "Plane për individët",
+    "ownerOnly": "Vetëm pronari ose një administrator i biznesit mund ta ndryshojë planin.",
+    "opening": "Po hapet pagesa…",
+    "switchTo": "Kalo te {name}",
+    "noAutoCharge": "Planet paguhen një muaj në një herë dhe nuk tarifohen kurrë automatikisht.",
+    "comparePlans": "Krahaso të gjitha planet",
+    "history": "Pagesat",
+    "status": {
+      "active": "Aktiv",
+      "expired": "Mbaroi",
+      "cancelled": "Zëvendësuar"
+    }
+  },
+  "pricing": {
+    "title": "Blerja dhe shitja janë falas. Paguani vetëm punën e agjentit.",
+    "subtitle": "Postimi i njoftimeve, bisedat dhe ofertat janë falas. Një plan shton negociata me agjent, përgjigje AI dhe përkthime, si dhe hapësirë pune për ekipet e bizneseve.",
+    "for": "Plane për",
+    "tab": {
+      "people": "Individë",
+      "business": "Biznese"
+    },
+    "startFree": "Fillo falas",
+    "startBusiness": "Krijo biznesin tënd",
+    "unavailable": "Çmimet nuk u ngarkuan. Provoni pas pak.",
+    "howTitle": "Si funksionon",
+    "how": {
+      "negotiation": {
+        "q": "Çfarë është një negociatë me agjent?",
+        "a": "Sa herë që një agjent VENDII negocion një çmim për ju — për njoftimin tuaj, për një ofertë që bëni, ose për një kërkim që ndjek — llogaritet një herë, sado raunde të zgjasë."
+      },
+      "credits": {
+        "q": "Për çfarë përdoren kreditet AI?",
+        "a": "Një përgjigje e shkruar me AI nga asistenti juaj, ose një mesazh i përkthyer në gjuhën tuaj, përdor një kredit."
+      },
+      "runOut": {
+        "q": "Çfarë ndodh kur mbarojnë?",
+        "a": "Asgjë nuk prishet. Negociata kthehet te ju, asistenti përgjigjet nga përgjigjet e ruajtura, dhe mesazhet mbeten në gjuhën origjinale deri muajin tjetër."
+      },
+      "noAuto": {
+        "q": "A do të tarifohem automatikisht?",
+        "a": "Jo. Plani paguhet një muaj në një herë. Ju kujtojmë para se të mbarojë; nëse nuk e rinovoni, ktheheni në planin falas."
+      }
+    }
+  },
+  "workspace": {
+    "title": "Hapësira e ekipit",
+    "whichBusiness": "Cili biznes",
+    "noBusinessTitle": "Biseda e ekipit është për bizneset",
+    "noBusinessBody": "Me një llogari biznesi, ekipi juaj bisedon bashkë, u përgjigjet klientëve në WhatsApp dhe Telegram, dhe telefonon me përkthim të drejtpërdrejtë, të gjitha me hyrjen në VENDII.",
+    "seeBusinessPlans": "Shiko planet për biznese",
+    "introTitle": "Hapësirë pune për ekipin e {name}",
+    "introBody": "Bisedoni me kolegët dhe klientët në një vend. Të gjithë hyjnë me llogarinë VENDII, dhe kush largohet nga biznesi humbet aksesin menjëherë.",
+    "f": {
+      "chat": "Biseda ekipi dhe klientësh, grupe dhe skedarë",
+      "translate": "Çdo mesazh i përkthyer në gjuhën e secilit",
+      "calls": "Thirrje zanore dhe video me përkthim të drejtpërdrejtë",
+      "oneSignIn": "Pa fjalëkalime shtesë: VENDII e fut ekipin tuaj"
+    },
+    "paused": "Hapësira është ndalur: plani i biznesit nuk e përfshin, ose llogaria është pezulluar.",
+    "checkPlan": "Kontrollo planin",
+    "notOnThisServer": "Hapësira e ekipit nuk është konfiguruar ende në këtë server.",
+    "notIncluded": "Plani aktual nuk përfshin hapësirën e ekipit.",
+    "turnOn": "Aktivizo hapësirën",
+    "turningOn": "Po konfigurohet…",
+    "askOwner": "Kërkojini pronarit ose një administratori të biznesit ta aktivizojë.",
+    "errorGeneric": "Diçka shkoi keq. Provoni përsëri.",
+    "signedInAs": "Hyrë në {name}",
+    "view": "Pamja",
+    "viewChat": "Bisedat",
+    "viewAdmin": "Menaxho",
+    "unreachable": "Hapësira nuk përgjigjet. Rifreskoni faqen pas pak."
   }
 }

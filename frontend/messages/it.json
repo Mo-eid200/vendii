@@ -111,7 +111,9 @@
     "privacy": "Informativa privacy",
     "terms": "Termini d'uso",
     "security": "Sicurezza e privacy",
-    "builtBy": "Sviluppato con l'IA da OpenQCore Albania"
+    "builtBy": "Sviluppato con l'IA da OpenQCore Albania",
+    "pricing": "Prezzi",
+    "business": "Per le aziende"
   },
   "pagination": {
     "label": "Pagine",
@@ -200,7 +202,8 @@
       "today": "ultimo accesso oggi alle {time}",
       "yesterday": "ultimo accesso ieri alle {time}",
       "date": "ultimo accesso {date}"
-    }
+    },
+    "showTranslation": "Mostra traduzione"
   },
   "status": {
     "title": "Stato",
@@ -214,12 +217,155 @@
   "account": {
     "nav": {
       "assistant": "Assistente",
-      "messenger": "Impostazioni chat"
+      "messenger": "Impostazioni chat",
+      "workspace": "Spazio del team",
+      "plan": "Piano e consumi"
     }
   },
   "header": {
     "notificationsTitle": "Notifiche",
     "markAllRead": "Segna tutto come letto",
     "noNotifications": "Tutto letto."
+  },
+  "support": {
+    "open": "Aiuto",
+    "close": "Chiudi aiuto"
+  },
+  "notify": {
+    "team_message": "{sender} in {business}: {preview}",
+    "quota_reached": "{metric, select, agent_negotiations {Le trattative dell'agente di questo mese sono esaurite} other {I crediti AI di questo mese sono esauriti}}",
+    "plan_active": "Il tuo piano è attivo",
+    "plan_ending": "Il tuo piano scade a breve — aggiungi un mese per mantenerlo",
+    "plan_ended": "Il tuo piano è scaduto; sei sul piano gratuito"
+  },
+  "billing": {
+    "title": "Piano e consumi",
+    "whichAccount": "Quale account",
+    "current": "Il tuo piano",
+    "free": "Gratis",
+    "perMonth": "/ mese",
+    "negotiations": "{n} trattative dell'agente al mese",
+    "negotiationsUnlimited": "Trattative dell'agente illimitate",
+    "credits": "{n} crediti AI al mese (risposte e traduzioni)",
+    "creditsUnlimited": "Crediti AI illimitati",
+    "workspace": "Spazio del team",
+    "workspacePlan": {
+      "free": "Spazio del team fino a 5 persone",
+      "business": "Spazio del team fino a 50 persone, con WhatsApp, Telegram e chiamate",
+      "enterprise": "Spazio del team senza limite di persone"
+    },
+    "always": "Annunci, chat e offerte sono sempre gratuiti",
+    "metric": {
+      "agent_negotiations": "Trattative dell'agente",
+      "ai_credits": "Crediti AI"
+    },
+    "usedUp": "Esauriti",
+    "almostUsed": "Quasi esauriti",
+    "usedNoLimit": "usati questo mese, senza limite",
+    "usedOf": "{used} su {limit} usati",
+    "quota": {
+      "agent_negotiations": {
+        "title": "Le trattative dell'agente di questo mese sono esaurite",
+        "body": "Il tuo piano ne include {limit} al mese. Puoi trattare da solo, o scegliere un piano con di più."
+      },
+      "ai_credits": {
+        "title": "I crediti AI di questo mese sono esauriti",
+        "body": "Il tuo piano ne include {limit} al mese. Risposte e traduzioni continuano senza AI fino al mese prossimo."
+      },
+      "workspace": {
+        "title": "Questo piano non include lo spazio del team",
+        "body": "Scegli un piano business che lo includa."
+      }
+    },
+    "seePlans": "Vedi i piani",
+    "choose": "Scegli {name}",
+    "paidTitle": "Pagamento ricevuto.",
+    "paidBody": "Il tuo piano è attivo (riferimento {code}).",
+    "dismiss": "Chiudi",
+    "yourPlan": "Il tuo piano",
+    "freeForever": "Gratis, senza scadenza",
+    "endsOn": "Scade il {date} e non verrà rinnovato",
+    "paidUntil": "Pagato fino al {date}",
+    "renew": "Paga un altro mese",
+    "keepPlan": "Mantieni il piano",
+    "stopAtEnd": "Interrompi a fine mese",
+    "thisMonth": "Questo mese",
+    "resetsOn": "Si azzera il {date}",
+    "whenUsedUp": "Quando una quota finisce non si blocca nulla: gli agenti ti restituiscono la trattativa e l'assistente risponde con le tue risposte salvate.",
+    "testPayment": "Modalità di prova: nessun addebito. Premi il pulsante per attivare {code}.",
+    "payTest": "Paga (prova)",
+    "errorGeneric": "Qualcosa è andato storto. Riprova.",
+    "plansBusiness": "Piani per le aziende",
+    "plansPeople": "Piani per i privati",
+    "ownerOnly": "Solo il titolare o un amministratore dell'azienda può cambiarne il piano.",
+    "opening": "Apertura del pagamento…",
+    "switchTo": "Passa a {name}",
+    "noAutoCharge": "I piani si pagano un mese alla volta e non vengono mai addebitati automaticamente.",
+    "comparePlans": "Confronta tutti i piani",
+    "history": "Pagamenti",
+    "status": {
+      "active": "Attivo",
+      "expired": "Scaduto",
+      "cancelled": "Sostituito"
+    }
+  },
+  "pricing": {
+    "title": "Comprare e vendere è gratis. Paghi solo il lavoro dell'agente.",
+    "subtitle": "Pubblicare annunci, chattare e fare offerte è gratis. Un piano aggiunge trattative dell'agente, risposte AI e traduzioni, e uno spazio di lavoro per i team aziendali.",
+    "for": "Piani per",
+    "tab": {
+      "people": "Privati",
+      "business": "Aziende"
+    },
+    "startFree": "Inizia gratis",
+    "startBusiness": "Crea la tua azienda",
+    "unavailable": "Impossibile caricare i prezzi. Riprova tra poco.",
+    "howTitle": "Come funziona",
+    "how": {
+      "negotiation": {
+        "q": "Cos'è una trattativa dell'agente?",
+        "a": "Ogni volta che un agente VENDII tratta un prezzo per te — sul tuo annuncio, su un'offerta che fai o per una ricerca che segue — conta una volta, per quanti round duri."
+      },
+      "credits": {
+        "q": "A cosa servono i crediti AI?",
+        "a": "Una risposta scritta con l'AI dal tuo assistente, o un messaggio tradotto nella tua lingua, usa un credito."
+      },
+      "runOut": {
+        "q": "Cosa succede quando finiscono?",
+        "a": "Non si rompe nulla. La trattativa torna a te, l'assistente risponde con le risposte salvate e i messaggi restano nella lingua originale fino al mese prossimo."
+      },
+      "noAuto": {
+        "q": "Mi verrà addebitato automaticamente?",
+        "a": "No. Il piano si paga un mese alla volta. Ti avvisiamo prima della scadenza; se non rinnovi, torni al piano gratuito."
+      }
+    }
+  },
+  "workspace": {
+    "title": "Spazio del team",
+    "whichBusiness": "Quale azienda",
+    "noBusinessTitle": "La chat del team è per le aziende",
+    "noBusinessBody": "Con un account aziendale il tuo team chatta insieme, risponde ai clienti su WhatsApp e Telegram e telefona con traduzione dal vivo, tutto con l'accesso VENDII.",
+    "seeBusinessPlans": "Vedi i piani per le aziende",
+    "introTitle": "Uno spazio di lavoro per il team di {name}",
+    "introBody": "Parla con colleghi e clienti in un unico posto. Tutti accedono con il proprio account VENDII e chi lascia l'azienda perde subito l'accesso.",
+    "f": {
+      "chat": "Chat di team e clienti, gruppi e file",
+      "translate": "Ogni messaggio tradotto nella lingua di ciascuno",
+      "calls": "Chiamate vocali e video con traduzione dal vivo",
+      "oneSignIn": "Nessuna password in più: VENDII fa accedere il tuo team"
+    },
+    "paused": "Lo spazio è in pausa: il piano aziendale non lo include, o l'account è sospeso.",
+    "checkPlan": "Controlla il piano",
+    "notOnThisServer": "Lo spazio del team non è ancora configurato su questo server.",
+    "notIncluded": "Il piano attuale non include lo spazio del team.",
+    "turnOn": "Attiva lo spazio",
+    "turningOn": "Configurazione…",
+    "askOwner": "Chiedi al titolare o a un amministratore dell'azienda di attivarlo.",
+    "errorGeneric": "Qualcosa è andato storto. Riprova.",
+    "signedInAs": "Accesso a {name}",
+    "view": "Vista",
+    "viewChat": "Chat",
+    "viewAdmin": "Gestisci",
+    "unreachable": "Lo spazio non risponde. Aggiorna la pagina tra poco."
   }
 }

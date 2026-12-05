@@ -173,6 +173,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           }
           break;
         }
+        case "message.translated":
+          // A translation arrived after the message: show it in place, no refetch.
+          if (cid && typeof ev.message_id === "string" && typeof ev.text === "string") {
+            qc.setQueryData<InfiniteData<{ items: { id: string; translation?: string | null }[] }>>(["messages", cid], (data) => data && ({
+              ...data,
+              pages: data.pages.map((p) => ({ ...p, items: p.items.map((m) => (m.id === ev.message_id ? { ...m, translation: ev.text as string } : m)) })),
+            }));
+          }
+          break;
         case "read":
         case "delivered":
           if (cid && typeof ev.message_id === "string") bumpPointer(qc, cid, ev.type === "read" ? "peer_read_id" : "peer_delivered_id", ev.message_id);

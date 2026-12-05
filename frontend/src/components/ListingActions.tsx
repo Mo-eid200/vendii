@@ -50,12 +50,14 @@ export function ListingActions({ listing }: { listing: Listing }) {
           method: "POST", idempotencyKey: newClientId(), body: { listing_id: listing.id, amount },
         });
         const max = agentMax ? toMinor(agentMax, listing.price.currency ?? "EUR") : null;
+        let quota = "";
         if (max && max >= amount) {
+          // The offer stands either way; if the plan's agent negotiations are used up, the room says so.
           await api(`/v1/negotiations/${r.negotiation_id}/mandate`, {
             method: "PUT", body: { reservation_amount: max, opening_amount: amount, strategy: "balanced" },
-          }).catch(() => undefined);
+          }).catch((e) => { if (e instanceof ApiError && e.status === 402) quota = "?quota=agent_negotiations"; });
         }
-        router.push(`/account/deals/${r.negotiation_id}`);
+        router.push(`/account/deals/${r.negotiation_id}${quota}`);
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.problem.title : te("generic"));

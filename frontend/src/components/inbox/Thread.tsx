@@ -220,6 +220,7 @@ function lastSeen(iso: string, locale: string, t: ReturnType<typeof useTranslati
 function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {
   m: Message; mine: boolean; first: boolean; last: boolean; read: string | null; delivered: string | null; animate: boolean; onRetry(): void;
 }) {
+  const [original, setOriginal] = useState(false);
   const t = useTranslations("inbox");
   const locale = useLocale();
   const agent = m.sent_by === "agent";
@@ -238,10 +239,17 @@ function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {
       )}
       <div className={`group relative max-w-[min(78%,560px)] rounded-2xl px-3.5 pb-1.5 pt-2 shadow-[var(--shadow-card)] ${tone} ${corner} ${m.pending ? "opacity-75" : ""}`}>
         {m.deleted ? <p className="italic opacity-70">{t("deleted")}</p>
-          : <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed" dir="auto">{m.translation ?? m.body}</p>}
+          : <p key={original ? "o" : "t"} className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed ${m.translation ? "motion-fade" : ""}`} dir="auto">
+              {m.translation && !original ? m.translation : m.body}
+            </p>}
         <span className={`float-end -mb-0.5 ms-3 mt-1 inline-flex translate-y-0.5 items-center gap-1 text-[11px] tabular ${mine ? "text-on-cobalt/75" : "text-ink-faint"}`}
               title={fullStamp(m.created_at, locale)}>
-          {m.translation && <span>{t("translated")}</span>}
+          {m.translation && (
+            <button type="button" onClick={() => setOriginal((o) => !o)} aria-pressed={original}
+                    className="underline decoration-dotted underline-offset-2 hover:opacity-80">
+              {original ? t("showTranslation") : t("translated")}
+            </button>
+          )}
           <time dateTime={m.created_at}>{clock(m.created_at, locale)}</time>
           {mine && <Ticks id={m.id} read={read} delivered={delivered} pending={m.pending} failed={m.failed} onDark />}
         </span>

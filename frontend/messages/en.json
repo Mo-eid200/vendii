@@ -284,7 +284,8 @@
     "live": "Live",
     "connecting": "Connecting…",
     "pickTitle": "Pick a conversation",
-    "pickBody": "Messages, offers and your assistant's replies all appear here, as they happen."
+    "pickBody": "Messages, offers and your assistant's replies all appear here, as they happen.",
+    "showTranslation": "Show translation"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -312,7 +313,12 @@
       "declined": "A price was declined",
       "escalated": "A negotiation needs you",
       "closed": "A negotiation closed"
-    }
+    },
+    "team_message": "{sender} in {business}: {preview}",
+    "quota_reached": "{metric, select, agent_negotiations {Your agent negotiations for this month are used up} other {Your AI credits for this month are used up}}",
+    "plan_active": "Your plan is active",
+    "plan_ending": "Your plan ends soon — add a month to keep it",
+    "plan_ended": "Your plan ended; you are on the free plan"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -629,7 +635,9 @@
       "security": "Security & privacy",
       "deals": "Offers & deals",
       "assistant": "Assistant",
-      "messenger": "Chat settings"
+      "messenger": "Chat settings",
+      "workspace": "Team workspace",
+      "plan": "Plan and usage"
     },
     "kpi": {
       "active": "Live listings",
@@ -946,7 +954,9 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "security": "Security & privacy",
-    "builtBy": "Built with AI by OpenQCore Albania"
+    "builtBy": "Built with AI by OpenQCore Albania",
+    "pricing": "Pricing",
+    "business": "For businesses"
   },
   "pagination": {
     "label": "Pages",
@@ -1270,5 +1280,139 @@
       "s2": "What's your last price?",
       "s3": "When can I visit?"
     }
+  },
+  "support": {
+    "open": "Help",
+    "close": "Close help"
+  },
+  "billing": {
+    "title": "Plan and usage",
+    "whichAccount": "Which account",
+    "current": "Your plan",
+    "free": "Free",
+    "perMonth": "/ month",
+    "negotiations": "{n} agent negotiations a month",
+    "negotiationsUnlimited": "Unlimited agent negotiations",
+    "credits": "{n} AI credits a month (replies and translations)",
+    "creditsUnlimited": "Unlimited AI credits",
+    "workspace": "Team workspace",
+    "workspacePlan": {
+      "free": "Team workspace for up to 5 people",
+      "business": "Team workspace for up to 50 people, with WhatsApp, Telegram and calls",
+      "enterprise": "Team workspace with no limit on people"
+    },
+    "always": "Listings, chat and offers are always free",
+    "metric": {
+      "agent_negotiations": "Agent negotiations",
+      "ai_credits": "AI credits"
+    },
+    "usedUp": "Used up",
+    "almostUsed": "Almost used",
+    "usedNoLimit": "used this month, no limit",
+    "usedOf": "{used} of {limit} used",
+    "quota": {
+      "agent_negotiations": {
+        "title": "Your agent negotiations for this month are used up",
+        "body": "Your plan includes {limit} a month. You can still negotiate by hand, or choose a plan with more."
+      },
+      "ai_credits": {
+        "title": "Your AI credits for this month are used up",
+        "body": "Your plan includes {limit} a month. Replies and translations continue without AI until the month resets."
+      },
+      "workspace": {
+        "title": "This plan doesn't include the team workspace",
+        "body": "Choose a business plan that includes it."
+      }
+    },
+    "seePlans": "See plans",
+    "choose": "Choose {name}",
+    "paidTitle": "Payment received.",
+    "paidBody": "Your plan is active (reference {code}).",
+    "dismiss": "Close",
+    "yourPlan": "Your plan",
+    "freeForever": "Free, with no end date",
+    "endsOn": "Ends on {date} and won't be renewed",
+    "paidUntil": "Paid until {date}",
+    "renew": "Pay for another month",
+    "keepPlan": "Keep my plan",
+    "stopAtEnd": "Stop at the end of the month",
+    "thisMonth": "This month",
+    "resetsOn": "Resets on {date}",
+    "whenUsedUp": "When an allowance is used up nothing stops working: agents hand the negotiation back to you, and your assistant answers from your saved answers.",
+    "testPayment": "Test mode: no money moves. Press the button to activate {code}.",
+    "payTest": "Pay (test)",
+    "errorGeneric": "Something went wrong. Try again.",
+    "plansBusiness": "Plans for businesses",
+    "plansPeople": "Plans for people",
+    "ownerOnly": "Only the owner or an admin of this business can change its plan.",
+    "opening": "Opening payment…",
+    "switchTo": "Switch to {name}",
+    "noAutoCharge": "Plans are paid one month at a time and are never charged automatically.",
+    "comparePlans": "Compare all plans",
+    "history": "Payments",
+    "status": {
+      "active": "Active",
+      "expired": "Ended",
+      "cancelled": "Replaced"
+    }
+  },
+  "pricing": {
+    "title": "Free to buy and sell. Pay only for the agent's work.",
+    "subtitle": "Listing, chatting and making offers are free. A plan adds agent negotiations, AI replies and translations, and a team workspace for businesses.",
+    "for": "Plans for",
+    "tab": {
+      "people": "People",
+      "business": "Businesses"
+    },
+    "startFree": "Start free",
+    "startBusiness": "Set up your business",
+    "unavailable": "Prices could not be loaded. Try again in a moment.",
+    "howTitle": "How it works",
+    "how": {
+      "negotiation": {
+        "q": "What is an agent negotiation?",
+        "a": "Each time a VENDII agent negotiates a price for you — on your listing, on an offer you make, or for a search it watches — it counts as one, however many rounds it takes."
+      },
+      "credits": {
+        "q": "What do AI credits pay for?",
+        "a": "One AI-written reply from your assistant, or one message translated into your language, uses one credit."
+      },
+      "runOut": {
+        "q": "What happens when I run out?",
+        "a": "Nothing breaks. The negotiation comes back to you, the assistant answers from your saved answers, and messages stay in their original language until next month."
+      },
+      "noAuto": {
+        "q": "Will I be charged automatically?",
+        "a": "No. A plan is paid one month at a time. We remind you before it ends; if you don't renew, you go back to the free plan."
+      }
+    }
+  },
+  "workspace": {
+    "title": "Team workspace",
+    "whichBusiness": "Which business",
+    "noBusinessTitle": "Team chat is for businesses",
+    "noBusinessBody": "With a business account your team chats together, answers customers on WhatsApp and Telegram, and calls with live translation, all with their VENDII sign-in.",
+    "seeBusinessPlans": "See business plans",
+    "introTitle": "A team workspace for {name}",
+    "introBody": "Chat with colleagues and customers in one place. Everyone signs in with their VENDII account, and anyone who leaves the business loses access at once.",
+    "f": {
+      "chat": "Team and customer chats, groups and files",
+      "translate": "Every message translated into each person's language",
+      "calls": "Voice and video calls with live translation",
+      "oneSignIn": "No extra passwords: VENDII signs your team in"
+    },
+    "paused": "The workspace is paused: the business plan doesn't include it, or the account is suspended.",
+    "checkPlan": "Check the plan",
+    "notOnThisServer": "The team workspace isn't set up on this server yet.",
+    "notIncluded": "The current plan doesn't include the team workspace.",
+    "turnOn": "Turn on the workspace",
+    "turningOn": "Setting up…",
+    "askOwner": "Ask the owner or an admin of the business to turn it on.",
+    "errorGeneric": "Something went wrong. Try again.",
+    "signedInAs": "Signed in to {name}",
+    "view": "View",
+    "viewChat": "Chat",
+    "viewAdmin": "Manage",
+    "unreachable": "The workspace isn't responding. Refresh the page in a moment."
   }
 }
