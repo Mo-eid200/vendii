@@ -13,7 +13,7 @@ export function Footer() {
         <div>
           <Link href="/" aria-label="VENDII" className="inline-flex">
             <Image
-              src="/vendii-footer.png"
+              src="/vendii-wordmark.svg"
               alt="VENDII"
               width={320}
               height={100}
