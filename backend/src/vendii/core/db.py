@@ -40,13 +40,7 @@ def init_engine(settings: Settings) -> AsyncEngine:
             pool_pre_ping=True,
             json_serializer=_json_dumps,
             json_deserializer=orjson.loads,
-            connect_args={
-                "server_settings": {
-                    "application_name": settings.service_name,
-                    "statement_timeout": str(settings.db_statement_timeout_ms),
-                    "idle_in_transaction_session_timeout": "15000",
-                },
-            },
+            connect_args={"ssl": "require"},
         )
     return _engine
 
