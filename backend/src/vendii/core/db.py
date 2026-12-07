@@ -40,7 +40,7 @@ def init_engine(settings: Settings) -> AsyncEngine:
             pool_pre_ping=True,
             json_serializer=_json_dumps,
             json_deserializer=orjson.loads,
-            connect_args={"ssl": "require"},
+            connect_args={"ssl": "require"} if "neon.tech" in settings.database_url else {},
         )
     return _engine
 
