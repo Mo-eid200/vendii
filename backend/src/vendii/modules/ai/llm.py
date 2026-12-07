@@ -1,8 +1,8 @@
 """Minimal chat client for VENDII's AI features (CV reading, listing assistant, chat replies, translation).
 
 Two protocols, picked from the base URL:
-  * OpenQCore (`https://api.openqcore.com/api/v1`): `X-API-Key` header, a chat session created once
-    (`POST /sessions`) and reused for a while, `POST /chat/completions` with `session_id`, reply in `content`.
+  * OpenQCore (`https://api.openqcore.com/api/v1`): `X-API-Key` header, a short-lived session per request
+    (`POST /sessions`, deleted afterwards), `POST /chat/completions` with `session_id`, reply in `content`.
   * Any OpenAI-compatible endpoint: `Authorization: Bearer`, `POST /chat/completions`, reply in `choices`.
 
 Optional: when the base URL or the key is empty, `enabled()` is False and callers use their rules-based
@@ -11,10 +11,9 @@ fallback. Never raises to callers: on any error it returns None.
 
 from __future__ import annotations
 
-import asyncio
+import contextlib
 import json
 import re
-import time
 from typing import Any
 
 import httpx
@@ -23,11 +22,7 @@ from vendii.config import Settings
 from vendii.core.logging import log
 
 OPENQCORE_DEFAULT_MODEL = "pulse"
-SESSION_MAX_USES = 200           # start a fresh OpenQCore session now and then so none grows without end
-SESSION_MAX_AGE_S = 6 * 3600
-
-_session: dict[str, Any] = {"id": None, "at": 0.0, "uses": 0}
-_session_lock = asyncio.Lock()
+OPENQCORE_MIN_TIMEOUT_S = 45.0   # their platform adds its own context; replies take ~10–20 s
 
 
 def _is_openqcore(settings: Settings) -> bool:
@@ -60,42 +55,31 @@ def _json_from(text: str) -> dict[str, Any] | None:
     return out if isinstance(out, dict) else None
 
 
-async def _openqcore_session(c: httpx.AsyncClient, settings: Settings, base: str, headers: dict[str, str],
-                             *, fresh: bool = False) -> str:
-    async with _session_lock:
-        now = time.monotonic()
-        stale = (_session["id"] is None or _session["uses"] >= SESSION_MAX_USES
-                 or now - _session["at"] > SESSION_MAX_AGE_S)
-        if fresh or stale:
-            r = await c.post(f"{base}/sessions", json={"title": "VENDII", "kind": "chat"}, headers=headers)
-            r.raise_for_status()
-            data = r.json()
-            sid = data.get("id") or data.get("session_id") or (data.get("session") or {}).get("id")
-            if not sid:
-                raise KeyError("session id")
-            _session.update(id=str(sid), at=now, uses=0)
-        _session["uses"] += 1
-        return str(_session["id"])
-
-
 async def _ask_openqcore(settings: Settings, messages: list[dict[str, str]], *, max_tokens: int, temperature: float) -> str:
+    """One session per request: OpenQCore sessions keep history, and one person's CV or chat must never be
+    in the context of someone else's request. The session is deleted afterwards."""
     base = settings.ai_base_url.rstrip("/")
     headers = {"X-API-Key": settings.ai_api_key.get_secret_value(), "Content-Type": "application/json"}
-    async with httpx.AsyncClient(timeout=settings.ai_timeout_s) as c:
-        for attempt in (0, 1):
-            sid = await _openqcore_session(c, settings, base, headers, fresh=attempt == 1)
-            body = {"session_id": sid, "messages": messages, "model": _model(settings),
-                    "temperature": temperature, "max_tokens": max_tokens, "stream": False}
-            r = await c.post(f"{base}/chat/completions", json=body, headers=headers)
-            if r.status_code in (404, 409, 410) and attempt == 0:
-                continue  # the session was closed or deleted on their side: open a new one and retry once
+    async with httpx.AsyncClient(timeout=max(settings.ai_timeout_s, OPENQCORE_MIN_TIMEOUT_S)) as c:
+        r = await c.post(f"{base}/sessions", json={"title": "VENDII", "kind": "chat"}, headers=headers)
+        r.raise_for_status()
+        data = r.json()
+        sid = data.get("id") or data.get("session_id") or (data.get("session") or {}).get("id")
+        if not sid:
+            raise KeyError("session id")
+        try:
+            r = await c.post(f"{base}/chat/completions", headers=headers, json={
+                "session_id": str(sid), "messages": messages, "model": _model(settings),
+                "temperature": temperature, "max_tokens": max_tokens, "stream": False})
             r.raise_for_status()
-            data = r.json()
-            content = data.get("content")
-            if content is None and data.get("choices"):
-                content = data["choices"][0]["message"]["content"]
+            out = r.json()
+            content = out.get("content")
+            if content is None and out.get("choices"):
+                content = out["choices"][0]["message"]["content"]
             return str(content or "")
-    return ""
+        finally:
+            with contextlib.suppress(httpx.HTTPError):
+                await c.delete(f"{base}/sessions/{sid}", headers=headers, timeout=5.0)
 
 
 async def _ask_openai(settings: Settings, messages: list[dict[str, str]], *, max_tokens: int, temperature: float) -> str:

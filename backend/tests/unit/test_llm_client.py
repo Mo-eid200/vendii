@@ -3,7 +3,6 @@
 import asyncio
 
 import httpx
-import pytest
 
 from tests.harness import pgsession
 
@@ -18,11 +17,6 @@ def settings(base: str, model: str = "") -> Settings:
                                     ai_api_key=__import__("pydantic").SecretStr("oqc_live_test"))
 
 
-@pytest.fixture(autouse=True)
-def fresh_session():
-    llm._session.update(id=None, at=0.0, uses=0)
-
-
 def test_json_is_found_inside_fences_and_sentences():
     assert llm._json_from('```json\n{"a": 1}\n```') == {"a": 1}
     assert llm._json_from('Here you go: {"a": 2} hope it helps') == {"a": 2}
@@ -35,8 +29,10 @@ def test_openqcore_protocol(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
         body = __import__("json").loads(request.content or b"{}")
         calls.append((request.url.path, body, dict(request.headers)))
+        if request.method == "DELETE":
+            return httpx.Response(204)
         if request.url.path.endswith("/sessions"):
-            return httpx.Response(201, json={"id": "s-1"})
+            return httpx.Response(201, json={"id": f"s-{len(calls)}"})
         return httpx.Response(200, json={"content": '{"ok": true}', "session_id": body["session_id"]})
 
     real = httpx.AsyncClient
@@ -46,9 +42,12 @@ def test_openqcore_protocol(monkeypatch):
     assert asyncio.run(llm.chat_json(s, "sys", [{"role": "user", "content": "hi"}])) == {"ok": True}
     assert asyncio.run(llm.chat_json(s, "sys", [{"role": "user", "content": "again"}])) == {"ok": True}
     paths = [c[0] for c in calls]
-    assert paths == ["/api/v1/sessions", "/api/v1/chat/completions", "/api/v1/chat/completions"]  # one session, reused
+    # a fresh session per request (no history shared between people), deleted afterwards
+    assert paths == ["/api/v1/sessions", "/api/v1/chat/completions", "/api/v1/sessions/s-1",
+                     "/api/v1/sessions", "/api/v1/chat/completions", "/api/v1/sessions/s-4"]
     chat = calls[1]
     assert chat[1]["session_id"] == "s-1" and chat[1]["model"] == "pulse" and "response_format" not in chat[1]
+    assert chat[1]["messages"][0]["role"] == "system"
     assert chat[2]["x-api-key"] == "oqc_live_test"
 
 
