@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatMoney, pick, relativeTime } from "@/lib/format";
 import type { I18nLabel } from "@/lib/types";
 
-const MEDIA_URL = process.env.NEXT_PUBLIC_MEDIA_URL ?? "http://localhost:9000/vendii-media";
+const MEDIA_URL = process.env.NEXT_PUBLIC_MEDIA_URL ?? "";
 
 interface Item {
   _key: string; id: string; public_code: string; title: string; description: string; status: string; created_at: string;

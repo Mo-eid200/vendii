@@ -19,7 +19,7 @@ import { formatMeasure, formatMoney, pick } from "@/lib/format";
 import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "";
 
 async function load(code: string, locale: string): Promise<Listing> {
   try {

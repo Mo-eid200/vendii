@@ -16,7 +16,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
 /** Texts edited in Dashboard → Languages & text → Site texts. Cached 60 s; the site never breaks if the API is down. */
 async function dashboardOverrides(locale: string): Promise<Json> {
-  const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "";
   try {
     const res = await fetch(`${base}/v1/i18n/${locale}/strings`, { next: { revalidate: 60 } });
     if (!res.ok) return {};

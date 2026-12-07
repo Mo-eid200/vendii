@@ -3,8 +3,8 @@ import type { Problem } from "./types";
 /** Browser: public URL. Server components: the in-cluster URL (faster, no TLS hop). */
 export const API_URL =
   typeof window === "undefined"
-    ? process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
-    : process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+    ? process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? ""
+    : process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export class ApiError extends Error {
   constructor(public readonly problem: Problem) {

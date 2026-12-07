@@ -1,5 +1,5 @@
 /** Media variants are public, immutable webp files on the CDN; the API returns storage keys. */
-export const MEDIA_URL = process.env.NEXT_PUBLIC_MEDIA_URL ?? "http://localhost:9000/vendii-media";
+export const MEDIA_URL = process.env.NEXT_PUBLIC_MEDIA_URL ?? "";
 
 export function mediaUrl(key: string | null | undefined): string | null {
   if (!key) return null;
