@@ -22,7 +22,7 @@ from vendii.config import Settings
 from vendii.core.logging import log
 
 OPENQCORE_DEFAULT_MODEL = "pulse"
-OPENQCORE_MIN_TIMEOUT_S = 45.0   # their platform adds its own context; replies take ~10–20 s
+OPENQCORE_MIN_TIMEOUT_S = 30.0   # headroom for long CVs; raw replies usually take a second or two
 
 
 def _is_openqcore(settings: Settings) -> bool:
@@ -70,7 +70,9 @@ async def _ask_openqcore(settings: Settings, messages: list[dict[str, str]], *, 
         try:
             r = await c.post(f"{base}/chat/completions", headers=headers, json={
                 "session_id": str(sid), "messages": messages, "model": _model(settings),
-                "temperature": temperature, "max_tokens": max_tokens, "stream": False})
+                "temperature": temperature, "max_tokens": max_tokens, "stream": False,
+                # only our messages reach the model: no Quark persona, memory, history or tools
+                "raw": True})
             r.raise_for_status()
             out = r.json()
             content = out.get("content")

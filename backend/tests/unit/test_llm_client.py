@@ -47,7 +47,7 @@ def test_openqcore_protocol(monkeypatch):
                      "/api/v1/sessions", "/api/v1/chat/completions", "/api/v1/sessions/s-4"]
     chat = calls[1]
     assert chat[1]["session_id"] == "s-1" and chat[1]["model"] == "pulse" and "response_format" not in chat[1]
-    assert chat[1]["messages"][0]["role"] == "system"
+    assert chat[1]["messages"][0]["role"] == "system" and chat[1]["raw"] is True
     assert chat[2]["x-api-key"] == "oqc_live_test"
 
 
