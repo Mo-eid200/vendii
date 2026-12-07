@@ -16,7 +16,9 @@
     "trust3Title": "Agenzie e concessionari",
     "trust3Body": "Sfoglia i professionisti con logo, orari, licenza e tutti gli annunci.",
     "spotlight": "In primo piano",
-    "spotlightSub": "Annunci scelti su VENDII Halo, la posizione più visibile del sito."
+    "spotlightSub": "Annunci scelti su VENDII Halo, la posizione più visibile del sito.",
+    "jobs": "Lavoro",
+    "jobsSub": "Lavoro vicino a te, da aziende verificabili"
   },
   "nav": {
     "search": "Cerca",
@@ -34,16 +36,19 @@
     "main": "Principale",
     "viewProfile": "Il tuo profilo pubblico",
     "actingAs": "Agisci come",
-    "personal": "Account personale"
+    "personal": "Account personale",
+    "jobs": "Lavoro"
   },
   "tx": {
     "sale": "In vendita",
     "rent_long": "Affitto lungo",
-    "rent_short": "Affitto breve"
+    "rent_short": "Affitto breve",
+    "job": "Offerta di lavoro"
   },
   "sectors": {
     "real_estate": "Immobili",
-    "vehicles": "Veicoli"
+    "vehicles": "Veicoli",
+    "jobs": "Lavoro"
   },
   "voice": {
     "placeholder": "Cerca o di' cosa ti serve",
@@ -115,7 +120,8 @@
     "security": "Sicurezza e privacy",
     "builtBy": "Un prodotto di OpenQCore",
     "pricing": "Prezzi",
-    "business": "Per le aziende"
+    "business": "Per le aziende",
+    "jobs": "Lavoro"
   },
   "pagination": {
     "label": "Pagine",
@@ -205,7 +211,39 @@
       "yesterday": "ultimo accesso ieri alle {time}",
       "date": "ultimo accesso {date}"
     },
-    "showTranslation": "Mostra traduzione"
+    "showTranslation": "Mostra traduzione",
+    "attach": "Allega",
+    "attachPhotos": "Foto",
+    "attachDocument": "Documento",
+    "attachLocation": "La mia posizione",
+    "recordVoice": "Registra un messaggio vocale",
+    "sendVoice": "Invia messaggio vocale",
+    "discard": "Scarta",
+    "tooBig": "I file possono arrivare a 25 MB.",
+    "noLocation": "Posizione non disponibile. Consenti l'accesso e riprova.",
+    "noMic": "Microfono non disponibile. Consenti l'accesso e riprova.",
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "voiceNote": "Messaggio vocale",
+    "document": "Documento",
+    "download": "Scarica",
+    "sharedLocation": "Posizione condivisa",
+    "viewListing": "Vedi annuncio",
+    "listingStatus": {
+      "reserved": "Riservato",
+      "sold": "Venduto",
+      "rented": "Affittato",
+      "paused": "In pausa",
+      "expired": "Scaduto",
+      "under_offer": "In trattativa",
+      "archived": "Rimosso"
+    },
+    "quick": {
+      "available": "È ancora disponibile?",
+      "visit": "Posso venire a vederlo?",
+      "price": "Il prezzo è trattabile?",
+      "details": "Puoi inviare altre foto?"
+    }
   },
   "status": {
     "title": "Stato",
@@ -409,11 +447,16 @@
       "day": "Giorno",
       "week": "Settimana",
       "month": "Mese",
-      "year": "Anno"
+      "year": "Anno",
+      "hour": "Ora"
     },
     "publishingAs": "Pubblichi come",
     "publishPersonally": "Pubblica come privato",
-    "publishAsBusiness": "Pubblica come {name}"
+    "publishAsBusiness": "Pubblica come {name}",
+    "salaryPeriod": "Lo stipendio è per",
+    "salaryHint": "Lascia vuoto lo stipendio per mostrare \"Stipendio su richiesta\".",
+    "salary": "Stipendio",
+    "jobTitlePlaceholder": "es. Receptionist, tempo pieno"
   },
   "period": {
     "once": "",
@@ -519,5 +562,14 @@
       "leaveConfirm": "Uscire da questa azienda? Perderai l'accesso ad annunci e chat.",
       "rolesHelp": "Gli amministratori gestiscono azienda e team. Manager e agenti pubblicano, rispondono e negoziano. I membri visualizzano."
     }
+  },
+  "listing": {
+    "apply": "Candidati ora",
+    "askQuestion": "Fai una domanda",
+    "applyGreeting": "Buongiorno, vorrei candidarmi per questa posizione. ",
+    "applyMessage": "Il tuo messaggio al datore di lavoro",
+    "attachCv": "Allega il CV (PDF o Word)",
+    "removeCv": "Rimuovi CV",
+    "sendApplication": "Invia candidatura"
   }
 }

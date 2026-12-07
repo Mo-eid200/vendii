@@ -6,7 +6,7 @@ export function mediaUrl(key: string | null | undefined): string | null {
   return /^https?:\/\//.test(key) ? key : `${MEDIA_URL}/${key}`;
 }
 
-export type UploadPurpose = "listing" | "avatar" | "logo" | "cover" | "ad_creative";
+export type UploadPurpose = "listing" | "avatar" | "logo" | "cover" | "ad_creative" | "message";
 
 /** Upload one image straight to storage (presigned PUT), then wait until the worker made the variants. */
 export async function uploadImage(
@@ -39,7 +39,28 @@ export async function uploadImage(
   return { asset_id: created.asset_id, urls: {} };
 }
 
-async function sha256Hex(file: File): Promise<string> {
+async function sha256Hex(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export type MediaKind = "image" | "audio" | "document";
+
+/** Any file for a chat message (photo, voice note, PDF): presigned PUT, then complete. Returns the asset id. */
+export async function uploadMedia(
+  file: Blob,
+  kind: MediaKind,
+  mime: string,
+  apiFn: <T>(path: string, opts?: { method?: string; body?: unknown }) => Promise<T>,
+): Promise<{ asset_id: string; status: string }> {
+  const sha = await sha256Hex(file);
+  const created = await apiFn<{ asset_id: string; upload_url: string; headers?: Record<string, string> }>("/v1/media/uploads", {
+    method: "POST",
+    body: { kind, purpose: "message", mime_type: mime, bytes: file.size, sha256: sha },
+  });
+  const put = await fetch(created.upload_url, { method: "PUT", body: file, headers: { "Content-Type": mime, ...created.headers } });
+  if (!put.ok) throw new Error("upload failed");
+  const done = await apiFn<{ status: string }>(`/v1/media/${created.asset_id}/complete`, { method: "POST", body: {} });
+  if (done.status === "rejected") throw new Error("rejected");
+  return { asset_id: created.asset_id, status: done.status };
 }

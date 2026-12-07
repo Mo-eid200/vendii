@@ -20,7 +20,8 @@
     "main": "القائمة الرئيسية",
     "viewProfile": "ملفك العام",
     "actingAs": "تعمل باسم",
-    "personal": "الحساب الشخصي"
+    "personal": "الحساب الشخصي",
+    "jobs": "وظائف"
   },
   "home": {
     "title": "بيتك أو عربيتك… اطلبها بكلمة",
@@ -43,7 +44,9 @@
     "trust3Title": "وكالات ومعارض",
     "trust3Body": "تصفّح المحترفين بشعارهم ومواعيدهم وترخيصهم وكل إعلاناتهم.",
     "spotlight": "تحت الأضواء",
-    "spotlightSub": "إعلانات مختارة على هالة VENDII، أعلى مستوى ظهور في الموقع."
+    "spotlightSub": "إعلانات مختارة على هالة VENDII، أعلى مستوى ظهور في الموقع.",
+    "jobs": "وظائف",
+    "jobsSub": "وظائف قريبة منك من شركات يمكنك التحقق منها"
   },
   "search": {
     "results": "{count, plural, =0 {لا نتائج} one {نتيجة واحدة} two {نتيجتان} few {# نتائج} many {# نتيجة} other {# نتيجة}}",
@@ -74,7 +77,8 @@
   "tx": {
     "sale": "للبيع",
     "rent_long": "إيجار طويل المدة",
-    "rent_short": "إيجار قصير المدة"
+    "rent_short": "إيجار قصير المدة",
+    "job": "عرض عمل"
   },
   "period": {
     "once": "",
@@ -126,7 +130,14 @@
     "signInToSee": "سجّل الدخول لترى الرقم كاملًا.",
     "agentOffer": "خلّي وكيلي يتفاوض",
     "agentOfferHint": "بيرد على البائع بدالك ومش هيعدّي حدك أبدًا. وإنت اللي بتأكد السعر النهائي.",
-    "agentMax": "أقصى سعر هدفعه"
+    "agentMax": "أقصى سعر هدفعه",
+    "apply": "قدّم الآن",
+    "askQuestion": "اطرح سؤالًا",
+    "applyGreeting": "مرحبًا، أرغب في التقديم على هذه الوظيفة. ",
+    "applyMessage": "رسالتك إلى صاحب العمل",
+    "attachCv": "أرفق سيرتك الذاتية (PDF أو Word)",
+    "removeCv": "إزالة السيرة الذاتية",
+    "sendApplication": "إرسال الطلب"
   },
   "sell": {
     "title": "أضف إعلانًا",
@@ -158,11 +169,16 @@
       "day": "يوم",
       "week": "أسبوع",
       "month": "شهر",
-      "year": "سنة"
+      "year": "سنة",
+      "hour": "ساعة"
     },
     "publishingAs": "النشر باسم",
     "publishPersonally": "انشر باسمك الشخصي بدلًا من ذلك",
-    "publishAsBusiness": "انشر باسم {name}"
+    "publishAsBusiness": "انشر باسم {name}",
+    "salaryPeriod": "مدة احتساب الراتب",
+    "salaryHint": "اترك الراتب فارغًا ليظهر «الراتب عند الطلب».",
+    "salary": "الراتب",
+    "jobTitlePlaceholder": "مثال: موظف استقبال، دوام كامل"
   },
   "auth": {
     "title": "تسجيل الدخول إلى VENDII",
@@ -298,7 +314,39 @@
     "connecting": "جارٍ الاتصال…",
     "pickTitle": "اختر محادثة",
     "pickBody": "الرسائل والعروض وردود مساعدك تظهر هنا لحظة حدوثها.",
-    "showTranslation": "عرض الترجمة"
+    "showTranslation": "عرض الترجمة",
+    "attach": "إرفاق",
+    "attachPhotos": "صور",
+    "attachDocument": "مستند",
+    "attachLocation": "موقعي",
+    "recordVoice": "تسجيل رسالة صوتية",
+    "sendVoice": "إرسال الرسالة الصوتية",
+    "discard": "تجاهل",
+    "tooBig": "الحد الأقصى لحجم الملف 25 ميغابايت.",
+    "noLocation": "موقعك غير متاح. اسمح بالوصول إلى الموقع وحاول مرة أخرى.",
+    "noMic": "الميكروفون غير متاح. اسمح بالوصول إليه وحاول مرة أخرى.",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "voiceNote": "رسالة صوتية",
+    "document": "مستند",
+    "download": "تنزيل",
+    "sharedLocation": "موقع مُرسل",
+    "viewListing": "عرض الإعلان",
+    "listingStatus": {
+      "reserved": "محجوز",
+      "sold": "مُباع",
+      "rented": "مؤجَّر",
+      "paused": "متوقف",
+      "expired": "منتهي",
+      "under_offer": "قيد التفاوض",
+      "archived": "محذوف"
+    },
+    "quick": {
+      "available": "هل ما زال متاحًا؟",
+      "visit": "هل يمكنني المعاينة؟",
+      "price": "هل السعر قابل للتفاوض؟",
+      "details": "هل يمكنك إرسال صور أكثر؟"
+    }
   },
   "errors": {
     "generic": "حدث خطأ. حاول مرة أخرى.",
@@ -335,7 +383,8 @@
   },
   "sectors": {
     "real_estate": "عقارات",
-    "vehicles": "مركبات"
+    "vehicles": "مركبات",
+    "jobs": "وظائف"
   },
   "manage": {
     "pause": "إيقاف مؤقت",
@@ -999,7 +1048,8 @@
     "security": "الأمان والخصوصية",
     "builtBy": "أحد منتجات OpenQCore",
     "pricing": "الأسعار",
-    "business": "للشركات"
+    "business": "للشركات",
+    "jobs": "وظائف"
   },
   "pagination": {
     "label": "الصفحات",

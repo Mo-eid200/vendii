@@ -19,7 +19,9 @@ from vendii.core.outbox import emit
 MIME = {
     "image": {"image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"},
     "video": {"video/mp4", "video/quicktime", "video/webm"},
-    "document": {"application/pdf"},
+    "document": {"application/pdf", "application/msword", "text/plain",
+                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                 "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
     "audio": {"audio/mpeg", "audio/mp4", "audio/ogg", "audio/webm"},
 }
 PRIVATE_PURPOSES = {"verification", "deal_document"}

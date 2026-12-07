@@ -291,6 +291,8 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
                 target = "pending_review"
         domain.check_transition(cur["status"], target, "system" if target == "pending_review" else "owner")
         days = await setting_int(conn, "listing.default_expiry_days", settings.listing_expiry_days, lo=1, hi=365)
+        # A sector can run shorter or longer than the default (job posts: 30 days).
+        days = await setting_int(conn, f"listing.expiry_days.{cur['sector_key']}", days, lo=1, hi=365)
         expiry = datetime.now(UTC) + timedelta(days=days)
         await db.execute(
             conn,

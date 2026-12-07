@@ -17,7 +17,7 @@ export interface ListingCard {
   status: string;
   category_path: string;
   category_name: I18nLabel;
-  transaction_type: "sale" | "rent_long" | "rent_short";
+  transaction_type: "sale" | "rent_long" | "rent_short" | "job";
   price: Money;
   location: { path: string | null; name: I18nLabel | null; precision: string } | null;
   cover: { key: string; url?: string; w: number | null; h: number | null } | null;
@@ -204,6 +204,33 @@ export interface Message {
   deleted?: boolean;
   pending?: boolean;
   failed?: boolean;
+  attachments?: Attachment[];
+  /** Local preview while uploading (object URL), never sent. */
+  localPreview?: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  kind: "image" | "audio" | "document" | "video";
+  mime_type: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+  status: string;
+  url: string | null;
+  variants: Record<string, string>;
+}
+
+export interface ThreadListing {
+  id: string;
+  public_code: string;
+  title: string;
+  status: string;
+  price_amount: number | null;
+  price_currency: string | null;
+  price_period: string | null;
+  cover: Record<string, string> | string | null;
 }
 
 export interface Participant {
@@ -224,6 +251,7 @@ export interface ThreadPage {
   peer_delivered_id: string | null;
   participants: Participant[];
   my_agent: { enabled: boolean; name: string; mode: string } | null;
+  listing?: ThreadListing | null;
   pinned: boolean;
   archived: boolean;
   muted_until: string | null;

@@ -69,7 +69,7 @@ export default async function ProfilePage({ params, searchParams }: {
         <section aria-labelledby="listings-title" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <h2 id="listings-title" className="me-auto text-2xl font-bold">{t("listings")}</h2>
-            {[undefined, "real_estate", "vehicles"].map((s) => (
+            {[undefined, "real_estate", "vehicles", "jobs"].map((s) => (
               <Link key={s ?? "all"} href={{ pathname: `/u/${handle}`, query: s ? { sector: s } : {} }}
                     className={`chip ${sector === s ? "chip-on" : ""}`}>{s ? tsec(s) : t("all")}</Link>
             ))}

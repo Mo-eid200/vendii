@@ -3,19 +3,22 @@
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive, ArrowDown, ArrowLeft, BellOff, BellRing, Bot, EllipsisVertical, Home, MessagesSquare, Pause, Pin, PinOff, Play,
-  SendHorizontal, ShieldAlert, X,
+  ShieldAlert, X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Link } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { intlLocale } from "@/lib/format";
-import { sendTyping, setViewing, usePresence, usePresenceFor, useTyping } from "@/lib/live";
+import { setViewing, usePresence, usePresenceFor, useTyping } from "@/lib/live";
+import { uploadMedia } from "@/lib/media";
 import { usePresence as usePresenceAnim } from "@/lib/motion";
 import { play } from "@/lib/sound";
 import type { Message, ThreadPage } from "@/lib/types";
+import { ListingBar, MessageMedia } from "./Attachments";
 import { Ticks, TypingDots } from "./bits";
+import { Composer, type Outgoing } from "./Composer";
 import { clock, dayLabel, daysAgo, fullStamp } from "./time";
 
 const GROUP_MS = 5 * 60_000;
@@ -113,22 +116,55 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
   };
   const toBottom = () => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
 
-  const send = useCallback(async (body: string, retry?: Message) => {
-    const pending: Message = retry ? { ...retry, failed: false, pending: true } : {
-      id: `tmp-${Date.now()}`, conversation_id: conversationId, sender_account_id: me, sent_by: "human", kind: "text", body,
-      risk_flags: [], client_message_id: newClientId(), created_at: new Date().toISOString(), pending: true };
-    setOutbox((o) => [...o.filter((m) => m.client_message_id !== pending.client_message_id), pending]);
+  // What failed to send, so "Retry" can send exactly the same thing again (files included).
+  const outgoing = useRef(new Map<string, Outgoing>());
+
+  const send = useCallback(async (out: Outgoing, retry?: Message) => {
+    const cmid = retry?.client_message_id ?? newClientId();
+    outgoing.current.set(cmid, out);
+    const preview = out.kind === "image" ? URL.createObjectURL(out.files[0]!) : out.kind === "voice" ? URL.createObjectURL(out.blob) : null;
+    const pending: Message = {
+      id: retry?.id ?? `tmp-${Date.now()}`, conversation_id: conversationId, sender_account_id: me, sent_by: "human", kind: out.kind,
+      body: out.kind === "text" ? out.body : "body" in out ? out.body ?? null : null,
+      payload: out.kind === "location" ? { lat: out.lat, lng: out.lng } : out.kind === "voice" ? { duration_ms: out.durationMs }
+        : out.kind === "document" ? { file_name: out.files.map((f) => f.name).join(", ") } : {},
+      risk_flags: [], client_message_id: cmid, created_at: retry?.created_at ?? new Date().toISOString(), pending: true,
+      localPreview: preview, attachments: [] };
+    setOutbox((o) => [...o.filter((m) => m.client_message_id !== cmid), pending]);
     setAtBottom(true);
     try {
-      await api(`/v1/conversations/${conversationId}/messages`, { method: "POST", body: { body: pending.body, client_message_id: pending.client_message_id } });
+      let attachment_ids: string[] = [];
+      if (out.kind === "image" || out.kind === "document") {
+        attachment_ids = (await Promise.all(out.files.map((f) =>
+          uploadMedia(f, out.kind === "image" ? "image" : "document", f.type || "application/octet-stream", api)))).map((r) => r.asset_id);
+      } else if (out.kind === "voice") {
+        attachment_ids = [(await uploadMedia(out.blob, "audio", out.mime, api)).asset_id];
+      }
+      await api(`/v1/conversations/${conversationId}/messages`, {
+        method: "POST",
+        body: { kind: out.kind, body: pending.body, payload: pending.payload, attachment_ids, client_message_id: cmid },
+      });
       play("sent");
       await qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       void qc.invalidateQueries({ queryKey: ["inbox"] });
-      setOutbox((o) => o.filter((m) => m.client_message_id !== pending.client_message_id));
+      setOutbox((o) => o.filter((m) => m.client_message_id !== cmid));
+      outgoing.current.delete(cmid);
+      if (preview) setTimeout(() => URL.revokeObjectURL(preview), 30_000);
     } catch {
-      setOutbox((o) => o.map((m) => (m.client_message_id === pending.client_message_id ? { ...m, pending: false, failed: true } : m)));
+      setOutbox((o) => o.map((m) => (m.client_message_id === cmid ? { ...m, pending: false, failed: true } : m)));
     }
   }, [conversationId, me, qc]);
+
+  const retry = useCallback((m: Message) => {
+    const out = m.client_message_id ? outgoing.current.get(m.client_message_id) : undefined;
+    void send(out ?? { kind: "text", body: m.body ?? "" }, m);
+  }, [send]);
+
+  // A buyer opening a fresh listing chat gets one-tap openers.
+  const iAmBuyer = head?.participants.some((p) => p.role === "seller" || p.role === "broker") ?? false;
+  const saidSomething = shown.some((m) => m.sender_account_id === me);
+  const suggestions = head?.listing && iAmBuyer && !saidSomething
+    ? [t("quick.available"), t("quick.visit"), t("quick.price"), t("quick.details")] : [];
 
   const statusLine = typing ? null : presence?.status === "offline" || !presence
     ? (presence?.last_seen_at ? lastSeen(presence.last_seen_at, locale, t) : null)
@@ -156,6 +192,7 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
         ) : <div className="flex-1"><span className="skeleton block h-5 w-40" /></div>}
         {head && <ThreadMenu conversationId={conversationId} page={head} otherName={other?.display_name ?? ""} />}
       </header>
+      {head?.listing && <ListingBar listing={head.listing} locale={locale} />}
 
       <div ref={scroller} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
         <div ref={topSentinel} />
@@ -180,7 +217,7 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
                   </li>
                 )}
                 <Bubble m={m} mine={m.sender_account_id === me} first={first} last={last} read={readPtr} delivered={deliveredPtr}
-                        animate={i >= shown.length - 3} onRetry={() => void send(m.body ?? "", m)} />
+                        animate={i >= shown.length - 3} onRetry={() => retry(m)} />
               </Fragment>
             );
           })}
@@ -203,7 +240,7 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
         {head?.my_agent?.enabled && (
           <AssistantStrip conversationId={conversationId} paused={head.agent_paused} name={head.my_agent.name} mode={head.my_agent.mode} />
         )}
-        <Composer conversationId={conversationId} onSend={(b) => void send(b)} />
+        <Composer conversationId={conversationId} onSend={(o) => void send(o)} suggestions={suggestions} />
       </div>
     </section>
   );
@@ -224,6 +261,7 @@ function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {
   const t = useTranslations("inbox");
   const locale = useLocale();
   const agent = m.sent_by === "agent";
+  const media = ["image", "voice", "document", "location"].includes(m.kind);
   const warn = !mine ? m.risk_flags.filter((f) => f !== "contact_shared" && f !== "external_link") : [];
   const corner = mine ? (last ? "rounded-ee-md" : "") : (last ? "rounded-es-md" : "");
   const tone = mine
@@ -237,12 +275,13 @@ function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {
           {m.payload?.session_id && <span className="font-normal text-ink-faint">· {t("assistantsConversation")}</span>}
         </span>
       )}
-      <div className={`group relative max-w-[min(78%,560px)] rounded-2xl px-3.5 pb-1.5 pt-2 shadow-[var(--shadow-card)] ${tone} ${corner} ${m.pending ? "opacity-75" : ""}`}>
+      <div className={`group relative max-w-[min(78%,560px)] rounded-2xl shadow-[var(--shadow-card)] ${media ? "p-1.5 pb-1" : "px-3.5 pb-1.5 pt-2"} ${tone} ${corner} ${m.pending ? "opacity-75" : ""}`}>
+        {!m.deleted && media && <MessageMedia m={m} mine={mine} />}
         {m.deleted ? <p className="italic opacity-70">{t("deleted")}</p>
-          : <p key={original ? "o" : "t"} className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed ${m.translation ? "motion-fade" : ""}`} dir="auto">
+          : m.body ? <p key={original ? "o" : "t"} className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed ${media ? "px-2 pt-1.5" : ""} ${m.translation ? "motion-fade" : ""}`} dir="auto">
               {m.translation && !original ? m.translation : m.body}
-            </p>}
-        <span className={`float-end -mb-0.5 ms-3 mt-1 inline-flex translate-y-0.5 items-center gap-1 text-[11px] tabular ${mine ? "text-on-cobalt/75" : "text-ink-faint"}`}
+            </p> : null}
+        <span className={`float-end -mb-0.5 ms-3 mt-1 inline-flex translate-y-0.5 items-center gap-1 text-[11px] tabular ${media ? "px-1.5" : ""} ${mine ? "text-on-cobalt/75" : "text-ink-faint"}`}
               title={fullStamp(m.created_at, locale)}>
           {m.translation && (
             <button type="button" onClick={() => setOriginal((o) => !o)} aria-pressed={original}
@@ -262,48 +301,6 @@ function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {
         </p>
       ))}
     </li>
-  );
-}
-
-function Composer({ conversationId, onSend }: { conversationId: string; onSend(body: string): void }) {
-  const t = useTranslations("inbox");
-  const [text, setText] = useState("");
-  const area = useRef<HTMLTextAreaElement>(null);
-  const draftKey = `vendii:draft:${conversationId}`;
-
-  useEffect(() => { // drafts survive switching conversations and reloads
-    try { setText(localStorage.getItem(draftKey) ?? ""); } catch { /* storage blocked */ }
-  }, [draftKey]);
-  useEffect(() => {
-    try { if (text) localStorage.setItem(draftKey, text); else localStorage.removeItem(draftKey); } catch { /* storage blocked */ }
-    const el = area.current;
-    if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; }
-  }, [text, draftKey]);
-
-  const submit = (e?: FormEvent) => {
-    e?.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    onSend(body);
-    setText("");
-    area.current?.focus();
-  };
-  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
-  };
-  return (
-    <form onSubmit={submit} className="flex items-end gap-2 border-t border-line bg-surface p-3">
-      <label className="sr-only" htmlFor={`compose-${conversationId}`}>{t("placeholder")}</label>
-      <textarea id={`compose-${conversationId}`} ref={area} rows={1} value={text} maxLength={4000} dir="auto"
-                onChange={(e) => { setText(e.target.value); if (e.target.value) sendTyping(conversationId); }} onKeyDown={onKey}
-                placeholder={t("placeholder")}
-                className="field max-h-40 min-h-11 flex-1 resize-none py-2.5 leading-relaxed" />
-      <button type="submit" aria-label={t("send")} disabled={!text.trim()}
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,transform,opacity] duration-[var(--d-base)] ease-[var(--ease-spring)] ${
-                text.trim() ? "scale-100 bg-cobalt text-on-cobalt active:scale-90" : "scale-90 bg-line text-ink-faint"}`}>
-        <SendHorizontal size={19} className="rtl:-scale-x-100" />
-      </button>
-    </form>
   );
 }
 

@@ -9,6 +9,7 @@ import { Thread } from "@/components/inbox/Thread";
 import { useRouter } from "@/i18n/routing";
 import { useAuth } from "@/lib/auth";
 import { useLiveConnected } from "@/lib/live";
+import { useWorkspace } from "@/lib/workspace";
 
 export default function InboxPage() {
   return (
@@ -27,16 +28,20 @@ function Inbox() {
   const active = params.get("c");
   const focus = params.get("m");
   const connected = useLiveConnected();
+  const ws = useWorkspace();
 
   useEffect(() => {
     if (ready && !session) router.replace({ pathname: "/login", query: { next: "/inbox" } });
   }, [ready, session, router]);
   if (!session) return <div className="container-page py-6"><div className="skeleton h-[70vh] rounded-[var(--radius-card)]" /></div>;
+  // Messages of the account you are acting as: yours, or the business chosen in the dashboard.
+  const me = ws.business?.account_id ?? session.account_id;
 
   return (
     <div className="container-page py-4 sm:py-6">
       <div className="mb-3 flex items-center gap-3">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
+        {ws.business && <span className="chip chip-on h-8 cursor-default">{ws.business.display_name}</span>}
         <span className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors duration-[var(--d-slow)] ${connected ? "text-trust" : "text-ink-faint"}`}
               role="status" aria-live="polite">
           <span className={`h-2 w-2 rounded-full ${connected ? "bg-trust" : "animate-pulse bg-ink-faint"}`} />
@@ -45,11 +50,11 @@ function Inbox() {
       </div>
       <div className="relative grid h-[calc(100dvh-150px)] min-h-[480px] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] ring-1 ring-line md:grid-cols-[360px_1fr]">
         <div className={`min-h-0 border-e border-line ${active ? "hidden md:flex" : "flex"} flex-col`}>
-          <ConversationList me={session.account_id} active={active} />
+          <ConversationList key={me} me={me} active={active} />
         </div>
         {active ? (
           <div key={active} className="thread-in flex min-h-0 flex-col">
-            <Thread conversationId={active} me={session.account_id} focusMessage={focus} />
+            <Thread conversationId={active} me={me} focusMessage={focus} />
           </div>
         ) : (
           <div className="hidden flex-col items-center justify-center gap-3 p-10 text-center text-ink-soft md:flex">

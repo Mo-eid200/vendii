@@ -59,7 +59,7 @@ def compiled() -> dict[str, dict]:
 
 
 def test_every_leaf_compiles(compiled):
-    assert len(compiled) == 12
+    assert len(compiled) == 30  # 8 real estate + 4 vehicles + 18 jobs
     assert set(compiled["real_estate.residential.apartments"]["$defs"]) == {"rent_long", "rent_short", "sale"}
     ev = compiled["vehicles.electric_vehicles.electric_cars"]["$defs"]["sale"]["properties"]
     assert ev["fuel_type"]["enum"] == ["electric"] and "battery_kwh" in ev
@@ -81,3 +81,18 @@ def test_seeded_model_must_match_make(compiled):
     schema = compiled["vehicles.cars"]
     bad = {"make": "bmw", "model": "golf", "year": 2019, "mileage_km": 1, "fuel_type": "diesel", "transmission": "manual"}
     assert [(e.field, e.code) for e in collect_errors(schema, "sale", bad, draft=False)] == [("model", "not_an_option")]
+
+
+def test_vehicles_rent_and_motorcycles_offer_only_motorcycle_makes(compiled):
+    cars = compiled["vehicles.cars"]["$defs"]
+    assert set(cars) == {"sale", "rent_short", "rent_long"}
+    car_makes = set(cars["sale"]["properties"]["make"]["enum"])
+    moto_makes = set(compiled["vehicles.motorcycles"]["$defs"]["sale"]["properties"]["make"]["enum"])
+    assert {"bmw", "toyota", "fiat", "mercedes_benz", "other"} <= car_makes and len(car_makes) > 80
+    assert "yamaha" in moto_makes and "fiat" not in moto_makes
+
+
+def test_jobs_have_their_own_fields(compiled):
+    job = compiled["jobs.it_software"]["$defs"]["job"]
+    assert {"employment_type", "work_mode"} <= set(job["required"])
+    assert "remote" in job["properties"]["work_mode"]["enum"]

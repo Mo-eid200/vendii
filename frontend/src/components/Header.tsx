@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Car, Check, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
+import { Briefcase, Building2, Car, Check, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
@@ -93,6 +93,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("main")}>
           <Link href={{ pathname: "/search", query: { sector: "real_estate" } }} className="btn-ghost h-9 px-3 text-sm"><Building2 size={16} /> {t("homes")}</Link>
           <Link href={{ pathname: "/search", query: { sector: "vehicles" } }} className="btn-ghost h-9 px-3 text-sm"><Car size={16} /> {t("vehicles")}</Link>
+          <Link href={{ pathname: "/search", query: { sector: "jobs" } }} className="btn-ghost h-9 px-3 text-sm"><Briefcase size={16} /> {t("jobs")}</Link>
           <Link href="/pros" className="btn-ghost h-9 px-3 text-sm"><Store size={16} /> {t("pros")}</Link>
         </nav>
         <div className="ms-auto flex items-center gap-2">

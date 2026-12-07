@@ -24,7 +24,8 @@ export default function SellPageWrapper() {
 }
 
 const RENT_PERIODS = ["day", "week", "month", "year"] as const;
-type RentPeriod = (typeof RENT_PERIODS)[number];
+const SALARY_PERIODS = ["hour", "month", "year"] as const;
+type RentPeriod = (typeof RENT_PERIODS)[number] | (typeof SALARY_PERIODS)[number];
 
 function SellPage() {
   const t = useTranslations("sell");
@@ -108,7 +109,9 @@ function SellPage() {
   });
   const leaves = useMemo(() => (categories.data ?? []).filter((c) => c.is_leaf), [categories.data]);
   const isRent = tx === "rent_long" || tx === "rent_short";
-  const period = isRent ? rentPeriod ?? (tx === "rent_long" ? "month" : "day") : "once";
+  const isJob = tx === "job";
+  const periods: readonly RentPeriod[] = isJob ? SALARY_PERIODS : RENT_PERIODS;
+  const period = isRent || isJob ? rentPeriod ?? (tx === "rent_short" ? "day" : "month") : "once";
 
   async function save(publish: boolean) {
     setBusy(true);
@@ -207,11 +210,12 @@ function SellPage() {
           <div className="space-y-6">
             <div>
               <label className="label" htmlFor="title">{t("listingTitle")}</label>
-              <input id="title" className="field" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+              <input id="title" className="field" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)}
+                     placeholder={isJob ? t("jobTitlePlaceholder") : undefined} />
             </div>
             <div className="grid grid-cols-[1fr_120px] gap-2">
               <div>
-                <label className="label" htmlFor="price">{t("price")}</label>
+                <label className="label" htmlFor="price">{isJob ? t("salary") : t("price")}</label>
                 <input id="price" className="field" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
               </div>
               <div>
@@ -221,16 +225,16 @@ function SellPage() {
                 </select>
               </div>
             </div>
-            {isRent && (
+            {(isRent || isJob) && (
               <div>
-                <p className="label">{t("rentPeriod")}</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("rentPeriod")}>
-                  {RENT_PERIODS.map((p) => (
+                <p className="label">{isJob ? t("salaryPeriod") : t("rentPeriod")}</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={isJob ? t("salaryPeriod") : t("rentPeriod")}>
+                  {periods.map((p) => (
                     <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setRentPeriod(p)}
                             className={`chip h-11 px-5 ${period === p ? "chip-on" : ""}`}>{t(`rentPeriods.${p}`)}</button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-sm text-ink-faint">{t("rentPeriodHint")}</p>
+                <p className="mt-1.5 text-sm text-ink-faint">{isJob ? t("salaryHint") : t("rentPeriodHint")}</p>
               </div>
             )}
             <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />

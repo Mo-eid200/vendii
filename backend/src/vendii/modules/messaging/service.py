@@ -9,6 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from vendii.config import get_settings
 from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.errors import Forbidden, NotFound, ValidationFailed
@@ -26,7 +27,7 @@ class StartIn(BaseModel):
 
 
 class SendIn(BaseModel):
-    kind: Literal["text", "image", "document", "location", "listing_card"] = "text"
+    kind: Literal["text", "image", "voice", "document", "location", "listing_card"] = "text"
     body: str | None = Field(default=None, max_length=MAX_BODY)
     payload: dict[str, Any] = Field(default_factory=dict)
     attachment_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
@@ -102,6 +103,10 @@ async def _insert_message(conn: AsyncConnection, ctx: RequestContext, conversati
         return _msg_out(existing)  # offline-queue retry: same message, no duplicate
     if body.kind == "text" and not (body.body and body.body.strip()):
         raise ValidationFailed("message is empty", code="empty_message")
+    if body.kind in {"image", "voice", "document"} and not body.attachment_ids:
+        raise ValidationFailed("attach the file first", code="attachment_required")
+    if body.kind == "location" and not _valid_point(body.payload):
+        raise ValidationFailed("send a latitude and longitude", code="bad_location")
     text = body.body.strip() if body.body else None
     # Flags never alter or block the message; the recipient sees a safety tip and trust gets a signal.
     flags = flags_for(text)
@@ -122,7 +127,8 @@ async def _insert_message(conn: AsyncConnection, ctx: RequestContext, conversati
     for pos, aid in enumerate(body.attachment_ids):
         await db.execute(conn, "INSERT INTO messaging.message_attachments (message_id, asset_id, position) "
                                "VALUES (:m, :a, :p)", {"m": msg_id, "a": aid, "p": pos})
-    preview = (text or f"[{body.kind}]")[:140]
+    icon = PREVIEW_ICON.get(body.kind, "")
+    preview = (f"{icon} {text}" if icon and text else text or icon or f"[{body.kind}]")[:140]
     await db.execute(conn, "UPDATE messaging.conversations SET last_message_at = now(), last_message_preview = :p "
                            "WHERE id = :c", {"p": preview, "c": conversation_id})
     await db.execute(conn, "UPDATE messaging.participants SET unread_count = unread_count + 1 "
@@ -140,6 +146,42 @@ async def _insert_message(conn: AsyncConnection, ctx: RequestContext, conversati
                payload={"message_id": str(msg_id), "kind": body.kind, "risk_flags": flags})
     assert row is not None
     return _msg_out(row)
+
+
+PREVIEW_ICON = {"image": "📷", "voice": "🎤", "document": "📄", "location": "📍", "listing_card": "🏷️"}
+
+
+def _valid_point(p: dict[str, Any]) -> bool:
+    try:
+        lat, lng = float(p["lat"]), float(p["lng"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return -90 <= lat <= 90 and -180 <= lng <= 180
+
+
+async def _attachments(conn: AsyncConnection, settings_public_url: str, message_ids: list[uuid.UUID]) -> dict[str, list[dict[str, Any]]]:
+    """Files on each message: photos with their sizes, voice notes and documents with a download URL."""
+    if not message_ids:
+        return {}
+    rows = await db.fetch_all(
+        conn,
+        "SELECT ma.message_id, ma.position, a.id, a.kind, a.mime_type, a.bytes, a.width, a.height, a.duration_ms, a.status, "
+        "a.storage_key, a.is_private, "
+        "(SELECT jsonb_object_agg(v.variant, v.storage_key) FROM media.variants v WHERE v.asset_id = a.id) AS variants "
+        "FROM messaging.message_attachments ma JOIN media.assets a ON a.id = ma.asset_id "
+        "WHERE ma.message_id = ANY(:ids) ORDER BY ma.message_id, ma.position",
+        {"ids": message_ids},
+    )
+    base = settings_public_url.rstrip("/")
+    out: dict[str, list[dict[str, Any]]] = {}
+    for r in rows:
+        variants = {k: f"{base}/{v}" for k, v in (r["variants"] or {}).items()}
+        out.setdefault(str(r["message_id"]), []).append({
+            "id": r["id"], "kind": r["kind"], "mime_type": r["mime_type"], "bytes": r["bytes"], "width": r["width"],
+            "height": r["height"], "duration_ms": r["duration_ms"], "status": r["status"],
+            "url": None if r["is_private"] else f"{base}/{r['storage_key']}", "variants": variants,
+        })
+    return out
 
 
 def _msg_out(r: dict[str, Any]) -> dict[str, Any]:
@@ -301,10 +343,18 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
         from vendii.modules.profiles.service import picture_urls
 
         pics = await picture_urls(conn, [p["picture"] for p in peers])
+        files = await _attachments(conn, get_settings().s3_public_url,
+                                   [r["id"] for r in rows[:limit] if r["kind"] in {"image", "voice", "document"}])
+        listing = await db.fetch_one(
+            conn,
+            "SELECT l.id, l.public_code, l.title, l.status, l.price_amount, l.price_currency, l.price_period, "
+            "d.card->'cover' AS cover FROM messaging.conversations c JOIN listing.listings l ON l.id = c.listing_id "
+            "LEFT JOIN search.listing_documents d ON d.listing_id = l.id WHERE c.id = :c", {"c": conversation_id})
     share = receipts.get(str(account), True) and all(receipts.get(str(p["account_id"]), True) for p in peers)
     read_ids = [str(p["last_read_message_id"]) for p in peers if p["last_read_message_id"]]
     delivered_ids = [str(p["last_delivered_message_id"]) for p in peers if p["last_delivered_message_id"]]
-    items = [{**_msg_out(r), "translation": r["translation"] if me["auto_translate"] else None} for r in rows[:limit]]
+    items = [{**_msg_out(r), "translation": r["translation"] if me["auto_translate"] else None,
+              "attachments": files.get(str(r["id"]), [])} for r in rows[:limit]]
     return {"items": items, "next_before": str(rows[limit - 1]["id"]) if len(rows) > limit else None,
             # Ticks: a message of yours is "seen" if its id <= peer_read_id, "delivered" if <= peer_delivered_id.
             "peer_read_id": (min(read_ids) if read_ids else None) if share else None,
@@ -312,6 +362,7 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
             "participants": [{**{k: p[k] for k in ("account_id", "role", "display_name", "handle", "kind",
                                                      "agent_enabled", "agent_name")},
                               "picture": pics.get(str(p["picture"])) if p["picture"] else None} for p in peers],
+            "listing": dict(listing) if listing else None,
             "my_agent": mine_agent, "pinned": me["pinned"], "archived": me.get("archived", False),
             "muted_until": me["muted_until"], "agent_paused": me.get("agent_paused", False)}
 

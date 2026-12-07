@@ -11,7 +11,7 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 
 "${psql_admin[@]}" -c "DROP DATABASE IF EXISTS $db" -c "CREATE DATABASE $db"
 python3 "$here/shim_for_vanilla_pg.py" "$sql"/0001_foundation.sql "$sql"/0002_seed.sql \
-  "$sql"/0003_hardening.sql "$sql"/0004_reference_data.sql "$sql"/0005_admin.sql "$sql"/0006_multicountry_trust_import.sql "$sql"/0007_profiles.sql "$sql"/0008_promotions_and_ads.sql "$sql"/0009_agents_signin_legal.sql "$sql"/0010_messenger_presence_agents.sql "$sql"/0011_plans_usage_workspaces.sql "$sql"/0012_vehicles_rentals.sql "$sql"/0013_business_accounts.sql > "$work/all.sql"
+  "$sql"/0003_hardening.sql "$sql"/0004_reference_data.sql "$sql"/0005_admin.sql "$sql"/0006_multicountry_trust_import.sql "$sql"/0007_profiles.sql "$sql"/0008_promotions_and_ads.sql "$sql"/0009_agents_signin_legal.sql "$sql"/0010_messenger_presence_agents.sql "$sql"/0011_plans_usage_workspaces.sql "$sql"/0012_vehicles_rentals.sql "$sql"/0013_business_accounts.sql "$sql"/0014_jobs.sql > "$work/all.sql"
 cp "$here/test_invariants.sql" "$work/"
 chmod -R a+rX "$work"
 

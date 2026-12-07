@@ -30,6 +30,7 @@ export function Footer() {
         <FooterCol title={t("buy")} links={[
           [t("homes"), { pathname: "/search", query: { sector: "real_estate" } }],
           [t("vehicles"), { pathname: "/search", query: { sector: "vehicles" } }],
+          [t("jobs"), { pathname: "/search", query: { sector: "jobs" } }],
           [t("pros"), "/pros"],
         ]} />
 

@@ -20,7 +20,8 @@
     "main": "Main",
     "viewProfile": "View your public profile",
     "actingAs": "Acting as",
-    "personal": "Personal account"
+    "personal": "Personal account",
+    "jobs": "Jobs"
   },
   "home": {
     "title": "Homes and cars, found by asking",
@@ -43,7 +44,9 @@
     "trust3Title": "Agencies and dealers",
     "trust3Body": "Browse professionals with their logo, hours, licence and every listing.",
     "spotlight": "In the spotlight",
-    "spotlightSub": "Hand-picked listings on VENDII Halo, the top placement on the site."
+    "spotlightSub": "Hand-picked listings on VENDII Halo, the top placement on the site.",
+    "jobs": "Jobs",
+    "jobsSub": "Work near you, from companies you can check"
   },
   "search": {
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
@@ -74,7 +77,8 @@
   "tx": {
     "sale": "For sale",
     "rent_long": "Long-term rent",
-    "rent_short": "Short-term rent"
+    "rent_short": "Short-term rent",
+    "job": "Job offer"
   },
   "period": {
     "once": "",
@@ -126,7 +130,14 @@
     "signInToSee": "Sign in to see the full number.",
     "agentOffer": "Let my agent negotiate",
     "agentOfferHint": "It answers the seller for you and never goes above your limit. You confirm the final price.",
-    "agentMax": "The most I'll pay"
+    "agentMax": "The most I'll pay",
+    "apply": "Apply now",
+    "askQuestion": "Ask a question",
+    "applyGreeting": "Hello, I would like to apply for this position. ",
+    "applyMessage": "Your message to the employer",
+    "attachCv": "Attach your CV (PDF or Word)",
+    "removeCv": "Remove CV",
+    "sendApplication": "Send application"
   },
   "sell": {
     "title": "Post a listing",
@@ -158,11 +169,16 @@
       "day": "Day",
       "week": "Week",
       "month": "Month",
-      "year": "Year"
+      "year": "Year",
+      "hour": "Hour"
     },
     "publishingAs": "Publishing as",
     "publishPersonally": "Publish personally instead",
-    "publishAsBusiness": "Publish as {name}"
+    "publishAsBusiness": "Publish as {name}",
+    "salaryPeriod": "Salary is per",
+    "salaryHint": "Leave the salary empty to show \"Salary on request\".",
+    "salary": "Salary",
+    "jobTitlePlaceholder": "e.g. Receptionist, full-time"
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -298,7 +314,39 @@
     "connecting": "Connecting…",
     "pickTitle": "Pick a conversation",
     "pickBody": "Messages, offers and your assistant's replies all appear here, as they happen.",
-    "showTranslation": "Show translation"
+    "showTranslation": "Show translation",
+    "attach": "Attach",
+    "attachPhotos": "Photos",
+    "attachDocument": "Document",
+    "attachLocation": "My location",
+    "recordVoice": "Record a voice message",
+    "sendVoice": "Send voice message",
+    "discard": "Discard",
+    "tooBig": "Files can be up to 25 MB.",
+    "noLocation": "Your location is not available. Allow location access and try again.",
+    "noMic": "Microphone is not available. Allow microphone access and try again.",
+    "play": "Play",
+    "pause": "Pause",
+    "voiceNote": "Voice message",
+    "document": "Document",
+    "download": "Download",
+    "sharedLocation": "Shared location",
+    "viewListing": "View listing",
+    "listingStatus": {
+      "reserved": "Reserved",
+      "sold": "Sold",
+      "rented": "Rented",
+      "paused": "Paused",
+      "expired": "Expired",
+      "under_offer": "Under offer",
+      "archived": "Removed"
+    },
+    "quick": {
+      "available": "Is it still available?",
+      "visit": "Can I come and see it?",
+      "price": "Is the price negotiable?",
+      "details": "Can you send more photos?"
+    }
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -335,7 +383,8 @@
   },
   "sectors": {
     "real_estate": "Real Estate",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "jobs": "Jobs"
   },
   "manage": {
     "pause": "Pause",
@@ -999,7 +1048,8 @@
     "security": "Security & privacy",
     "builtBy": "A product of OpenQCore",
     "pricing": "Pricing",
-    "business": "For businesses"
+    "business": "For businesses",
+    "jobs": "Jobs"
   },
   "pagination": {
     "label": "Pages",

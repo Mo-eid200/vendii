@@ -20,7 +20,8 @@
     "main": "Kryesore",
     "viewProfile": "Profili yt publik",
     "actingAs": "Vepron si",
-    "personal": "Llogaria personale"
+    "personal": "Llogaria personale",
+    "jobs": "Punë"
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",
@@ -43,7 +44,9 @@
     "trust3Title": "Agjenci dhe autosallone",
     "trust3Body": "Shfleto profesionistët me logo, orar, licencë dhe të gjitha njoftimet.",
     "spotlight": "Në qendër të vëmendjes",
-    "spotlightSub": "Njoftime të zgjedhura në VENDII Halo, vendi më i dukshëm në faqe."
+    "spotlightSub": "Njoftime të zgjedhura në VENDII Halo, vendi më i dukshëm në faqe.",
+    "jobs": "Punë",
+    "jobsSub": "Punë pranë teje, nga kompani që mund t'i verifikosh"
   },
   "search": {
     "results": "{count, plural, =0 {Asnjë rezultat} one {# rezultat} other {# rezultate}}",
@@ -74,7 +77,8 @@
   "tx": {
     "sale": "Në shitje",
     "rent_long": "Qira afatgjatë",
-    "rent_short": "Qira afatshkurtër"
+    "rent_short": "Qira afatshkurtër",
+    "job": "Ofertë pune"
   },
   "period": {
     "once": "",
@@ -126,7 +130,14 @@
     "signInToSee": "Hyni për të parë numrin e plotë.",
     "agentOffer": "Lëre agjentin tim të negociojë",
     "agentOfferHint": "I përgjigjet shitësit për ju dhe nuk e kalon kurrë kufirin tuaj. Ju konfirmoni çmimin final.",
-    "agentMax": "Sa më shumë që paguaj"
+    "agentMax": "Sa më shumë që paguaj",
+    "apply": "Apliko tani",
+    "askQuestion": "Bëj një pyetje",
+    "applyGreeting": "Përshëndetje, dëshiroj të aplikoj për këtë pozicion. ",
+    "applyMessage": "Mesazhi juaj për punëdhënësin",
+    "attachCv": "Bashkëngjit CV-në (PDF ose Word)",
+    "removeCv": "Hiq CV-në",
+    "sendApplication": "Dërgo aplikimin"
   },
   "sell": {
     "title": "Shto njoftim",
@@ -158,11 +169,16 @@
       "day": "Ditë",
       "week": "Javë",
       "month": "Muaj",
-      "year": "Vit"
+      "year": "Vit",
+      "hour": "Orë"
     },
     "publishingAs": "Publikon si",
     "publishPersonally": "Publiko personalisht",
-    "publishAsBusiness": "Publiko si {name}"
+    "publishAsBusiness": "Publiko si {name}",
+    "salaryPeriod": "Paga është për",
+    "salaryHint": "Lëre pagën bosh për të shfaqur \"Paga sipas marrëveshjes\".",
+    "salary": "Paga",
+    "jobTitlePlaceholder": "p.sh. Recepsionist, me kohë të plotë"
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -298,7 +314,39 @@
     "connecting": "Po lidhet…",
     "pickTitle": "Zgjidhni një bisedë",
     "pickBody": "Mesazhet, ofertat dhe përgjigjet e asistentit shfaqen këtu, në kohë reale.",
-    "showTranslation": "Shfaq përkthimin"
+    "showTranslation": "Shfaq përkthimin",
+    "attach": "Bashkëngjit",
+    "attachPhotos": "Foto",
+    "attachDocument": "Dokument",
+    "attachLocation": "Vendndodhja ime",
+    "recordVoice": "Regjistro mesazh zanor",
+    "sendVoice": "Dërgo mesazhin zanor",
+    "discard": "Hidh",
+    "tooBig": "Skedarët mund të jenë deri 25 MB.",
+    "noLocation": "Vendndodhja nuk është e disponueshme. Lejo qasjen dhe provo sërish.",
+    "noMic": "Mikrofoni nuk është i disponueshëm. Lejo qasjen dhe provo sërish.",
+    "play": "Luaj",
+    "pause": "Pauzë",
+    "voiceNote": "Mesazh zanor",
+    "document": "Dokument",
+    "download": "Shkarko",
+    "sharedLocation": "Vendndodhje e ndarë",
+    "viewListing": "Shiko njoftimin",
+    "listingStatus": {
+      "reserved": "I rezervuar",
+      "sold": "I shitur",
+      "rented": "Me qira",
+      "paused": "Në pauzë",
+      "expired": "I skaduar",
+      "under_offer": "Në negocim",
+      "archived": "I hequr"
+    },
+    "quick": {
+      "available": "A është ende në dispozicion?",
+      "visit": "A mund ta shoh?",
+      "price": "A negociohet çmimi?",
+      "details": "Mund të dërgoni më shumë foto?"
+    }
   },
   "errors": {
     "generic": "Diçka shkoi keq. Provo përsëri.",
@@ -335,7 +383,8 @@
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
-    "vehicles": "Automjete"
+    "vehicles": "Automjete",
+    "jobs": "Punë"
   },
   "manage": {
     "pause": "Pezullo",
@@ -983,7 +1032,8 @@
     "security": "Siguria & privatësia",
     "builtBy": "Një produkt i OpenQCore",
     "pricing": "Çmimet",
-    "business": "Për bizneset"
+    "business": "Për bizneset",
+    "jobs": "Punë"
   },
   "pagination": {
     "label": "Faqet",
