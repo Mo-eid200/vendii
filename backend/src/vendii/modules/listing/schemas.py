@@ -38,6 +38,29 @@ class ContactOptions(BaseModel):
     whatsapp: bool = False
 
 
+class ScreeningQuestion(BaseModel):
+    """A question applicants answer when they apply to a job (yes/no or one choice)."""
+    id: str = Field(min_length=1, max_length=24, pattern=r"^[a-z0-9_-]+$")
+    text: str = Field(min_length=3, max_length=200)
+    kind: Literal["yes_no", "choice"] = "yes_no"
+    options: list[str] = Field(default_factory=list, max_length=6)
+    required: bool = True
+    preferred: str | None = Field(default=None, max_length=80)   # the answer the employer hopes for; never shown to applicants
+
+    @model_validator(mode="after")
+    def _shape(self) -> ScreeningQuestion:
+        self.options = [o.strip()[:80] for o in self.options if o.strip()]
+        if self.kind == "choice" and len(self.options) < 2:
+            raise ValueError("a choice question needs at least two options")
+        if self.kind == "yes_no":
+            self.options = []
+            if self.preferred not in (None, "yes", "no"):
+                raise ValueError("the preferred answer of a yes/no question is yes or no")
+        elif self.preferred is not None and self.preferred not in self.options:
+            raise ValueError("the preferred answer must be one of the options")
+        return self
+
+
 class ListingCreate(BaseModel):
     category_id: uuid.UUID
     transaction_type: str = Field(max_length=20)
@@ -50,6 +73,7 @@ class ListingCreate(BaseModel):
     location: LocationIn | None = None
     attributes: dict[str, Any] = Field(default_factory=dict)
     contact_options: ContactOptions = ContactOptions()
+    screening: list[ScreeningQuestion] = Field(default_factory=list, max_length=10)   # jobs only
     on_behalf_of_account_id: uuid.UUID | None = None   # broker creating for an owner (needs delegation)
     source_url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://")  # set by the import tool
     import_attested: bool = False   # seller confirmed the imported listing is their own
@@ -69,6 +93,7 @@ class ListingPatch(BaseModel):
     location: LocationIn | None = None
     attributes: dict[str, Any] | None = None
     contact_options: ContactOptions | None = None
+    screening: list[ScreeningQuestion] | None = Field(default=None, max_length=10)
 
 
 class MediaAttach(BaseModel):
@@ -100,6 +125,7 @@ class ListingOut(BaseModel):
     price: dict[str, Any]
     location: dict[str, Any] | None
     attributes: dict[str, Any]
+    screening: list[dict[str, Any]] = []
     media: list[dict[str, Any]]
     seller: dict[str, Any]
     contact_options: dict[str, bool]

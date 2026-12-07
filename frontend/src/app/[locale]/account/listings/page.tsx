@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles } from "lucide-react";
+import { Bot, ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles, UsersRound } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -15,6 +15,7 @@ import type { AssistResult } from "@/lib/types";
 interface Row {
   id: string; public_code: string; status: string; title: string; price_amount: number | null; price_currency: string | null;
   quality_score: number | null; views: number | null; saves: number | null; conversations: number | null; expires_at: string | null;
+  sector_key?: string; applications?: number;
 }
 
 const TABS = [undefined, "active", "draft", "pending_review", "paused", "sold"] as const;
@@ -87,7 +88,12 @@ function AccountListings() {
                     <Sparkles size={14} /> {t("promote")}
                   </Link>
                 )}
-                {["active", "under_offer"].includes(r.status) && (
+                {r.sector_key === "jobs" && (
+                  <Link href={`/account/listings/${r.id}/applicants`} className="chip border-transparent bg-trust-tint text-trust">
+                    <UsersRound size={14} /> {t("applicants", { n: r.applications ?? 0 })}
+                  </Link>
+                )}
+                {["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
                   <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
                 )}
                 {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}

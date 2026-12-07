@@ -78,7 +78,12 @@
     "category": "Category",
     "seeAll": "See all",
     "list": "List",
-    "map": "Map"
+    "map": "Map",
+    "what": "What",
+    "type": "Type",
+    "field": "Field",
+    "salary": "Salary",
+    "pickTypeForMore": "Pick a type to see all its filters (rooms, floor, make, fuel…)."
   },
   "tx": {
     "sale": "For sale",
@@ -161,7 +166,8 @@
       "supermarket": "Supermarket",
       "park": "Park",
       "gym": "Gym"
-    }
+    },
+    "appliedAlready": "Applied — open the chat"
   },
   "sell": {
     "title": "Post a listing",
@@ -321,6 +327,23 @@
         "fair": "Within the usual range",
         "high": "Above the usual range: expect fewer messages"
       }
+    },
+    "screening": {
+      "title": "Questions for applicants",
+      "intro": "Yes/no or one choice. Mark the answer you hope for: applicants never see it, and the best matches come first in your list.",
+      "yesNoPlaceholder": "e.g. Do you have a driving licence?",
+      "choicePlaceholder": "e.g. Which shift suits you?",
+      "question": "Question {n}",
+      "option": "Option {n}",
+      "addOption": "Add option",
+      "required": "Required",
+      "preferred": "Preferred answer",
+      "noPreference": "No preference",
+      "yes": "Yes",
+      "no": "No",
+      "remove": "Remove question",
+      "addYesNo": "Yes/no question",
+      "addChoice": "Choice question"
     }
   },
   "auth": {
@@ -935,7 +958,8 @@
       "title": "Open a business account",
       "body": "Publish under your company name, add your team and verify your company e-mail.",
       "another": "Open another business"
-    }
+    },
+    "applicants": "{n, plural, =0 {Applicants} one {# applicant} other {# applicants}}"
   },
   "assist": {
     "title": "Listing coach",
@@ -1758,5 +1782,67 @@
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
     "logoRequired": "Add your company logo",
     "logoFailed": "Upload failed. Try another image."
+  },
+  "apply": {
+    "title": "Apply for this job",
+    "close": "Close",
+    "cvTitle": "Your CV",
+    "uploadCv": "Upload your CV",
+    "uploadCvHint": "PDF, Word or text. We fill in the form from it; you check everything before sending.",
+    "reading": "Reading…",
+    "filled": "Form filled from your CV",
+    "removeCv": "Remove CV",
+    "cvTooLarge": "The CV is too large (max 10 MB).",
+    "cvUnreadable": "We couldn't read text from this file. Fill in the form yourself; the CV is still attached.",
+    "cvFailed": "Upload failed. Try again.",
+    "aboutYou": "About you",
+    "fullName": "Full name",
+    "headline": "Current or desired role",
+    "email": "E-mail",
+    "phone": "Phone",
+    "location": "City",
+    "years": "Years of experience",
+    "skills": "Skills",
+    "skillsPlaceholder": "Separate with commas",
+    "questions": "The employer's questions",
+    "yes": "Yes",
+    "no": "No",
+    "note": "A short note (optional)",
+    "notePlaceholder": "Why you'd be a good fit, when you can start…",
+    "footer": "Sent to the employer in VENDII chat, with your CV.",
+    "cancel": "Cancel",
+    "send": "Send application",
+    "answerAll": "Answer the required questions.",
+    "nameNeeded": "Add your full name.",
+    "already": "You already applied to this job.",
+    "failed": "Couldn't send. Try again."
+  },
+  "applicants": {
+    "back": "My listings",
+    "title": "Applicants",
+    "count": "{n, plural, one {# applicant} other {# applicants}}",
+    "all": "All",
+    "none": "No applicants here yet.",
+    "notFound": "This job was not found.",
+    "years": "{n} yrs",
+    "fit": "Fit {m}/{total}",
+    "details": "Details",
+    "openChat": "Open chat",
+    "status": {
+      "applied": "New",
+      "shortlisted": "Shortlisted",
+      "interview": "Interview",
+      "offer": "Offer",
+      "hired": "Hired",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "move": {
+      "shortlisted": "Shortlist",
+      "interview": "Invite to interview",
+      "offer": "Make an offer",
+      "hired": "Mark hired",
+      "rejected": "Reject"
+    }
   }
 }

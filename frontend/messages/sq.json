@@ -78,7 +78,12 @@
     "category": "Kategoria",
     "seeAll": "Shiko të gjitha",
     "list": "Listë",
-    "map": "Hartë"
+    "map": "Hartë",
+    "what": "Çfarë",
+    "type": "Lloji",
+    "field": "Fusha",
+    "salary": "Paga",
+    "pickTypeForMore": "Zgjidh llojin për të parë të gjitha filtrat (dhoma, kati, marka, karburanti…)."
   },
   "tx": {
     "sale": "Në shitje",
@@ -161,7 +166,8 @@
       "supermarket": "Supermarket",
       "park": "Park",
       "gym": "Palestër"
-    }
+    },
+    "appliedAlready": "Ke aplikuar — hap chat-in"
   },
   "sell": {
     "title": "Shto njoftim",
@@ -321,6 +327,23 @@
         "fair": "Brenda intervalit të zakonshëm",
         "high": "Mbi intervalin e zakonshëm: prit më pak mesazhe"
       }
+    },
+    "screening": {
+      "title": "Pyetje për kandidatët",
+      "intro": "Po/jo ose një zgjedhje. Shëno përgjigjen që preferon: kandidatët nuk e shohin, dhe më të përshtatshmit dalin të parët.",
+      "yesNoPlaceholder": "p.sh. Keni patentë drejtimi?",
+      "choicePlaceholder": "p.sh. Cili turn ju përshtatet?",
+      "question": "Pyetja {n}",
+      "option": "Opsioni {n}",
+      "addOption": "Shto opsion",
+      "required": "E detyrueshme",
+      "preferred": "Përgjigjja e preferuar",
+      "noPreference": "Pa preferencë",
+      "yes": "Po",
+      "no": "Jo",
+      "remove": "Hiq pyetjen",
+      "addYesNo": "Pyetje po/jo",
+      "addChoice": "Pyetje me zgjedhje"
     }
   },
   "auth": {
@@ -919,7 +942,8 @@
       "title": "Hap një llogari biznesi",
       "body": "Publiko me emrin e biznesit, shto ekipin dhe verifiko email-in e kompanisë.",
       "another": "Hap një biznes tjetër"
-    }
+    },
+    "applicants": "Kandidatët ({n})"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -1742,5 +1766,67 @@
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
     "logoRequired": "Shto logon e kompanisë",
     "logoFailed": "Ngarkimi dështoi. Provo një imazh tjetër."
+  },
+  "apply": {
+    "title": "Apliko për këtë punë",
+    "close": "Mbyll",
+    "cvTitle": "CV-ja jote",
+    "uploadCv": "Ngarko CV-në",
+    "uploadCvHint": "PDF, Word ose tekst. Formulari plotësohet prej saj; ti kontrollon gjithçka para dërgimit.",
+    "reading": "Duke lexuar…",
+    "filled": "Formulari u plotësua nga CV-ja",
+    "removeCv": "Hiq CV-në",
+    "cvTooLarge": "CV-ja është shumë e madhe (maks. 10 MB).",
+    "cvUnreadable": "Nuk lexuam dot tekst nga ky skedar. Plotësoje vetë formularin; CV-ja mbetet e bashkangjitur.",
+    "cvFailed": "Ngarkimi dështoi. Provo përsëri.",
+    "aboutYou": "Rreth teje",
+    "fullName": "Emri i plotë",
+    "headline": "Roli aktual ose i dëshiruar",
+    "email": "E-mail",
+    "phone": "Telefoni",
+    "location": "Qyteti",
+    "years": "Vite përvojë",
+    "skills": "Aftësi",
+    "skillsPlaceholder": "Ndaji me presje",
+    "questions": "Pyetjet e punëdhënësit",
+    "yes": "Po",
+    "no": "Jo",
+    "note": "Një shënim i shkurtër (opsional)",
+    "notePlaceholder": "Pse je i përshtatshëm, kur mund të fillosh…",
+    "footer": "Dërgohet te punëdhënësi në chat-in e VENDII, me CV-në.",
+    "cancel": "Anulo",
+    "send": "Dërgo aplikimin",
+    "answerAll": "Përgjigju pyetjeve të detyrueshme.",
+    "nameNeeded": "Shto emrin e plotë.",
+    "already": "Ke aplikuar tashmë për këtë punë.",
+    "failed": "Nuk u dërgua. Provo përsëri."
+  },
+  "applicants": {
+    "back": "Njoftimet e mia",
+    "title": "Kandidatët",
+    "count": "{n} kandidatë",
+    "all": "Të gjithë",
+    "none": "Ende pa kandidatë.",
+    "notFound": "Puna nuk u gjet.",
+    "years": "{n} vjet",
+    "fit": "Përshtatje {m}/{total}",
+    "details": "Detaje",
+    "openChat": "Hap chat-in",
+    "status": {
+      "applied": "I ri",
+      "shortlisted": "Në listën e shkurtër",
+      "interview": "Intervistë",
+      "offer": "Ofertë",
+      "hired": "I punësuar",
+      "rejected": "Refuzuar",
+      "withdrawn": "Tërhequr"
+    },
+    "move": {
+      "shortlisted": "Në listën e shkurtër",
+      "interview": "Fto në intervistë",
+      "offer": "Bëj ofertë",
+      "hired": "I punësuar",
+      "rejected": "Refuzo"
+    }
   }
 }

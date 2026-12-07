@@ -26,6 +26,7 @@ dependencies = [
   "httpx>=0.28",
   "click>=8.1",
   "python-multipart>=0.0.17",
+  "pypdf>=5.1",                     # reading CVs (job applications)
 ]
 
 [project.optional-dependencies]

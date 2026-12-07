@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Briefcase, FileText, Heart, MessageCircle, HandCoins, X } from "lucide-react";
+import { Bot, Briefcase, CheckCircle2, Heart, MessageCircle, HandCoins } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link, useRouter } from "@/i18n/routing";
@@ -8,7 +8,7 @@ import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toMinor } from "@/lib/format";
 import type { Listing } from "@/lib/types";
-import { uploadMedia } from "@/lib/media";
+import { ApplyPanel, useMyApplication } from "./listing/ApplyPanel";
 
 export function ListingActions({ listing }: { listing: Listing }) {
   const t = useTranslations("listing");
@@ -17,8 +17,8 @@ export function ListingActions({ listing }: { listing: Listing }) {
   const { session } = useAuth();
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "message" | "offer" | "apply">("idle");
-  const [cv, setCv] = useState<File | null>(null);
   const job = listing.sector_key === "jobs";
+  const applied = useMyApplication(listing.id, job && Boolean(session) && !listing.is_owner);
   const [text, setText] = useState("");
   const [agentMax, setAgentMax] = useState("");
   const [useAgent, setUseAgent] = useState(false);
@@ -41,18 +41,10 @@ export function ListingActions({ listing }: { listing: Listing }) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === "message" || mode === "apply") {
+      if (mode === "message") {
         const r = await api<{ conversation_id: string }>("/v1/conversations", {
           method: "POST", body: { listing_id: listing.id, body: text, client_message_id: newClientId() },
         });
-        if (mode === "apply" && cv) {
-          // The CV travels as a document in the same conversation, so the employer has everything in one place.
-          const up = await uploadMedia(cv, "document", cv.type || "application/pdf", api);
-          await api(`/v1/conversations/${r.conversation_id}/messages`, {
-            method: "POST",
-            body: { kind: "document", attachment_ids: [up.asset_id], payload: { file_name: cv.name }, client_message_id: newClientId() },
-          });
-        }
         router.push(`/inbox?c=${r.conversation_id}`);
       } else {
         const amount = toMinor(text, listing.price.currency ?? "EUR");
@@ -81,11 +73,15 @@ export function ListingActions({ listing }: { listing: Listing }) {
     <div className="space-y-2">
       {mode === "idle" ? (
         <>
-          {job && listing.contact_options.chat && (
-            <button className="btn-primary w-full" onClick={() => { if (!requireLogin()) { setMode("apply"); setText(t("applyGreeting")); } }}>
+          {job && listing.contact_options.chat && (applied.data ? (
+            <Link href={applied.data.conversation_id ? `/inbox?c=${applied.data.conversation_id}` : "/inbox"} className="btn-outline w-full">
+              <CheckCircle2 size={18} className="text-trust" /> {t("appliedAlready")}
+            </Link>
+          ) : (
+            <button className="btn-primary w-full" onClick={() => { if (!requireLogin()) setMode("apply"); }}>
               <Briefcase size={18} /> {t("apply")}
             </button>
-          )}
+          ))}
           {listing.contact_options.chat && (
             <button className={job ? "btn-outline w-full" : "btn-primary w-full"} onClick={() => !requireLogin() && setMode("message")}>
               <MessageCircle size={18} /> {job ? t("askQuestion") : t("message")}
@@ -111,26 +107,11 @@ export function ListingActions({ listing }: { listing: Listing }) {
             {saved ? t("saved") : t("save")}
           </button>
         </>
+      ) : mode === "apply" ? (
+        <ApplyPanel listing={listing} onClose={() => { setMode("idle"); void applied.refetch(); }} />
       ) : (
         <form className="appear space-y-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          {mode === "apply" ? (
-            <>
-              <textarea className="field h-32 py-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} required autoFocus
-                        aria-label={t("applyMessage")} dir="auto" />
-              {cv ? (
-                <div className="flex items-center gap-2 rounded-[var(--radius-control)] bg-canvas p-2.5 text-sm">
-                  <FileText size={17} className="shrink-0 text-cobalt" /> <span className="min-w-0 flex-1 truncate">{cv.name}</span>
-                  <button type="button" className="btn-ghost h-8 w-8 p-0" onClick={() => setCv(null)} aria-label={t("removeCv")}><X size={15} /></button>
-                </div>
-              ) : (
-                <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-dashed border-line-strong p-3 text-sm text-ink-soft hover:border-cobalt hover:text-cobalt">
-                  <FileText size={17} /> {t("attachCv")}
-                  <input type="file" hidden accept=".pdf,.doc,.docx,application/pdf"
-                         onChange={(e) => { const f = e.target.files?.[0]; if (f && f.size <= 25 * 1024 * 1024) setCv(f); e.target.value = ""; }} />
-                </label>
-              )}
-            </>
-          ) : mode === "message" ? (
+          {mode === "message" ? (
             <textarea className="field h-28 py-3" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} required autoFocus />
           ) : (
             <>
@@ -149,7 +130,7 @@ export function ListingActions({ listing }: { listing: Listing }) {
           )}
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="btn-primary flex-1">{mode === "apply" ? t("sendApplication") : mode === "message" ? t("message") : t("makeOffer")}</button>
+            <button type="submit" disabled={busy} className="btn-primary flex-1">{mode === "message" ? t("message") : t("makeOffer")}</button>
             <button type="button" className="btn-ghost" onClick={() => setMode("idle")}>×</button>
           </div>
         </form>

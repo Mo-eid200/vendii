@@ -23,6 +23,7 @@ from vendii.modules.catalog.router import router as catalog_router
 from vendii.modules.geo.router import router as geo_router
 from vendii.modules.identity.router import router as identity_router
 from vendii.modules.integrations.router import router as integrations_router
+from vendii.modules.jobs.router import router as jobs_router
 from vendii.modules.listing.router import router as listing_router
 from vendii.modules.media.router import router as media_router
 from vendii.modules.messaging.router import router as messaging_router
@@ -81,7 +82,7 @@ def create_app() -> FastAPI:
 
     for r in (identity_router, geo_router, catalog_router, media_router, listing_router, search_router,
               messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, promotions_router, adslots_router, billing_router,
-              integrations_router, admin_router):
+              integrations_router, jobs_router, admin_router):
         app.include_router(r)
 
     @app.get("/healthz", include_in_schema=False)

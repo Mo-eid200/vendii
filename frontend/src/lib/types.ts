@@ -107,6 +107,8 @@ export interface Listing {
   promo?: Promo;
   contact_options: { chat: boolean; phone: boolean; whatsapp: boolean };
   phone_hint?: string | null;
+  /** Job posts: questions applicants answer (the preferred answer is only sent to the owner). */
+  screening?: { id: string; text: string; kind: "yes_no" | "choice"; options: string[]; required: boolean; preferred?: string | null }[];
   quality_score: number | null;
   published_at: string | null;
   is_owner: boolean;

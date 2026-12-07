@@ -16,6 +16,7 @@ import type { Category, CategorySchema, FilterField } from "@/lib/types";
 export function SearchFilters({ categories, current }: { categories: Category[]; current: Record<string, string> }) {
   const t = useTranslations("search");
   const tx = useTranslations("tx");
+  const ts = useTranslations("sectors");
   const locale = useLocale();
   const router = useRouter();
   const [draft, setDraft] = useState<Record<string, string>>(current);
@@ -46,8 +47,18 @@ export function SearchFilters({ categories, current }: { categories: Category[];
     router.push({ pathname: "/search", query: q });
   };
 
-  const roots = categories.filter((c) => c.depth <= 2);
-  const leaves = categories.filter((c) => c.is_leaf && (!draft.category || c.path.startsWith(draft.category.split(".").slice(0, 2).join("."))));
+  const sector = draft.sector ?? draft.category?.split(".")[0];
+  const typeChoices = categories.filter((c) => c.is_leaf && c.sector_key === sector);
+  const deals = (sector === "jobs" ? [] : sector === "vehicles" ? ["sale", "rent_long", "rent_short"] : ["sale", "rent_long", "rent_short"])
+    .filter((k) => k !== "rent_short" || sector === "vehicles" || flag("short_term_booking"))
+    .filter((k) => !leaf || leaf.transaction_types.includes(k));
+  const pickSector = (k: string) => setDraft((): Record<string, string> => (sector === k ? {} : { sector: k }));
+  const pickType = (path: string) => setDraft((d) => {
+    const next: Record<string, string> = Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("a.")));
+    if (d.category === path) delete next.category; else next.category = path;
+    if (sector) next.sector = sector;
+    return next;
+  });
 
   return (
     <form
@@ -59,27 +70,45 @@ export function SearchFilters({ categories, current }: { categories: Category[];
     >
       <h2 className="text-lg font-bold">{t("filters")}</h2>
 
-      <div>
-        <label className="label" htmlFor="f-cat">{t("category")}</label>
-        <select id="f-cat" className="field" value={draft.category ?? ""} onChange={(e) => set("category", e.target.value || undefined)}>
-          <option value="">{t("any")}</option>
-          {roots.map((c) => (
-            <option key={c.id} value={c.path}>{"— ".repeat(c.depth - 1)}{c.name}</option>
-          ))}
-          {leaves.filter((c) => c.depth > 2).map((c) => (
-            <option key={c.id} value={c.path}>{"— ".repeat(c.depth - 1)}{c.name}</option>
-          ))}
-        </select>
-      </div>
-
       <fieldset>
-        <legend className="label">{t("price")}</legend>
-        <div className="flex flex-wrap gap-1.5 pb-2">
-          {(["sale", "rent_long", "rent_short"] as const).filter((k) => k !== "rent_short" || flag("short_term_booking")).map((k) => (
-            <button type="button" key={k} onClick={() => set("tx", draft.tx === k ? undefined : k)}
-                    className={`chip h-8 ${draft.tx === k ? "chip-on" : ""}`}>{tx(k)}</button>
+        <legend className="label">{t("what")}</legend>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(["real_estate", "vehicles", "jobs"] as const).map((k) => (
+            <button type="button" key={k} onClick={() => pickSector(k)} aria-pressed={sector === k}
+                    className={`chip h-10 justify-center px-2 text-[13px] ${sector === k ? "chip-on" : ""}`}>{ts(k)}</button>
           ))}
         </div>
+      </fieldset>
+
+      {typeChoices.length > 0 && (
+        <fieldset>
+          <legend className="label">{sector === "jobs" ? t("field") : t("type")}</legend>
+          {typeChoices.length > 10 ? (
+            <select className="field" value={draft.category ?? ""} onChange={(e) => e.target.value ? pickType(e.target.value) : set("category", undefined)}>
+              <option value="">{t("any")}</option>
+              {typeChoices.map((c) => <option key={c.id} value={c.path}>{c.name}</option>)}
+            </select>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {typeChoices.map((c) => (
+                <button type="button" key={c.id} onClick={() => pickType(c.path)} aria-pressed={draft.category === c.path}
+                        className={`chip h-8 ${draft.category === c.path ? "chip-on" : ""}`}>{c.name}</button>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      <fieldset>
+        <legend className="label">{sector === "jobs" ? t("salary") : t("price")}</legend>
+        {deals.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pb-2">
+            {deals.map((k) => (
+              <button type="button" key={k} onClick={() => set("tx", draft.tx === k ? undefined : k)}
+                      className={`chip h-8 ${draft.tx === k ? "chip-on" : ""}`}>{tx(k)}</button>
+            ))}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <input className="field" inputMode="decimal" placeholder={t("min")} value={draft.price_min ?? ""}
                  onChange={(e) => set("price_min", e.target.value)} aria-label={`${t("price")} ${t("min")}`} />
@@ -87,6 +116,8 @@ export function SearchFilters({ categories, current }: { categories: Category[];
                  onChange={(e) => set("price_max", e.target.value)} aria-label={`${t("price")} ${t("max")}`} />
         </div>
       </fieldset>
+
+      {!leaf && sector && <p className="text-sm text-ink-soft">{t("pickTypeForMore")}</p>}
 
       {filters.map((f) => (
         <DynamicFilter key={f.key} field={f} locale={locale} value={draft[`a.${f.key}`]} parentValue={f.depends_on ? draft[`a.${f.depends_on}`] : undefined}
@@ -130,6 +161,18 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
   const options = (field.options ?? []).filter((o) => !field.depends_on || !parentValue || parentValue.split(",").includes(o.parent ?? ""));
   if (field.depends_on && !parentValue) return null; // e.g. pick a make before models appear
   const picked = new Set((value ?? "").split(",").filter(Boolean));
+  if (options.length > 12) {
+    // Long lists (makes, models) read better as a list than as a wall of chips.
+    return (
+      <label className="block">
+        <span className="label">{label}</span>
+        <select className="field" value={[...picked][0] ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
+          <option value="">—</option>
+          {options.map((o) => <option key={o.value} value={o.value}>{pick(o.label, locale)}</option>)}
+        </select>
+      </label>
+    );
+  }
   const toggle = (v: string) => {
     if (field.widget === "select") return onChange(picked.has(v) ? undefined : v);
     picked.has(v) ? picked.delete(v) : picked.add(v);

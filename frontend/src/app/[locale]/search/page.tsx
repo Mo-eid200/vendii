@@ -37,7 +37,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     api<SearchResponse>("/v1/search", { query: { limit: view === "map" ? 60 : 24, page: apiQuery.cursor ? undefined : apiQuery.page ?? "1", ...apiQuery }, locale, revalidate: 15 }).catch(
       (): SearchResponse => ({ items: [], next_cursor: null, total: 0 }),
     ),
-    api<Category[]>("/v1/catalog/categories", { query: { sector: query.sector }, locale, revalidate: 300 }).catch(() => []),
+    api<Category[]>("/v1/catalog/categories", { locale, revalidate: 300 }).catch(() => []),
   ]);
   const searchSlots = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "search", sector: query.sector }, locale, revalidate: 60 })
     .then((r) => r.slots).catch(() => [] as Slot[]);

@@ -92,6 +92,21 @@ async def _apply_location(conn: AsyncConnection, listing_id: uuid.UUID, loc: s.L
         )
 
 
+def _screening(sector: str, questions: list[s.ScreeningQuestion]) -> list[dict[str, Any]]:
+    if not questions:
+        return []
+    if sector != "jobs":
+        raise ValidationFailed("screening questions are for job posts", code="screening_jobs_only")
+    if len({q.id for q in questions}) != len(questions):
+        raise ValidationFailed("each question needs its own id", code="screening_duplicate_id")
+    return [q.model_dump() for q in questions]
+
+
+def public_screening(questions: list[dict[str, Any]] | None, *, owner: bool) -> list[dict[str, Any]]:
+    """Applicants see the questions, never which answer the employer prefers."""
+    return [q if owner else {k: v for k, v in q.items() if k != "preferred"} for q in (questions or [])]
+
+
 async def _eur(conn: AsyncConnection, amount: int | None, currency: str | None) -> int | None:
     if amount is None or currency is None:
         return None
@@ -134,9 +149,9 @@ async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate)
               (id, account_id, managed_by_account_id, created_by_user_id, seller_type, sector_key, category_id,
                transaction_type, schema_version, country_code, title, description, summary, original_locale,
                price_amount, price_currency, price_period, price_negotiable, deposit_amount, price_eur_minor,
-               attributes, contact_options)
+               attributes, contact_options, screening)
             VALUES (:id, :acc, :mgr, :uid, :st, :sector, :cat, :tx, :sv, :cc, :title, :desc, :summary, :loc,
-                    :pa, :pc, :pp, :pn, :dep, :eur, CAST(:attrs AS jsonb), CAST(:contact AS jsonb))
+                    :pa, :pc, :pp, :pn, :dep, :eur, CAST(:attrs AS jsonb), CAST(:contact AS jsonb), CAST(:screen AS jsonb))
             """,
             {"id": listing_id, "acc": owner, "mgr": managed_by, "uid": ctx.actor.user_id, "st": body.seller_type,
              "sector": cat["sector_key"], "cat": body.category_id, "tx": body.transaction_type,
@@ -145,7 +160,8 @@ async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate)
              "pc": body.price.currency if price_amount is not None else None,
              "pp": body.price.period, "pn": body.price.negotiable, "dep": body.price.deposit_amount,
              "eur": await _eur(conn, price_amount, body.price.currency), "attrs": db.jsonb(body.attributes),
-             "contact": db.jsonb(body.contact_options.model_dump())},
+             "contact": db.jsonb(body.contact_options.model_dump()),
+             "screen": db.jsonb(_screening(cat["sector_key"], body.screening))},
         )
         await db.execute(conn, "INSERT INTO listing.stats (listing_id) VALUES (:id)", {"id": listing_id})
         if body.source_url:
@@ -188,6 +204,8 @@ async def update(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID,
             sets["summary"] = " ".join(patch.summary.split())
         if patch.contact_options is not None:
             sets["contact_options"] = db.jsonb(patch.contact_options.model_dump())
+        if patch.screening is not None:
+            sets["screening"] = db.jsonb(_screening(cur["sector_key"], patch.screening))
         if patch.price is not None:
             p = patch.price
             sets.update(price_amount=p.amount, price_currency=p.currency if p.amount is not None else None,
@@ -464,6 +482,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         price={"amount": row["price_amount"], "currency": row["price_currency"], "period": row["price_period"],
                "negotiable": row["price_negotiable"], "deposit_amount": row["deposit_amount"]},
         location=location, attributes=attributes,
+        screening=public_screening(row.get("screening"), owner=is_owner),
         media=[{"asset_id": m["asset_id"], "position": m["position"], "is_cover": m["is_cover"], "tag": m["tag"],
                 "status": m["status"], "width": m["width"], "height": m["height"],
                 "urls": {k: public_url(settings, v) for k, v in m["variants"].items()}} for m in media],
@@ -482,7 +501,8 @@ async def my_listings(ctx: RequestContext, status: str | None, limit: int, befor
         return await db.fetch_all(
             conn,
             "SELECT l.id, l.public_code, l.status, l.title, l.price_amount, l.price_currency, l.price_period, "
-            "l.quality_score, l.published_at, l.expires_at, l.updated_at, s.views, s.saves, s.conversations "
+            "l.quality_score, l.published_at, l.expires_at, l.updated_at, s.views, s.saves, s.conversations, l.sector_key, "
+            "(SELECT count(*) FROM listing.job_applications j WHERE j.listing_id = l.id) AS applications "
             "FROM listing.listings l LEFT JOIN listing.stats s ON s.listing_id = l.id "
             "WHERE (l.account_id = :a OR l.managed_by_account_id = :a) AND l.deleted_at IS NULL "
             "AND (CAST(:st AS text) IS NULL OR l.status = :st) "

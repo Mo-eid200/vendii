@@ -10,6 +10,7 @@ import { ContactChoice, useContactReady, type Contact } from "@/components/sell/
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
 import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker";
 import { PriceRange } from "@/components/sell/PriceRange";
+import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/components/sell/ScreeningEditor";
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
@@ -59,6 +60,7 @@ function SellPage() {
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [cover, setCover] = useState<string | null>(null);
   const [contact, setContact] = useState<Contact>({ chat: true, phone: false, whatsapp: true });
+  const [screening, setScreening] = useState<ScreeningQuestion[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,6 +159,7 @@ function SellPage() {
         } : null,
         attributes: attrs,
         contact_options: contact,
+        ...(isJob ? { screening: cleanScreening(screening) } : {}),
         ...(source && !listingId ? { source_url: source, import_attested: true } : {}),
       };
       let id = listingId;
@@ -293,6 +296,7 @@ function SellPage() {
                   </div>
                 )}
                 <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
+                {isJob && <ScreeningEditor value={screening} onChange={setScreening} />}
                 {missingRequired.length > 0 && title.trim().length >= 5 && (
                   <p className="text-sm text-ink-soft">{t("requiredLeft", { n: missingRequired.length })}</p>
                 )}

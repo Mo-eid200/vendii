@@ -89,7 +89,12 @@
   "search": {
     "seeAll": "Vedi tutti",
     "list": "Elenco",
-    "map": "Mappa"
+    "map": "Mappa",
+    "what": "Cosa",
+    "type": "Tipo",
+    "field": "Settore",
+    "salary": "Stipendio",
+    "pickTypeForMore": "Scegli il tipo per vedere tutti i filtri (locali, piano, marca, alimentazione…)."
   },
   "trust": {
     "level": {
@@ -294,7 +299,8 @@
       "title": "Apri un account business",
       "body": "Pubblica a nome della tua azienda, aggiungi il team e verifica l'e-mail aziendale.",
       "another": "Apri un'altra azienda"
-    }
+    },
+    "applicants": "Candidati ({n})"
   },
   "header": {
     "notificationsTitle": "Notifiche",
@@ -581,7 +587,24 @@
         "high": "Sopra la fascia abituale: meno messaggi"
       }
     },
-    "step": "Passo {n} di {total}"
+    "step": "Passo {n} di {total}",
+    "screening": {
+      "title": "Domande per i candidati",
+      "intro": "Sì/no o una scelta. Indica la risposta che preferisci: i candidati non la vedono e i più adatti compaiono per primi.",
+      "yesNoPlaceholder": "es. Hai la patente?",
+      "choicePlaceholder": "es. Quale turno preferisci?",
+      "question": "Domanda {n}",
+      "option": "Opzione {n}",
+      "addOption": "Aggiungi opzione",
+      "required": "Obbligatoria",
+      "preferred": "Risposta preferita",
+      "noPreference": "Nessuna preferenza",
+      "yes": "Sì",
+      "no": "No",
+      "remove": "Rimuovi domanda",
+      "addYesNo": "Domanda sì/no",
+      "addChoice": "Domanda a scelta"
+    }
   },
   "period": {
     "once": "",
@@ -717,9 +740,72 @@
       "supermarket": "Supermercato",
       "park": "Parco",
       "gym": "Palestra"
-    }
+    },
+    "appliedAlready": "Candidatura inviata — apri la chat"
   },
   "groups": {
     "payment": "Pagamento"
+  },
+  "apply": {
+    "title": "Candidati a questo lavoro",
+    "close": "Chiudi",
+    "cvTitle": "Il tuo CV",
+    "uploadCv": "Carica il CV",
+    "uploadCvHint": "PDF, Word o testo. Compiliamo il modulo dal CV; controlli tutto prima dell'invio.",
+    "reading": "Lettura…",
+    "filled": "Modulo compilato dal CV",
+    "removeCv": "Rimuovi CV",
+    "cvTooLarge": "Il CV è troppo grande (max 10 MB).",
+    "cvUnreadable": "Non riusciamo a leggere il testo di questo file. Compila tu il modulo; il CV resta allegato.",
+    "cvFailed": "Caricamento non riuscito. Riprova.",
+    "aboutYou": "Su di te",
+    "fullName": "Nome e cognome",
+    "headline": "Ruolo attuale o desiderato",
+    "email": "E-mail",
+    "phone": "Telefono",
+    "location": "Città",
+    "years": "Anni di esperienza",
+    "skills": "Competenze",
+    "skillsPlaceholder": "Separate da virgole",
+    "questions": "Le domande del datore di lavoro",
+    "yes": "Sì",
+    "no": "No",
+    "note": "Una breve nota (facoltativa)",
+    "notePlaceholder": "Perché sei adatto, quando puoi iniziare…",
+    "footer": "Inviata al datore di lavoro nella chat VENDII, con il tuo CV.",
+    "cancel": "Annulla",
+    "send": "Invia candidatura",
+    "answerAll": "Rispondi alle domande obbligatorie.",
+    "nameNeeded": "Aggiungi nome e cognome.",
+    "already": "Ti sei già candidato a questo lavoro.",
+    "failed": "Invio non riuscito. Riprova."
+  },
+  "applicants": {
+    "back": "I miei annunci",
+    "title": "Candidati",
+    "count": "{n} candidati",
+    "all": "Tutti",
+    "none": "Ancora nessun candidato.",
+    "notFound": "Lavoro non trovato.",
+    "years": "{n} anni",
+    "fit": "Corrispondenza {m}/{total}",
+    "details": "Dettagli",
+    "openChat": "Apri la chat",
+    "status": {
+      "applied": "Nuovo",
+      "shortlisted": "Preselezionato",
+      "interview": "Colloquio",
+      "offer": "Offerta",
+      "hired": "Assunto",
+      "rejected": "Rifiutato",
+      "withdrawn": "Ritirato"
+    },
+    "move": {
+      "shortlisted": "Preseleziona",
+      "interview": "Invita al colloquio",
+      "offer": "Fai un'offerta",
+      "hired": "Assunto",
+      "rejected": "Rifiuta"
+    }
   }
 }
