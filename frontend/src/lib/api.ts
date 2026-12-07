@@ -82,7 +82,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   let res: Response;
   try {
     res = await send(tokens?.get() ?? null);
-    if (res.status === 401 && tokens) {
+    if (res.status === 401 && tokens && path !== "/v1/auth/refresh") {
       const fresh = await tokens.refresh();
       if (fresh) res = await send(fresh);
     }
