@@ -59,8 +59,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     api<{ items: ListingCard[] }>(`/v1/listings/${l.id}/similar`, { locale, revalidate: 300 }).catch(() => ({ items: [] })),
     getCardLabels(),
   ]);
-  const sidebarAd = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
-    .then((r) => r.slots.find((x) => x.key === "listing.sidebar")).catch(() => undefined);
+  const detailSlots = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
+    .then((r) => r.slots).catch(() => [] as Slot[]);
+  const sidebarAd = detailSlots.find((x) => x.key === "listing.sidebar");
+  const belowAd = detailSlots.find((x) => x.key === "listing.below_details");
   const tc = await getTranslations("card");
   const flash = l.promo?.flash && new Date(l.promo.flash.until).getTime() > Date.now() ? l.promo.flash : null;
   const tier = l.promo?.tier ?? null;
@@ -179,6 +181,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </section>
           )}
 
+          {belowAd && <AdSlot slot={belowAd} />}
           <PriceInsight listingId={l.id} />
           {l.sector_key === "real_estate" && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
             <MortgageCalculator price={l.price.amount} currency={l.price.currency} />

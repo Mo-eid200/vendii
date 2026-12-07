@@ -46,7 +46,13 @@
     "spotlight": "In the spotlight",
     "spotlightSub": "Hand-picked listings on VENDII Halo, the top placement on the site.",
     "jobs": "Jobs",
-    "jobsSub": "Work near you, from companies you can check"
+    "jobsSub": "Work near you, from companies you can check",
+    "rowHomes": "Homes",
+    "rowHomesSub": "Promoted first, then the newest",
+    "rowVehicles": "Vehicles",
+    "rowVehiclesSub": "Cars, motorcycles and more",
+    "rowJobs": "Jobs",
+    "rowJobsSub": "Companies and people hiring now"
   },
   "search": {
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
@@ -234,7 +240,88 @@
     "photosSkipped": "{n, plural, one {# photo wasn't added} other {# photos weren't added}}: your plan allows {limit} per listing.",
     "photoLimitReached": "You've used all {limit} photos on your plan.",
     "upgradeForPhotos": "See plans",
-    "photoLimitSave": "This listing has more photos than your plan allows. Remove some or upgrade."
+    "photoLimitSave": "This listing has more photos than your plan allows. Remove some or upgrade.",
+    "pick": {
+      "what": "What are you posting?",
+      "type": "Which type?",
+      "field": "Which field is the job in?",
+      "deal": "Sale or rent?",
+      "period": "Rent per",
+      "installmentsHint": "You'll add the down payment and the number of years in the details.",
+      "sectors": {
+        "real_estate": "Property",
+        "vehicles": "Vehicles",
+        "jobs": "Jobs"
+      },
+      "sectorsSub": {
+        "real_estate": "Apartments, houses, villas, land, offices",
+        "vehicles": "Cars, motorcycles, scooters, vans",
+        "jobs": "Hire someone or post a vacancy"
+      },
+      "groups": {
+        "residential": "Homes",
+        "commercial": "Commercial",
+        "land": "Land"
+      },
+      "land": {
+        "agricultural": "Agricultural land",
+        "building": "Building land"
+      },
+      "deals": {
+        "sale": "For sale",
+        "installments": "Sale in installments",
+        "rent": "For rent"
+      }
+    },
+    "steps": {
+      "what": "What",
+      "details": "Details",
+      "where": "Location",
+      "publish": "Photos & publish"
+    },
+    "change": "Change",
+    "titlePlaceholder": "e.g. Bright 2+1 with balcony near Blloku",
+    "rentPrice": "Rent per {period}",
+    "requiredLeft": "{n, plural, one {# required field left} other {# required fields left}}",
+    "whereSearch": "Type the city or neighbourhood: Tiranë, Blloku, Durrës…",
+    "descriptionPlaceholder": "What makes it worth seeing? Condition, light, neighbourhood, what's included…",
+    "descriptionHint": "At least 20 characters. Write it like you'd tell a friend.",
+    "summary": "One-line summary for the card",
+    "summaryPlaceholder": "e.g. Renovated, sea view, 5 min from the beach",
+    "summaryHint": "Shown under the title on every card.",
+    "contact": {
+      "title": "How buyers reach you",
+      "verifyFirst": "Calls and WhatsApp need a verified phone number. It takes a minute:",
+      "chat": {
+        "title": "VENDII chat",
+        "body": "Always on"
+      },
+      "phone": {
+        "title": "Phone calls",
+        "body": "Number shown on request"
+      },
+      "whatsapp": {
+        "title": "WhatsApp",
+        "body": "Message you directly"
+      }
+    },
+    "need": {
+      "photo": "Add at least one photo",
+      "description": "Write a short description",
+      "phone": "Verify your phone, or untick calls and WhatsApp"
+    },
+    "publishChanges": "Publish",
+    "range": {
+      "title": "Usual price for this area",
+      "none": "Not enough similar listings here yet to show a price range.",
+      "perM2": "per m²",
+      "basedOn": "From {count} similar listings nearby",
+      "position": {
+        "low": "Below the usual range: it will get attention",
+        "fair": "Within the usual range",
+        "high": "Above the usual range: expect fewer messages"
+      }
+    }
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -578,7 +665,8 @@
     "photoOf": "Photo {n} of {total}",
     "flash": "Flash deal",
     "endsIn": "ends in",
-    "halo": "VENDII Halo"
+    "halo": "VENDII Halo",
+    "views": "{n} views"
   },
   "sellerType": {
     "private": "Private seller",
@@ -599,7 +687,8 @@
     "rental": "Rental terms",
     "history": "History & papers",
     "equipment": "Equipment",
-    "legacy": "More"
+    "legacy": "More",
+    "payment": "Payment"
   },
   "chips": {
     "from": "from {v}",
@@ -1664,6 +1753,10 @@
       "leave": "Leave",
       "leaveConfirm": "Leave this business? You will lose access to its listings and chats.",
       "rolesHelp": "Admins manage the company and team. Managers and agents publish listings, answer chats and negotiate. Members can view."
-    }
+    },
+    "logo": "Company logo",
+    "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
+    "logoRequired": "Add your company logo",
+    "logoFailed": "Upload failed. Try another image."
   }
 }

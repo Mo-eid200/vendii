@@ -46,7 +46,13 @@
     "spotlight": "Në qendër të vëmendjes",
     "spotlightSub": "Njoftime të zgjedhura në VENDII Halo, vendi më i dukshëm në faqe.",
     "jobs": "Punë",
-    "jobsSub": "Punë pranë teje, nga kompani që mund t'i verifikosh"
+    "jobsSub": "Punë pranë teje, nga kompani që mund t'i verifikosh",
+    "rowHomes": "Prona",
+    "rowHomesSub": "Të promovuarat së pari, pastaj më të rejat",
+    "rowVehicles": "Mjete",
+    "rowVehiclesSub": "Makina, motorë e më shumë",
+    "rowJobs": "Punë",
+    "rowJobsSub": "Kompani dhe njerëz që punësojnë tani"
   },
   "search": {
     "results": "{count, plural, =0 {Asnjë rezultat} one {# rezultat} other {# rezultate}}",
@@ -234,7 +240,88 @@
     "photosSkipped": "{n} foto nuk u shtuan: plani yt lejon {limit} për njoftim.",
     "photoLimitReached": "I ke përdorur të {limit} fotot e planit.",
     "upgradeForPhotos": "Shiko planet",
-    "photoLimitSave": "Ky njoftim ka më shumë foto se sa lejon plani yt. Hiq disa ose përmirëso planin."
+    "photoLimitSave": "Ky njoftim ka më shumë foto se sa lejon plani yt. Hiq disa ose përmirëso planin.",
+    "pick": {
+      "what": "Çfarë po publikon?",
+      "type": "Cili lloj?",
+      "field": "Në cilën fushë është puna?",
+      "deal": "Shitje apo qira?",
+      "period": "Qira për",
+      "installmentsHint": "Paradhënien dhe vitet e kësteve i shton te detajet.",
+      "sectors": {
+        "real_estate": "Prona",
+        "vehicles": "Mjete",
+        "jobs": "Punë"
+      },
+      "sectorsSub": {
+        "real_estate": "Apartamente, shtëpi, vila, toka, zyra",
+        "vehicles": "Makina, motorë, skuterë, furgonë",
+        "jobs": "Punëso dikë ose publiko një vend pune"
+      },
+      "groups": {
+        "residential": "Banesa",
+        "commercial": "Komerciale",
+        "land": "Toka"
+      },
+      "land": {
+        "agricultural": "Tokë bujqësore",
+        "building": "Truall ndërtimi"
+      },
+      "deals": {
+        "sale": "Në shitje",
+        "installments": "Shitje me këste",
+        "rent": "Me qira"
+      }
+    },
+    "steps": {
+      "what": "Çfarë",
+      "details": "Detajet",
+      "where": "Vendndodhja",
+      "publish": "Foto & publiko"
+    },
+    "change": "Ndrysho",
+    "titlePlaceholder": "p.sh. 2+1 me dritë dhe ballkon pranë Bllokut",
+    "rentPrice": "Qira për {period}",
+    "requiredLeft": "Mbeten {n} fusha të detyrueshme",
+    "whereSearch": "Shkruaj qytetin ose lagjen: Tiranë, Blloku, Durrës…",
+    "descriptionPlaceholder": "Pse ia vlen ta shohësh? Gjendja, drita, lagjja, çfarë përfshihet…",
+    "descriptionHint": "Të paktën 20 shkronja. Shkruaje si t'ia tregoje një shoku.",
+    "summary": "Përmbledhje në një rresht për kartën",
+    "summaryPlaceholder": "p.sh. E rinovuar, pamje nga deti, 5 min nga plazhi",
+    "summaryHint": "Shfaqet nën titull në çdo kartë.",
+    "contact": {
+      "title": "Si të kontaktojnë blerësit",
+      "verifyFirst": "Thirrjet dhe WhatsApp kërkojnë numër të verifikuar. Zgjat një minutë:",
+      "chat": {
+        "title": "Chat VENDII",
+        "body": "Gjithmonë aktiv"
+      },
+      "phone": {
+        "title": "Thirrje",
+        "body": "Numri shfaqet me kërkesë"
+      },
+      "whatsapp": {
+        "title": "WhatsApp",
+        "body": "Të shkruajnë direkt"
+      }
+    },
+    "need": {
+      "photo": "Shto të paktën një foto",
+      "description": "Shkruaj një përshkrim të shkurtër",
+      "phone": "Verifiko telefonin ose hiq thirrjet dhe WhatsApp"
+    },
+    "publishChanges": "Publiko",
+    "range": {
+      "title": "Çmimi i zakonshëm në këtë zonë",
+      "none": "Ende nuk ka mjaft njoftime të ngjashme këtu për një interval çmimi.",
+      "perM2": "për m²",
+      "basedOn": "Nga {count} njoftime të ngjashme afër",
+      "position": {
+        "low": "Nën intervalin e zakonshëm: do tërheqë vëmendje",
+        "fair": "Brenda intervalit të zakonshëm",
+        "high": "Mbi intervalin e zakonshëm: prit më pak mesazhe"
+      }
+    }
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -562,7 +649,8 @@
     "photoOf": "Foto {n} nga {total}",
     "flash": "Ofertë flash",
     "endsIn": "mbaron pas",
-    "halo": "VENDII Halo"
+    "halo": "VENDII Halo",
+    "views": "{n} shikime"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -583,7 +671,8 @@
     "rental": "Kushtet e qirasë",
     "history": "Historia & dokumentet",
     "equipment": "Pajisjet",
-    "legacy": "Më shumë"
+    "legacy": "Më shumë",
+    "payment": "Pagesa"
   },
   "chips": {
     "from": "nga {v}",
@@ -1648,6 +1737,10 @@
       "leave": "Largohu",
       "leaveConfirm": "Të largohesh nga ky biznes? Do të humbasësh qasjen te njoftimet dhe bisedat.",
       "rolesHelp": "Administratorët menaxhojnë biznesin dhe ekipin. Menaxherët dhe agjentët publikojnë, përgjigjen dhe negociojnë. Anëtarët shikojnë."
-    }
+    },
+    "logo": "Logoja e kompanisë",
+    "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
+    "logoRequired": "Shto logon e kompanisë",
+    "logoFailed": "Ngarkimi dështoi. Provo një imazh tjetër."
   }
 }

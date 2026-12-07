@@ -68,7 +68,7 @@ export default function NewBusinessPage() {
 
       {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary" disabled={busy || form.legal_name.trim().length < 2}>
+        <button type="submit" className="btn-primary" disabled={busy || form.legal_name.trim().length < 2 || !form.logo_media_id}>
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Building2 size={18} />} {t("create")}
         </button>
         <p className="text-sm text-ink-faint">{t("createHint")}</p>

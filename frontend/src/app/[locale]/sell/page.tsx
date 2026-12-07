@@ -4,30 +4,38 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Download, PencilLine } from "lucide-react";
+import { Check, Download, PencilLine } from "lucide-react";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
+import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
+import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker";
+import { PriceRange } from "@/components/sell/PriceRange";
+import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
-import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker";
 import { toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, Location } from "@/lib/types";
 
 const STEPS = 4;
+const SALARY_PERIODS = ["hour", "month", "year"] as const;
+type SalaryPeriod = (typeof SALARY_PERIODS)[number];
 
 export default function SellPageWrapper() {
   return <Suspense fallback={<div className="container-page py-16"><div className="skeleton h-64" /></div>}><SellPage /></Suspense>;
 }
 
-const RENT_PERIODS = ["day", "week", "month", "year"] as const;
-const SALARY_PERIODS = ["hour", "month", "year"] as const;
-type RentPeriod = (typeof RENT_PERIODS)[number] | (typeof SALARY_PERIODS)[number];
-
+/**
+ * Posting, four steps, each answer opening the next:
+ *  1. what (homes, vehicles, jobs) → type → deal (sale, installments, rent per day/week/month/year)
+ *  2. the details that type needs (rooms, floor, elevator, parking, finishing… / make, model, fuel, year…)
+ *  3. where: pin on the map or a Google Maps link, and the usual price range for that area
+ *  4. photos (cover chosen by the seller), description, one-line summary for the card, how buyers reach you
+ */
 function SellPage() {
   const t = useTranslations("sell");
   const ttx = useTranslations("tx");
@@ -38,18 +46,19 @@ function SellPage() {
   const { flag } = useSiteConfig();
 
   const [step, setStep] = useState(1);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [tx, setTx] = useState<string | null>(null);
+  const [choice, setChoice] = useState<TypeChoice>(EMPTY_CHOICE);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [summary, setSummary] = useState("");
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("EUR");
-  const [rentPeriod, setRentPeriod] = useState<RentPeriod | null>(null);
+  const [salaryPeriod, setSalaryPeriod] = useState<SalaryPeriod>("month");
   const [attrs, setAttrs] = useState<Record<string, unknown>>({});
   const [locQuery, setLocQuery] = useState("");
   const [location, setLocation] = useState<Location | null>(null);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [cover, setCover] = useState<string | null>(null);
+  const [contact, setContact] = useState<Contact>({ chat: true, phone: false, whatsapp: true });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,9 +70,46 @@ function SellPage() {
   const [pin, setPin] = useState<PinValue>({ point: null, precision: "approximate", street: "", building: "" });
   const ti = useTranslations("import");
 
+  const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
+  const categoryId = choice.categoryId;
+  const category = categories.data?.find((c) => c.id === categoryId);
+  const deal = resolveDeal(choice, category, flag("short_term_booking"));
+  const tx = deal?.tx ?? null;
+  const isJob = tx === "job";
+  const period = isJob ? salaryPeriod : deal?.period ?? "once";
+  const schema = useQuery({
+    queryKey: ["schema", categoryId],
+    queryFn: () => api<CategorySchema>(`/v1/catalog/categories/${categoryId}/schema`, { locale }),
+    enabled: Boolean(categoryId),
+  });
+  const ui = tx ? schema.data?.ui_schema.by_transaction_type[tx] : undefined;
+  const places = useQuery({
+    queryKey: ["loc", locQuery],
+    queryFn: () => api<Location[]>("/v1/geo/locations", { query: { q: locQuery, limit: 8 }, locale }),
+    enabled: locQuery.length >= 2 && !location,
+  });
+  const contactReady = useContactReady(contact);
+  const priceMinor = price ? toMinor(price, currency) : null;
+  const readyPhotos = photos.filter((p) => p.status === "done");
+
+  // The type's ready-made answers (land kind, installments) go into the details.
+  const presetSig = JSON.stringify([choice.categoryId, choice.presetKey, choice.deal]);
+  useEffect(() => {
+    setAttrs((cur) => ({ ...cur, ...choice.preset, ...(deal?.extra ?? {}) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetSig]);
+
   async function applyImport(c: ImportChoice) {
     const p = c.preview;
-    if (p.category) { setCategoryId(p.category.id); setTx(p.transaction_type); }
+    if (p.category) {
+      const cat = categories.data?.find((x) => x.id === p.category!.id);
+      const t2 = p.transaction_type;
+      setChoice({
+        ...EMPTY_CHOICE, sector: cat?.sector_key ?? null, categoryId: p.category.id,
+        deal: t2 === "sale" ? "sale" : t2 === "rent_long" || t2 === "rent_short" ? "rent" : null,
+        period: t2 === "rent_short" ? "day" : t2 === "rent_long" ? "month" : null,
+      });
+    }
     setTitle(((c.useSuggestedTitle ? p.suggested_title : p.title) ?? p.title ?? "").slice(0, 120));
     setDescription(p.description ?? p.suggested_description ?? "");
     if (p.price) { setCurrency(p.price.currency); setPrice(String(p.price.amount_minor / 100)); }
@@ -95,33 +141,14 @@ function SellPage() {
     if (ready && !session) router.replace({ pathname: "/login", query: { next: "/sell" } });
   }, [ready, session, router]);
 
-  const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
-  const category = categories.data?.find((c) => c.id === categoryId);
-  const schema = useQuery({
-    queryKey: ["schema", categoryId],
-    queryFn: () => api<CategorySchema>(`/v1/catalog/categories/${categoryId}/schema`, { locale }),
-    enabled: Boolean(categoryId),
-  });
-  const ui = tx ? schema.data?.ui_schema.by_transaction_type[tx] : undefined;
-  const places = useQuery({
-    queryKey: ["loc", locQuery],
-    queryFn: () => api<Location[]>("/v1/geo/locations", { query: { q: locQuery, limit: 8 }, locale }),
-    enabled: locQuery.length >= 2 && !location,
-  });
-  const leaves = useMemo(() => (categories.data ?? []).filter((c) => c.is_leaf), [categories.data]);
-  const isRent = tx === "rent_long" || tx === "rent_short";
-  const isJob = tx === "job";
-  const periods: readonly RentPeriod[] = isJob ? SALARY_PERIODS : RENT_PERIODS;
-  const period = isRent || isJob ? rentPeriod ?? (tx === "rent_short" ? "day" : "month") : "once";
-
   async function save(publish: boolean) {
     setBusy(true);
     setErrors({});
     setMessage(null);
     try {
       const body = {
-        category_id: categoryId, transaction_type: tx, title, description, original_locale: locale,
-        price: { amount: price ? toMinor(price, currency) : null, currency, period },
+        category_id: categoryId, transaction_type: tx, title, description, summary, original_locale: locale,
+        price: { amount: priceMinor, currency, period },
         location: location ? {
           location_id: location.id,
           precision: pin.point ? pin.precision : "area",
@@ -129,6 +156,7 @@ function SellPage() {
           address: Object.fromEntries(Object.entries({ street: pin.street.trim(), building: pin.building.trim() }).filter(([, v]) => v)),
         } : null,
         attributes: attrs,
+        contact_options: contact,
         ...(source && !listingId ? { source_url: source, import_attested: true } : {}),
       };
       let id = listingId;
@@ -139,18 +167,19 @@ function SellPage() {
         id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: draftKey })).id;
         setListingId(id);
       }
-      const listing = { id };
-      const ready = photos.filter((p) => p.status === "done").map((p) => p.assetId);
-      if (ready.length) {
-        await api(`/v1/listings/${listing.id}/media`, { method: "PUT", body: { asset_ids: ready, cover_asset_id: cover ?? ready[0] } });
+      if (readyPhotos.length) {
+        const ids = readyPhotos.map((p) => p.assetId);
+        await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: ids, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
       }
       if (!publish) return router.push("/account/listings");
-      const live = await api<Listing>(`/v1/listings/${listing.id}/publish`, { method: "POST" });
+      const live = await api<Listing>(`/v1/listings/${id}/publish`, { method: "POST" });
       setMessage(live.status === "active" ? t("published") : t("inReview"));
       if (live.status === "active") router.push(`/l/${live.public_code}`);
     } catch (e) {
       if (e instanceof ApiError) {
-        setErrors(e.fieldErrors());
+        const fe = e.fieldErrors();
+        setErrors(fe);
+        if (Object.keys(fe).some((k) => !["title", "description", "summary"].includes(k))) setStep(2);
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
           : e.problem.code === "photo_limit" ? t("photoLimitSave") : e.problem.title);
       } else setMessage(te("generic"));
@@ -159,162 +188,211 @@ function SellPage() {
     }
   }
 
-  return (
-    start !== "form" ? (
+  const missingRequired = useMemo(() => {
+    if (!ui) return [] as string[];
+    const req = ui.groups.filter((g) => g.key !== "legacy").flatMap((g) => g.fields.filter((f) => f.required).map((f) => f.key));
+    return req.filter((k) => attrs[k] === undefined || attrs[k] === null || attrs[k] === "" || (Array.isArray(attrs[k]) && !(attrs[k] as unknown[]).length));
+  }, [ui, attrs]);
+
+  const canNext = step === 1 ? Boolean(categoryId && tx)
+    : step === 2 ? title.trim().length >= 5 && missingRequired.length === 0
+    : step === 3 ? Boolean(location)
+    : true;
+  const canPublish = Boolean(location) && readyPhotos.length > 0 && description.trim().length >= 20 && contactReady.ready;
+
+  if (start !== "form") {
+    return (
       <div className="container-page max-w-3xl py-8 sm:py-12">
         <h1 className="text-[32px] font-bold sm:text-[40px]">{t("title")}</h1>
         <PublishingAs />
         {start === "choose" ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <button type="button" onClick={() => setStart("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><Download size={22} /></span>
-              <span className="text-lg font-bold">{ti("startImport")}</span>
-              <span className="text-ink-soft">{ti("startImportBody")}</span>
-            </button>
             <button type="button" onClick={() => setStart("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-on-ink"><PencilLine size={22} /></span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><PencilLine size={22} /></span>
               <span className="text-lg font-bold">{ti("startScratch")}</span>
               <span className="text-ink-soft">{ti("startScratchBody")}</span>
+            </button>
+            <button type="button" onClick={() => setStart("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-on-ink"><Download size={22} /></span>
+              <span className="text-lg font-bold">{ti("startImport")}</span>
+              <span className="text-ink-soft">{ti("startImportBody")}</span>
             </button>
           </div>
         ) : (
           <div className="card mt-6 p-6 sm:p-8"><ImportPanel onUse={(c) => void applyImport(c)} onCancel={() => setStart("form")} /></div>
         )}
       </div>
-    ) : (
-    <div className={`container-page py-8 ${step >= 2 && categoryId ? "max-w-6xl" : "max-w-3xl"}`}>
-      <p className="text-sm font-medium text-ink-soft">{t("step", { n: step, total: STEPS })}</p>
-      <h1 className="mt-1 text-[32px] font-bold">{t("title")}</h1>
+    );
+  }
+
+  const stepNames = [t("steps.what"), t("steps.details"), t("steps.where"), t("steps.publish")];
+
+  return (
+    <div className={`container-page py-8 ${step >= 2 && categoryId ? "max-w-6xl" : "max-w-4xl"}`}>
+      <h1 className="text-[32px] font-bold">{t("title")}</h1>
       <PublishingAs />
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-cobalt transition-all" style={{ width: `${(step / STEPS) * 100}%` }} />
-      </div>
+      <ol className="mt-5 grid grid-cols-4 gap-2" aria-label={t("step", { n: step, total: STEPS })}>
+        {stepNames.map((name, i) => {
+          const n = i + 1;
+          const done = n < step;
+          return (
+            <li key={name}>
+              <button type="button" disabled={n > step} onClick={() => setStep(n)} className="w-full text-start disabled:cursor-default">
+                <span className={`block h-1.5 rounded-full transition-colors ${n <= step ? "bg-cobalt" : "bg-line"}`} />
+                <span className={`mt-2 flex items-center gap-1.5 text-[13px] font-semibold ${n === step ? "text-ink" : "text-ink-faint"}`}>
+                  {done ? <Check size={14} className="text-cobalt" /> : <span className="tabular-nums">{n}.</span>} <span className="truncate">{name}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
       <div className={step >= 2 && categoryId ? "mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" : ""}>
-      <div className="card mt-6 p-6 sm:p-8 lg:mt-0">
-        {step === 1 && (
-          <div className="space-y-6">
-            <h2 className="text-xl font-bold">{t("category")}</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {leaves.map((c) => (
-                <button key={c.id} type="button" onClick={() => { setCategoryId(c.id); setTx(c.transaction_types[0] ?? null); setAttrs({}); }}
-                        className={`chip h-12 justify-start px-4 ${categoryId === c.id ? "chip-on" : ""}`}>{c.name}</button>
-              ))}
-            </div>
-            {category && (
-              <>
-                <h2 className="text-xl font-bold">{t("transaction")}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {category.transaction_types.filter((k) => k !== "rent_short" || category.sector_key !== "real_estate" || flag("short_term_booking")).map((k) => (
-                    <button key={k} type="button" onClick={() => { setTx(k); setRentPeriod(null); }} className={`chip h-11 px-5 ${tx === k ? "chip-on" : ""}`}>{ttx(k)}</button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        <div className="card mt-6 p-6 sm:p-8 lg:mt-0">
+          {step === 1 && (
+            categories.data
+              ? <TypePicker categories={categories.data} value={choice} onChange={setChoice} shortStaysOn={flag("short_term_booking")} />
+              : <div className="skeleton h-72" />
+          )}
 
-        {step === 2 && ui && (
-          <div className="space-y-6">
-            <div>
-              <label className="label" htmlFor="title">{t("listingTitle")}</label>
-              <input id="title" className="field" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)}
-                     placeholder={isJob ? t("jobTitlePlaceholder") : undefined} />
-            </div>
-            <div className="grid grid-cols-[1fr_120px] gap-2">
-              <div>
-                <label className="label" htmlFor="price">{isJob ? t("salary") : t("price")}</label>
-                <input id="price" className="field" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
-              </div>
-              <div>
-                <label className="label" htmlFor="cur">{t("currency")}</label>
-                <select id="cur" className="field" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-                  <option>EUR</option><option>ALL</option><option>USD</option>
-                </select>
-              </div>
-            </div>
-            {(isRent || isJob) && (
-              <div>
-                <p className="label">{isJob ? t("salaryPeriod") : t("rentPeriod")}</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={isJob ? t("salaryPeriod") : t("rentPeriod")}>
-                  {periods.map((p) => (
-                    <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setRentPeriod(p)}
-                            className={`chip h-11 px-5 ${period === p ? "chip-on" : ""}`}>{t(`rentPeriods.${p}`)}</button>
-                  ))}
+          {step === 2 && (
+            ui ? (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  {category && <span className="chip chip-on h-8 cursor-default">{category.name}</span>}
+                  {tx && <span className="chip h-8 cursor-default">{choice.deal === "installments" ? t("pick.deals.installments") : ttx(tx)}{choice.deal === "rent" && choice.period ? ` · ${t(`rentPeriods.${choice.period}`)}` : ""}</span>}
+                  <button type="button" className="font-semibold text-cobalt hover:underline" onClick={() => setStep(1)}>{t("change")}</button>
                 </div>
-                <p className="mt-1.5 text-sm text-ink-faint">{isJob ? t("salaryHint") : t("rentPeriodHint")}</p>
+                <div>
+                  <label className="label" htmlFor="title">{t("listingTitle")}</label>
+                  <input id="title" className={`field ${errors.title ? "border-danger" : ""}`} value={title} maxLength={120}
+                         onChange={(e) => setTitle(e.target.value)} placeholder={isJob ? t("jobTitlePlaceholder") : t("titlePlaceholder")} />
+                </div>
+                <div className="grid grid-cols-[1fr_120px] gap-2">
+                  <div>
+                    <label className="label" htmlFor="price">{isJob ? t("salary") : choice.deal === "rent" ? t("rentPrice", { period: t(`rentPeriods.${choice.period ?? "month"}`).toLocaleLowerCase(locale) }) : t("price")}</label>
+                    <input id="price" className="field" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))} />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="cur">{t("currency")}</label>
+                    <select id="cur" className="field" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                      <option>EUR</option><option>ALL</option><option>USD</option>
+                    </select>
+                  </div>
+                </div>
+                {isJob && (
+                  <div>
+                    <p className="label">{t("salaryPeriod")}</p>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("salaryPeriod")}>
+                      {SALARY_PERIODS.map((p) => (
+                        <button key={p} type="button" role="radio" aria-checked={salaryPeriod === p} onClick={() => setSalaryPeriod(p)}
+                                className={`chip h-11 px-5 ${salaryPeriod === p ? "chip-on" : ""}`}>{t(`rentPeriods.${p}`)}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
+                {missingRequired.length > 0 && title.trim().length >= 5 && (
+                  <p className="text-sm text-ink-soft">{t("requiredLeft", { n: missingRequired.length })}</p>
+                )}
               </div>
-            )}
-            <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
-            <div>
-              <label className="label" htmlFor="desc">{t("description")}</label>
-              <textarea id="desc" className="field h-36 py-3" value={description} maxLength={8000} onChange={(e) => setDescription(e.target.value)} />
-            </div>
-          </div>
-        )}
+            ) : <div className="skeleton h-72" />
+          )}
 
-        {step === 3 && (
-          <div className="space-y-3">
-            <h2 className="text-xl font-bold">{t("where")}</h2>
-            {location ? (
-              <>
-                <button type="button" className="chip chip-on h-11 px-4" onClick={() => { setLocation(null); setLocQuery(""); }}>{location.name} ×</button>
-                <p className="text-sm text-ink-soft">{t("loc.intro")}</p>
-                <LocationPicker value={pin} onChange={setPin}
-                                center={location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null} />
-              </>
+          {step === 3 && (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold">{t("where")}</h2>
+              {location ? (
+                <>
+                  <button type="button" className="chip chip-on h-11 px-4" onClick={() => { setLocation(null); setLocQuery(""); }}>{location.name} ×</button>
+                  <p className="text-sm text-ink-soft">{t("loc.intro")}</p>
+                  <LocationPicker value={pin} onChange={setPin}
+                                  center={location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null} />
+                  {categoryId && tx && !isJob && (
+                    <PriceRange categoryId={categoryId} tx={tx} locationId={location.id} attributes={attrs} priceMinor={priceMinor} currency={currency} />
+                  )}
+                </>
+              ) : (
+                <>
+                  <input className="field" value={locQuery} onChange={(e) => setLocQuery(e.target.value)} placeholder={t("whereSearch")} autoFocus />
+                  <ul className="divide-y divide-line">
+                    {(places.data ?? []).map((p) => (
+                      <li key={p.id}>
+                        <button type="button" className="w-full py-2.5 text-start hover:text-brand" onClick={() => setLocation(p)}>
+                          {p.name} <span className="text-sm text-ink-faint">{p.path.split(".").slice(1, -1).join(" · ")}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-8">
+              <section className="space-y-3">
+                <h2 className="text-xl font-bold">{t("photos")}</h2>
+                <PhotoUploader photos={photos} onChange={setPhotos} cover={cover} onCover={setCover} />
+              </section>
+              <section className="space-y-4">
+                <div>
+                  <label className="label" htmlFor="desc">{t("description")}</label>
+                  <textarea id="desc" className={`field h-40 py-3 ${errors.description ? "border-danger" : ""}`} value={description} maxLength={8000}
+                            placeholder={t("descriptionPlaceholder")} onChange={(e) => setDescription(e.target.value)} />
+                  <p className="mt-1 text-sm text-ink-faint">{t("descriptionHint")}</p>
+                </div>
+                <div>
+                  <label className="label" htmlFor="summary">{t("summary")}</label>
+                  <input id="summary" className="field" value={summary} maxLength={160} placeholder={t("summaryPlaceholder")}
+                         onChange={(e) => setSummary(e.target.value)} />
+                  <p className="mt-1 flex justify-between text-sm text-ink-faint"><span>{t("summaryHint")}</span><span className="tabular-nums">{summary.length}/160</span></p>
+                </div>
+              </section>
+              <section className="space-y-3">
+                <h2 className="text-xl font-bold">{t("contact.title")}</h2>
+                <ContactChoice value={contact} onChange={setContact} />
+              </section>
+              {!canPublish && (
+                <ul className="space-y-1 text-sm text-ink-soft">
+                  {!readyPhotos.length && <li>• {t("need.photo")}</li>}
+                  {description.trim().length < 20 && <li>• {t("need.description")}</li>}
+                  {!contactReady.ready && <li>• {t("need.phone")}</li>}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {message && <p className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">{message}</p>}
+
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            {step > 1 && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
+            <span className="me-auto" />
+            {step < STEPS ? (
+              <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("next")}</button>
             ) : (
               <>
-                <input className="field" value={locQuery} onChange={(e) => setLocQuery(e.target.value)} placeholder="Tiranë, Blloku, Durrës…" autoFocus />
-                <ul className="divide-y divide-line">
-                  {(places.data ?? []).map((p) => (
-                    <li key={p.id}>
-                      <button type="button" className="w-full py-2.5 text-start hover:text-brand" onClick={() => setLocation(p)}>
-                        {p.name} <span className="text-sm text-ink-faint">{p.path.split(".").slice(1, -1).join(" · ")}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <button type="button" className="btn-outline" disabled={busy || !categoryId || !tx} onClick={() => void save(false)}>{t("saveDraft")}</button>
+                <button type="button" className="btn-primary" disabled={busy || !canPublish} onClick={() => void save(true)}>
+                  {listingId ? t("publishChanges") : t("publish")}
+                </button>
               </>
             )}
           </div>
-        )}
-
-        {step === 4 && (
-          <div className="space-y-3">
-            <h2 className="text-xl font-bold">{t("photos")}</h2>
-            <PhotoUploader photos={photos} onChange={setPhotos} cover={cover} onCover={setCover} />
+        </div>
+        {step >= 2 && categoryId && (
+          <div className="lg:sticky lg:top-24">
+            <AssistantPanel
+              draft={{ category_id: categoryId, transaction_type: tx, title, description, attributes: attrs,
+                       price_amount: priceMinor, price_currency: currency,
+                       location_id: location?.id ?? null, photos: readyPhotos.length }}
+              onTitle={setTitle} onDescription={setDescription} />
           </div>
         )}
-
-        {message && <p className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">{message}</p>}
-
-        <div className="mt-8 flex flex-wrap items-center gap-2">
-          {step > 1 && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
-          <span className="me-auto" />
-          {step < STEPS ? (
-            <button type="button" className="btn-primary" disabled={(step === 1 && !(categoryId && tx)) || (step === 2 && title.length < 5)}
-                    onClick={() => setStep(step + 1)}>{t("next")}</button>
-          ) : (
-            <>
-              <button type="button" className="btn-outline" disabled={busy} onClick={() => void save(false)}>{t("saveDraft")}</button>
-              <button type="button" className="btn-primary" disabled={busy || !location} onClick={() => void save(true)}>{t("publish")}</button>
-            </>
-          )}
-        </div>
-      </div>
-      {step >= 2 && categoryId && (
-        <div className="lg:sticky lg:top-24">
-          <AssistantPanel
-            draft={{ category_id: categoryId, transaction_type: tx, title, description, attributes: attrs,
-                     price_amount: price ? toMinor(price, currency) : null, price_currency: currency,
-                     location_id: location?.id ?? null, photos: photos.filter((ph) => ph.status === "done").length }}
-            onTitle={setTitle} onDescription={setDescription} />
-        </div>
-      )}
       </div>
       <p className="mt-4 text-center text-sm text-ink-faint"><Link href="/" className="underline">VENDII</Link></p>
     </div>
-    )
   );
 }
 

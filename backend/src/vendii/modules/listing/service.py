@@ -132,16 +132,16 @@ async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate)
             """
             INSERT INTO listing.listings
               (id, account_id, managed_by_account_id, created_by_user_id, seller_type, sector_key, category_id,
-               transaction_type, schema_version, country_code, title, description, original_locale,
+               transaction_type, schema_version, country_code, title, description, summary, original_locale,
                price_amount, price_currency, price_period, price_negotiable, deposit_amount, price_eur_minor,
                attributes, contact_options)
-            VALUES (:id, :acc, :mgr, :uid, :st, :sector, :cat, :tx, :sv, :cc, :title, :desc, :loc,
+            VALUES (:id, :acc, :mgr, :uid, :st, :sector, :cat, :tx, :sv, :cc, :title, :desc, :summary, :loc,
                     :pa, :pc, :pp, :pn, :dep, :eur, CAST(:attrs AS jsonb), CAST(:contact AS jsonb))
             """,
             {"id": listing_id, "acc": owner, "mgr": managed_by, "uid": ctx.actor.user_id, "st": body.seller_type,
              "sector": cat["sector_key"], "cat": body.category_id, "tx": body.transaction_type,
              "sv": schema["version"], "cc": country, "title": body.title.strip(), "desc": body.description.strip(),
-             "loc": body.original_locale, "pa": price_amount,
+             "summary": " ".join(body.summary.split()), "loc": body.original_locale, "pa": price_amount,
              "pc": body.price.currency if price_amount is not None else None,
              "pp": body.price.period, "pn": body.price.negotiable, "dep": body.price.deposit_amount,
              "eur": await _eur(conn, price_amount, body.price.currency), "attrs": db.jsonb(body.attributes),
@@ -184,6 +184,8 @@ async def update(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID,
             sets["title"] = patch.title.strip()
         if patch.description is not None:
             sets["description"] = patch.description.strip()
+        if patch.summary is not None:
+            sets["summary"] = " ".join(patch.summary.split())
         if patch.contact_options is not None:
             sets["contact_options"] = db.jsonb(patch.contact_options.model_dump())
         if patch.price is not None:
@@ -457,7 +459,8 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         id=row["id"], public_code=row["public_code"], status=row["status"], account_id=row["account_id"],
         sector_key=row["sector_key"], category_id=row["category_id"], category_path=row["category_path"],
         transaction_type=row["transaction_type"], schema_version=row["schema_version"], title=row["title"],
-        description=row["description"], original_locale=row["original_locale"], translated=translated,
+        description=row["description"], summary=row.get("summary") or "", original_locale=row["original_locale"],
+        translated=translated,
         price={"amount": row["price_amount"], "currency": row["price_currency"], "period": row["price_period"],
                "negotiable": row["price_negotiable"], "deposit_amount": row["deposit_amount"]},
         location=location, attributes=attributes,

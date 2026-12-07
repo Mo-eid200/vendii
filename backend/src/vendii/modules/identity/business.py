@@ -57,6 +57,7 @@ class BusinessIn(BaseModel):
     address: str | None = Field(default=None, max_length=300)
     industry: str | None = Field(default=None, max_length=80)
     employees_range: Literal["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] | None = None
+    logo_media_id: uuid.UUID | None = None   # required: buyers see the company by its logo
 
 
 class BusinessPatch(BaseModel):
@@ -70,6 +71,7 @@ class BusinessPatch(BaseModel):
     address: str | None = Field(default=None, max_length=300)
     industry: str | None = Field(default=None, max_length=80)
     employees_range: Literal["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] | None = None
+    logo_media_id: uuid.UUID | None = None
 
 
 class EmailRequestIn(BaseModel):
@@ -130,7 +132,10 @@ async def _org_of(conn: AsyncConnection, ctx: RequestContext, *, manage: bool = 
     account_id = ctx.actor.require_account()
     row = await db.fetch_one(
         conn,
-        "SELECT a.id AS account_id, a.handle, a.display_name, a.avatar_media_id, o.*, m.role AS my_role "
+        "SELECT a.id AS account_id, a.handle, a.display_name, a.avatar_media_id, o.*, m.role AS my_role, "
+        "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_256' "
+        " UNION ALL SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_96' "
+        " LIMIT 1) AS logo_key "
         "FROM identity.accounts a JOIN identity.organizations o ON o.id = a.organization_id "
         "JOIN identity.organization_members m ON m.organization_id = o.id AND m.user_id = :u AND m.removed_at IS NULL "
         "WHERE a.id = :a AND a.kind = 'organization'",
@@ -153,7 +158,7 @@ def _out(row: dict[str, Any], members: int | None = None) -> dict[str, Any]:
         "business_email": row.get("business_email"), "email_domain": row.get("email_domain"),
         "domain_verified": row.get("domain_verified_at") is not None, "domain_verified_at": row.get("domain_verified_at"),
         "verified": row["verified_at"] is not None, "status": row["status"], "my_role": row["my_role"],
-        "members": members,
+        "members": members, "logo_key": row.get("logo_key"), "has_logo": row.get("avatar_media_id") is not None,
     }
 
 
@@ -173,6 +178,11 @@ async def create_business(ctx: RequestContext, body: BusinessIn) -> dict[str, An
                                          "AND role = 'owner' AND removed_at IS NULL", {"u": ctx.actor.user_id})
     if owned >= MAX_BUSINESSES_PER_USER:
         raise ValidationFailed("you already own the maximum number of business accounts", code="too_many_businesses")
+    if body.logo_media_id is None:
+        raise ValidationFailed("add the company logo", code="logo_required",
+                               details={"fields": [{"field": "logo_media_id", "code": "required"}]})
+    async with db.read_only() as conn:
+        await _check_logo(conn, ctx, body.logo_media_id)
     created = await service.create_organization(ctx, OrgIn(
         kind=body.kind, legal_name=body.legal_name.strip(), trade_name=(body.trade_name or "").strip() or None,
         registration_number=body.registration_number, vat_number=body.vat_number, website=body.website,
@@ -182,6 +192,7 @@ async def create_business(ctx: RequestContext, body: BusinessIn) -> dict[str, An
                                "employees_range = :e WHERE id = (SELECT organization_id FROM identity.accounts WHERE id = :a)",
                          {"p": body.phone, "ad": body.address, "i": body.industry, "e": body.employees_range,
                           "a": created.id})
+        await _set_logo(conn, created.id, body.logo_media_id)
     return await get_business(replace(ctx, actor=replace(ctx.actor, account_id=created.id)))
 
 
@@ -208,10 +219,29 @@ async def get_business(ctx: RequestContext) -> dict[str, Any]:
     return _out(row, int(n))
 
 
+async def _check_logo(conn: AsyncConnection, ctx: RequestContext, asset_id: uuid.UUID) -> None:
+    ok = await db.fetch_val(conn, "SELECT 1 FROM media.assets WHERE id = :id AND kind = 'image' "
+                                  "AND status IN ('processing','ready') AND uploaded_by = :u", {"id": asset_id, "u": ctx.actor.user_id})
+    if not ok:
+        raise ValidationFailed("the logo is missing or still uploading", code="bad_logo",
+                               details={"fields": [{"field": "logo_media_id", "code": "bad_logo"}]})
+
+
+async def _set_logo(conn: AsyncConnection, account_id: uuid.UUID, asset_id: uuid.UUID) -> None:
+    await db.execute(conn, "UPDATE identity.accounts SET avatar_media_id = :m WHERE id = :a", {"m": asset_id, "a": account_id})
+    await db.execute(conn, "UPDATE identity.organizations SET logo_media_id = :m "
+                           "WHERE id = (SELECT organization_id FROM identity.accounts WHERE id = :a)",
+                     {"m": asset_id, "a": account_id})
+
+
 async def update_business(ctx: RequestContext, patch: BusinessPatch) -> dict[str, Any]:
     fields = patch.model_dump(exclude_unset=True)
+    logo = fields.pop("logo_media_id", None)
     async with db.transaction(ctx) as conn:
         row = await _org_of(conn, ctx, manage=True)
+        if logo:
+            await _check_logo(conn, ctx, logo)
+            await _set_logo(conn, row["account_id"], logo)
         if fields.get("registration_number") and fields["registration_number"] != row["registration_number"] and \
                 await db.fetch_val(conn, "SELECT 1 FROM identity.organizations WHERE country_code = :c AND "
                                          "registration_number = :r AND id <> :id",

@@ -10,14 +10,15 @@ export async function getCardLabels(): Promise<CardLabels & { sectors: Record<st
   const card = await getTranslations("card");
   const st = await getTranslations("sellerType");
   return {
-    tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short") },
+    tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short"), job: tx("job") },
     period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, period(p)])),
     priceOnRequest: listing("priceOnRequest"),
     promoted: card("promoted"),
     photoOf: card.raw("photoOf") as string,
     flash: card("flash"),
     endsIn: card("endsIn"),
-    halo: card("halo"),  // template; the card fills {n} and {total}
+    halo: card("halo"),
+    views: card.raw("views") as string,  // template; the card fills {n}
     sellerType: Object.fromEntries(["private", "broker", "agency", "developer", "dealership", "store", "company"].map((k) => [k, st(k)])),
     sectors: { real_estate: sectors("real_estate"), vehicles: sectors("vehicles"), jobs: sectors("jobs") },
   };

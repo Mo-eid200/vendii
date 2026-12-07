@@ -1,8 +1,7 @@
 import { Briefcase, Building2, Car, MapPin, ShieldCheck, Sparkles, Store } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
-import { ListingCard } from "@/components/ListingCard";
-import { Rail } from "@/components/Rail";
+import { MotionRow } from "@/components/home/MotionRow";
 import { SmartSearch } from "@/components/SmartSearch";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
@@ -33,15 +32,30 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const t = await getTranslations("home");
   const ts = await getTranslations("search");
   const labels = await getCardLabels();
-  const [data, ads, halo] = await Promise.all([
+  const row = (sector: string) => api<SearchResponse>("/v1/search", {
+    query: { sector, sort: "newest", limit: 16 }, locale, revalidate: 30,
+  }).catch(() => null);
+  const [data, ads, homes, vehicles, jobs] = await Promise.all([
     api<{ sections: Section[] }>("/v1/site/homepage", { locale, revalidate: 30 }).catch(() => null),
     api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "home" }, locale, revalidate: 60 }).catch(() => ({ slots: [] })),
-    api<SearchResponse>("/v1/search", { query: { promoted: 4, limit: 4, sort: "newest" }, locale, revalidate: 30 })
-      .catch(() => null),
+    row("real_estate"), row("vehicles"), row("jobs"),
   ]);
   const sections = data?.sections.length ? data.sections : FALLBACK;
-  const between = ads.slots.find((x) => x.key === "home.between_rails");
-  let railsShown = 0;
+  const slot = (key: string) => ads.slots.find((x) => x.key === key);
+  const afterHomes = slot("home.after_homes") ?? slot("home.between_rails");
+  const afterVehicles = slot("home.after_vehicles");
+  const rtl = locale === "ar";
+  const rows = [
+    { key: "homes", sector: "real_estate", items: homes?.items ?? [], title: t("rowHomes"), sub: t("rowHomesSub"),
+      accent: <span aria-hidden className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-brand-deep text-white sm:flex"><Building2 size={22} /></span>,
+      after: afterHomes },
+    { key: "vehicles", sector: "vehicles", items: vehicles?.items ?? [], title: t("rowVehicles"), sub: t("rowVehiclesSub"),
+      accent: <span aria-hidden className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#0f1626] text-white sm:flex"><Car size={22} /></span>,
+      after: afterVehicles },
+    { key: "jobs", sector: "jobs", items: jobs?.items ?? [], title: t("rowJobs"), sub: t("rowJobsSub"),
+      accent: <span aria-hidden className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#12302b] text-white sm:flex"><Briefcase size={22} /></span>,
+      after: undefined },
+  ];
 
   return (
     <>
@@ -51,46 +65,18 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             return (
               <div key={s.key}>
                 <Hero title={s.title || t("title")} subtitle={s.subtitle || t("subtitle")} t={t} />
-                {halo && halo.items.length > 0 && (
-                  <section aria-labelledby="spotlight-title" className="container-page pt-10 sm:pt-14">
-                    <div className="mb-5 flex items-end gap-3">
-                      <div className="me-auto">
-                        <h2 id="spotlight-title" className="section-title"><span className="halo-text">{t("spotlight")}</span></h2>
-                        <p className="mt-1 text-ink-soft">{t("spotlightSub")}</p>
-                      </div>
-                    </div>
-                    <div className="grid gap-6 lg:grid-cols-2">
-                      {halo.items.slice(0, 2).map((item, i) => (
-                        <div key={item.id}><ListingCard item={item} locale={locale} labels={labels} priority={i === 0} /></div>
-                      ))}
-                    </div>
-                  </section>
-                )}
+                {rows.map((r) => (
+                  <div key={r.key}>
+                    <MotionRow id={`row-${r.key}`} title={r.title} subtitle={r.sub} accent={r.accent} items={r.items}
+                               locale={locale} labels={labels} rtl={rtl} moreLabel={ts("seeAll")}
+                               moreHref={{ pathname: "/search", query: { sector: r.sector } }} />
+                    {r.items.length > 0 && r.after && <div className="container-page pb-4"><AdSlot slot={r.after} /></div>}
+                  </div>
+                ))}
               </div>
             );
-          case "listing_rail": {
-            const sector = typeof s.config?.sector === "string" ? s.config.sector : s.more_query?.sector;
-            const accent = sector === "vehicles"
-              ? <span aria-hidden className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#0f1626] text-white sm:flex"><Car size={22} /></span>
-              : sector === "real_estate"
-                ? <span aria-hidden className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-brand-deep text-white sm:flex"><Building2 size={22} /></span>
-                : null;
-            if (!s.items?.length) return null;
-            railsShown += 1;
-            const band = sector === "vehicles" ? "bg-tint-2" : sector === "real_estate" ? "bg-tint-1" : "";
-            return (
-              <div key={s.key}>
-                <div className={band}>
-                  <Rail id={s.key} title={s.title} subtitle={s.subtitle} items={s.items} locale={locale}
-                        labels={labels} accent={accent} moreLabel={ts("seeAll")}
-                        moreHref={{ pathname: "/search", query: s.more_query }} />
-                </div>
-                {railsShown === 1 && between && (
-                  <div className="container-page py-8"><AdSlot slot={between} /></div>
-                )}
-              </div>
-            );
-          }
+          case "listing_rail":
+            return null; // the three moving rows above replace the old rails
           case "category_grid":
             return (
               <section key={s.key} className="container-page pt-8">

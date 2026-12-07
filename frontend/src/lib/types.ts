@@ -41,6 +41,9 @@ export interface ListingCard {
   promotion_level: number;
   published_at: string | null;
   distance_m?: number;
+  /** The seller's one-line pitch shown on the card. */
+  summary?: string | null;
+  views?: number | null;
 }
 
 export interface SearchResponse {
@@ -64,6 +67,7 @@ export interface Listing {
   schema_version: number;
   title: string;
   description: string;
+  summary?: string;
   original_locale: string;
   translated: Record<string, string> | null;
   price: Money;

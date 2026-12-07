@@ -59,7 +59,7 @@ def compiled() -> dict[str, dict]:
 
 
 def test_every_leaf_compiles(compiled):
-    assert len(compiled) == 30  # 8 real estate + 4 vehicles + 18 jobs
+    assert len(compiled) == 33  # 10 real estate + 5 vehicles + 18 jobs
     assert set(compiled["real_estate.residential.apartments"]["$defs"]) == {"rent_long", "rent_short", "sale"}
     ev = compiled["vehicles.electric_vehicles.electric_cars"]["$defs"]["sale"]["properties"]
     assert ev["fuel_type"]["enum"] == ["electric"] and "battery_kwh" in ev

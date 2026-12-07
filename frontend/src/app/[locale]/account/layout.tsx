@@ -98,9 +98,6 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
                 </li>
               );
             })}
-            <li className="shrink-0 lg:mt-4">
-              <Link href="/sell" className="btn-primary w-full"><Plus size={18} /> {business ? t("newCompanyListing") : t("newListing")}</Link>
-            </li>
             {!business && !ws.businesses.length && (
               <li className="hidden lg:mt-3 lg:block">
                 <Link href="/account/business/new" className="panel flex items-start gap-3 p-3.5 hover:border-cobalt">

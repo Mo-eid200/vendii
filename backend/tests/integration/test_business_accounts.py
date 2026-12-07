@@ -24,6 +24,9 @@ O_ACC, C_ACC = (uuid.UUID(f"00000000-0000-7000-8000-0000000c001{i}") for i in (1
 SETTINGS = Settings()
 
 
+LOGO = uuid.UUID("00000000-0000-7000-8000-00000000b0f1")
+
+
 def ctx(user: uuid.UUID, account: uuid.UUID) -> RequestContext:
     return RequestContext(actor=Actor(kind="user", user_id=user, account_id=account, locale="en"), trace_id="t", country="AL")
 
@@ -52,7 +55,9 @@ def s(monkeypatch):
       INSERT INTO identity.users (id, email, email_verified_at) VALUES
         ('{OWNER}', 'owner@biz.test', now()), ('{COLLEAGUE}', 'colleague@biz.test', now());
       INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) VALUES
-        ('{O_ACC}', 'individual', '{OWNER}', 'Arta', 'AL'), ('{C_ACC}', 'individual', '{COLLEAGUE}', 'Besa', 'AL');""")
+        ('{O_ACC}', 'individual', '{OWNER}', 'Arta', 'AL'), ('{C_ACC}', 'individual', '{COLLEAGUE}', 'Besa', 'AL');
+      INSERT INTO media.assets (id, kind, purpose, owner_account_id, uploaded_by, status, mime_type, bytes, storage_key, sha256)
+        VALUES ('{LOGO}', 'image', 'avatar', '{O_ACC}', '{OWNER}', 'ready', 'image/png', 1000, 'logo/acme', 'acme');""")
     yield sess
     sess.rollback()
     sess.close()
@@ -60,7 +65,8 @@ def s(monkeypatch):
 
 def _open(s) -> RequestContext:
     out = run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(
-        kind="real_estate_agency", legal_name="Acme Shpk", trade_name="Acme Homes", website="https://www.acme-homes.al")))
+        kind="real_estate_agency", legal_name="Acme Shpk", trade_name="Acme Homes", website="https://www.acme-homes.al",
+        logo_media_id=LOGO)))
     assert out["my_role"] == "owner" and out["display_name"] == "Acme Homes" and not out["domain_verified"]
     return ctx(OWNER, uuid.UUID(str(out["account_id"])))
 
@@ -114,3 +120,9 @@ def test_team_add_change_remove_and_leave(s) -> None:
     assert len(run(business.members(biz))) == 1
     with pytest.raises(NotFound):
         run(business.add_member(biz, business.MemberIn(email="nobody@biz.test")))
+
+
+def test_a_business_needs_its_logo(s) -> None:
+    with pytest.raises(ValidationFailed) as err:
+        run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(legal_name="No Logo Shpk")))
+    assert err.value.code == "logo_required"

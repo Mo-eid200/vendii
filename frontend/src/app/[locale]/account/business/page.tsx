@@ -5,7 +5,7 @@ import { BadgeCheck, Building2, Check, ExternalLink, Loader2, Mail, PartyPopper,
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { BusinessForm, businessBody, EMPTY_BUSINESS, type BusinessFields } from "@/components/account/BusinessForm";
+import { BusinessForm, businessBody, EMPTY_BUSINESS, logoPreviewOf, type BusinessFields } from "@/components/account/BusinessForm";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspace";
@@ -14,7 +14,7 @@ interface Business {
   account_id: string; organization_id: string; kind: BusinessFields["kind"]; legal_name: string; trade_name: string | null;
   display_name: string; handle: string | null; registration_number: string | null; vat_number: string | null;
   website: string | null; phone: string | null; address: string | null; industry: string | null; employees_range: string | null;
-  business_email: string | null; email_domain: string | null; domain_verified: boolean; verified: boolean;
+  business_email: string | null; email_domain: string | null; domain_verified: boolean; verified: boolean; logo_key?: string | null;
   my_role: string; members: number;
 }
 
@@ -49,6 +49,7 @@ function Company() {
       kind: b.kind, legal_name: b.legal_name, trade_name: b.trade_name ?? "", registration_number: b.registration_number ?? "",
       vat_number: b.vat_number ?? "", website: b.website ?? "", phone: b.phone ?? "", address: b.address ?? "",
       industry: b.industry ?? "", employees_range: b.employees_range ?? "",
+      logo_media_id: "", logo_preview: logoPreviewOf(b.logo_key),
     });
   }, [q.data]);
 

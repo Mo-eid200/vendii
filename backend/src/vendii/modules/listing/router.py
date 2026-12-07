@@ -148,6 +148,25 @@ async def assist_listing(listing_id: uuid.UUID, ctx: UserCtx, settings: Settings
     return await tools.assist(settings, ctx, listing_id=listing_id)
 
 
+class EstimateIn(BaseModel):
+    category_id: uuid.UUID
+    transaction_type: str = Field(max_length=20)
+    location_id: uuid.UUID | None = None
+    attributes: dict[str, Any] = {}
+    price_amount: int | None = Field(default=None, ge=0)
+    price_currency: str = Field(default="EUR", min_length=3, max_length=3)
+
+
+@router.post("/v1/listings/price-estimate", dependencies=[limit("price_estimate", per_ip=120, window_s=60)])
+async def price_estimate(body: EstimateIn, ctx: Ctx) -> dict[str, Any]:
+    """Usual price range for the type, deal and area being posted (shown under the map while posting)."""
+    from vendii.modules.listing import tools
+
+    return {"insight": await tools.price_estimate(ctx, category_id=body.category_id, tx=body.transaction_type,
+                                                  location_id=body.location_id, attributes=body.attributes,
+                                                  price_amount=body.price_amount, currency=body.price_currency)}
+
+
 @router.get("/v1/listings/{listing_id}/price-insight")
 async def price_insight(listing_id: uuid.UUID, ctx: Ctx) -> dict[str, Any]:
     from vendii.modules.listing import tools

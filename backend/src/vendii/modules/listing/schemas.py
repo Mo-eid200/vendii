@@ -43,6 +43,7 @@ class ListingCreate(BaseModel):
     transaction_type: str = Field(max_length=20)
     title: str = Field(min_length=5, max_length=120)
     description: str = Field(default="", max_length=8000)
+    summary: str = Field(default="", max_length=160)   # one line shown on the listing card
     original_locale: str = Field(default="sq", max_length=10)
     seller_type: SellerType = "owner"
     price: PriceIn = PriceIn()
@@ -63,6 +64,7 @@ class ListingCreate(BaseModel):
 class ListingPatch(BaseModel):
     title: str | None = Field(default=None, min_length=5, max_length=120)
     description: str | None = Field(default=None, max_length=8000)
+    summary: str | None = Field(default=None, max_length=160)
     price: PriceIn | None = None
     location: LocationIn | None = None
     attributes: dict[str, Any] | None = None
@@ -92,6 +94,7 @@ class ListingOut(BaseModel):
     schema_version: int
     title: str
     description: str
+    summary: str = ""
     original_locale: str
     translated: dict[str, str] | None = None
     price: dict[str, Any]

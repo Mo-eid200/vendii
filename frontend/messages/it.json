@@ -18,7 +18,13 @@
     "spotlight": "In primo piano",
     "spotlightSub": "Annunci scelti su VENDII Halo, la posizione più visibile del sito.",
     "jobs": "Lavoro",
-    "jobsSub": "Lavoro vicino a te, da aziende verificabili"
+    "jobsSub": "Lavoro vicino a te, da aziende verificabili",
+    "rowHomes": "Immobili",
+    "rowHomesSub": "Prima i promossi, poi i più nuovi",
+    "rowVehicles": "Veicoli",
+    "rowVehiclesSub": "Auto, moto e altro",
+    "rowJobs": "Lavoro",
+    "rowJobsSub": "Aziende e persone che assumono ora"
   },
   "nav": {
     "search": "Cerca",
@@ -68,7 +74,8 @@
     "photoOf": "Foto {n} di {total}",
     "flash": "Offerta lampo",
     "endsIn": "termina tra",
-    "halo": "VENDII Halo"
+    "halo": "VENDII Halo",
+    "views": "{n} visualizzazioni"
   },
   "sellerType": {
     "private": "Privato",
@@ -492,7 +499,89 @@
     "photosSkipped": "{n} foto non aggiunte: il tuo piano ne consente {limit} per annuncio.",
     "photoLimitReached": "Hai usato tutte le {limit} foto del tuo piano.",
     "upgradeForPhotos": "Vedi i piani",
-    "photoLimitSave": "Questo annuncio ha più foto di quante ne consenta il tuo piano. Rimuovine alcune o passa a un piano superiore."
+    "photoLimitSave": "Questo annuncio ha più foto di quante ne consenta il tuo piano. Rimuovine alcune o passa a un piano superiore.",
+    "pick": {
+      "what": "Cosa vuoi pubblicare?",
+      "type": "Che tipo?",
+      "field": "In quale settore è il lavoro?",
+      "deal": "Vendita o affitto?",
+      "period": "Affitto per",
+      "installmentsHint": "Anticipo e numero di anni li aggiungi nei dettagli.",
+      "sectors": {
+        "real_estate": "Immobili",
+        "vehicles": "Veicoli",
+        "jobs": "Lavoro"
+      },
+      "sectorsSub": {
+        "real_estate": "Appartamenti, case, ville, terreni, uffici",
+        "vehicles": "Auto, moto, scooter, furgoni",
+        "jobs": "Assumi o pubblica un'offerta"
+      },
+      "groups": {
+        "residential": "Residenziale",
+        "commercial": "Commerciale",
+        "land": "Terreni"
+      },
+      "land": {
+        "agricultural": "Terreno agricolo",
+        "building": "Terreno edificabile"
+      },
+      "deals": {
+        "sale": "In vendita",
+        "installments": "Vendita a rate",
+        "rent": "In affitto"
+      }
+    },
+    "steps": {
+      "what": "Cosa",
+      "details": "Dettagli",
+      "where": "Posizione",
+      "publish": "Foto e pubblica"
+    },
+    "change": "Cambia",
+    "titlePlaceholder": "es. Trilocale luminoso con balcone vicino a Blloku",
+    "rentPrice": "Affitto per {period}",
+    "requiredLeft": "Mancano {n} campi obbligatori",
+    "whereSearch": "Scrivi città o quartiere: Tirana, Blloku, Durazzo…",
+    "descriptionPlaceholder": "Perché vale la pena vederlo? Stato, luce, quartiere, cosa è incluso…",
+    "descriptionHint": "Almeno 20 caratteri. Scrivilo come lo racconteresti a un amico.",
+    "summary": "Riassunto in una riga per la scheda",
+    "summaryPlaceholder": "es. Ristrutturato, vista mare, 5 min dalla spiaggia",
+    "summaryHint": "Appare sotto il titolo su ogni scheda.",
+    "contact": {
+      "title": "Come ti contattano",
+      "verifyFirst": "Chiamate e WhatsApp richiedono un numero verificato. Serve un minuto:",
+      "chat": {
+        "title": "Chat VENDII",
+        "body": "Sempre attiva"
+      },
+      "phone": {
+        "title": "Chiamate",
+        "body": "Numero mostrato su richiesta"
+      },
+      "whatsapp": {
+        "title": "WhatsApp",
+        "body": "Ti scrivono direttamente"
+      }
+    },
+    "need": {
+      "photo": "Aggiungi almeno una foto",
+      "description": "Scrivi una breve descrizione",
+      "phone": "Verifica il telefono o togli chiamate e WhatsApp"
+    },
+    "publishChanges": "Pubblica",
+    "range": {
+      "title": "Prezzo abituale in zona",
+      "none": "Non ci sono ancora abbastanza annunci simili qui per una fascia di prezzo.",
+      "perM2": "al m²",
+      "basedOn": "Da {count} annunci simili vicini",
+      "position": {
+        "low": "Sotto la fascia abituale: attirerà attenzione",
+        "fair": "Nella fascia abituale",
+        "high": "Sopra la fascia abituale: meno messaggi"
+      }
+    },
+    "step": "Passo {n} di {total}"
   },
   "period": {
     "once": "",
@@ -597,7 +686,11 @@
       "leave": "Esci",
       "leaveConfirm": "Uscire da questa azienda? Perderai l'accesso ad annunci e chat.",
       "rolesHelp": "Gli amministratori gestiscono azienda e team. Manager e agenti pubblicano, rispondono e negoziano. I membri visualizzano."
-    }
+    },
+    "logo": "Logo aziendale",
+    "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
+    "logoRequired": "Aggiungi il logo aziendale",
+    "logoFailed": "Caricamento non riuscito. Prova un'altra immagine."
   },
   "listing": {
     "apply": "Candidati ora",
@@ -625,5 +718,8 @@
       "park": "Parco",
       "gym": "Palestra"
     }
+  },
+  "groups": {
+    "payment": "Pagamento"
   }
 }

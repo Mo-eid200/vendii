@@ -52,11 +52,12 @@ export async function uploadMedia(
   kind: MediaKind,
   mime: string,
   apiFn: <T>(path: string, opts?: { method?: string; body?: unknown }) => Promise<T>,
+  purpose: "message" | "avatar" | "listing" | "ad_creative" = "message",
 ): Promise<{ asset_id: string; status: string }> {
   const sha = await sha256Hex(file);
   const created = await apiFn<{ asset_id: string; upload_url: string; headers?: Record<string, string> }>("/v1/media/uploads", {
     method: "POST",
-    body: { kind, purpose: "message", mime_type: mime, bytes: file.size, sha256: sha },
+    body: { kind, purpose, mime_type: mime, bytes: file.size, sha256: sha },
   });
   const put = await fetch(created.upload_url, { method: "PUT", body: file, headers: { "Content-Type": mime, ...created.headers } });
   if (!put.ok) throw new Error("upload failed");

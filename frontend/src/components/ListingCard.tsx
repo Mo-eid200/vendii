@@ -1,6 +1,6 @@
 "use client";
 
-import { BedDouble, Fuel, Gauge, Heart, Maximize2, Settings2, Zap } from "lucide-react";
+import { BedDouble, Eye, Fuel, Gauge, Heart, Maximize2, Settings2, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { formatMeasure, formatMoney, pick } from "@/lib/format";
@@ -22,6 +22,7 @@ export interface CardLabels {
   flash?: string;            // "Flash deal"
   endsIn?: string;           // "Ends in"
   halo?: string;             // "VENDII Halo"
+  views?: string;            // template: "{n} views"
 }
 
 const ROTATE_MS = 3200;
@@ -157,6 +158,7 @@ export function ListingCard({ item, locale, labels, priority = false }: {
         <Heart size={18} className="ms-auto text-ink-faint transition-colors group-hover:text-ink-soft" aria-hidden />
       </div>
       <h3 className={`line-clamp-2 font-medium leading-snug ${halo ? "display text-[22px]" : "text-[15px]"}`}>{item.title}</h3>
+      {item.summary && <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft" dir="auto">{item.summary}</p>}
       {item.location?.name && <p className="truncate text-sm text-ink-soft">{pick(item.location.name, locale)}</p>}
       {facts.length > 0 && (
         <ul className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[13px] text-ink-soft">
@@ -170,7 +172,13 @@ export function ListingCard({ item, locale, labels, priority = false }: {
           <Avatar name={s.name} images={{ small: mediaUrl(s.avatar_key) }} type={s.type} size={halo ? "sm" : "xs"} verified={verified} />
           <span className="min-w-0 truncate text-[13px] font-medium">{s.name}</span>
           {s.type && s.type !== "private" && labels.sellerType?.[s.type] && (
-            <span className="ms-auto shrink-0 text-[12px] text-ink-soft">{labels.sellerType[s.type]}</span>
+            <span className="shrink-0 rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink-soft">{labels.sellerType[s.type]}</span>
+          )}
+          {typeof item.views === "number" && item.views > 0 && (
+            <span className="ms-auto inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink-faint"
+                  aria-label={labels.views?.replace("{n}", String(item.views))}>
+              <Eye size={13} aria-hidden /> {compact(item.views, locale)}
+            </span>
           )}
         </div>
       )}
@@ -193,6 +201,10 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     </Link>
   );
   return halo ? <div className="halo-frame h-full">{card}</div> : card;
+}
+
+function compact(n: number, locale: string): string {
+  try { return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n); } catch { return String(n); }
 }
 
 function cap(s: string): string {

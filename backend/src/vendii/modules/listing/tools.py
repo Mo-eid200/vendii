@@ -334,6 +334,23 @@ async def price_insight_for(conn: AsyncConnection, *, country: str, category_pat
     return None
 
 
+async def price_estimate(ctx: RequestContext, *, category_id: uuid.UUID, tx: str, location_id: uuid.UUID | None,
+                         attributes: dict[str, Any], price_amount: int | None, currency: str) -> dict[str, Any] | None:
+    """The usual price range for this kind of listing in this area, before anything is saved."""
+    async with db.transaction(ctx) as conn:
+        cat = await db.fetch_one(conn, "SELECT path::text AS path, sector_key FROM catalog.categories WHERE id = :id",
+                                 {"id": category_id})
+        if cat is None:
+            raise NotFound("category not found")
+        loc = None
+        if location_id:
+            loc = await db.fetch_val(conn, "SELECT path::text FROM geo.locations WHERE id = :id", {"id": location_id})
+        return await price_insight_for(
+            conn, country=ctx.country, category_path=cat["path"], tx=tx, sector=cat["sector_key"], location_path=loc,
+            attributes=attributes,
+            price_eur_minor=await _to_eur_minor(conn, price_amount, currency) if price_amount else None)
+
+
 async def price_insight(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any] | None:
     async with db.transaction(ctx) as conn:
         r = await db.fetch_one(

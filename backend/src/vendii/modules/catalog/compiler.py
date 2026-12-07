@@ -126,7 +126,7 @@ class Compiled:
     ui_schema: dict[str, Any]
 
 
-GROUP_ORDER = ["basics", "details", "features", "equipment", "history", "rental", "location", "legacy"]
+GROUP_ORDER = ["basics", "details", "features", "equipment", "history", "rental", "payment", "location", "legacy"]
 
 
 def resolve_attributes(chain: Sequence[CategoryNode]) -> list[CategoryAttribute]:

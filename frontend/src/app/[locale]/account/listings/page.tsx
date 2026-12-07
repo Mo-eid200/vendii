@@ -48,7 +48,7 @@ function AccountListings() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="me-auto text-[30px] font-bold">{t("nav.listings")}</h1>
-        <Link href="/sell" className="btn-primary"><Plus size={18} /> {t("newListing")}</Link>
+        {Boolean(rows.data?.length) && <Link href="/sell" className="btn-primary"><Plus size={18} /> {t("newListing")}</Link>}
       </div>
       <div className="scroller" role="tablist">
         {TABS.map((k) => (

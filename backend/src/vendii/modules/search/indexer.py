@@ -101,7 +101,9 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
          'seller', (SELECT jsonb_build_object('id', id, 'name', display_name, 'kind', kind, 'handle', handle,
                                               'type', seller_type, 'trust', score, 'badges', to_jsonb(badges),
                                               'avatar_key', avatar_key) FROM seller),
-         'promotion_level', l.promotion_level, 'published_at', l.published_at
+         'promotion_level', l.promotion_level, 'published_at', l.published_at,
+         'summary', nullif(l.summary, ''),
+         'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id)
        ),
        now()
   FROM l LEFT JOIN body ON true

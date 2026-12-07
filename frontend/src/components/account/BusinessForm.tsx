@@ -1,7 +1,10 @@
 "use client";
 
+import { ImagePlus, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import { mediaUrl, uploadMedia } from "@/lib/media";
 
 export const ORG_KINDS = ["business", "real_estate_agency", "dealership", "developer", "property_manager", "service_provider", "other"] as const;
 export const EMPLOYEES = ["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] as const;
@@ -17,11 +20,14 @@ export interface BusinessFields {
   address: string;
   industry: string;
   employees_range: string;
+  /** Uploaded logo (new businesses must add one) and what to show while editing. */
+  logo_media_id: string;
+  logo_preview: string;
 }
 
 export const EMPTY_BUSINESS: BusinessFields = {
   kind: "business", legal_name: "", trade_name: "", registration_number: "", vat_number: "", website: "",
-  phone: "", address: "", industry: "", employees_range: "",
+  phone: "", address: "", industry: "", employees_range: "", logo_media_id: "", logo_preview: "",
 };
 
 /** Body for POST /v1/businesses or PATCH /v1/business: empty strings become null. */
@@ -31,6 +37,7 @@ export function businessBody(f: BusinessFields): Record<string, unknown> {
     kind: f.kind, legal_name: f.legal_name.trim(), trade_name: n(f.trade_name), registration_number: n(f.registration_number),
     vat_number: n(f.vat_number), website: n(f.website), phone: n(f.phone), address: n(f.address), industry: n(f.industry),
     employees_range: f.employees_range || null,
+    ...(f.logo_media_id ? { logo_media_id: f.logo_media_id } : {}),
   };
 }
 
@@ -48,6 +55,7 @@ export function BusinessForm({ value, onChange, errors = {}, disabled }: {
 
   return (
     <div className="space-y-6">
+      <LogoField value={value} onChange={onChange} error={errors.logo_media_id} disabled={disabled} />
       <fieldset className="space-y-2" disabled={disabled}>
         <legend className="label">{t("kind")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -77,6 +85,49 @@ export function BusinessForm({ value, onChange, errors = {}, disabled }: {
       </div>
     </div>
   );
+}
+
+/** Square company logo: shown on every listing card, the company page and in chats. */
+function LogoField({ value, onChange, error, disabled }: {
+  value: BusinessFields; onChange(v: BusinessFields): void; error?: string; disabled?: boolean;
+}) {
+  const t = useTranslations("business");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setFailed(false);
+    const preview = URL.createObjectURL(file);
+    try {
+      const out = await uploadMedia(file, "image", file.type || "image/png", api, "avatar");
+      onChange({ ...value, logo_media_id: out.asset_id, logo_preview: preview });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const src = value.logo_preview || null;
+  return (
+    <div className="flex items-center gap-4">
+      <label className={`relative flex h-24 w-24 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed ${error ? "border-danger" : "border-line-strong hover:border-cobalt"} bg-canvas`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : busy ? <Loader2 className="animate-spin text-ink-faint" /> : <ImagePlus className="text-ink-faint" />}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={disabled || busy}
+               onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <div>
+        <p className="font-semibold">{t("logo")} <span className="text-danger">*</span></p>
+        <p className="text-sm text-ink-soft">{t("logoHint")}</p>
+        {(error || failed) && <p className="mt-1 text-sm text-danger">{failed ? t("logoFailed") : t("logoRequired")}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function logoPreviewOf(key: string | null | undefined): string {
+  return mediaUrl(key ?? null) ?? "";
 }
 
 function Row({ label, hint, error, className = "", children }: { label: string; hint?: string; error?: string; className?: string; children: ReactNode }) {

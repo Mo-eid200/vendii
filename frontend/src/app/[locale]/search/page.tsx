@@ -39,8 +39,10 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     ),
     api<Category[]>("/v1/catalog/categories", { query: { sector: query.sector }, locale, revalidate: 300 }).catch(() => []),
   ]);
-  const inline = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "search", sector: query.sector }, locale, revalidate: 60 })
-    .then((r) => r.slots.find((x) => x.key === "search.inline")).catch(() => undefined);
+  const searchSlots = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "search", sector: query.sector }, locale, revalidate: 60 })
+    .then((r) => r.slots).catch(() => [] as Slot[]);
+  const inline = searchSlots.find((x) => x.key === "search.inline");
+  const top = searchSlots.find((x) => x.key === "search.top");
   const total = results.total;
   const sorts = ["relevance", "newest", "price_asc", "price_desc"] as const;
   const tc = await getTranslations("chips");
@@ -104,6 +106,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
               })}
             </nav>
           </div>
+          {top && <div className="mb-6"><AdSlot slot={top} /></div>}
           {view === "map" && points.length > 0 && (
             <MapView points={points} height={520} ariaLabel={t("map")} className="mb-6" />
           )}
