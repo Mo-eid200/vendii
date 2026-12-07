@@ -113,10 +113,6 @@ async def recompute_recent(conn: AsyncConnection) -> int:
 async def badges_for(conn: AsyncConnection, account_id: uuid.UUID) -> dict[str, Any]:
     row = await db.fetch_one(conn, "SELECT score, badges, components, response_rate, median_response_minutes, completed_deals "
                                    "FROM trust.scores WHERE account_id = :a", {"a": account_id})
-    if row is None:
-        await recompute(conn, [account_id])
-        row = await db.fetch_one(conn, "SELECT score, badges, components, response_rate, median_response_minutes, "
-                                       "completed_deals FROM trust.scores WHERE account_id = :a", {"a": account_id})
     return row or {"score": None, "badges": [], "components": {}}
 
 
