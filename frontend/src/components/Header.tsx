@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Building2, Car, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
+import { Building2, Car, Check, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { MyProfile } from "@/lib/types";
+import { useWorkspace } from "@/lib/workspace";
 import { Avatar } from "./Avatar";
 import { CountrySwitcher } from "./CountrySwitcher";
 import { NotificationBell, InboxIcon } from "@/components/live/NotificationBell";
@@ -123,6 +124,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                     <div className="my-1 border-t border-line" />
                     <StatusPicker />
                     <div className="my-1 border-t border-line" />
+                    <AccountSwitcher onDone={() => setMenu(false)} />
                     <MenuLink href="/account" icon={<UserRound size={17} />}>{t("dashboard")}</MenuLink>
                     <MenuLink href="/account/listings" icon={<Building2 size={17} />}>{t("myListings")}</MenuLink>
                     {isStaff && <MenuLink href="/admin" icon={<LayoutDashboard size={17} />}>{t("admin")}</MenuLink>}
@@ -149,5 +151,27 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
 function MenuLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   return (
     <Link href={href} role="menuitem" className="flex items-center gap-3 px-4 py-2.5 text-[15px] hover:bg-canvas">{icon}{children}</Link>
+  );
+}
+
+/** Act as yourself or as one of your businesses, straight from the avatar menu. */
+function AccountSwitcher({ onDone }: { onDone(): void }) {
+  const t = useTranslations("nav");
+  const ws = useWorkspace();
+  if (!ws.businesses.length) return null;
+  const row = (on: boolean, label: string, icon: ReactNode, pick: () => void) => (
+    <button key={label} role="menuitemradio" aria-checked={on} onClick={() => { pick(); onDone(); }}
+            className={`flex w-full items-center gap-3 px-4 py-2.5 text-start text-[15px] hover:bg-canvas ${on ? "font-semibold text-cobalt" : ""}`}>
+      {icon} <span className="min-w-0 flex-1 truncate">{label}</span> {on && <Check size={16} />}
+    </button>
+  );
+  return (
+    <>
+      <p className="px-4 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("actingAs")}</p>
+      {row(ws.mode === "personal", ws.personalName ?? t("personal"), <UserRound size={17} />, ws.switchToPersonal)}
+      {ws.businesses.map((b) => row(ws.business?.account_id === b.account_id, b.display_name, <Building2 size={17} />,
+                                     () => ws.switchToBusiness(b.account_id)))}
+      <div className="my-1 border-t border-line" />
+    </>
   );
 }

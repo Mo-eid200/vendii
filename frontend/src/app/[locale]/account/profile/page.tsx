@@ -8,6 +8,7 @@ import { ImageField } from "@/components/account/ImageField";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import type { MyProfile } from "@/lib/types";
+import { useWorkspace } from "@/lib/workspace";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 const SOCIAL = ["website", "facebook", "instagram", "tiktok", "youtube", "linkedin"] as const;
@@ -23,11 +24,12 @@ export default function ProfileEditor() {
   const st = useTranslations("sellerType");
   const tp = useTranslations("profile");
   const qc = useQueryClient();
+  // Edits the account you are acting as: your own profile, or the business chosen in the sidebar.
+  const ws = useWorkspace();
   const me = useQuery({ queryKey: ["me-accounts"], queryFn: () => api<Me>("/v1/me") });
-  const editable = (me.data?.accounts ?? []).filter((a) => a.kind === "individual" || ["owner", "admin", "manager"].includes(a.role ?? ""));
-  const [acting, setActing] = useState<string | undefined>(undefined);
-  const current = editable.find((a) => a.id === acting) ?? editable[0];
-  const actingHeader = current?.kind === "organization" ? current.id : undefined;
+  const personal = me.data?.accounts.find((a) => a.kind === "individual");
+  const current = ws.business ? { id: ws.business.account_id, kind: "organization" } : personal;
+  const actingHeader = ws.business?.account_id ?? "";
   const q = useQuery({
     queryKey: ["my-profile", current?.id],
     queryFn: () => api<MyProfile>("/v1/me/profile", { actingAccount: actingHeader }),
@@ -103,11 +105,6 @@ export default function ProfileEditor() {
     <form onSubmit={save} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="me-auto text-[30px] font-bold">{t("title")}</h1>
-        {editable.length > 1 && (
-          <select className="field h-11 w-auto" value={current.id} onChange={(e) => setActing(e.target.value)} aria-label={t("whichAccount")}>
-            {editable.map((a) => <option key={a.id} value={a.id}>{a.display_name}</option>)}
-          </select>
-        )}
         <Link href={`/u/${p.handle ?? p.id}`} className="btn-outline h-11"><ExternalLink size={16} /> {t("viewPublic")}</Link>
       </div>
 

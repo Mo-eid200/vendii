@@ -148,7 +148,25 @@ async def realtime(ws: WebSocket) -> None:
         await ws.close(code=4401)
         return
     account = claims.account_id
+    acting = first.get("acting") if isinstance(first, dict) else None
     async with db.engine().begin() as conn:
+        if acting and str(acting) != str(account):
+            # Acting for a business (same rule as the X-Acting-Account header): must be an active member.
+            try:
+                wanted = uuid.UUID(str(acting))
+            except ValueError:
+                wanted = None
+            ok = wanted is not None and await db.fetch_val(
+                conn,
+                "SELECT 1 FROM identity.accounts a JOIN identity.organization_members m ON m.organization_id = a.organization_id "
+                "WHERE a.id = :acc AND a.status = 'active' AND m.user_id = :uid AND m.removed_at IS NULL "
+                "AND m.role IN ('owner','admin','manager','agent')",
+                {"acc": wanted, "uid": claims.user_id},
+            )
+            if not ok or wanted is None:
+                await ws.close(code=4403, reason="cannot act for that account")
+                return
+            account = wanted
         active = await db.fetch_val(conn, "SELECT u.status = 'active' AND a.status = 'active' FROM identity.users u "
                                           "JOIN identity.accounts a ON a.id = :a WHERE u.id = :u",
                                     {"a": account, "u": claims.user_id})

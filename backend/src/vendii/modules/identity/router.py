@@ -14,7 +14,7 @@ from vendii.core.context import RequestContext
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
 from vendii.core.errors import DomainError
 from vendii.core.redis import redis
-from vendii.modules.identity import mfa, oauth, service
+from vendii.modules.identity import business, mfa, oauth, service
 from vendii.modules.identity import schemas as s
 from vendii.modules.identity.service import IssuedSession, MfaChallenge
 
@@ -254,3 +254,56 @@ async def connect_sign_in(provider: oauth.Provider, ctx: UserCtx, settings: Sett
 @router.delete("/v1/me/sign-in-methods/{provider}", status_code=204)
 async def unlink_sign_in(provider: oauth.Provider, ctx: UserCtx) -> None:
     await oauth.unlink(ctx, provider)
+
+
+# --- business accounts (act as the business with X-Acting-Account) ------------------------------------------
+
+@router.get("/v1/me/businesses")
+async def my_businesses(ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.my_businesses(ctx)}
+
+
+@router.post("/v1/businesses", status_code=201)
+async def create_business(body: business.BusinessIn, ctx: UserCtx) -> dict[str, object]:
+    return await business.create_business(ctx, body)
+
+
+@router.get("/v1/business")
+async def get_business(ctx: UserCtx) -> dict[str, object]:
+    return await business.get_business(ctx)
+
+
+@router.patch("/v1/business")
+async def patch_business(body: business.BusinessPatch, ctx: UserCtx) -> dict[str, object]:
+    return await business.update_business(ctx, body)
+
+
+@router.post("/v1/business/email/request", status_code=202,
+             dependencies=[limit("biz_email", per_ip=20, window_s=3600, per_user=10)])
+async def business_email_request(body: business.EmailRequestIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await business.request_email_code(settings, ctx, body)
+
+
+@router.post("/v1/business/email/confirm", dependencies=[limit("biz_email_confirm", per_ip=30, window_s=600)])
+async def business_email_confirm(body: business.EmailConfirmIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await business.confirm_email_code(settings, ctx, body)
+
+
+@router.get("/v1/business/members")
+async def business_members(ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.members(ctx)}
+
+
+@router.post("/v1/business/members", status_code=201, dependencies=[limit("biz_member", per_ip=60, window_s=3600)])
+async def business_add_member(body: business.MemberIn, ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.add_member(ctx, body)}
+
+
+@router.patch("/v1/business/members/{user_id}")
+async def business_change_member(user_id: uuid.UUID, body: business.MemberPatch, ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.change_member(ctx, user_id, body)}
+
+
+@router.delete("/v1/business/members/{user_id}")
+async def business_remove_member(user_id: uuid.UUID, ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.remove_member(ctx, user_id)}

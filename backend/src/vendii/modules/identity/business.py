@@ -1,0 +1,386 @@
+"""Business accounts inside one user account.
+
+A person signs up once and gets a personal account. From the dashboard they can open one or more
+business accounts (an organisation + its marketplace account), verify a company e-mail on the
+company's own domain, add colleagues and publish under the company name. Every call here targets the
+business the caller is acting as (X-Acting-Account), so the same endpoints serve every business a
+person belongs to.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+from urllib.parse import urlparse
+
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+from vendii.config import Settings
+from vendii.core import db, security
+from vendii.core.context import RequestContext
+from vendii.core.errors import Conflict, Forbidden, NotFound, RateLimited, ValidationFailed
+from vendii.core.ids import uuid7
+from vendii.core.outbox import audit, emit
+from vendii.core.redis import rate_limit
+from vendii.modules.notify import channels
+
+OTP_TTL = timedelta(minutes=10)
+OTP_MAX_ATTEMPTS = 5
+MANAGE_ROLES = {"owner", "admin"}
+Role = Literal["admin", "manager", "agent", "member"]
+OrgKind = Literal["business", "real_estate_agency", "developer", "dealership", "property_manager",
+                  "service_provider", "other"]
+
+# Free and personal mailbox providers: an address there proves nothing about a company.
+FREE_MAIL_DOMAINS = frozenset({
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.it", "hotmail.fr", "live.com", "live.it",
+    "msn.com", "yahoo.com", "yahoo.it", "yahoo.fr", "yahoo.co.uk", "ymail.com", "rocketmail.com", "icloud.com",
+    "me.com", "mac.com", "aol.com", "gmx.com", "gmx.de", "gmx.net", "web.de", "mail.com", "mail.ru", "yandex.com",
+    "yandex.ru", "proton.me", "protonmail.com", "pm.me", "tutanota.com", "tuta.io", "zoho.com", "zohomail.com",
+    "libero.it", "virgilio.it", "tiscali.it", "alice.it", "inbox.com", "qq.com", "163.com", "126.com",
+    "hey.com", "fastmail.com", "abv.bg", "seznam.cz", "wp.pl", "o2.pl", "interia.pl", "t-online.de",
+})
+
+
+class BusinessIn(BaseModel):
+    kind: OrgKind = "business"
+    legal_name: str = Field(min_length=2, max_length=200)
+    trade_name: str | None = Field(default=None, max_length=120)
+    registration_number: str | None = Field(default=None, max_length=40)   # NUIS in Albania
+    vat_number: str | None = Field(default=None, max_length=40)
+    website: str | None = Field(default=None, max_length=300)
+    phone: str | None = Field(default=None, max_length=40)
+    address: str | None = Field(default=None, max_length=300)
+    industry: str | None = Field(default=None, max_length=80)
+    employees_range: Literal["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] | None = None
+
+
+class BusinessPatch(BaseModel):
+    kind: OrgKind | None = None
+    legal_name: str | None = Field(default=None, min_length=2, max_length=200)
+    trade_name: str | None = Field(default=None, max_length=120)
+    registration_number: str | None = Field(default=None, max_length=40)
+    vat_number: str | None = Field(default=None, max_length=40)
+    website: str | None = Field(default=None, max_length=300)
+    phone: str | None = Field(default=None, max_length=40)
+    address: str | None = Field(default=None, max_length=300)
+    industry: str | None = Field(default=None, max_length=80)
+    employees_range: Literal["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] | None = None
+
+
+class EmailRequestIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class EmailConfirmIn(BaseModel):
+    challenge_id: uuid.UUID
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class MemberIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    role: Role = "agent"
+
+
+class MemberPatch(BaseModel):
+    role: Role
+
+
+# --- helpers ------------------------------------------------------------------------------------------------
+
+def email_domain(email: str) -> str:
+    return email.rsplit("@", 1)[-1].strip().lower().rstrip(".")
+
+
+def website_domain(website: str | None) -> str | None:
+    if not website:
+        return None
+    raw = website.strip()
+    host = urlparse(raw if "://" in raw else f"https://{raw}").hostname or ""
+    host = host.lower().rstrip(".")
+    return host[4:] if host.startswith("www.") else host or None
+
+
+def domain_matches(mail_domain: str, site_domain: str | None) -> bool:
+    """mail@sales.acme.al matches acme.al; mail@acme.al matches www.acme.al. No website = any company domain."""
+    if not site_domain:
+        return True
+    return mail_domain == site_domain or mail_domain.endswith("." + site_domain) or site_domain.endswith("." + mail_domain)
+
+
+def check_company_email(email: str, website: str | None) -> str:
+    domain = email_domain(email)
+    if domain in FREE_MAIL_DOMAINS:
+        raise ValidationFailed("use an address on your company's own domain, not a free mailbox",
+                               code="free_mail_domain", details={"fields": [{"field": "email", "code": "free_mail_domain"}]})
+    site = website_domain(website)
+    if not domain_matches(domain, site):
+        raise ValidationFailed("the e-mail must be on the same domain as the company website",
+                               code="domain_mismatch",
+                               details={"fields": [{"field": "email", "code": "domain_mismatch"}], "website_domain": site})
+    return domain
+
+
+async def _org_of(conn: AsyncConnection, ctx: RequestContext, *, manage: bool = False) -> dict[str, Any]:
+    """The organisation behind the acting account, plus the caller's role in it."""
+    account_id = ctx.actor.require_account()
+    row = await db.fetch_one(
+        conn,
+        "SELECT a.id AS account_id, a.handle, a.display_name, a.avatar_media_id, o.*, m.role AS my_role "
+        "FROM identity.accounts a JOIN identity.organizations o ON o.id = a.organization_id "
+        "JOIN identity.organization_members m ON m.organization_id = o.id AND m.user_id = :u AND m.removed_at IS NULL "
+        "WHERE a.id = :a AND a.kind = 'organization'",
+        {"a": account_id, "u": ctx.actor.user_id},
+    )
+    if row is None:
+        raise NotFound("switch to a business account first", code="not_a_business")
+    if manage and row["my_role"] not in MANAGE_ROLES:
+        raise Forbidden("only the owner or an admin of this business can do that")
+    return dict(row)
+
+
+def _out(row: dict[str, Any], members: int | None = None) -> dict[str, Any]:
+    return {
+        "account_id": row["account_id"], "organization_id": row["id"], "kind": row["kind"],
+        "legal_name": row["legal_name"], "trade_name": row["trade_name"], "display_name": row["display_name"],
+        "handle": row["handle"], "registration_number": row["registration_number"], "vat_number": row["vat_number"],
+        "website": row["website"], "phone": row.get("phone"), "address": row.get("address"),
+        "industry": row["industry"], "employees_range": row["employees_range"], "country_code": row["country_code"],
+        "business_email": row.get("business_email"), "email_domain": row.get("email_domain"),
+        "domain_verified": row.get("domain_verified_at") is not None, "domain_verified_at": row.get("domain_verified_at"),
+        "verified": row["verified_at"] is not None, "status": row["status"], "my_role": row["my_role"],
+        "members": members,
+    }
+
+
+# --- businesses I belong to ---------------------------------------------------------------------------------
+
+MAX_BUSINESSES_PER_USER = 10
+
+
+async def create_business(ctx: RequestContext, body: BusinessIn) -> dict[str, Any]:
+    """Open a business account owned by the caller. Returns it; the client then acts as it."""
+    from vendii.modules.identity import service
+    from vendii.modules.identity.schemas import OrgIn
+
+    await rate_limit(f"biz_create:{ctx.actor.user_id}", limit=5, window_s=86_400)
+    async with db.read_only() as conn:
+        owned = await db.fetch_val(conn, "SELECT count(*) FROM identity.organization_members WHERE user_id = :u "
+                                         "AND role = 'owner' AND removed_at IS NULL", {"u": ctx.actor.user_id})
+    if owned >= MAX_BUSINESSES_PER_USER:
+        raise ValidationFailed("you already own the maximum number of business accounts", code="too_many_businesses")
+    created = await service.create_organization(ctx, OrgIn(
+        kind=body.kind, legal_name=body.legal_name.strip(), trade_name=(body.trade_name or "").strip() or None,
+        registration_number=body.registration_number, vat_number=body.vat_number, website=body.website,
+    ))
+    async with db.transaction(ctx) as conn:
+        await db.execute(conn, "UPDATE identity.organizations SET phone = :p, address = :ad, industry = :i, "
+                               "employees_range = :e WHERE id = (SELECT organization_id FROM identity.accounts WHERE id = :a)",
+                         {"p": body.phone, "ad": body.address, "i": body.industry, "e": body.employees_range,
+                          "a": created.id})
+    return await get_business(replace(ctx, actor=replace(ctx.actor, account_id=created.id)))
+
+
+async def my_businesses(ctx: RequestContext) -> list[dict[str, Any]]:
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(
+            conn,
+            "SELECT a.id AS account_id, a.display_name, a.handle, o.kind, o.domain_verified_at IS NOT NULL AS domain_verified, "
+            "o.verified_at IS NOT NULL AS verified, m.role, "
+            "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_96') AS logo "
+            "FROM identity.organization_members m JOIN identity.organizations o ON o.id = m.organization_id "
+            "JOIN identity.accounts a ON a.organization_id = o.id "
+            "WHERE m.user_id = :u AND m.removed_at IS NULL AND a.status = 'active' ORDER BY m.joined_at",
+            {"u": ctx.actor.user_id},
+        )
+    return [dict(r) for r in rows]
+
+
+async def get_business(ctx: RequestContext) -> dict[str, Any]:
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx)
+        n = await db.fetch_val(conn, "SELECT count(*) FROM identity.organization_members WHERE organization_id = :o "
+                                     "AND removed_at IS NULL", {"o": row["id"]})
+    return _out(row, int(n))
+
+
+async def update_business(ctx: RequestContext, patch: BusinessPatch) -> dict[str, Any]:
+    fields = patch.model_dump(exclude_unset=True)
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        if fields.get("registration_number") and fields["registration_number"] != row["registration_number"] and \
+                await db.fetch_val(conn, "SELECT 1 FROM identity.organizations WHERE country_code = :c AND "
+                                         "registration_number = :r AND id <> :id",
+                                   {"c": row["country_code"], "r": fields["registration_number"], "id": row["id"]}):
+            raise Conflict("another business already uses this registration number", code="org_exists")
+        if fields:
+            sets = ", ".join(f"{k} = :{k}" for k in fields)
+            await db.execute(conn, f"UPDATE identity.organizations SET {sets} WHERE id = :id",
+                             {**fields, "id": row["id"]})
+            # Changing the website to another domain voids an earlier domain verification.
+            if "website" in fields and row.get("domain_verified_at") and \
+                    not domain_matches(row.get("email_domain") or "", website_domain(fields["website"])):
+                await db.execute(conn, "UPDATE identity.organizations SET domain_verified_at = NULL WHERE id = :id",
+                                 {"id": row["id"]})
+            if "trade_name" in fields or "legal_name" in fields:
+                name = fields.get("trade_name") or row["trade_name"] or fields.get("legal_name") or row["legal_name"]
+                await db.execute(conn, "UPDATE identity.accounts SET display_name = :n WHERE id = :a",
+                                 {"n": name, "a": row["account_id"]})
+            await audit(conn, ctx, action="organization.update", target_type="organization", target_id=row["id"],
+                        before={k: row.get(k) for k in fields}, after=fields)
+    return await get_business(ctx)
+
+
+# --- company e-mail on the company domain -------------------------------------------------------------------
+
+async def request_email_code(settings: Settings, ctx: RequestContext, body: EmailRequestIn) -> dict[str, Any]:
+    email = body.email.strip().lower()
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx, manage=True)
+    domain = check_company_email(email, row["website"])
+    await rate_limit(f"bizmail:org:{row['id']}", limit=6, window_s=3600)
+    await rate_limit(f"bizmail:ip:{ctx.ip_hash}", limit=20, window_s=3600)
+    code = security.new_otp()
+    challenge_id = uuid7()
+    expires = datetime.now(UTC) + OTP_TTL
+    async with db.transaction(ctx) as conn:
+        if await db.fetch_val(conn, "SELECT 1 FROM identity.otp_challenges WHERE destination = :d "
+                                    "AND created_at > now() - interval '45 seconds'", {"d": email}):
+            raise RateLimited("wait a few seconds before asking for another code", details={"retry_after_s": 45})
+        await db.execute(
+            conn,
+            "INSERT INTO identity.otp_challenges (id, channel, destination, purpose, code_hash, expires_at, organization_id) "
+            "VALUES (:id, 'email', :d, 'verify_business_email', :h, :e, :o)",
+            {"id": challenge_id, "d": email, "h": security.otp_hash(settings.otp_hmac_key.get_secret_value(), challenge_id, code),
+             "e": expires, "o": row["id"]},
+        )
+    await channels.send_otp(settings, channel="email", destination=email, code=code, locale=ctx.actor.locale,
+                            country=ctx.country)
+    return {"challenge_id": challenge_id, "expires_at": expires, "domain": domain}
+
+
+async def confirm_email_code(settings: Settings, ctx: RequestContext, body: EmailConfirmIn) -> dict[str, Any]:
+    failure: ValidationFailed | None = None
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        ch = await db.fetch_one(conn, "SELECT * FROM identity.otp_challenges WHERE id = :id AND purpose = "
+                                      "'verify_business_email' AND organization_id = :o FOR UPDATE",
+                                {"id": body.challenge_id, "o": row["id"]})
+        if ch is None or ch["consumed_at"] is not None or ch["expires_at"] <= datetime.now(UTC):
+            raise ValidationFailed("this code has expired, ask for a new one", code="otp_expired")
+        if ch["attempts"] >= OTP_MAX_ATTEMPTS:
+            raise ValidationFailed("too many wrong codes, ask for a new one", code="otp_locked")
+        if not security.otp_matches(settings.otp_hmac_key.get_secret_value(), body.challenge_id, body.code, ch["code_hash"]):
+            # Commit the failed attempt: leave the transaction normally, raise afterwards.
+            await db.execute(conn, "UPDATE identity.otp_challenges SET attempts = attempts + 1 WHERE id = :id",
+                             {"id": body.challenge_id})
+            failure = ValidationFailed("that code is not right", code="otp_wrong",
+                                       details={"attempts_left": OTP_MAX_ATTEMPTS - ch["attempts"] - 1})
+        else:
+            email = str(ch["destination"])
+            domain = email_domain(email)
+            await db.execute(conn, "UPDATE identity.otp_challenges SET consumed_at = now() WHERE id = :id",
+                             {"id": body.challenge_id})
+            await db.execute(conn, "UPDATE identity.organizations SET business_email = :e, email_domain = :d, "
+                                   "domain_verified_at = now() WHERE id = :id",
+                             {"e": email, "d": domain, "id": row["id"]})
+            await db.execute(conn, "INSERT INTO identity.verifications (account_id, kind, status, method, decided_at, evidence) "
+                                   "VALUES (:a, 'business', 'verified', 'otp', now(), CAST(:ev AS jsonb))",
+                             {"a": row["account_id"], "ev": json.dumps({"email_domain": domain})})
+            await db.execute(conn, "INSERT INTO trust.signals (subject_type, subject_id, signal_key, polarity, source, evidence) "
+                                   "VALUES ('account', :a, 'business_domain_verified', 'positive', 'system', CAST(:ev AS jsonb))",
+                             {"a": row["account_id"], "ev": json.dumps({"domain": domain})})
+            await audit(conn, ctx, action="organization.domain_verified", target_type="organization", target_id=row["id"],
+                        after={"email_domain": domain})
+            await emit(conn, ctx, event_type="identity.business_domain_verified", aggregate_type="account",
+                       aggregate_id=row["account_id"], payload={"domain": domain})
+    if failure:
+        raise failure
+    return await get_business(ctx)
+
+
+# --- team ---------------------------------------------------------------------------------------------------
+
+async def members(ctx: RequestContext) -> list[dict[str, Any]]:
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx)
+        rows = await db.fetch_all(
+            conn,
+            "SELECT m.user_id, m.role, m.title, m.joined_at, u.email::text AS email, pa.display_name, pa.handle, "
+            "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = pa.avatar_media_id AND v.variant = 'square_96') AS avatar "
+            "FROM identity.organization_members m JOIN identity.users u ON u.id = m.user_id "
+            "LEFT JOIN identity.accounts pa ON pa.user_id = u.id AND pa.kind = 'individual' "
+            "WHERE m.organization_id = :o AND m.removed_at IS NULL "
+            "ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'manager' THEN 2 ELSE 3 END, m.joined_at",
+            {"o": row["id"]},
+        )
+    can_see_email = row["my_role"] in MANAGE_ROLES
+    return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id}
+            for r in rows]
+
+
+async def add_member(ctx: RequestContext, body: MemberIn) -> list[dict[str, Any]]:
+    email = body.email.strip().lower()
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        user_id = await db.fetch_val(conn, "SELECT id FROM identity.users WHERE email = :e AND deleted_at IS NULL",
+                                     {"e": email})
+        if user_id is None:
+            raise NotFound("no VENDII account uses this e-mail yet — ask your colleague to sign up first",
+                           code="user_not_found")
+        existing = await db.fetch_one(conn, "SELECT removed_at FROM identity.organization_members WHERE organization_id = :o "
+                                            "AND user_id = :u", {"o": row["id"], "u": user_id})
+        if existing and existing["removed_at"] is None:
+            raise Conflict("this person is already in the team", code="already_member")
+        await db.execute(
+            conn,
+            "INSERT INTO identity.organization_members (organization_id, user_id, role, invited_by) VALUES (:o, :u, :r, :by) "
+            "ON CONFLICT (organization_id, user_id) DO UPDATE SET role = EXCLUDED.role, removed_at = NULL, "
+            "joined_at = now(), invited_by = EXCLUDED.invited_by",
+            {"o": row["id"], "u": user_id, "r": body.role, "by": ctx.actor.user_id},
+        )
+        await audit(conn, ctx, action="organization.member_add", target_type="organization", target_id=row["id"],
+                    after={"user_id": str(user_id), "role": body.role})
+        await emit(conn, ctx, event_type="identity.member_added", aggregate_type="account", aggregate_id=row["account_id"],
+                   payload={"user_id": str(user_id), "role": body.role, "business": row["display_name"]})
+    return await members(ctx)
+
+
+async def change_member(ctx: RequestContext, user_id: uuid.UUID, patch: MemberPatch) -> list[dict[str, Any]]:
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        target = await db.fetch_val(conn, "SELECT role FROM identity.organization_members WHERE organization_id = :o "
+                                          "AND user_id = :u AND removed_at IS NULL", {"o": row["id"], "u": user_id})
+        if target is None:
+            raise NotFound("not a member of this business")
+        if target == "owner":
+            raise Forbidden("the owner's role cannot be changed")
+        await db.execute(conn, "UPDATE identity.organization_members SET role = :r WHERE organization_id = :o AND user_id = :u",
+                         {"r": patch.role, "o": row["id"], "u": user_id})
+        await audit(conn, ctx, action="organization.member_role", target_type="organization", target_id=row["id"],
+                    before={"user_id": str(user_id), "role": target}, after={"role": patch.role})
+    return await members(ctx)
+
+
+async def remove_member(ctx: RequestContext, user_id: uuid.UUID) -> list[dict[str, Any]]:
+    """Owners/admins remove anyone but the owner; anyone can leave (remove themselves) except the owner."""
+    async with db.transaction(ctx) as conn:
+        leaving = user_id == ctx.actor.user_id
+        row = await _org_of(conn, ctx, manage=not leaving)
+        target = await db.fetch_val(conn, "SELECT role FROM identity.organization_members WHERE organization_id = :o "
+                                          "AND user_id = :u AND removed_at IS NULL", {"o": row["id"], "u": user_id})
+        if target is None:
+            raise NotFound("not a member of this business")
+        if target == "owner":
+            raise Forbidden("the owner cannot leave or be removed; transfer the business first")
+        await db.execute(conn, "UPDATE identity.organization_members SET removed_at = now() WHERE organization_id = :o "
+                               "AND user_id = :u", {"o": row["id"], "u": user_id})
+        await audit(conn, ctx, action="organization.member_remove", target_type="organization", target_id=row["id"],
+                    before={"user_id": str(user_id), "role": target})
+        await emit(conn, ctx, event_type="identity.member_removed", aggregate_type="account",
+                   aggregate_id=row["account_id"], payload={"user_id": str(user_id)})
+    return [] if leaving else await members(ctx)

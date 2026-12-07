@@ -1,4 +1,4 @@
-import { API_URL, DIRECT_API_URL, currentAccessToken } from "./api";
+import { API_URL, DIRECT_API_URL, currentAccessToken, getActingAccount, onActingAccount, setActingAccount } from "./api";
 
 export type LiveEvent = { type: string; [k: string]: unknown };
 type Listener = (event: LiveEvent) => void;
@@ -61,7 +61,8 @@ class Realtime {
     const ws = new WebSocket((DIRECT_API_URL || API_URL).replace(/^http/, "ws") + "/v1/realtime");
     this.ws = ws;
     ws.onopen = () => {
-      ws.send(JSON.stringify({ token }));
+      const acting = getActingAccount();
+      ws.send(JSON.stringify(acting ? { token, acting } : { token }));
       this.ping = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send("ping"), 25_000);
     };
     ws.onmessage = (m) => {
@@ -81,6 +82,10 @@ class Realtime {
       if (this.ping) clearInterval(this.ping);
       this.ws = null;
       this.setReady(false);
+      if (e.code === 4403 && getActingAccount()) {
+        setActingAccount(null); // no longer in that business: continue as the personal account
+        return;
+      }
       if (this.listeners.size === 0 || e.code === 4403) return; // signed out / suspended: don't knock again
       const delay = Math.min(30_000, 500 * 2 ** this.attempt++) * (0.7 + Math.random() * 0.6);
       setTimeout(() => this.listeners.size && !this.ws && this.connect(), delay);
@@ -95,3 +100,6 @@ class Realtime {
 }
 
 export const realtime = new Realtime();
+
+// Switching between the personal and a business account moves the live channel to that account.
+if (typeof window !== "undefined") onActingAccount(() => realtime.restart());

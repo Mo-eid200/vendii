@@ -12,6 +12,7 @@ import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useWorkspace } from "@/lib/workspace";
 import { toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, Location } from "@/lib/types";
@@ -152,6 +153,7 @@ function SellPage() {
     start !== "form" ? (
       <div className="container-page max-w-3xl py-8 sm:py-12">
         <h1 className="text-[32px] font-bold sm:text-[40px]">{t("title")}</h1>
+        <PublishingAs />
         {start === "choose" ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <button type="button" onClick={() => setStart("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
@@ -173,6 +175,7 @@ function SellPage() {
     <div className={`container-page py-8 ${step >= 2 && categoryId ? "max-w-6xl" : "max-w-3xl"}`}>
       <p className="text-sm font-medium text-ink-soft">{t("step", { n: step, total: STEPS })}</p>
       <h1 className="mt-1 text-[32px] font-bold">{t("title")}</h1>
+      <PublishingAs />
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full rounded-full bg-cobalt transition-all" style={{ width: `${(step / STEPS) * 100}%` }} />
       </div>
@@ -296,5 +299,22 @@ function SellPage() {
       <p className="mt-4 text-center text-sm text-ink-faint"><Link href="/" className="underline">VENDII</Link></p>
     </div>
     )
+  );
+}
+
+/** Who the listing will be published as: the person, or the business chosen in the dashboard. */
+function PublishingAs() {
+  const t = useTranslations("sell");
+  const ws = useWorkspace();
+  if (!ws.businesses.length) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      <span>{t("publishingAs")}</span>
+      <span className="chip chip-on h-8 cursor-default">{ws.business?.display_name ?? ws.personalName}</span>
+      <button type="button" className="font-semibold text-cobalt hover:underline"
+              onClick={() => (ws.business ? ws.switchToPersonal() : ws.businesses[0] && ws.switchToBusiness(ws.businesses[0].account_id))}>
+        {ws.business ? t("publishPersonally") : t("publishAsBusiness", { name: ws.businesses[0]?.display_name ?? "" })}
+      </button>
+    </div>
   );
 }

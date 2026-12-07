@@ -57,7 +57,7 @@ async def _actor_from_request(
         try:
             wanted = uuid.UUID(acting_account)
         except ValueError as exc:
-            raise Forbidden("bad X-Acting-Account") from exc
+            raise Forbidden("bad X-Acting-Account", code="acting_forbidden") from exc
         async with db.read_only() as conn:
             ok = await db.fetch_val(
                 conn,
@@ -70,7 +70,7 @@ async def _actor_from_request(
                 {"acc": wanted, "uid": claims.user_id},
             )
         if not ok:
-            raise Forbidden("you cannot act for that account")
+            raise Forbidden("you cannot act for that account", code="acting_forbidden")
         account_id = wanted
 
     return Actor(

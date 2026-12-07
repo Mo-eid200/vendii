@@ -1,0 +1,116 @@
+"""One user, a personal account and business accounts: open a business, prove the company domain, run a team."""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from dataclasses import replace
+
+import pytest
+
+from tests.harness import pgsession
+
+pytestmark = pytest.mark.skipif(not pgsession.available(), reason="needs the vanilla test database")
+
+pgsession.install_stubs()
+
+from vendii.config import Settings  # noqa: E402
+from vendii.core.context import Actor, RequestContext  # noqa: E402
+from vendii.core.errors import Forbidden, NotFound, ValidationFailed  # noqa: E402
+from vendii.modules.identity import business  # noqa: E402
+
+OWNER, COLLEAGUE = (uuid.UUID(f"00000000-0000-7000-8000-0000000c000{i}") for i in (1, 2))
+O_ACC, C_ACC = (uuid.UUID(f"00000000-0000-7000-8000-0000000c001{i}") for i in (1, 2))
+SETTINGS = Settings()
+
+
+def ctx(user: uuid.UUID, account: uuid.UUID) -> RequestContext:
+    return RequestContext(actor=Actor(kind="user", user_id=user, account_id=account, locale="en"), trace_id="t", country="AL")
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+@pytest.fixture
+def s(monkeypatch):
+    sent: list[dict] = []
+
+    async def nothing(*a, **k):
+        return None
+
+    async def capture(settings, **kw):
+        sent.append(kw)
+
+    monkeypatch.setattr(business, "rate_limit", nothing)
+    monkeypatch.setattr(business.channels, "send_otp", capture)
+    sess = pgsession.Session()
+    sess.sent = sent  # type: ignore[attr-defined]
+    pgsession.patch_db(sess)
+    sess.begin()
+    sess.run(f"""
+      INSERT INTO identity.users (id, email, email_verified_at) VALUES
+        ('{OWNER}', 'owner@biz.test', now()), ('{COLLEAGUE}', 'colleague@biz.test', now());
+      INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) VALUES
+        ('{O_ACC}', 'individual', '{OWNER}', 'Arta', 'AL'), ('{C_ACC}', 'individual', '{COLLEAGUE}', 'Besa', 'AL');""")
+    yield sess
+    sess.rollback()
+    sess.close()
+
+
+def _open(s) -> RequestContext:
+    out = run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(
+        kind="real_estate_agency", legal_name="Acme Shpk", trade_name="Acme Homes", website="https://www.acme-homes.al")))
+    assert out["my_role"] == "owner" and out["display_name"] == "Acme Homes" and not out["domain_verified"]
+    return ctx(OWNER, uuid.UUID(str(out["account_id"])))
+
+
+def test_open_a_business_next_to_the_personal_account(s) -> None:
+    biz = _open(s)
+    mine = run(business.my_businesses(ctx(OWNER, O_ACC)))
+    assert [m["display_name"] for m in mine] == ["Acme Homes"]
+    assert run(business.get_business(biz))["members"] == 1
+    with pytest.raises(NotFound):  # the personal account is not a business
+        run(business.get_business(ctx(OWNER, O_ACC)))
+
+
+def test_company_email_must_be_on_the_company_domain(s) -> None:
+    biz = _open(s)
+    for bad, code in (("me@gmail.com", "free_mail_domain"), ("me@other.al", "domain_mismatch")):
+        with pytest.raises(ValidationFailed) as e:
+            run(business.request_email_code(SETTINGS, biz, business.EmailRequestIn(email=bad)))
+        assert e.value.code == code
+    assert business.domain_matches("sales.acme-homes.al", "acme-homes.al")
+    assert business.website_domain("www.acme-homes.al/contact") == "acme-homes.al"
+
+
+def test_code_verifies_the_domain_and_wrong_codes_count(s) -> None:
+    biz = _open(s)
+    out = run(business.request_email_code(SETTINGS, biz, business.EmailRequestIn(email="Info@Acme-Homes.al")))
+    code = s.sent[-1]["code"]
+    assert s.sent[-1]["destination"] == "info@acme-homes.al"
+    wrong = "000000" if code != "000000" else "111111"
+    with pytest.raises(ValidationFailed) as e:
+        run(business.confirm_email_code(SETTINGS, biz, business.EmailConfirmIn(challenge_id=out["challenge_id"], code=wrong)))
+    assert e.value.code == "otp_wrong"
+    assert s.run(f"SELECT attempts FROM identity.otp_challenges WHERE id = '{out['challenge_id']}'") == "1"
+    done = run(business.confirm_email_code(SETTINGS, biz, business.EmailConfirmIn(challenge_id=out["challenge_id"], code=code)))
+    assert done["domain_verified"] and done["email_domain"] == "acme-homes.al"
+    assert s.run(f"SELECT count(*) FROM trust.signals WHERE subject_id = '{biz.actor.account_id}' "
+                 "AND signal_key = 'business_domain_verified'") == "1"
+
+
+def test_team_add_change_remove_and_leave(s) -> None:
+    biz = _open(s)
+    team = run(business.add_member(biz, business.MemberIn(email="colleague@biz.test", role="agent")))
+    assert {m["role"] for m in team} == {"owner", "agent"}
+    colleague = replace(biz, actor=replace(biz.actor, user_id=COLLEAGUE))
+    with pytest.raises(Forbidden):  # an agent cannot manage the team
+        run(business.add_member(colleague, business.MemberIn(email="owner@biz.test")))
+    run(business.change_member(biz, COLLEAGUE, business.MemberPatch(role="manager")))
+    with pytest.raises(Forbidden):  # nobody removes the owner
+        run(business.remove_member(biz, OWNER))
+    assert run(business.remove_member(colleague, COLLEAGUE)) == []   # leaving on their own
+    assert len(run(business.members(biz))) == 1
+    with pytest.raises(NotFound):
+        run(business.add_member(biz, business.MemberIn(email="nobody@biz.test")))

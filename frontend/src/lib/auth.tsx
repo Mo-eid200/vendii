@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, bindTokenSource } from "./api";
+import { api, bindTokenSource, setActingAccount } from "./api";
 import type { Session } from "./types";
 
 /**
@@ -65,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         await api("/v1/auth/logout", { method: "POST", body: {} }).catch(() => undefined);
         tokenRef.current = null;
+        setActingAccount(null);
         setSession(null);
       },
     }),

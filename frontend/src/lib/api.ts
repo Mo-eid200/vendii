@@ -39,6 +39,42 @@ export function bindTokenSource(source: TokenSource): void {
   tokens = source;
 }
 
+/**
+ * Which account the signed-in person is acting as in this tab: their personal account (null) or one of their
+ * business accounts. Every browser request carries it as X-Acting-Account unless the call names its own,
+ * so listings, messages, deals and plans follow the mode chosen in the dashboard sidebar.
+ */
+const ACTING_KEY = "vendii_acting";
+let acting: string | null = null;
+const actingListeners = new Set<(id: string | null) => void>();
+
+export function getActingAccount(): string | null {
+  if (acting === null && typeof window !== "undefined") {
+    try {
+      acting = window.localStorage.getItem(ACTING_KEY);
+    } catch {
+      acting = null;
+    }
+  }
+  return acting;
+}
+
+export function setActingAccount(id: string | null): void {
+  acting = id;
+  try {
+    if (id) window.localStorage.setItem(ACTING_KEY, id);
+    else window.localStorage.removeItem(ACTING_KEY);
+  } catch {
+    /* private mode: keep it in memory */
+  }
+  actingListeners.forEach((fn) => fn(id));
+}
+
+export function onActingAccount(fn: (id: string | null) => void): () => void {
+  actingListeners.add(fn);
+  return () => actingListeners.delete(fn);
+}
+
 /** Current access token (for the realtime socket, which authenticates with its first frame). */
 export function currentAccessToken(): string | null {
   return tokens?.get() ?? null;
@@ -74,7 +110,8 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
     const country = opts.country ?? browserCountry();
     if (country) headers.set("X-Country", country);
-    if (opts.actingAccount) headers.set("X-Acting-Account", opts.actingAccount);
+    const actingAs = opts.actingAccount ?? (typeof window !== "undefined" && token ? getActingAccount() : null);
+    if (actingAs) headers.set("X-Acting-Account", actingAs);
     let body: BodyInit | undefined;
     if (opts.form) {
       body = opts.form;
@@ -105,6 +142,13 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   const data: unknown = text ? JSON.parse(text) : null;
+  // Removed from a business (or it was closed) while this tab still acted for it: fall back to the personal
+  // account and repeat the request once.
+  if (res.status === 403 && !opts.actingAccount && getActingAccount()
+      && (data as Partial<Problem> | null)?.code === "acting_forbidden") {
+    setActingAccount(null);
+    return api<T>(path, opts);
+  }
   if (!res.ok) {
     const p = (data ?? {}) as Partial<Problem>;
     throw new ApiError({

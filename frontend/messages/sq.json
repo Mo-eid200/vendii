@@ -18,7 +18,9 @@
     "pros": "Agjenci & autosallone",
     "language": "Gjuha",
     "main": "Kryesore",
-    "viewProfile": "Profili yt publik"
+    "viewProfile": "Profili yt publik",
+    "actingAs": "Vepron si",
+    "personal": "Llogaria personale"
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",
@@ -157,7 +159,10 @@
       "week": "Javë",
       "month": "Muaj",
       "year": "Vit"
-    }
+    },
+    "publishingAs": "Publikon si",
+    "publishPersonally": "Publiko personalisht",
+    "publishAsBusiness": "Publiko si {name}"
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -632,7 +637,13 @@
       "assistant": "Asistenti",
       "messenger": "Cilësimet e bisedave",
       "workspace": "Hapësira e ekipit",
-      "plan": "Plani dhe përdorimi"
+      "plan": "Plani dhe përdorimi",
+      "inbox": "Mesazhet",
+      "companyListings": "Njoftimet e biznesit",
+      "company": "Biznesi",
+      "team": "Ekipi",
+      "companyProfile": "Faqja e biznesit",
+      "businessPlan": "Plani i biznesit"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -689,7 +700,28 @@
     "noListings": "Ende asnjë njoftim këtu.",
     "details": "Detaje",
     "promote": "Promovo",
-    "agent": "Agjenti"
+    "agent": "Agjenti",
+    "mode": {
+      "label": "Llogaria",
+      "personal": "Personale",
+      "business": "Biznes",
+      "platform": "Platforma",
+      "personalSub": "Llogari personale"
+    },
+    "role": {
+      "owner": "Pronar",
+      "admin": "Administrator",
+      "manager": "Menaxher",
+      "agent": "Agjent",
+      "member": "Anëtar"
+    },
+    "domainVerified": "Domeni i biznesit u verifikua",
+    "newCompanyListing": "Njoftim i ri i biznesit",
+    "openBusiness": {
+      "title": "Hap një llogari biznesi",
+      "body": "Publiko me emrin e biznesit, shto ekipin dhe verifiko email-in e kompanisë.",
+      "another": "Hap një biznes tjetër"
+    }
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -1409,5 +1441,101 @@
     "viewChat": "Bisedat",
     "viewAdmin": "Menaxho",
     "unreachable": "Hapësira nuk përgjigjet. Rifreskoni faqen pas pak."
+  },
+  "business": {
+    "back": "Kthehu te paneli",
+    "newTitle": "Hap një llogari biznesi",
+    "newIntro": "Llogaria e biznesit qëndron pranë asaj personale, me të njëjtin hyrje. Gjithçka që publikon prej saj shfaqet me emrin e biznesit.",
+    "perk1": "Njoftime, oferta dhe biseda me emrin e biznesit",
+    "perk2": "Kolegët punojnë nga e njëjta llogari me hyrjen e tyre",
+    "perk3": "Email i verifikuar biznesi dhe faqe publike",
+    "kind": "Lloji i biznesit",
+    "kinds": {
+      "business": "Kompani",
+      "real_estate_agency": "Agjenci imobiliare",
+      "dealership": "Autosallon",
+      "developer": "Zhvillues",
+      "property_manager": "Administrim pronash",
+      "service_provider": "Ofrues shërbimesh",
+      "other": "Tjetër"
+    },
+    "legalName": "Emri ligjor",
+    "legalNameHint": "Siç është regjistruar, p.sh. Acme Shpk",
+    "tradeName": "Emri për blerësit",
+    "tradeNameHint": "Lëre bosh për të përdorur emrin ligjor",
+    "registration": "NUIS",
+    "registrationHint": "Përshpejton verifikimin e biznesit",
+    "vat": "Numri i TVSH-së",
+    "website": "Faqja web",
+    "websiteHint": "Email-i i biznesit duhet të jetë në këtë domen",
+    "phone": "Telefoni i biznesit",
+    "address": "Adresa",
+    "industry": "Sektori",
+    "employees": "Madhësia e ekipit",
+    "create": "Hap llogarinë e biznesit",
+    "createHint": "Bëhesh pronar dhe mund të ndërrosh kurdo.",
+    "errors": {
+      "orgExists": "Ekziston tashmë një biznes me këtë NUIS.",
+      "tooMany": "Ke numrin maksimal të llogarive të biznesit.",
+      "invalid": "Kontrollo këtë fushë",
+      "network": "Diçka shkoi keq. Kontrollo lidhjen dhe provo sërish."
+    },
+    "welcomeTitle": "{name} është gati",
+    "welcomeBody": "Verifiko email-in e biznesit për distinktivin, pastaj shto ekipin dhe publiko njoftimin e parë.",
+    "viewPublic": "Shiko faqen publike",
+    "domainBadge": "{domain} i verifikuar",
+    "stat": {
+      "domain": "Email-i i biznesit",
+      "business": "Verifikimi i biznesit",
+      "team": "Ekipi",
+      "verified": "I verifikuar",
+      "notVerified": "I paverifikuar",
+      "pending": "Ende jo",
+      "members": "{n, plural, one {# anëtar} other {# anëtarë}}"
+    },
+    "detailsTitle": "Të dhënat e biznesit",
+    "detailsIntro": "Shfaqen në faqen e biznesit dhe përdoren për verifikim dhe fatura.",
+    "readOnlyNote": "Vetëm pronari ose administratori mund t'i ndryshojë.",
+    "save": "Ruaj ndryshimet",
+    "saved": "U ruajt",
+    "domain": {
+      "title": "Verifiko email-in e biznesit",
+      "intro": "Dërgojmë një kod 6-shifror në një adresë në domenin e biznesit tënd (jo Gmail, Outlook etj.). Bizneset e verifikuara marrin një distinktiv që blerësit i besojnë.",
+      "placeholder": "ti@kompania.al",
+      "send": "Dërgo kodin",
+      "sentTo": "Shkruaj kodin që dërguam te {email}.",
+      "verify": "Verifiko",
+      "otherEmail": "Përdor një adresë tjetër",
+      "freeMail": "Përdor një adresë në domenin e biznesit, jo email falas.",
+      "mismatch": "Email-i duhet të jetë në të njëjtin domen me faqen web.",
+      "wait": "Prit pak para se të kërkosh një kod tjetër.",
+      "wrongCode": "Kodi nuk është i saktë.",
+      "expired": "Kodi ka skaduar. Kërko një të ri.",
+      "doneTitle": "{domain} u verifikua",
+      "change": "Ndrysho",
+      "websiteNote": "Faqja jote: {site}"
+    },
+    "roles": {
+      "owner": "Pronar",
+      "admin": "Administrator",
+      "manager": "Menaxher",
+      "agent": "Agjent",
+      "member": "Anëtar"
+    },
+    "team": {
+      "title": "Ekipi",
+      "intro": "Kolegët hyjnë me llogarinë e tyre VENDII dhe veprojnë për biznesin.",
+      "email": "Email-i i kolegut",
+      "role": "Roli",
+      "add": "Shto në ekip",
+      "you": "ti",
+      "noUser": "Asnjë llogari VENDII nuk e përdor këtë email. Kërkoji kolegut të regjistrohet më parë.",
+      "already": "Ky person është tashmë në ekip.",
+      "remove": "Hiq",
+      "removeConfirm": "Të hiqet {name} nga ekipi?",
+      "leave": "Largohu",
+      "leaveConfirm": "Të largohesh nga ky biznes? Do të humbasësh qasjen te njoftimet dhe bisedat.",
+      "rolesHelp": "Administratorët menaxhojnë biznesin dhe ekipin. Menaxherët dhe agjentët publikojnë, përgjigjen dhe negociojnë. Anëtarët shikojnë."
+    }
   }
 }

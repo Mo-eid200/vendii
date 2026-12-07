@@ -32,7 +32,9 @@
     "pros": "Agenzie e concessionari",
     "language": "Lingua",
     "main": "Principale",
-    "viewProfile": "Il tuo profilo pubblico"
+    "viewProfile": "Il tuo profilo pubblico",
+    "actingAs": "Agisci come",
+    "personal": "Account personale"
   },
   "tx": {
     "sale": "In vendita",
@@ -219,7 +221,34 @@
       "assistant": "Assistente",
       "messenger": "Impostazioni chat",
       "workspace": "Spazio del team",
-      "plan": "Piano e consumi"
+      "plan": "Piano e consumi",
+      "inbox": "Messaggi",
+      "companyListings": "Annunci aziendali",
+      "company": "Azienda",
+      "team": "Team",
+      "companyProfile": "Pagina aziendale",
+      "businessPlan": "Piano aziendale"
+    },
+    "mode": {
+      "label": "Account",
+      "personal": "Personale",
+      "business": "Business",
+      "platform": "Piattaforma",
+      "personalSub": "Account personale"
+    },
+    "role": {
+      "owner": "Titolare",
+      "admin": "Amministratore",
+      "manager": "Manager",
+      "agent": "Agente",
+      "member": "Membro"
+    },
+    "domainVerified": "Dominio aziendale verificato",
+    "newCompanyListing": "Nuovo annuncio aziendale",
+    "openBusiness": {
+      "title": "Apri un account business",
+      "body": "Pubblica a nome della tua azienda, aggiungi il team e verifica l'e-mail aziendale.",
+      "another": "Apri un'altra azienda"
     }
   },
   "header": {
@@ -381,7 +410,10 @@
       "week": "Settimana",
       "month": "Mese",
       "year": "Anno"
-    }
+    },
+    "publishingAs": "Pubblichi come",
+    "publishPersonally": "Pubblica come privato",
+    "publishAsBusiness": "Pubblica come {name}"
   },
   "period": {
     "once": "",
@@ -391,5 +423,101 @@
     "day": "/giorno",
     "year": "/anno",
     "hour": "/ora"
+  },
+  "business": {
+    "back": "Torna alla dashboard",
+    "newTitle": "Apri un account business",
+    "newIntro": "L'account business è accanto a quello personale, con lo stesso accesso. Tutto ciò che pubblichi appare a nome dell'azienda.",
+    "perk1": "Annunci, offerte e chat a nome dell'azienda",
+    "perk2": "I colleghi lavorano dallo stesso account con il proprio accesso",
+    "perk3": "E-mail aziendale verificata e pagina pubblica",
+    "kind": "Tipo di attività",
+    "kinds": {
+      "business": "Azienda",
+      "real_estate_agency": "Agenzia immobiliare",
+      "dealership": "Concessionaria",
+      "developer": "Costruttore",
+      "property_manager": "Gestione immobili",
+      "service_provider": "Fornitore di servizi",
+      "other": "Altro"
+    },
+    "legalName": "Ragione sociale",
+    "legalNameHint": "Come registrata, es. Acme Shpk",
+    "tradeName": "Nome mostrato agli acquirenti",
+    "tradeNameHint": "Lascia vuoto per usare la ragione sociale",
+    "registration": "Numero di registrazione (NUIS)",
+    "registrationHint": "Velocizza la verifica",
+    "vat": "Partita IVA",
+    "website": "Sito web",
+    "websiteHint": "L'e-mail aziendale deve usare questo dominio",
+    "phone": "Telefono aziendale",
+    "address": "Indirizzo",
+    "industry": "Settore",
+    "employees": "Dimensione del team",
+    "create": "Apri account business",
+    "createHint": "Diventi titolare e puoi passare da un account all'altro in qualsiasi momento.",
+    "errors": {
+      "orgExists": "Esiste già un'azienda con questo numero.",
+      "tooMany": "Hai già il numero massimo di account business.",
+      "invalid": "Controlla questo campo",
+      "network": "Qualcosa è andato storto. Riprova."
+    },
+    "welcomeTitle": "{name} è pronta",
+    "welcomeBody": "Verifica l'e-mail aziendale per il badge, poi aggiungi il team e pubblica il primo annuncio.",
+    "viewPublic": "Vedi pagina pubblica",
+    "domainBadge": "{domain} verificato",
+    "stat": {
+      "domain": "E-mail aziendale",
+      "business": "Verifica aziendale",
+      "team": "Team",
+      "verified": "Verificato",
+      "notVerified": "Non verificato",
+      "pending": "Non ancora",
+      "members": "{n, plural, one {# membro} other {# membri}}"
+    },
+    "detailsTitle": "Dati aziendali",
+    "detailsIntro": "Mostrati nella pagina aziendale e usati per verifica e fatture.",
+    "readOnlyNote": "Solo il titolare o un amministratore può modificarli.",
+    "save": "Salva modifiche",
+    "saved": "Salvato",
+    "domain": {
+      "title": "Verifica l'e-mail aziendale",
+      "intro": "Inviamo un codice di 6 cifre a un indirizzo sul dominio della tua azienda (non Gmail, Outlook o simili).",
+      "placeholder": "tu@azienda.al",
+      "send": "Invia codice",
+      "sentTo": "Inserisci il codice inviato a {email}.",
+      "verify": "Verifica",
+      "otherEmail": "Usa un altro indirizzo",
+      "freeMail": "Usa un indirizzo sul dominio aziendale, non una casella gratuita.",
+      "mismatch": "L'e-mail deve essere sullo stesso dominio del sito.",
+      "wait": "Attendi un momento prima di chiedere un altro codice.",
+      "wrongCode": "Codice non corretto.",
+      "expired": "Il codice è scaduto. Chiedine uno nuovo.",
+      "doneTitle": "{domain} è verificato",
+      "change": "Cambia",
+      "websiteNote": "Il tuo sito: {site}"
+    },
+    "roles": {
+      "owner": "Titolare",
+      "admin": "Amministratore",
+      "manager": "Manager",
+      "agent": "Agente",
+      "member": "Membro"
+    },
+    "team": {
+      "title": "Team",
+      "intro": "I colleghi accedono con il proprio account VENDII e agiscono per l'azienda.",
+      "email": "E-mail del collega",
+      "role": "Ruolo",
+      "add": "Aggiungi al team",
+      "you": "tu",
+      "noUser": "Nessun account VENDII usa questa e-mail. Chiedi al collega di registrarsi.",
+      "already": "Questa persona è già nel team.",
+      "remove": "Rimuovi",
+      "removeConfirm": "Rimuovere {name} dal team?",
+      "leave": "Esci",
+      "leaveConfirm": "Uscire da questa azienda? Perderai l'accesso ad annunci e chat.",
+      "rolesHelp": "Gli amministratori gestiscono azienda e team. Manager e agenti pubblicano, rispondono e negoziano. I membri visualizzano."
+    }
   }
 }

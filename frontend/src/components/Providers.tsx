@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { AuthProvider } from "@/lib/auth";
 import { LiveProvider } from "@/lib/live";
+import { WorkspaceProvider } from "@/lib/workspace";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -21,7 +22,9 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <LiveProvider>{children}</LiveProvider>
+        <WorkspaceProvider>
+          <LiveProvider>{children}</LiveProvider>
+        </WorkspaceProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

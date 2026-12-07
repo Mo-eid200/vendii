@@ -18,7 +18,9 @@
     "pros": "Agencies & dealers",
     "language": "Language",
     "main": "Main",
-    "viewProfile": "View your public profile"
+    "viewProfile": "View your public profile",
+    "actingAs": "Acting as",
+    "personal": "Personal account"
   },
   "home": {
     "title": "Homes and cars, found by asking",
@@ -157,7 +159,10 @@
       "week": "Week",
       "month": "Month",
       "year": "Year"
-    }
+    },
+    "publishingAs": "Publishing as",
+    "publishPersonally": "Publish personally instead",
+    "publishAsBusiness": "Publish as {name}"
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -648,7 +653,13 @@
       "assistant": "Assistant",
       "messenger": "Chat settings",
       "workspace": "Team workspace",
-      "plan": "Plan and usage"
+      "plan": "Plan and usage",
+      "inbox": "Messages",
+      "companyListings": "Company listings",
+      "company": "Company",
+      "team": "Team",
+      "companyProfile": "Company profile",
+      "businessPlan": "Business plan"
     },
     "kpi": {
       "active": "Live listings",
@@ -705,7 +716,28 @@
     "noListings": "No listings here yet.",
     "details": "Details",
     "promote": "Promote",
-    "agent": "Agent"
+    "agent": "Agent",
+    "mode": {
+      "label": "Account",
+      "personal": "Personal",
+      "business": "Business",
+      "platform": "Platform",
+      "personalSub": "Personal account"
+    },
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "manager": "Manager",
+      "agent": "Agent",
+      "member": "Member"
+    },
+    "domainVerified": "Company domain verified",
+    "newCompanyListing": "New company listing",
+    "openBusiness": {
+      "title": "Open a business account",
+      "body": "Publish under your company name, add your team and verify your company e-mail.",
+      "another": "Open another business"
+    }
   },
   "assist": {
     "title": "Listing coach",
@@ -1425,5 +1457,101 @@
     "viewChat": "Chat",
     "viewAdmin": "Manage",
     "unreachable": "The workspace isn't responding. Refresh the page in a moment."
+  },
+  "business": {
+    "back": "Back to dashboard",
+    "newTitle": "Open a business account",
+    "newIntro": "Your business account sits next to your personal one, with the same sign-in. Everything you publish from it appears under the company name.",
+    "perk1": "Listings, offers and chats under the company name",
+    "perk2": "Colleagues work from the same account with their own sign-in",
+    "perk3": "A verified company e-mail and a public company page",
+    "kind": "Type of business",
+    "kinds": {
+      "business": "Company",
+      "real_estate_agency": "Real estate agency",
+      "dealership": "Car dealership",
+      "developer": "Developer",
+      "property_manager": "Property manager",
+      "service_provider": "Service provider",
+      "other": "Other"
+    },
+    "legalName": "Legal name",
+    "legalNameHint": "As registered, e.g. Acme Shpk",
+    "tradeName": "Name shown to buyers",
+    "tradeNameHint": "Leave empty to use the legal name",
+    "registration": "Registration number (NUIS)",
+    "registrationHint": "Speeds up business verification",
+    "vat": "VAT number",
+    "website": "Website",
+    "websiteHint": "Your company e-mail must use this domain",
+    "phone": "Company phone",
+    "address": "Address",
+    "industry": "Industry",
+    "employees": "Team size",
+    "create": "Open business account",
+    "createHint": "You become the owner and can switch at any time.",
+    "errors": {
+      "orgExists": "A business with this registration number already exists.",
+      "tooMany": "You already own the maximum number of business accounts.",
+      "invalid": "Check this field",
+      "network": "Something went wrong. Check your connection and try again."
+    },
+    "welcomeTitle": "{name} is ready",
+    "welcomeBody": "Verify your company e-mail to get the verified badge, then add your team and publish your first listing.",
+    "viewPublic": "View public page",
+    "domainBadge": "{domain} verified",
+    "stat": {
+      "domain": "Company e-mail",
+      "business": "Business verification",
+      "team": "Team",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "pending": "Not yet",
+      "members": "{n, plural, one {# member} other {# members}}"
+    },
+    "detailsTitle": "Company details",
+    "detailsIntro": "Shown on your company page and used for verification and invoices.",
+    "readOnlyNote": "Only the owner or an admin can change these details.",
+    "save": "Save changes",
+    "saved": "Saved",
+    "domain": {
+      "title": "Verify your company e-mail",
+      "intro": "We send a 6-digit code to an address on your company's own domain (not Gmail, Outlook or similar). Verified businesses get a badge buyers trust.",
+      "placeholder": "you@yourcompany.al",
+      "send": "Send code",
+      "sentTo": "Enter the code we sent to {email}.",
+      "verify": "Verify",
+      "otherEmail": "Use another address",
+      "freeMail": "Use an address on your company's own domain, not a free mailbox.",
+      "mismatch": "The e-mail must be on the same domain as your website.",
+      "wait": "Please wait a moment before asking for another code.",
+      "wrongCode": "That code is not right.",
+      "expired": "This code has expired. Ask for a new one.",
+      "doneTitle": "{domain} is verified",
+      "change": "Change",
+      "websiteNote": "Your website: {site}"
+    },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "manager": "Manager",
+      "agent": "Agent",
+      "member": "Member"
+    },
+    "team": {
+      "title": "Team",
+      "intro": "Colleagues sign in with their own VENDII account and act for the business.",
+      "email": "Colleague's e-mail",
+      "role": "Role",
+      "add": "Add to team",
+      "you": "you",
+      "noUser": "No VENDII account uses this e-mail yet. Ask your colleague to sign up first.",
+      "already": "This person is already in the team.",
+      "remove": "Remove",
+      "removeConfirm": "Remove {name} from the team?",
+      "leave": "Leave",
+      "leaveConfirm": "Leave this business? You will lose access to its listings and chats.",
+      "rolesHelp": "Admins manage the company and team. Managers and agents publish listings, answer chats and negotiate. Members can view."
+    }
   }
 }
