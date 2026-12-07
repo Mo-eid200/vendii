@@ -61,3 +61,19 @@ def test_openai_protocol(monkeypatch):
     s = settings("https://api.example.com/v1", model="small")
     assert asyncio.run(llm.chat_json(s, "sys", [{"role": "user", "content": "hi"}])) == {"x": 1}
     assert not llm.enabled(settings("https://api.example.com/v1"))  # other providers need a model name
+
+
+def test_openqcore_platform_api_is_standard_and_stateless(monkeypatch):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, request.headers.get("authorization"), __import__("json").loads(request.content)))
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": 1}'}}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    s = settings("https://api.openqcore.com/v1")
+    assert asyncio.run(llm.chat_json(s, "sys", [{"role": "user", "content": "hi"}])) == {"ok": 1}
+    path, auth, body = seen[0]
+    assert path == "/v1/chat/completions" and auth == "Bearer oqc_live_test" and len(seen) == 1  # no session call
+    assert body["model"] == "pulse" and body["response_format"] == {"type": "json_object"}

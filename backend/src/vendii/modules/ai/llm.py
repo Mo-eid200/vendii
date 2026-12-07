@@ -1,7 +1,9 @@
 """Minimal chat client for VENDII's AI features (CV reading, listing assistant, chat replies, translation).
 
-Two protocols, picked from the base URL:
-  * OpenQCore (`https://api.openqcore.com/api/v1`): `X-API-Key` header, a short-lived session per request
+Protocols, picked from the base URL:
+  * OpenQCore Platform API (`https://api.openqcore.com/v1`, preferred): standard chat-completions shape,
+    `Authorization: Bearer oqc_live_…`, stateless, JSON mode.
+  * OpenQCore app API (`https://api.openqcore.com/api/v1`): `X-API-Key` header, a short-lived session per request
     (`POST /sessions`, deleted afterwards), `POST /chat/completions` with `session_id`, reply in `content`.
   * Any OpenAI-compatible endpoint: `Authorization: Bearer`, `POST /chat/completions`, reply in `choices`.
 
@@ -27,6 +29,11 @@ OPENQCORE_MIN_TIMEOUT_S = 30.0   # headroom for long CVs; raw replies usually ta
 
 def _is_openqcore(settings: Settings) -> bool:
     return "openqcore" in settings.ai_base_url.lower()
+
+
+def _openqcore_sessions(settings: Settings) -> bool:
+    """OpenQCore's app API (/api/v1) needs a session; its Platform API (/v1) is stateless and standard."""
+    return _is_openqcore(settings) and "/api/v1" in settings.ai_base_url
 
 
 def _model(settings: Settings) -> str:
@@ -87,7 +94,8 @@ async def _ask_openqcore(settings: Settings, messages: list[dict[str, str]], *, 
 async def _ask_openai(settings: Settings, messages: list[dict[str, str]], *, max_tokens: int, temperature: float) -> str:
     body = {"model": _model(settings), "temperature": temperature, "max_tokens": max_tokens,
             "response_format": {"type": "json_object"}, "messages": messages}
-    async with httpx.AsyncClient(timeout=settings.ai_timeout_s) as c:
+    timeout = max(settings.ai_timeout_s, OPENQCORE_MIN_TIMEOUT_S) if _is_openqcore(settings) else settings.ai_timeout_s
+    async with httpx.AsyncClient(timeout=timeout) as c:
         r = await c.post(settings.ai_base_url.rstrip("/") + "/chat/completions", json=body,
                          headers={"Authorization": f"Bearer {settings.ai_api_key.get_secret_value()}"})
     r.raise_for_status()
@@ -101,7 +109,7 @@ async def chat_json(settings: Settings, system: str, messages: list[dict[str, st
         return None
     convo = [{"role": "system", "content": system + "\nReply with one JSON object only, no other text."}, *messages]
     try:
-        if _is_openqcore(settings):
+        if _openqcore_sessions(settings):
             text = await _ask_openqcore(settings, convo, max_tokens=max_tokens, temperature=temperature)
         else:
             text = await _ask_openai(settings, convo, max_tokens=max_tokens, temperature=temperature)
