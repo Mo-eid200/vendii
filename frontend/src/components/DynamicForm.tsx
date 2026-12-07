@@ -33,7 +33,7 @@ export function DynamicForm({ ui, values, onChange, errors, locale, groups }: {
 
   return (
     <div className="space-y-8">
-      {ui.groups.filter((g) => !groups || groups.includes(g.key)).map((g) => (
+      {ui.groups.filter((g) => g.key !== "legacy" && (!groups || groups.includes(g.key))).map((g) => (
         <section key={g.key}>
           <h3 className="mb-4 text-lg font-bold">{ts.has(g.key) ? ts(g.key) : g.key}</h3>
           <div className="grid gap-4 sm:grid-cols-2">

@@ -137,7 +137,25 @@
     "applyMessage": "Your message to the employer",
     "attachCv": "Attach your CV (PDF or Word)",
     "removeCv": "Remove CV",
-    "sendApplication": "Send application"
+    "sendApplication": "Send application",
+    "openInMaps": "Open in Google Maps",
+    "directions": "Directions",
+    "nearbyTitle": "What's nearby",
+    "nearestStop": "Nearest stop: {name}, {min} min on foot",
+    "meters": "{n} m",
+    "km": "{n} km",
+    "walkMin": "{n} min",
+    "nearbySource": "Distances in a straight line from the listing's map point. Data © OpenStreetMap contributors.",
+    "poi": {
+      "bus_stop": "Bus stop",
+      "train_station": "Station",
+      "school": "School",
+      "hospital": "Hospital / clinic",
+      "pharmacy": "Pharmacy",
+      "supermarket": "Supermarket",
+      "park": "Park",
+      "gym": "Gym"
+    }
   },
   "sell": {
     "title": "Post a listing",
@@ -178,7 +196,45 @@
     "salaryPeriod": "Salary is per",
     "salaryHint": "Leave the salary empty to show \"Salary on request\".",
     "salary": "Salary",
-    "jobTitlePlaceholder": "e.g. Receptionist, full-time"
+    "jobTitlePlaceholder": "e.g. Receptionist, full-time",
+    "rental": "Rental terms",
+    "history": "History & papers",
+    "equipment": "Equipment",
+    "legacy": "More",
+    "loc": {
+      "intro": "Pin the exact place. You decide below how much buyers see.",
+      "mapLabel": "Map: tap to place the pin",
+      "tapMap": "Tap the map to drop the pin",
+      "useMine": "Use my location",
+      "noGeo": "We couldn't get your location. Tap the map or paste a link instead.",
+      "pasteLink": "Or paste a Google Maps link",
+      "place": "Place pin",
+      "badLink": "We couldn't find coordinates in that link. Open the place in Google Maps, tap Share, copy the full link, or paste \"lat, lng\".",
+      "linkHint": "Works with Google Maps, Apple Maps, OpenStreetMap or plain coordinates.",
+      "street": "Street and number",
+      "streetPlaceholder": "e.g. Rruga Myslym Shyri 24",
+      "building": "Building / entrance",
+      "showBuyers": "What buyers see",
+      "precision": {
+        "exact": "Exact address",
+        "approximate": "Approximate",
+        "area": "Neighbourhood only"
+      },
+      "precisionHint": {
+        "exact": "Pin and street shown on the listing.",
+        "approximate": "A circle within ~150 m. The street stays private.",
+        "area": "Only the area name. Share the place when you agree a viewing."
+      }
+    },
+    "photoHint": "Bright, horizontal photos sell faster. Star the cover.",
+    "photoCount": "{n} / {limit} photos",
+    "retry": "Retry",
+    "removePhoto": "Remove photo",
+    "morePhotos": "More photos with a plan",
+    "photosSkipped": "{n, plural, one {# photo wasn't added} other {# photos weren't added}}: your plan allows {limit} per listing.",
+    "photoLimitReached": "You've used all {limit} photos on your plan.",
+    "upgradeForPhotos": "See plans",
+    "photoLimitSave": "This listing has more photos than your plan allows. Remove some or upgrade."
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -539,7 +595,11 @@
     "features": "Features",
     "amenities": "Amenities",
     "condition": "Condition",
-    "building": "Building"
+    "building": "Building",
+    "rental": "Rental terms",
+    "history": "History & papers",
+    "equipment": "Equipment",
+    "legacy": "More"
   },
   "chips": {
     "from": "from {v}",
@@ -1447,7 +1507,9 @@
       "active": "Active",
       "expired": "Ended",
       "cancelled": "Replaced"
-    }
+    },
+    "photos": "{n} photos per listing",
+    "photosUnlimited": "Unlimited photos per listing"
   },
   "pricing": {
     "title": "Free to buy and sell. Pay only for the agent's work.",

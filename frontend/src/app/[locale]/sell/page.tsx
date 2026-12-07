@@ -13,6 +13,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
+import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker";
 import { toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, Location } from "@/lib/types";
@@ -57,7 +58,7 @@ function SellPage() {
   const sp = useSearchParams();
   const [start, setStart] = useState<"choose" | "import" | "form">(sp.get("import") ? "import" : "choose");
   const [source, setSource] = useState<string | null>(null);
-  const [point, setPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [pin, setPin] = useState<PinValue>({ point: null, precision: "approximate", street: "", building: "" });
   const ti = useTranslations("import");
 
   async function applyImport(c: ImportChoice) {
@@ -68,7 +69,7 @@ function SellPage() {
     if (p.price) { setCurrency(p.price.currency); setPrice(String(p.price.amount_minor / 100)); }
     setAttrs(p.attributes);
     if (p.location) setLocation({ id: p.location.id, path: p.location.path, name: p.location.name } as Location);
-    if (p.point) setPoint(p.point);
+    if (p.point) setPin((v) => ({ ...v, point: p.point ?? null }));
     setSource(p.source.url ?? null);
     setStart("form");
     setStep(p.category ? 2 : 1);
@@ -121,7 +122,12 @@ function SellPage() {
       const body = {
         category_id: categoryId, transaction_type: tx, title, description, original_locale: locale,
         price: { amount: price ? toMinor(price, currency) : null, currency, period },
-        location: location ? { location_id: location.id, precision: point ? "approximate" : "area", ...(point ?? {}) } : null,
+        location: location ? {
+          location_id: location.id,
+          precision: pin.point ? pin.precision : "area",
+          ...(pin.point ?? {}),
+          address: Object.fromEntries(Object.entries({ street: pin.street.trim(), building: pin.building.trim() }).filter(([, v]) => v)),
+        } : null,
         attributes: attrs,
         ...(source && !listingId ? { source_url: source, import_attested: true } : {}),
       };
@@ -145,7 +151,8 @@ function SellPage() {
     } catch (e) {
       if (e instanceof ApiError) {
         setErrors(e.fieldErrors());
-        setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst") : e.problem.title);
+        setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
+          : e.problem.code === "photo_limit" ? t("photoLimitSave") : e.problem.title);
       } else setMessage(te("generic"));
     } finally {
       setBusy(false);
@@ -197,7 +204,7 @@ function SellPage() {
               <>
                 <h2 className="text-xl font-bold">{t("transaction")}</h2>
                 <div className="flex flex-wrap gap-2">
-                  {category.transaction_types.filter((k) => k !== "rent_short" || flag("short_term_booking")).map((k) => (
+                  {category.transaction_types.filter((k) => k !== "rent_short" || category.sector_key !== "real_estate" || flag("short_term_booking")).map((k) => (
                     <button key={k} type="button" onClick={() => { setTx(k); setRentPeriod(null); }} className={`chip h-11 px-5 ${tx === k ? "chip-on" : ""}`}>{ttx(k)}</button>
                   ))}
                 </div>
@@ -249,7 +256,12 @@ function SellPage() {
           <div className="space-y-3">
             <h2 className="text-xl font-bold">{t("where")}</h2>
             {location ? (
-              <button type="button" className="chip chip-on h-11 px-4" onClick={() => { setLocation(null); setLocQuery(""); }}>{location.name} ×</button>
+              <>
+                <button type="button" className="chip chip-on h-11 px-4" onClick={() => { setLocation(null); setLocQuery(""); }}>{location.name} ×</button>
+                <p className="text-sm text-ink-soft">{t("loc.intro")}</p>
+                <LocationPicker value={pin} onChange={setPin}
+                                center={location.lat != null && location.lng != null ? { lat: location.lat, lng: location.lng } : null} />
+              </>
             ) : (
               <>
                 <input className="field" value={locQuery} onChange={(e) => setLocQuery(e.target.value)} placeholder="Tiranë, Blloku, Durrës…" autoFocus />

@@ -74,6 +74,9 @@ export interface Listing {
     precision: "exact" | "approximate" | "area";
     lat: number | null;
     lng: number | null;
+    address?: { street?: string; building?: string; postal_code?: string } | null;
+    exact_lat?: number | null;
+    exact_lng?: number | null;
   } | null;
   attributes: Record<string, unknown>;
   media: { asset_id: string; is_cover: boolean; status: string; width: number | null; height: number | null; urls: Record<string, string> }[];
@@ -173,6 +176,8 @@ export interface Location {
   name: string;
   parent_id: string | null;
   is_popular: boolean;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export interface Problem {
@@ -500,6 +505,7 @@ export interface Plan {
   ai_credits: number | null;
   workspace: boolean;
   workspace_plan: string | null;
+  photos_per_listing: number | null; // null = platform cap only
 }
 
 export interface Meter { used: number; limit: number | null; left: number | null }

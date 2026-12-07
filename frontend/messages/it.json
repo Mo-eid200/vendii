@@ -374,7 +374,9 @@
       "active": "Attivo",
       "expired": "Scaduto",
       "cancelled": "Sostituito"
-    }
+    },
+    "photos": "{n} foto per annuncio",
+    "photosUnlimited": "Foto illimitate per annuncio"
   },
   "pricing": {
     "title": "Comprare e vendere è gratis. Paghi solo il lavoro dell'agente.",
@@ -456,7 +458,41 @@
     "salaryPeriod": "Lo stipendio è per",
     "salaryHint": "Lascia vuoto lo stipendio per mostrare \"Stipendio su richiesta\".",
     "salary": "Stipendio",
-    "jobTitlePlaceholder": "es. Receptionist, tempo pieno"
+    "jobTitlePlaceholder": "es. Receptionist, tempo pieno",
+    "loc": {
+      "intro": "Indica il punto esatto. Sotto scegli cosa vedono gli acquirenti.",
+      "mapLabel": "Mappa: tocca per posizionare il segnaposto",
+      "tapMap": "Tocca la mappa per posizionare il segnaposto",
+      "useMine": "Usa la mia posizione",
+      "noGeo": "Non riusciamo a rilevare la tua posizione. Tocca la mappa o incolla un link.",
+      "pasteLink": "Oppure incolla un link di Google Maps",
+      "place": "Posiziona",
+      "badLink": "Nessuna coordinata trovata nel link. Apri il luogo in Google Maps, tocca Condividi e copia il link completo, oppure incolla \"lat, lng\".",
+      "linkHint": "Funziona con Google Maps, Apple Maps, OpenStreetMap o coordinate.",
+      "street": "Via e numero",
+      "streetPlaceholder": "es. Rruga Myslym Shyri 24",
+      "building": "Edificio / ingresso",
+      "showBuyers": "Cosa vedono gli acquirenti",
+      "precision": {
+        "exact": "Indirizzo esatto",
+        "approximate": "Approssimativo",
+        "area": "Solo il quartiere"
+      },
+      "precisionHint": {
+        "exact": "Segnaposto e via visibili nell'annuncio.",
+        "approximate": "Un cerchio di ~150 m. La via resta privata.",
+        "area": "Solo il nome della zona. Condividi il luogo quando fissi una visita."
+      }
+    },
+    "photoHint": "Le foto luminose e orizzontali vendono prima. Scegli la copertina con la stella.",
+    "photoCount": "{n} / {limit} foto",
+    "retry": "Riprova",
+    "removePhoto": "Rimuovi foto",
+    "morePhotos": "Più foto con un piano",
+    "photosSkipped": "{n} foto non aggiunte: il tuo piano ne consente {limit} per annuncio.",
+    "photoLimitReached": "Hai usato tutte le {limit} foto del tuo piano.",
+    "upgradeForPhotos": "Vedi i piani",
+    "photoLimitSave": "Questo annuncio ha più foto di quante ne consenta il tuo piano. Rimuovine alcune o passa a un piano superiore."
   },
   "period": {
     "once": "",
@@ -570,6 +606,24 @@
     "applyMessage": "Il tuo messaggio al datore di lavoro",
     "attachCv": "Allega il CV (PDF o Word)",
     "removeCv": "Rimuovi CV",
-    "sendApplication": "Invia candidatura"
+    "sendApplication": "Invia candidatura",
+    "openInMaps": "Apri in Google Maps",
+    "directions": "Indicazioni",
+    "nearbyTitle": "Nelle vicinanze",
+    "nearestStop": "Fermata più vicina: {name}, {min} min a piedi",
+    "meters": "{n} m",
+    "km": "{n} km",
+    "walkMin": "{n} min",
+    "nearbySource": "Distanze in linea d'aria dal punto dell'annuncio. Dati © contributori di OpenStreetMap.",
+    "poi": {
+      "bus_stop": "Fermata bus",
+      "train_station": "Stazione",
+      "school": "Scuola",
+      "hospital": "Ospedale / clinica",
+      "pharmacy": "Farmacia",
+      "supermarket": "Supermercato",
+      "park": "Parco",
+      "gym": "Palestra"
+    }
   }
 }

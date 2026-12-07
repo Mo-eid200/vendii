@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from vendii.config import Settings
 from vendii.core import db
 from vendii.core.context import RequestContext
-from vendii.core.errors import Forbidden, NotFound, ValidationFailed
+from vendii.core.errors import Forbidden, NotFound, QuotaExceeded, ValidationFailed
 from vendii.core.i18n import pick
 from vendii.core.ids import normalize_code, uuid7
 from vendii.core.outbox import audit, emit
@@ -326,6 +326,19 @@ async def change_status(settings: Settings, ctx: RequestContext, listing_id: uui
     return await get(settings, ctx, listing_id)
 
 
+async def photo_allowance(conn: AsyncConnection, account_id: uuid.UUID) -> dict[str, Any]:
+    """Photos one listing may carry: the plan's allowance (free plans: 4), never above the platform cap."""
+    from vendii.modules.billing.quota import plan_for
+
+    cap = await setting_int(conn, "listing.max_images", 30, lo=1, hi=100)
+    plan = await plan_for(conn, account_id)
+    try:
+        n = int(plan["entitlements"].get("photos_per_listing", 4))
+    except (TypeError, ValueError):
+        n = 4
+    return {"limit": cap if n < 0 else min(max(n, 1), cap), "max": cap, "plan": plan.get("key")}
+
+
 async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, body: s.MediaAttach) -> s.ListingOut:
     async with db.transaction(ctx) as conn:
         cur = await _load(conn, listing_id, lock=True)
@@ -337,6 +350,11 @@ async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid
             {"ids": body.asset_ids, "a": cur["account_id"], "m": ctx.actor.account_id})
         if len(assets) != len(set(body.asset_ids)):
             raise ValidationFailed("some files are missing, not yours, or not uploaded", code="bad_media")
+        allowed = await photo_allowance(conn, cur["account_id"])
+        if len(set(body.asset_ids)) > allowed["limit"]:
+            raise QuotaExceeded(f"your plan allows {allowed['limit']} photos per listing", code="photo_limit",
+                                details={"metric": "photos_per_listing", "limit": allowed["limit"], "plan": allowed["plan"],
+                                         "max": allowed["max"]})
         await db.execute(conn, "DELETE FROM listing.listing_media WHERE listing_id = :id", {"id": listing_id})
         cover = body.cover_asset_id or body.asset_ids[0]
         for pos, aid in enumerate(body.asset_ids):
@@ -432,6 +450,9 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
                     "lat": row["public_lat"], "lng": row["public_lng"]}
         if is_owner:
             location.update(exact_lat=row["lat"], exact_lng=row["lng"], address=row["address"])
+        elif row["location_precision"] == "exact":
+            # The seller chose to show the exact place: the street address goes with it.
+            location.update(address={k: v for k, v in (row["address"] or {}).items() if k in {"street", "building", "postal_code"}})
     return s.ListingOut(
         id=row["id"], public_code=row["public_code"], status=row["status"], account_id=row["account_id"],
         sector_key=row["sector_key"], category_id=row["category_id"], category_path=row["category_path"],

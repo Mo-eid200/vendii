@@ -37,7 +37,17 @@ def _plan_out(p: dict[str, Any], locale: str) -> dict[str, Any]:
             "interval": p["interval"], "is_default": p["is_default"],
             "agent_negotiations": quota.limit_of({"entitlements": e}, "agent_negotiations"),
             "ai_credits": quota.limit_of({"entitlements": e}, "ai_credits"),
-            "workspace": bool(e.get("workspace")), "workspace_plan": e.get("qpip_plan")}
+            "workspace": bool(e.get("workspace")), "workspace_plan": e.get("qpip_plan"),
+            "photos_per_listing": _photos(e.get("photos_per_listing"))}
+
+
+def _photos(v: Any) -> int | None:
+    """Photos per listing on a plan; None = no limit (the platform cap still applies)."""
+    try:
+        n = int(v if v is not None else 4)
+    except (TypeError, ValueError):
+        return 4
+    return None if n < 0 else n
 
 
 async def plans(locale: str, audience: str | None = None) -> list[dict[str, Any]]:

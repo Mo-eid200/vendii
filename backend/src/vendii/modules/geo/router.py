@@ -17,7 +17,8 @@ router = APIRouter(tags=["geo"])
 
 def _loc(row: dict[str, Any], locale: str) -> dict[str, Any]:
     return {"id": row["id"], "path": row["path"], "level": row["level"], "name": pick(row["name_i18n"], locale),
-            "name_i18n": row["name_i18n"], "parent_id": row["parent_id"], "is_popular": row["is_popular"]}
+            "name_i18n": row["name_i18n"], "parent_id": row["parent_id"], "is_popular": row["is_popular"],
+            "lat": row.get("lat"), "lng": row.get("lng")}
 
 
 @router.get("/v1/geo/countries")
@@ -59,7 +60,8 @@ async def locations(
     async with db.read_only() as conn:
         rows = await db.fetch_all(
             conn,
-            f"SELECT l.id, l.path::text AS path, l.level, l.name_i18n, l.parent_id, l.is_popular "
+            f"SELECT l.id, l.path::text AS path, l.level, l.name_i18n, l.parent_id, l.is_popular, "
+            f"ST_Y(l.centroid::geometry) AS lat, ST_X(l.centroid::geometry) AS lng "
             f"FROM geo.locations l WHERE {' AND '.join(where)} ORDER BY {order} LIMIT :limit",
             params,
         )
@@ -69,7 +71,8 @@ async def locations(
 @router.get("/v1/geo/locations/{location_id}")
 async def location(location_id: uuid.UUID, ctx: Ctx) -> dict[str, Any]:
     async with db.read_only() as conn:
-        row = await db.fetch_one(conn, "SELECT id, path::text AS path, level, name_i18n, parent_id, is_popular "
+        row = await db.fetch_one(conn, "SELECT id, path::text AS path, level, name_i18n, parent_id, is_popular, "
+                                       "ST_Y(centroid::geometry) AS lat, ST_X(centroid::geometry) AS lng "
                                        "FROM geo.locations WHERE id = :id", {"id": location_id})
         if row is None:
             raise NotFound("location not found")
@@ -79,3 +82,11 @@ async def location(location_id: uuid.UUID, ctx: Ctx) -> dict[str, Any]:
                   "AND path @> (SELECT path FROM geo.locations WHERE id = :id) ORDER BY nlevel(path)",
             {"id": location_id})
     return {**_loc(row, ctx.actor.locale), "breadcrumb": [_loc(t, ctx.actor.locale) for t in trail]}
+
+
+@router.get("/v1/listings/{listing_id}/nearby")
+async def listing_nearby(listing_id: uuid.UUID) -> dict[str, Any]:
+    """Closest transport stops, schools, hospitals, pharmacies, shops and parks around a listing's public point."""
+    from vendii.modules.geo import nearby
+
+    return await nearby.for_listing(listing_id)

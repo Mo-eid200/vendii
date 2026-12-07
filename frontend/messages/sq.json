@@ -137,7 +137,25 @@
     "applyMessage": "Mesazhi juaj për punëdhënësin",
     "attachCv": "Bashkëngjit CV-në (PDF ose Word)",
     "removeCv": "Hiq CV-në",
-    "sendApplication": "Dërgo aplikimin"
+    "sendApplication": "Dërgo aplikimin",
+    "openInMaps": "Hape në Google Maps",
+    "directions": "Udhëzime",
+    "nearbyTitle": "Çfarë ka afër",
+    "nearestStop": "Stacioni më i afërt: {name}, {min} min në këmbë",
+    "meters": "{n} m",
+    "km": "{n} km",
+    "walkMin": "{n} min",
+    "nearbySource": "Distanca në vijë të drejtë nga pika e njoftimit. Të dhënat © kontribuesit e OpenStreetMap.",
+    "poi": {
+      "bus_stop": "Stacion autobusi",
+      "train_station": "Stacion",
+      "school": "Shkollë",
+      "hospital": "Spital / klinikë",
+      "pharmacy": "Farmaci",
+      "supermarket": "Supermarket",
+      "park": "Park",
+      "gym": "Palestër"
+    }
   },
   "sell": {
     "title": "Shto njoftim",
@@ -178,7 +196,45 @@
     "salaryPeriod": "Paga është për",
     "salaryHint": "Lëre pagën bosh për të shfaqur \"Paga sipas marrëveshjes\".",
     "salary": "Paga",
-    "jobTitlePlaceholder": "p.sh. Recepsionist, me kohë të plotë"
+    "jobTitlePlaceholder": "p.sh. Recepsionist, me kohë të plotë",
+    "rental": "Kushtet e qirasë",
+    "history": "Historia & dokumentet",
+    "equipment": "Pajisjet",
+    "legacy": "Më shumë",
+    "loc": {
+      "intro": "Vendos pikën e saktë. Më poshtë zgjidh sa shohin blerësit.",
+      "mapLabel": "Harta: prek për të vendosur pikën",
+      "tapMap": "Prek hartën për të vendosur pikën",
+      "useMine": "Përdor vendndodhjen time",
+      "noGeo": "Nuk e gjetëm vendndodhjen tënde. Prek hartën ose ngjit një lidhje.",
+      "pasteLink": "Ose ngjit një lidhje Google Maps",
+      "place": "Vendos pikën",
+      "badLink": "Nuk gjetëm koordinata në këtë lidhje. Hap vendin në Google Maps, shtyp Ndaj, kopjo lidhjen e plotë ose ngjit \"lat, lng\".",
+      "linkHint": "Funksionon me Google Maps, Apple Maps, OpenStreetMap ose koordinata.",
+      "street": "Rruga dhe numri",
+      "streetPlaceholder": "p.sh. Rruga Myslym Shyri 24",
+      "building": "Pallati / hyrja",
+      "showBuyers": "Çfarë shohin blerësit",
+      "precision": {
+        "exact": "Adresa e saktë",
+        "approximate": "E përafërt",
+        "area": "Vetëm lagjja"
+      },
+      "precisionHint": {
+        "exact": "Pika dhe rruga shfaqen në njoftim.",
+        "approximate": "Një rreth brenda ~150 m. Rruga mbetet private.",
+        "area": "Vetëm emri i zonës. Ndaje vendin kur bini dakord për shikimin."
+      }
+    },
+    "photoHint": "Fotot e ndritshme horizontale shiten më shpejt. Shëno kopertinën me yll.",
+    "photoCount": "{n} / {limit} foto",
+    "retry": "Provo përsëri",
+    "removePhoto": "Hiq foton",
+    "morePhotos": "Më shumë foto me abonim",
+    "photosSkipped": "{n} foto nuk u shtuan: plani yt lejon {limit} për njoftim.",
+    "photoLimitReached": "I ke përdorur të {limit} fotot e planit.",
+    "upgradeForPhotos": "Shiko planet",
+    "photoLimitSave": "Ky njoftim ka më shumë foto se sa lejon plani yt. Hiq disa ose përmirëso planin."
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -523,7 +579,11 @@
     "features": "Veçoritë",
     "amenities": "Komoditetet",
     "condition": "Gjendja",
-    "building": "Ndërtesa"
+    "building": "Ndërtesa",
+    "rental": "Kushtet e qirasë",
+    "history": "Historia & dokumentet",
+    "equipment": "Pajisjet",
+    "legacy": "Më shumë"
   },
   "chips": {
     "from": "nga {v}",
@@ -1431,7 +1491,9 @@
       "active": "Aktiv",
       "expired": "Mbaroi",
       "cancelled": "Zëvendësuar"
-    }
+    },
+    "photos": "{n} foto për njoftim",
+    "photosUnlimited": "Foto të pakufizuara për njoftim"
   },
   "pricing": {
     "title": "Blerja dhe shitja janë falas. Paguani vetëm punën e agjentit.",

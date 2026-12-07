@@ -394,8 +394,20 @@ async def trust_updater(settings: Settings, ev: Event) -> None:
             await recompute(conn, [uuid.UUID(t) for t in dict.fromkeys(targets)])
 
 
+async def nearby_prefetch(settings: Settings, ev: Event) -> None:
+    """On publish or when the location changes: look up nearby places so the listing page has them at once."""
+    from vendii.modules.geo import nearby
+
+    if ev.type not in {"listing.published", "listing.updated"}:
+        return
+    if ev.type == "listing.updated" and "location" not in (ev.payload.get("fields") or []):
+        return
+    await nearby.for_listing(ev.aggregate_id)
+
+
 GROUPS: dict[str, Handler] = {
     "duplicate-detector": duplicate_detector,
+    "nearby-places": nearby_prefetch,
     "trust-updater": trust_updater,
     "search-indexer": search_indexer,
     "saved-search-matcher": saved_search_matcher,

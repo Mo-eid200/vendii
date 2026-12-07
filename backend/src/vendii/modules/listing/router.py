@@ -7,6 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
 
+from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
 from vendii.modules.listing import schemas as s
 from vendii.modules.listing import service
@@ -160,3 +161,10 @@ async def similar(listing_id: uuid.UUID, ctx: Ctx, settings: SettingsDep,
     from vendii.modules.listing import tools
 
     return {"items": await tools.similar(settings, ctx, listing_id, limit_)}
+
+
+@router.get("/v1/me/photo-allowance")
+async def my_photo_allowance(ctx: UserCtx) -> dict[str, object]:
+    """How many photos a listing of the acting account may carry, for the uploader to show before upload."""
+    async with db.read_only() as conn:
+        return await service.photo_allowance(conn, ctx.actor.require_account())

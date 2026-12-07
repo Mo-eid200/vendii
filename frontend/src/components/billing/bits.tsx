@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, Gauge, Languages, UsersRound } from "lucide-react";
+import { Bot, Check, Gauge, Images, Languages, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/routing";
@@ -34,6 +34,9 @@ export function PlanCard({ plan, current, action }: { plan: Plan; current?: bool
       <ul className="space-y-2 text-sm">
         <li className="flex gap-2.5"><Bot size={17} className="mt-0.5 shrink-0 text-cobalt" />
           {plan.agent_negotiations == null ? t("negotiationsUnlimited") : t("negotiations", { n: n(plan.agent_negotiations) ?? "0", count: plan.agent_negotiations })}
+        </li>
+        <li className="flex gap-2.5"><Images size={17} className="mt-0.5 shrink-0 text-cobalt" />
+          {plan.photos_per_listing == null ? t("photosUnlimited") : t("photos", { n: plan.photos_per_listing })}
         </li>
         <li className="flex gap-2.5"><Languages size={17} className="mt-0.5 shrink-0 text-cobalt" />
           {plan.ai_credits == null ? t("creditsUnlimited") : t("credits", { n: n(plan.ai_credits) ?? "0" })}

@@ -10,6 +10,7 @@ import { Rail } from "@/components/Rail";
 import { MapView } from "@/components/MapView";
 import { Gallery } from "@/components/listing/Gallery";
 import { ReportButton, RevealContact, ShareButton, ViewBeacon } from "@/components/listing/ListingExtras";
+import { MapLinks, Nearby } from "@/components/listing/Nearby";
 import { MortgageCalculator } from "@/components/listing/MortgageCalculator";
 import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
@@ -165,8 +166,16 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               <p className="mb-4 text-sm text-ink-soft">
                 {l.location.precision === "exact" ? l.location.name : vehicles ? t("inspectionApprox") : t("approximate")}
               </p>
+              {l.location.precision === "exact" && (l.location.address?.street || l.location.address?.building) && (
+                <p className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium" dir="auto">
+                  <MapPin size={15} className="text-cobalt" />
+                  {[l.location.address?.street, l.location.address?.building].filter(Boolean).join(", ")}
+                </p>
+              )}
               <MapView ariaLabel={vehicles ? t("inspectionLocation") : t("location")}
                        points={[{ lat: l.location.lat, lng: l.location.lng, precision: l.location.precision }]} />
+              <MapLinks lat={l.location.lat} lng={l.location.lng} />
+              {l.sector_key === "real_estate" && <Nearby listingId={l.id} />}
             </section>
           )}
 
