@@ -1,7 +1,7 @@
 {
   "brand": {
     "tagline": "Bli, shit dhe jep me qira me njerëz të besueshëm",
-    "description": "Tregu i pronave dhe automjeteve në Shqipëri, i fuqizuar nga inteligjenca artificiale. Bli, shit dhe jep me qira me njerëz të besueshëm. Nga OpenQCore Albania."
+    "description": "Tregu i pronave, automjeteve dhe punës në Shqipëri. Bli, shit, jep me qira dhe punëso me njerëz të besueshëm. Një produkt i OpenQCore."
   },
   "nav": {
     "search": "Kërko",
@@ -71,8 +71,8 @@
   },
   "tx": {
     "sale": "Në shitje",
-    "rent_long": "Me qira",
-    "rent_short": "Qira ditore"
+    "rent_long": "Qira afatgjatë",
+    "rent_short": "Qira afatshkurtër"
   },
   "period": {
     "once": "",
@@ -149,7 +149,15 @@
     "addPhotos": "Shto foto",
     "uploading": "Duke ngarkuar…",
     "cover": "Kopertina",
-    "verifyFirst": "Verifiko telefonin ose emailin para publikimit."
+    "verifyFirst": "Verifiko telefonin ose emailin para publikimit.",
+    "rentPeriod": "Qiraja llogaritet për",
+    "rentPeriodHint": "Çmimi që shkruani është për një ditë, javë, muaj ose vit.",
+    "rentPeriods": {
+      "day": "Ditë",
+      "week": "Javë",
+      "month": "Muaj",
+      "year": "Vit"
+    }
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -421,7 +429,10 @@
     "mfaSetupCta": "Konfiguroje",
     "mfaRequiredTitle": "Hyr sërish me kod",
     "mfaRequiredBody": "Ky sesion nuk përdori kodin e autentifikimit.",
-    "mfaRequiredCta": "Hyr sërish"
+    "mfaRequiredCta": "Hyr sërish",
+    "uploadImage": "Ngarko imazh",
+    "uploading": "Duke ngarkuar…",
+    "uploadFailed": "Ngarkimi dështoi. Provo një imazh tjetër (JPG, PNG, WebP, HEIC; të paktën 200 px)."
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -924,7 +935,7 @@
     "disconnect": "Shkëput"
   },
   "footer": {
-    "about": "Treg për prona dhe automjete i fuqizuar nga inteligjenca artificiale, me njerëz dhe biznese që mund t'i verifikoni.",
+    "about": "Treg për prona, automjete dhe punë, me njerëz dhe biznese që mund t'i verifikoni.",
     "buy": "Gjej",
     "homes": "Prona",
     "vehicles": "Automjete",
@@ -938,7 +949,7 @@
     "privacy": "Politika e Privatësisë",
     "terms": "Kushtet e Përdorimit",
     "security": "Siguria & privatësia",
-    "builtBy": "Ndërtuar me IA nga OpenQCore Albania",
+    "builtBy": "Një produkt i OpenQCore",
     "pricing": "Çmimet",
     "business": "Për bizneset"
   },

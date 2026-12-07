@@ -3,15 +3,37 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/** The API host the web app proxies `/v1/*` to (see src/lib/api.ts for why the browser calls its own origin). */
+const API_UPSTREAM = (process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+
+/** Every host media can be served from: the configured CDN/media URL plus local MinIO for development. */
+function mediaPatterns(): NonNullable<NextConfig["images"]>["remotePatterns"] {
+  const out: NonNullable<NonNullable<NextConfig["images"]>["remotePatterns"]> = [
+    { protocol: "http", hostname: "localhost", port: "9000" },
+    { protocol: "https", hostname: "media.vendii.com" },
+    { protocol: "https", hostname: "*.r2.dev" },
+    { protocol: "https", hostname: "*.r2.cloudflarestorage.com" },
+  ];
+  for (const raw of [process.env.NEXT_PUBLIC_MEDIA_URL, process.env.NEXT_PUBLIC_SITE_URL]) {
+    if (!raw) continue;
+    try {
+      const u = new URL(raw);
+      out.push({ protocol: u.protocol.replace(":", "") as "http" | "https", hostname: u.hostname, ...(u.port ? { port: u.port } : {}) });
+    } catch {
+      /* ignore malformed values */
+    }
+  }
+  return out;
+}
+
 const config: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
-  images: {
-    remotePatterns: [
-      { protocol: "http", hostname: "localhost", port: "9000" },
-      { protocol: "https", hostname: "media.vendii.com" },
-    ],
+  images: { remotePatterns: mediaPatterns() },
+  async rewrites() {
+    if (!API_UPSTREAM || process.env.NEXT_PUBLIC_API_SAME_ORIGIN === "false") return [];
+    return [{ source: "/v1/:path*", destination: `${API_UPSTREAM}/v1/:path*` }];
   },
   async headers() {
     return [

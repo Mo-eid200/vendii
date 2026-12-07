@@ -103,7 +103,26 @@ async def complete_upload(settings: Settings, ctx: RequestContext, asset_id: uui
         if row["status"] == "uploaded":
             await db.execute(conn, "UPDATE media.assets SET status = 'processing' WHERE id = :id", {"id": asset_id})
             await emit(conn, ctx, event_type="media.uploaded", aggregate_type="media", aggregate_id=asset_id)
+    if settings.media_inline_processing:
+        return await process_now(settings, asset_id)
     return {"asset_id": asset_id, "status": "processing"}
+
+
+async def process_now(settings: Settings, asset_id: uuid.UUID) -> dict[str, Any]:
+    """Make the variants inside the request (a few hundred ms for a photo) so uploads finish even where no
+    background worker runs. The worker's own media.uploaded handler then finds the asset ready and skips it."""
+    from vendii.core.logging import log
+    from vendii.workers.consumers import Event, media_processor
+
+    try:
+        await media_processor(settings, Event(id="inline", type="media.uploaded", aggregate_type="media",
+                                              aggregate_id=asset_id, actor_account_id="", payload={}))
+    except Exception:
+        # Leave it 'processing': the worker (if any) retries from the outbox event.
+        log.exception("media_inline_processing_failed", asset_id=str(asset_id))
+    async with db.read_only() as conn:
+        status = await db.fetch_val(conn, "SELECT status FROM media.assets WHERE id = :id", {"id": asset_id})
+    return {"asset_id": asset_id, "status": status or "processing"}
 
 
 async def _key(asset_id: uuid.UUID, account_id: uuid.UUID) -> str:

@@ -36,7 +36,7 @@
   },
   "tx": {
     "sale": "In vendita",
-    "rent_long": "In affitto",
+    "rent_long": "Affitto lungo",
     "rent_short": "Affitto breve"
   },
   "sectors": {
@@ -97,7 +97,7 @@
     }
   },
   "footer": {
-    "about": "Un marketplace di case e veicoli basato sull'intelligenza artificiale, con persone e aziende verificabili.",
+    "about": "Un marketplace di case, veicoli e lavoro, con persone e aziende verificabili.",
     "buy": "Trova",
     "homes": "Case",
     "vehicles": "Veicoli",
@@ -111,7 +111,7 @@
     "privacy": "Informativa privacy",
     "terms": "Termini d'uso",
     "security": "Sicurezza e privacy",
-    "builtBy": "Sviluppato con l'IA da OpenQCore Albania",
+    "builtBy": "Un prodotto di OpenQCore",
     "pricing": "Prezzi",
     "business": "Per le aziende"
   },
@@ -176,7 +176,7 @@
     "proposed": "Proposto"
   },
   "brand": {
-    "description": "Il marketplace di case e veicoli in Albania basato sull'intelligenza artificiale. Compra, vendi e affitta con persone affidabili. Da OpenQCore Albania."
+    "description": "Il marketplace di case, veicoli e lavoro in Albania. Compra, vendi, affitta e assumi con persone affidabili. Un prodotto di OpenQCore."
   },
   "inbox": {
     "filter": {
@@ -367,5 +367,29 @@
     "viewChat": "Chat",
     "viewAdmin": "Gestisci",
     "unreachable": "Lo spazio non risponde. Aggiorna la pagina tra poco."
+  },
+  "admin": {
+    "uploadImage": "Carica immagine",
+    "uploading": "Caricamento…",
+    "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
+  },
+  "sell": {
+    "rentPeriod": "L'affitto è calcolato per",
+    "rentPeriodHint": "Il prezzo inserito vale per un giorno, una settimana, un mese o un anno.",
+    "rentPeriods": {
+      "day": "Giorno",
+      "week": "Settimana",
+      "month": "Mese",
+      "year": "Anno"
+    }
+  },
+  "period": {
+    "once": "",
+    "month": "/mese",
+    "night": "/notte",
+    "week": "/settimana",
+    "day": "/giorno",
+    "year": "/anno",
+    "hour": "/ora"
   }
 }

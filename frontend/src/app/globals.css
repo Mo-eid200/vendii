@@ -301,6 +301,13 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
   html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
   ::selection { background: color-mix(in oklab, var(--cobalt) 30%, transparent); }
   :focus-visible { outline: 2px solid var(--cobalt); outline-offset: 3px; }
+  /* Everything you can click shows the hand cursor (Tailwind v4 resets buttons to the default arrow). */
+  a[href], button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"],
+  [role="radio"], summary, label[for], select, input[type="checkbox"], input[type="radio"], input[type="file"],
+  input[type="range"], input[type="color"], input[type="submit"], input[type="button"], input[type="reset"],
+  .btn, .btn-primary, .btn-dark, .btn-ghost, .btn-outline, .btn-danger { cursor: pointer; }
+  :is(button, [role="button"], select, input, .btn, .btn-primary, .btn-dark, .btn-ghost, .btn-outline, .btn-danger):disabled,
+  [aria-disabled="true"] { cursor: not-allowed; }
   a, button, input, select, textarea, summary { transition-property: color, background-color, border-color, box-shadow, opacity;
     transition-duration: var(--d-fast); transition-timing-function: var(--ease-out); }
 }

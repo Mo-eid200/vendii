@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -27,14 +27,30 @@ function Done() {
   const params = useSearchParams();
   const next = safe(params.get("next"));
   const mfaToken = params.get("mfa");
+  const handoff = params.get("h");
   const { session, ready, signIn } = useAuth();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [redeeming, setRedeeming] = useState(Boolean(handoff));
+  const redeemed = useRef(false);
+
+  // Social sign-in hands the session over with a one-time code; redeeming it on this origin sets a
+  // first-party session cookie (see POST /v1/auth/handoff).
+  useEffect(() => {
+    if (!handoff || redeemed.current) return;
+    redeemed.current = true;
+    api<Session>("/v1/auth/handoff", { method: "POST", body: { code: handoff } })
+      .then((s) => {
+        signIn(s);
+        router.replace(next);
+      })
+      .catch(() => setRedeeming(false));
+  }, [handoff, next, router, signIn]);
 
   useEffect(() => {
-    if (!mfaToken && ready && session) router.replace(next);
-  }, [mfaToken, ready, session, next, router]);
+    if (!mfaToken && !handoff && ready && session) router.replace(next);
+  }, [mfaToken, handoff, ready, session, next, router]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -63,7 +79,7 @@ function Done() {
   }
   return (
     <div className="container-page flex flex-col items-center gap-4 py-24 text-center">
-      {ready && !session ? (
+      {ready && !session && !redeeming ? (
         <>
           <p className="text-lg font-semibold">{t("oauthError.failed")}</p>
           <Link href={{ pathname: "/login", query: { next } }} className="btn-primary">{t("tryAgain")}</Link>

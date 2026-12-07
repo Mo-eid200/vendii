@@ -933,7 +933,7 @@ RESOURCES_RAW: list[Resource] = [
                  F("title_i18n", "i18n", required=True),
                  F("body_i18n", "i18n"),
                  F("cta_i18n", "i18n"),
-                 F("image_url", "text", max_length=500),
+                 F("image_url", "image", max_length=1000),
                  F("link_url", "text", required=True, max_length=500,
                    help=T("A page on the site (/sell) or https://…", "صفحة في الموقع (/sell) أو https://…")),
                  F("tone", "enum", options=("cobalt", "night", "signal", "violet", "teal", "rose"), required=True),

@@ -22,6 +22,7 @@ dependencies = [
   "structlog>=24.4",
   "boto3>=1.35",                    # S3-compatible presigning (Cloudflare R2 / MinIO)
   "pillow>=11",
+  "pillow-heif>=0.20",              # iPhone photos (HEIC/HEIF)
   "httpx>=0.28",
   "click>=8.1",
   "python-multipart>=0.0.17",

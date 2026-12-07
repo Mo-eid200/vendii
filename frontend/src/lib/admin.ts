@@ -4,7 +4,7 @@ import type { I18nLabel } from "./types";
 
 export type FieldKind =
   | "text" | "textarea" | "char" | "ltree" | "enum" | "int" | "number" | "money" | "bool" | "uuid" | "ref"
-  | "i18n" | "json" | "tags" | "refs" | "date" | "datetime" | "point" | "range";
+  | "i18n" | "json" | "tags" | "refs" | "date" | "datetime" | "point" | "range" | "image";
 
 export interface AdminField {
   name: string;

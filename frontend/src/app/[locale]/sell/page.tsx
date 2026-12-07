@@ -22,6 +22,9 @@ export default function SellPageWrapper() {
   return <Suspense fallback={<div className="container-page py-16"><div className="skeleton h-64" /></div>}><SellPage /></Suspense>;
 }
 
+const RENT_PERIODS = ["day", "week", "month", "year"] as const;
+type RentPeriod = (typeof RENT_PERIODS)[number];
+
 function SellPage() {
   const t = useTranslations("sell");
   const ttx = useTranslations("tx");
@@ -38,6 +41,7 @@ function SellPage() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [currency, setCurrency] = useState("EUR");
+  const [rentPeriod, setRentPeriod] = useState<RentPeriod | null>(null);
   const [attrs, setAttrs] = useState<Record<string, unknown>>({});
   const [locQuery, setLocQuery] = useState("");
   const [location, setLocation] = useState<Location | null>(null);
@@ -102,7 +106,8 @@ function SellPage() {
     enabled: locQuery.length >= 2 && !location,
   });
   const leaves = useMemo(() => (categories.data ?? []).filter((c) => c.is_leaf), [categories.data]);
-  const period = tx === "rent_long" ? "month" : tx === "rent_short" ? "night" : "once";
+  const isRent = tx === "rent_long" || tx === "rent_short";
+  const period = isRent ? rentPeriod ?? (tx === "rent_long" ? "month" : "day") : "once";
 
   async function save(publish: boolean) {
     setBusy(true);
@@ -187,7 +192,7 @@ function SellPage() {
                 <h2 className="text-xl font-bold">{t("transaction")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {category.transaction_types.filter((k) => k !== "rent_short" || flag("short_term_booking")).map((k) => (
-                    <button key={k} type="button" onClick={() => setTx(k)} className={`chip h-11 px-5 ${tx === k ? "chip-on" : ""}`}>{ttx(k)}</button>
+                    <button key={k} type="button" onClick={() => { setTx(k); setRentPeriod(null); }} className={`chip h-11 px-5 ${tx === k ? "chip-on" : ""}`}>{ttx(k)}</button>
                   ))}
                 </div>
               </>
@@ -213,6 +218,18 @@ function SellPage() {
                 </select>
               </div>
             </div>
+            {isRent && (
+              <div>
+                <p className="label">{t("rentPeriod")}</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t("rentPeriod")}>
+                  {RENT_PERIODS.map((p) => (
+                    <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setRentPeriod(p)}
+                            className={`chip h-11 px-5 ${period === p ? "chip-on" : ""}`}>{t(`rentPeriods.${p}`)}</button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-sm text-ink-faint">{t("rentPeriodHint")}</p>
+              </div>
+            )}
             <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
             <div>
               <label className="label" htmlFor="desc">{t("description")}</label>

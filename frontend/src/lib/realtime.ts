@@ -1,4 +1,4 @@
-import { API_URL, currentAccessToken } from "./api";
+import { API_URL, DIRECT_API_URL, currentAccessToken } from "./api";
 
 export type LiveEvent = { type: string; [k: string]: unknown };
 type Listener = (event: LiveEvent) => void;
@@ -58,7 +58,7 @@ class Realtime {
       setTimeout(() => this.listeners.size && !this.ws && this.connect(), 1500);
       return;
     }
-    const ws = new WebSocket(API_URL.replace(/^http/, "ws") + "/v1/realtime");
+    const ws = new WebSocket((DIRECT_API_URL || API_URL).replace(/^http/, "ws") + "/v1/realtime");
     this.ws = ws;
     ws.onopen = () => {
       ws.send(JSON.stringify({ token }));

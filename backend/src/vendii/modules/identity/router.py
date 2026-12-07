@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 import uuid
 from typing import Annotated
 
@@ -12,6 +13,7 @@ from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
 from vendii.core.errors import DomainError
+from vendii.core.redis import redis
 from vendii.modules.identity import mfa, oauth, service
 from vendii.modules.identity import schemas as s
 from vendii.modules.identity.service import IssuedSession, MfaChallenge
@@ -193,11 +195,33 @@ async def _oauth_finish(provider: oauth.Provider, ctx: RequestContext, settings:
         return RedirectResponse(_web(settings, locale, "/login", oauth_error=exc.code or "failed"), status_code=303)
     if isinstance(issued, MfaChallenge):
         return RedirectResponse(_web(settings, locale, "/auth/done", next=next_path, mfa=issued.mfa_token), status_code=303)
-    resp = RedirectResponse(_web(settings, locale, "/auth/done", next=next_path), status_code=303)
-    resp.set_cookie(settings.refresh_cookie_name, issued.refresh_token, max_age=settings.refresh_token_ttl_s,
-                    httponly=True, secure=settings.cookie_secure, samesite="lax", path="/v1/auth")
+    # The provider calls back on the API host, which may be a different site from the web app. A cookie set
+    # here would be third-party and dropped by the browser, so hand the session over with a one-time code
+    # that the web app redeems through its own origin (POST /v1/auth/handoff), where the cookie is first-party.
+    handoff = secrets.token_urlsafe(32)
+    await redis().set(f"auth:handoff:{handoff}", issued.refresh_token, ex=HANDOFF_TTL_S)
+    resp = RedirectResponse(_web(settings, locale, "/auth/done", next=next_path, h=handoff), status_code=303)
     resp.headers["Cache-Control"] = "no-store"
     return resp
+
+
+HANDOFF_TTL_S = 120
+
+
+class HandoffIn(BaseModel):
+    code: str = Field(min_length=20, max_length=100)
+
+
+@router.post("/v1/auth/handoff", response_model=s.TokenOut,
+             dependencies=[limit("auth_handoff", per_ip=30, window_s=600)])
+async def auth_handoff(body: HandoffIn, ctx: Ctx, settings: SettingsDep, response: Response) -> s.TokenOut:
+    """Redeem the one-time code from a social sign-in: sets the session cookie on the caller's origin."""
+    token = await redis().getdel(f"auth:handoff:{body.code}")
+    if not token:
+        from vendii.core.errors import Unauthenticated
+
+        raise Unauthenticated("sign-in link expired, please try again", code="handoff_invalid")
+    return _session_response(response, settings, await service.refresh(settings, ctx, str(token)))
 
 
 @router.get("/v1/auth/oauth/{provider}/callback")

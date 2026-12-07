@@ -44,7 +44,14 @@ def create_app() -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         db.init_engine(settings)
         init_redis(settings)
+        worker = None
+        if settings.embedded_worker:
+            from vendii.workers.runner import start_embedded
+
+            worker = await start_embedded(settings)
         yield
+        if worker is not None:
+            await worker()
         await close_redis()
         await db.dispose_engine()
 

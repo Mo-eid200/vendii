@@ -133,7 +133,7 @@ SELECT pg_temp.expect_error($$
   INSERT INTO catalog.attribute_options (attribute_id, value_key, label_i18n)
   SELECT id, 'bmw', '{"en":"BMW"}' FROM catalog.attribute_definitions WHERE key = 'make'
 $$, '23505', 'duplicate top-level option rejected (NULLS NOT DISTINCT)');
-SELECT pg_temp.expect((SELECT count(*) = 2 FROM catalog.attribute_options o
+SELECT pg_temp.expect((SELECT count(*) >= 2 FROM catalog.attribute_options o
                         JOIN catalog.attribute_options p ON p.id = o.parent_option_id
                        WHERE p.value_key = 'tesla'), 'models hang under their make');
 

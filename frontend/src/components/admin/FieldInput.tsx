@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { ImagePlus, Loader2, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { AdminField } from "@/lib/admin";
 import { pick } from "@/lib/format";
+import { uploadImage } from "@/lib/media";
 import { RefLabel } from "./Cell";
 
 type Props = { field: AdminField; value: unknown; onChange(v: unknown): void; disabled?: boolean; locale: string; error?: string };
@@ -102,6 +103,8 @@ export function FieldInput(p: Props) {
         </div>
       );
     }
+    case "image":
+      return <div>{head}<ImageUrlInput id={id} value={str} disabled={disabled} onChange={onChange} className={cls} />{foot}</div>;
     case "range":
       return <div>{head}<input id={id} className={cls} dir="ltr" disabled={disabled} placeholder={t("rangeHint")} value={str}
                                onChange={(e) => onChange(e.target.value)} />{foot}</div>;
@@ -252,6 +255,60 @@ function RefMulti({ resource, value, onChange, disabled }: { resource: string; v
         ))}
       </div>
       {!disabled && <RefPicker resource={resource} value={null} onChange={(v) => v && !value.includes(String(v)) && onChange([...value, String(v)])} />}
+    </div>
+  );
+}
+
+/** Banner/creative image: upload a file (stored on the CDN, URL saved) or paste an existing https:// link. */
+function ImageUrlInput({ id, value, disabled, onChange, className }: {
+  id: string; value: string; disabled?: boolean; onChange(v: unknown): void; className: string;
+}) {
+  const t = useTranslations("admin");
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function pickFile(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const r = await uploadImage(file, "ad_creative", api);
+      const url = r.urls.full_1600 ?? r.urls.card_640 ?? Object.values(r.urls)[0];
+      if (!url) throw new Error("no variants");
+      onChange(url);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={disabled || busy} onClick={() => input.current?.click()}
+                className="relative flex h-20 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line-strong bg-canvas text-ink-faint hover:border-brand hover:text-brand">
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" className="h-full w-full object-cover" />
+          ) : busy ? <Loader2 className="animate-spin" size={20} /> : <ImagePlus size={22} />}
+          {busy && value && <span className="absolute inset-0 flex items-center justify-center bg-night/40 text-white"><Loader2 className="animate-spin" size={20} /></span>}
+        </button>
+        <div className="min-w-0 flex-1 space-y-1">
+          <button type="button" className="btn-ghost h-9 px-3 text-sm" disabled={disabled || busy} onClick={() => input.current?.click()}>
+            {busy ? t("uploading") : t("uploadImage")}
+          </button>
+          {failed && <p className="text-sm text-danger" role="alert">{t("uploadFailed")}</p>}
+        </div>
+        {value && !disabled && (
+          <button type="button" className="btn-ghost h-9 w-9 p-0" onClick={() => onChange(null)} aria-label="clear"><X size={16} /></button>
+        )}
+      </div>
+      <input id={id} className={className} dir="ltr" disabled={disabled} value={value} placeholder="https://"
+             onChange={(e) => onChange(e.target.value)} />
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden
+             onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );
 }

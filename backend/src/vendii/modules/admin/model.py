@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 Kind = Literal[
     "text", "textarea", "char", "ltree", "enum", "int", "number", "money", "bool", "uuid", "ref",
-    "i18n", "json", "tags", "refs", "date", "datetime", "point", "range",
+    "i18n", "json", "tags", "refs", "date", "datetime", "point", "range", "image",
 ]
 Label = Mapping[str, str]
 
@@ -128,6 +128,13 @@ def coerce(f: Field, value: Any) -> Any:
         return None
     k = f.kind
     try:
+        if k == "image":
+            s = str(value).strip()
+            if not (s.startswith("https://") or s.startswith("http://") or s.startswith("/")):
+                raise CoercionError(f.name, "bad_format", "upload an image or paste an https:// link")
+            if len(s) > (f.max_length or 1_000):
+                raise CoercionError(f.name, "too_long", "link is too long")
+            return s
         if k in {"text", "textarea"}:
             s = str(value) if k == "textarea" else str(value).strip()
             limit = f.max_length or (200_000 if k == "textarea" else 2_000)

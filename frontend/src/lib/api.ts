@@ -1,10 +1,23 @@
 import type { Problem } from "./types";
 
-/** Browser: public URL. Server components: the in-cluster URL (faster, no TLS hop). */
+/**
+ * Where the API lives.
+ * - Server components call it directly (in-cluster URL when set: faster, no extra hop).
+ * - The browser calls it on the web app's OWN origin (`/v1/*`, proxied by next.config rewrites). The session
+ *   cookie is then first-party, so it survives reloads even when the API runs on another domain
+ *   (Cloud Run) and the browser blocks third-party cookies. Set NEXT_PUBLIC_API_SAME_ORIGIN=false to call
+ *   the API host directly instead.
+ * - The realtime socket always connects to the API host directly (it authenticates with a token, not a cookie).
+ */
+export const DIRECT_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+const SAME_ORIGIN = process.env.NEXT_PUBLIC_API_SAME_ORIGIN !== "false";
+
 export const API_URL =
   typeof window === "undefined"
-    ? process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? ""
-    : process.env.NEXT_PUBLIC_API_URL ?? "";
+    ? process.env.API_INTERNAL_URL ?? DIRECT_API_URL
+    : SAME_ORIGIN || !DIRECT_API_URL
+      ? window.location.origin
+      : DIRECT_API_URL;
 
 export class ApiError extends Error {
   constructor(public readonly problem: Problem) {

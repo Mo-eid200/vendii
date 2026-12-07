@@ -75,6 +75,7 @@ async def _issue(conn: AsyncConnection, settings: Settings, user_id: uuid.UUID,
 
 async def refresh(settings: Settings, ctx: RequestContext, refresh_token: str) -> IssuedSession:
     digest = security.sha256_hex(refresh_token)
+    stolen: Any = None
     async with db.transaction(ctx) as conn:
         row = await db.fetch_one(
             conn,
@@ -85,23 +86,45 @@ async def refresh(settings: Settings, ctx: RequestContext, refresh_token: str) -
         )
         if row is None:
             raise Unauthenticated("session not found", code="session_invalid")
-        if row["revoked_at"] is not None:
-            # Reuse of a rotated token = likely theft. Kill the whole family.
-            await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() "
-                                   "WHERE family_id = :f AND revoked_at IS NULL", {"f": row["family_id"]})
-            await emit(conn, ctx, event_type="identity.session_reuse_detected", aggregate_type="user",
-                       aggregate_id=row["user_id"], payload={"family_id": str(row["family_id"])})
-            raise Unauthenticated("session ended, please sign in again", code="session_reused")
         if row["expires_at"] <= datetime.now(UTC) or row["status"] in {"suspended", "deleted"}:
             raise Unauthenticated("session expired", code="session_invalid")
-        issued = await _issue(conn, settings, row["user_id"], family=row["family_id"], mfa=row["mfa"])
-        await db.execute(
-            conn,
-            "UPDATE identity.refresh_tokens SET revoked_at = now(), "
-            "replaced_by = (SELECT id FROM identity.refresh_tokens WHERE token_hash = :new) WHERE id = :id",
-            {"new": security.sha256_hex(issued.refresh_token), "id": row["id"]},
-        )
-        return issued
+        if row["revoked_at"] is not None:
+            if await _benign_race(conn, row):
+                # Two refreshes raced (two tabs, a reload while a refresh was in flight): the browser kept the
+                # previous cookie for a few seconds. Continue the same family instead of signing the user out.
+                return await _issue(conn, settings, row["user_id"], family=row["family_id"], mfa=row["mfa"])
+            stolen = row
+        else:
+            issued = await _issue(conn, settings, row["user_id"], family=row["family_id"], mfa=row["mfa"])
+            await db.execute(
+                conn,
+                "UPDATE identity.refresh_tokens SET revoked_at = now(), "
+                "replaced_by = (SELECT id FROM identity.refresh_tokens WHERE token_hash = :new) WHERE id = :id",
+                {"new": security.sha256_hex(issued.refresh_token), "id": row["id"]},
+            )
+            return issued
+    # Reuse of a token rotated long ago = likely theft. Kill the whole family in its own transaction, so the
+    # revocation commits even though this request fails.
+    async with db.transaction(ctx) as conn:
+        await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() "
+                               "WHERE family_id = :f AND revoked_at IS NULL", {"f": stolen["family_id"]})
+        await emit(conn, ctx, event_type="identity.session_reuse_detected", aggregate_type="user",
+                   aggregate_id=stolen["user_id"], payload={"family_id": str(stolen["family_id"])})
+    raise Unauthenticated("session ended, please sign in again", code="session_reused")
+
+
+REFRESH_RACE_GRACE_S = 60
+
+
+async def _benign_race(conn: AsyncConnection, row: Any) -> bool:
+    """A rotated token presented again within a short grace window, while its family is still alive."""
+    return bool(await db.fetch_val(
+        conn,
+        "SELECT t.revoked_at > now() - make_interval(secs => :g) AND t.replaced_by IS NOT NULL "
+        "AND EXISTS (SELECT 1 FROM identity.refresh_tokens f WHERE f.family_id = t.family_id AND f.revoked_at IS NULL) "
+        "FROM identity.refresh_tokens t WHERE t.id = :id",
+        {"id": row["id"], "g": REFRESH_RACE_GRACE_S},
+    ))
 
 
 async def logout(ctx: RequestContext, refresh_token: str | None) -> None:

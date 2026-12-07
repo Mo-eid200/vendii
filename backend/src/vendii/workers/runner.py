@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import signal
+from collections.abc import Awaitable, Callable
 
-from vendii.config import get_settings
+from vendii.config import Settings, get_settings
 from vendii.core import db
 from vendii.core.logging import configure_logging, log
 from vendii.core.redis import close_redis, init_redis
@@ -98,3 +99,22 @@ async def main(only: list[str] | None = None) -> None:
     await asyncio.gather(*tasks, return_exceptions=True)
     await close_redis()
     await db.dispose_engine()
+
+
+async def start_embedded(settings: Settings) -> Callable[[], Awaitable[None]]:
+    """Start the relay, consumers and periodic jobs as tasks inside the API process (see
+    Settings.embedded_worker). Returns an awaitable that stops them. Engine and Redis are already open."""
+    stop = asyncio.Event()
+    tasks = [asyncio.create_task(run_relay(stop))]
+    tasks += [asyncio.create_task(run_group(settings, g, h, stop)) for g, h in GROUPS.items()]
+    tasks += [asyncio.create_task(periodic(n, s, q, stop)) for n, s, q in PERIODIC]
+    tasks += [asyncio.create_task(python_job(n, s, t, stop)) for n, s, t in PYTHON_JOBS]
+    log.info("embedded_worker_started", tasks=len(tasks))
+
+    async def shutdown() -> None:
+        stop.set()
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    return shutdown

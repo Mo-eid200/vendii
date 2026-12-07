@@ -29,10 +29,28 @@ def main() -> None:
 
 @main.command()
 @click.option("--revision", default="head")
-def migrate(revision: str) -> None:
-    """Run Alembic migrations."""
-    sys.exit(subprocess.call(["alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", revision],  # noqa: S603, S607
-                             cwd=BACKEND))
+@click.option("--publish/--no-publish", default=True, help="Recompile category schemas after upgrading.")
+def migrate(revision: str, publish: bool) -> None:
+    """Run Alembic migrations, then recompile category schemas (catalog migrations change forms and filters)."""
+    code = subprocess.call(["alembic", "-c", str(BACKEND / "alembic.ini"), "upgrade", revision],  # noqa: S603, S607
+                           cwd=BACKEND)
+    if code != 0 or not publish:
+        sys.exit(code)
+
+    async def run() -> None:
+        from vendii.core import db
+        from vendii.modules.catalog.service import publish_all_safe
+
+        db.init_engine(get_settings())
+        async with db.transaction() as conn:
+            out = await publish_all_safe(conn, None)
+        await db.dispose_engine()
+        for path, version in out["published"].items():
+            click.echo(f"published {path:55s} v{version}")
+        for path, err in out["errors"].items():
+            click.echo(f"NOT published {path}: {err}", err=True)
+
+    asyncio.run(run())
 
 
 @main.group()

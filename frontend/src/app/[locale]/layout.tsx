@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     title: { default: "VENDII", template: "%s · VENDII" },
     description: t("description"),
-    authors: [{ name: "OpenQCore Albania" }],
+    authors: [{ name: "OpenQCore" }],
     alternates: { languages: Object.fromEntries(routing.locales.map((l) => [l, `/${l}`])) },
     manifest: "/manifest.webmanifest",
     applicationName: "VENDII",

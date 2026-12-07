@@ -19,7 +19,7 @@ COMPATIBLE = {
     "ltree": {"ltree"}, "enum": {"text", "bpchar"}, "int": {"int2", "int4", "int8"}, "money": {"int8", "int4"},
     "number": {"numeric"}, "bool": {"bool"}, "uuid": {"uuid"}, "i18n": {"jsonb"}, "json": {"jsonb"},
     "tags": {"_text", "_bpchar"}, "refs": {"_uuid"}, "date": {"date"}, "datetime": {"timestamptz"},
-    "point": {"geography", "bytea"}, "range": {"daterange", "tstzrange"},
+    "point": {"geography", "bytea"}, "range": {"daterange", "tstzrange"}, "image": {"text", "varchar"},
 }
 
 

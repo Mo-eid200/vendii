@@ -1,7 +1,7 @@
 {
   "brand": {
     "tagline": "Buy, sell and rent with people you can trust",
-    "description": "The AI-powered marketplace for homes and vehicles in Albania. Buy, sell and rent with people you can trust. By OpenQCore Albania."
+    "description": "The marketplace for homes, vehicles and jobs in Albania. Buy, sell, rent and hire with people you can trust. A product of OpenQCore."
   },
   "nav": {
     "search": "Search",
@@ -71,8 +71,8 @@
   },
   "tx": {
     "sale": "For sale",
-    "rent_long": "For rent",
-    "rent_short": "Short stay"
+    "rent_long": "Long-term rent",
+    "rent_short": "Short-term rent"
   },
   "period": {
     "once": "",
@@ -149,7 +149,15 @@
     "addPhotos": "Add photos",
     "uploading": "Uploading…",
     "cover": "Cover",
-    "verifyFirst": "Verify your phone or email before publishing."
+    "verifyFirst": "Verify your phone or email before publishing.",
+    "rentPeriod": "Rent is charged per",
+    "rentPeriodHint": "The price you enter is for one day, week, month or year.",
+    "rentPeriods": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    }
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -437,7 +445,10 @@
     "mfaSetupCta": "Set it up",
     "mfaRequiredTitle": "Sign in again with your code",
     "mfaRequiredBody": "This session didn't use your authenticator code.",
-    "mfaRequiredCta": "Sign in again"
+    "mfaRequiredCta": "Sign in again",
+    "uploadImage": "Upload image",
+    "uploading": "Uploading…",
+    "uploadFailed": "Upload failed. Try another image (JPG, PNG, WebP, HEIC; at least 200 px)."
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -940,7 +951,7 @@
     "disconnect": "Disconnect"
   },
   "footer": {
-    "about": "An AI-powered marketplace for homes and vehicles, from people and businesses you can check.",
+    "about": "A marketplace for homes, vehicles and jobs, from people and businesses you can check.",
     "buy": "Find",
     "homes": "Homes",
     "vehicles": "Vehicles",
@@ -954,7 +965,7 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Use",
     "security": "Security & privacy",
-    "builtBy": "Built with AI by OpenQCore Albania",
+    "builtBy": "A product of OpenQCore",
     "pricing": "Pricing",
     "business": "For businesses"
   },

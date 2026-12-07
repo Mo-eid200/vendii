@@ -6,7 +6,7 @@ export function mediaUrl(key: string | null | undefined): string | null {
   return /^https?:\/\//.test(key) ? key : `${MEDIA_URL}/${key}`;
 }
 
-export type UploadPurpose = "listing" | "avatar" | "logo" | "cover";
+export type UploadPurpose = "listing" | "avatar" | "logo" | "cover" | "ad_creative";
 
 /** Upload one image straight to storage (presigned PUT), then wait until the worker made the variants. */
 export async function uploadImage(

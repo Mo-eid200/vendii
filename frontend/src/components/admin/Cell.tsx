@@ -71,6 +71,9 @@ export function Cell({ field, value, locale, full = false }: { field: AdminField
     case "ltree":
     case "range":
       return <code className="text-xs" dir="ltr">{String(value)}</code>;
+    case "image":
+      // eslint-disable-next-line @next/next/no-img-element
+      return <img src={String(value)} alt="" className={full ? "max-h-48 rounded-lg" : "h-9 w-16 rounded-md object-cover"} />;
     case "textarea":
       return full ? <p className="whitespace-pre-wrap">{String(value)}</p> : <span className="line-clamp-2 max-w-[40ch]">{String(value)}</span>;
     default:

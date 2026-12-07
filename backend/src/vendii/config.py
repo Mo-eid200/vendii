@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     s3_access_key_id: str = "vendii"
     s3_secret_access_key: SecretStr = SecretStr("vendii-secret")
     upload_max_bytes: int = 25 * 1024 * 1024
+    # Make image variants inside the /complete request (works without a worker). Turn off once a dedicated
+    # worker deployment runs, to keep request latency flat under load.
+    media_inline_processing: bool = True
+    # Run the relay, event consumers and periodic jobs inside the API process. For single-service hosting
+    # (Cloud Run) where no separate `vendii worker` deployment exists. Needs CPU always allocated
+    # (--no-cpu-throttling) and at least one warm instance (--min-instances=1).
+    embedded_worker: bool = False
 
     # Security
     jwt_secret: SecretStr = SecretStr("dev-only-change-me-dev-only-change-me")

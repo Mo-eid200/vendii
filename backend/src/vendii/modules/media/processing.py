@@ -11,6 +11,13 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageOps
 
+try:  # iPhone photos arrive as HEIC; Pillow reads them only through this plugin
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except ImportError:  # pragma: no cover - optional in minimal environments
+    pass
+
 Image.MAX_IMAGE_PIXELS = 60_000_000  # decompression-bomb guard (~60 MP)
 
 VARIANTS: dict[str, int] = {"thumb_320": 320, "card_640": 640, "full_1600": 1600}

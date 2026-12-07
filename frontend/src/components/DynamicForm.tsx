@@ -116,8 +116,24 @@ function Field({ field, value, parentValue, onChange, error, locale }: {
           {errorEl}
         </div>
       );
+    case "year": {
+      // Every year from the newest allowed down to the oldest: picking beats typing on phones.
+      const hi = field.max ?? new Date().getFullYear() + 1;
+      const lo = field.min ?? 1950;
+      const years = Array.from({ length: Math.max(hi - lo + 1, 0) }, (_, i) => hi - i);
+      return (
+        <div>
+          {label}
+          <select id={id} className={cls} aria-describedby={describedBy} value={typeof value === "number" ? String(value) : ""}
+                  onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}>
+            <option value="">—</option>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          {errorEl}
+        </div>
+      );
+    }
     case "number":
-    case "year":
     case "measure":
       return (
         <div>
