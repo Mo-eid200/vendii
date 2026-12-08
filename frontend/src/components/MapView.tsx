@@ -1,9 +1,11 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { googleRefused, hasGoogleMaps, loadGoogleMaps, onGoogleRefused, PIN_ICON } from "@/lib/googleMaps";
 
-/** OpenFreeMap: free vector tiles, no API key, OSM data. Swap STYLE_URL for a self-hosted style any time. */
+/** Fallback map: OpenFreeMap vector tiles (OSM data, no key). Used when no Google key is set or Google refuses it. */
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty";
 
 export interface MapPoint {
@@ -16,6 +18,7 @@ export interface MapPoint {
 }
 
 const RADIUS_M: Record<string, number> = { approximate: 300, area: 900 };
+const BRAND = "#2747d6";
 
 function circle(lat: number, lng: number, meters: number, steps = 48): [number, number][] {
   const out: [number, number][] = [];
@@ -29,15 +32,20 @@ function circle(lat: number, lng: number, meters: number, steps = 48): [number, 
 }
 
 /**
- * Lazy map: maplibre loads only when the map scrolls into view, so listing pages stay fast.
- * Scroll-zoom is off until the user clicks the map (no hijacked page scrolling).
+ * Lazy map: it loads only when it scrolls into view, so pages stay fast.
+ * Google Maps when NEXT_PUBLIC_GOOGLE_MAPS_KEY is set, OpenStreetMap otherwise (or if Google refuses the key).
+ * Page scrolling is never hijacked: zooming needs Ctrl/two fingers.
  */
 export function MapView({ points, height = 320, zoom = 14, className = "", ariaLabel }: {
   points: MapPoint[]; height?: number; zoom?: number; className?: string; ariaLabel: string;
 }) {
+  const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [engine, setEngine] = useState<"google" | "osm">(hasGoogleMaps && !googleRefused() ? "google" : "osm");
+
+  useEffect(() => onGoogleRefused(() => setEngine("osm")), []);
 
   useEffect(() => {
     const el = box.current;
@@ -49,18 +57,52 @@ export function MapView({ points, height = 320, zoom = 14, className = "", ariaL
 
   useEffect(() => {
     if (!inView || !box.current || !points.length) return;
-    let map: import("maplibre-gl").Map | undefined;
     let cancelled = false;
+    const first = points[0]!;
+    const startZoom = points.length > 1 ? 11 : first.precision === "area" ? zoom - 1.5 : zoom;
+    const el = box.current;
+
+    if (engine === "google") {
+      const drawn: { setMap(m: null): void }[] = [];
+      loadGoogleMaps(locale).then((gm) => {
+        if (cancelled) return;
+        el.innerHTML = "";
+        const map = new gm.Map(el, {
+          center: { lat: first.lat, lng: first.lng }, zoom: startZoom,
+          mapTypeControl: false, streetViewControl: false, fullscreenControl: true,
+          gestureHandling: "cooperative", clickableIcons: false,
+        });
+        for (const p of points) {
+          const r = RADIUS_M[p.precision ?? ""];
+          if (r) {
+            drawn.push(new gm.Circle({ map, center: { lat: p.lat, lng: p.lng }, radius: r, fillColor: BRAND, fillOpacity: 0.14, strokeColor: BRAND, strokeWeight: 2, clickable: false }));
+          } else {
+            const m = new gm.Marker({
+              map, position: { lat: p.lat, lng: p.lng }, title: p.label,
+              icon: points.length > 1
+                ? { path: gm.SymbolPath.CIRCLE, scale: 8, fillColor: BRAND, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 }
+                : { url: PIN_ICON, scaledSize: new gm.Size(40, 40), anchor: new gm.Point(20, 38) },
+            });
+            if (p.href) m.addListener("click", () => { window.location.href = p.href!; });
+            drawn.push(m);
+          }
+        }
+        if (points.length > 1) {
+          const b = new gm.LatLngBounds();
+          points.forEach((p) => b.extend({ lat: p.lat, lng: p.lng }));
+          map.fitBounds(b, 48);
+        }
+      }).catch(() => !cancelled && setEngine("osm"));
+      return () => { cancelled = true; drawn.forEach((d) => d.setMap(null)); };
+    }
+
+    let map: import("maplibre-gl").Map | undefined;
     void import("maplibre-gl").then(({ default: maplibregl }) => {
-      if (cancelled || !box.current) return;
-      const first = points[0]!;
+      if (cancelled) return;
+      el.innerHTML = "";
       map = new maplibregl.Map({
-        container: box.current,
-        style: STYLE_URL,
-        center: [first.lng, first.lat],
-        zoom: points.length > 1 ? 11 : first.precision === "area" ? zoom - 1.5 : zoom,
-        attributionControl: { compact: true },
-        cooperativeGestures: true,
+        container: el, style: STYLE_URL, center: [first.lng, first.lat], zoom: startZoom,
+        attributionControl: { compact: true }, cooperativeGestures: true,
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       map.on("error", () => setFailed(true));
@@ -78,15 +120,15 @@ export function MapView({ points, height = 320, zoom = 14, className = "", ariaL
               })),
             },
           });
-          map.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": "#2747d6", "fill-opacity": 0.14 } });
-          map.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": "#2747d6", "line-width": 2 } });
+          map.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": BRAND, "fill-opacity": 0.14 } });
+          map.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": BRAND, "line-width": 2 } });
         }
         for (const p of points.filter((q) => !RADIUS_M[q.precision ?? ""])) {
-          const el = document.createElement(p.href ? "a" : "div");
-          el.className = "block h-5 w-5 rounded-full border-[3px] border-white bg-cobalt shadow-lg";
-          if (p.href) (el as HTMLAnchorElement).href = p.href;
-          if (p.label) el.setAttribute("aria-label", p.label);
-          new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
+          const dot = document.createElement(p.href ? "a" : "div");
+          dot.className = "block h-5 w-5 rounded-full border-[3px] border-white bg-cobalt shadow-lg";
+          if (p.href) (dot as HTMLAnchorElement).href = p.href;
+          if (p.label) dot.setAttribute("aria-label", p.label);
+          new maplibregl.Marker({ element: dot }).setLngLat([p.lng, p.lat]).addTo(map);
         }
         if (points.length > 1) {
           const b = new maplibregl.LngLatBounds();
@@ -99,16 +141,16 @@ export function MapView({ points, height = 320, zoom = 14, className = "", ariaL
       cancelled = true;
       map?.remove();
     };
-  }, [inView, points, zoom]);
+  }, [inView, points, zoom, engine, locale]);
 
   return (
     <div className={`relative overflow-hidden rounded-[var(--radius-card)] bg-line ${className}`} style={{ height }}>
       <div ref={box} role="region" aria-label={ariaLabel} className="absolute inset-0" />
       {failed && (
         <a className="absolute inset-0 flex items-center justify-center bg-canvas text-sm font-semibold text-cobalt"
-           href={`https://www.openstreetmap.org/?mlat=${points[0]?.lat}&mlon=${points[0]?.lng}#map=15/${points[0]?.lat}/${points[0]?.lng}`}
+           href={`https://www.google.com/maps/search/?api=1&query=${points[0]?.lat},${points[0]?.lng}`}
            target="_blank" rel="noopener noreferrer">
-          OpenStreetMap
+          Google Maps
         </a>
       )}
     </div>

@@ -2,8 +2,9 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Crosshair, Eye, EyeOff, Link2, Loader2, MapPin } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { googleRefused, hasGoogleMaps, loadGoogleMaps, onGoogleRefused, PIN_ICON } from "@/lib/googleMaps";
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty";
 
@@ -36,74 +37,140 @@ export function coordsFromText(text: string): { lat: number; lng: number } | nul
   return null;
 }
 
+/** The picker talks to either map engine through this small surface. */
+interface PickerMap {
+  fly(p: { lat: number; lng: number }, zoom?: number): void;
+  zoom(): number;
+  pin(p: { lat: number; lng: number } | null): void;
+  destroy(): void;
+}
+
+type Pick = (p: { lat: number; lng: number }) => void;
+
+async function googlePicker(el: HTMLElement, start: { lat: number; lng: number }, zoom: number, onPick: Pick, language: string): Promise<PickerMap> {
+  const gm = await loadGoogleMaps(language);
+  el.innerHTML = "";
+  const map = new gm.Map(el, {
+    center: start, zoom, mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
+    clickableIcons: false, gestureHandling: "greedy",
+  });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let marker: any = null;
+  map.addListener("click", (e: { latLng: { lat(): number; lng(): number } }) => onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() }));
+  return {
+    fly: (p, z) => { map.panTo(p); if (z) map.setZoom(z); },
+    zoom: () => map.getZoom() ?? zoom,
+    pin: (p) => {
+      if (!p) { marker?.setMap(null); marker = null; return; }
+      if (!marker) {
+        marker = new gm.Marker({ map, position: p, draggable: true,
+                                 icon: { url: PIN_ICON, scaledSize: new gm.Size(40, 40), anchor: new gm.Point(20, 38) } });
+        marker.addListener("dragend", () => { const ll = marker.getPosition(); onPick({ lat: ll.lat(), lng: ll.lng() }); });
+      } else marker.setPosition(p);
+    },
+    destroy: () => { marker?.setMap(null); el.innerHTML = ""; },
+  };
+}
+
+async function osmPicker(el: HTMLElement, start: { lat: number; lng: number }, zoom: number, onPick: Pick): Promise<PickerMap> {
+  const { default: maplibregl } = await import("maplibre-gl");
+  el.innerHTML = "";
+  const map = new maplibregl.Map({ container: el, style: STYLE_URL, center: [start.lng, start.lat], zoom, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.on("click", (e) => onPick({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+  let marker: import("maplibre-gl").Marker | null = null;
+  return {
+    fly: (p, z) => map.flyTo({ center: [p.lng, p.lat], zoom: z ?? map.getZoom(), duration: 700 }),
+    zoom: () => map.getZoom(),
+    pin: (p) => {
+      if (!p) { marker?.remove(); marker = null; return; }
+      if (!marker) {
+        const dot = document.createElement("div");
+        dot.className = "h-9 w-9";
+        dot.innerHTML = '<svg viewBox="0 0 24 24" width="36" height="36"><path fill="#2747d6" stroke="white" stroke-width="1.5" d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="white"/></svg>';
+        marker = new maplibregl.Marker({ element: dot, draggable: true, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(map);
+        marker.on("dragend", () => { const ll = marker!.getLngLat(); onPick({ lat: ll.lat, lng: ll.lng }); });
+      } else marker.setLngLat([p.lng, p.lat]);
+    },
+    destroy: () => map.remove(),
+  };
+}
+
+/** Street name for a point, from Google's geocoder (only when Google Maps is on). */
+async function streetFor(p: { lat: number; lng: number }, language: string): Promise<string | null> {
+  try {
+    const gm = await loadGoogleMaps(language);
+    const { results } = await new gm.Geocoder().geocode({ location: p });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const parts = (results?.[0]?.address_components ?? []) as any[];
+    const route = parts.find((c) => c.types.includes("route"))?.long_name;
+    const number = parts.find((c) => c.types.includes("street_number"))?.long_name;
+    return route ? [route, number].filter(Boolean).join(" ") : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Where exactly it is: tap the map (or drag the pin), use your location, or paste a Google Maps link.
  * The seller decides how much buyers see: the exact pin with the street, or only the neighbourhood.
+ * Google Maps when a key is configured (and the street fills itself in), OpenStreetMap otherwise.
  */
 export function LocationPicker({ value, onChange, center }: {
   value: PinValue; onChange(v: PinValue): void; center: { lat: number; lng: number } | null;
 }) {
   const t = useTranslations("sell");
+  const locale = useLocale();
   const box = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<import("maplibre-gl").Map | null>(null);
-  const markerRef = useRef<import("maplibre-gl").Marker | null>(null);
+  const mapRef = useRef<PickerMap | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const [engine, setEngine] = useState<"google" | "osm">(hasGoogleMaps && !googleRefused() ? "google" : "osm");
   const [link, setLink] = useState("");
   const [linkError, setLinkError] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const setPoint = (p: { lat: number; lng: number }, fly = true) => {
-    onChange({ ...valueRef.current, point: { lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) },
-               precision: valueRef.current.point ? valueRef.current.precision : "approximate" });
-    if (fly) mapRef.current?.flyTo({ center: [p.lng, p.lat], zoom: Math.max(mapRef.current.getZoom(), 16), duration: 700 });
-  };
-
-  // Map once; the pin follows `value.point`.
-  useEffect(() => {
-    let cancelled = false;
-    void import("maplibre-gl").then(({ default: maplibregl }) => {
-      if (cancelled || !box.current) return;
-      const start = value.point ?? center ?? { lat: 41.3275, lng: 19.8187 };
-      const map = new maplibregl.Map({
-        container: box.current, style: STYLE_URL, center: [start.lng, start.lat], zoom: value.point ? 16 : center ? 14 : 12,
-        attributionControl: { compact: true },
+    const point = { lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) };
+    onChange({ ...valueRef.current, point, precision: valueRef.current.point ? valueRef.current.precision : "approximate" });
+    if (fly) mapRef.current?.fly(point, Math.max(mapRef.current.zoom(), 16));
+    if (engine === "google" && !valueRef.current.street.trim()) {
+      void streetFor(point, locale).then((street) => {
+        if (street && !valueRef.current.street.trim()) onChange({ ...valueRef.current, street });
       });
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-      map.on("click", (e) => setPoint({ lat: e.lngLat.lat, lng: e.lngLat.lng }, false));
-      mapRef.current = map;
-    });
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; markerRef.current = null; };
+    }
+  };
+  const setPointRef = useRef(setPoint);
+  setPointRef.current = setPoint;
+
+  useEffect(() => onGoogleRefused(() => setEngine("osm")), []);
+
+  // One map per engine; the pin follows `value.point`.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let cancelled = false;
+    const start = valueRef.current.point ?? center ?? { lat: 41.3275, lng: 19.8187 };
+    const zoom = valueRef.current.point ? 16 : center ? 14 : 12;
+    const pick: Pick = (p) => setPointRef.current(p, false);
+    const make = engine === "google" ? googlePicker(el, start, zoom, pick, locale) : osmPicker(el, start, zoom, pick);
+    make.then((m) => {
+      if (cancelled) { m.destroy(); return; }
+      mapRef.current = m;
+      m.pin(valueRef.current.point);
+    }).catch(() => !cancelled && engine === "google" && setEngine("osm"));
+    return () => { cancelled = true; mapRef.current?.destroy(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [engine]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!value.point) { markerRef.current?.remove(); markerRef.current = null; return; }
-    void import("maplibre-gl").then(({ default: maplibregl }) => {
-      if (!value.point || !mapRef.current) return;
-      if (!markerRef.current) {
-        const el = document.createElement("div");
-        el.className = "h-9 w-9 -translate-y-1/2";
-        el.innerHTML = '<svg viewBox="0 0 24 24" width="36" height="36"><path fill="#2747d6" stroke="white" stroke-width="1.5" d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="white"/></svg>';
-        markerRef.current = new maplibregl.Marker({ element: el, draggable: true, anchor: "bottom" })
-          .setLngLat([value.point.lng, value.point.lat]).addTo(mapRef.current);
-        markerRef.current.on("dragend", () => {
-          const ll = markerRef.current!.getLngLat();
-          setPoint({ lat: ll.lat, lng: ll.lng }, false);
-        });
-      } else {
-        markerRef.current.setLngLat([value.point.lng, value.point.lat]);
-      }
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value.point?.lat, value.point?.lng]);
+    mapRef.current?.pin(value.point);
+  }, [value.point?.lat, value.point?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The chosen area moves the map there until a pin exists.
   useEffect(() => {
-    if (center && !valueRef.current.point) mapRef.current?.flyTo({ center: [center.lng, center.lat], zoom: 14, duration: 600 });
+    if (center && !valueRef.current.point) mapRef.current?.fly(center, 14);
   }, [center?.lat, center?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const useMine = () => {
