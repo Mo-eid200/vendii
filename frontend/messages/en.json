@@ -52,7 +52,14 @@
     "rowVehicles": "Vehicles",
     "rowVehiclesSub": "Cars, motorcycles and more",
     "rowJobs": "Jobs",
-    "rowJobsSub": "Companies and people hiring now"
+    "rowJobsSub": "Companies and people hiring now",
+    "rowEmpty": {
+      "homes": "Be the first home on VENDII",
+      "vehicles": "Be the first vehicle on VENDII",
+      "jobs": "Be the first job on VENDII"
+    },
+    "rowEmptyBody": "Listings appear here the moment they go live, paid ones first.",
+    "rowEmptyCta": "Post a listing"
   },
   "search": {
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
@@ -167,7 +174,8 @@
       "park": "Park",
       "gym": "Gym"
     },
-    "appliedAlready": "Applied — open the chat"
+    "appliedAlready": "Applied — open the chat",
+    "code": "Listing code"
   },
   "sell": {
     "draftsSaved": "You have {n} unfinished listings",
@@ -360,6 +368,17 @@
       "remove": "Remove question",
       "addYesNo": "Yes/no question",
       "addChoice": "Choice question"
+    },
+    "publishAndPay": "Publish · {total}",
+    "upfront": {
+      "title": "Put your listing up front",
+      "body": "Optional: a coloured level, ribbons, a flash deal or social media. See your card change as you pick.",
+      "picked": "{n, plural, one {# pick} other {# picks}} · {total}",
+      "optional": "All optional. Skip it and your listing is published as a normal listing; you can add any of this later from My listings.",
+      "calc": "Calculator",
+      "nothing": "Nothing picked: your listing goes up as a normal listing, free.",
+      "when": "Charged right after your listing goes live. If it waits for a quick check, you pay once it's approved.",
+      "clear": "Clear picks"
     }
   },
   "auth": {
@@ -1381,11 +1400,29 @@
     "compareTitle": "Compare the levels",
     "compareWhat": "What you get",
     "compareColour": "Colour on your card",
-    "tone": {"blue": "Blue ribbon", "orange": "Orange ribbon + frame", "red": "Red ribbon + frame", "halo": "Living rainbow halo"},
-    "ribbonWhy": {"urgent_sale": "You need to sell soon: buyers looking for a quick deal notice it first.", "new_price": "You lowered the price: tells buyers who saw it before to look again.", "no_commission": "No agent fee: a strong reason for buyers to contact you directly.", "installments": "Payment in instalments is possible: widens who can afford it.", "ready_to_move": "Ready to move in: no works, no waiting.", "open_house": "You have an open viewing day: invite buyers to come and see it.", "first_owner": "Sold by its first owner: buyers trust the history more."},
+    "tone": {
+      "blue": "Blue ribbon",
+      "orange": "Orange ribbon + frame",
+      "red": "Red ribbon + frame",
+      "halo": "Living rainbow halo"
+    },
+    "ribbonWhy": {
+      "urgent_sale": "You need to sell soon: buyers looking for a quick deal notice it first.",
+      "new_price": "You lowered the price: tells buyers who saw it before to look again.",
+      "no_commission": "No agent fee: a strong reason for buyers to contact you directly.",
+      "installments": "Payment in instalments is possible: widens who can afford it.",
+      "ready_to_move": "Ready to move in: no works, no waiting.",
+      "open_house": "You have an open viewing day: invite buyers to come and see it.",
+      "first_owner": "Sold by its first owner: buyers trust the history more."
+    },
     "ribbonsWhere": "Ribbons show on your card in search, on the home page and on the listing page.",
     "socialPlanTitle": "In this period:",
-    "socialPlan": {"3d": "1 designed post and 1 story.", "7d": "2 designed posts and 2 stories.", "14d": "4 designed posts and 4 stories.", "30d": "8 designed posts and 8 stories."},
+    "socialPlan": {
+      "3d": "1 designed post and 1 story.",
+      "7d": "2 designed posts and 2 stories.",
+      "14d": "4 designed posts and 4 stories.",
+      "30d": "8 designed posts and 8 stories."
+    },
     "socialPlanVideo": "Plus a 5-second video made from your photos for TikTok and Reels.",
     "newListing": "Your listing is live. Want more people to see it?",
     "launchBanner": "Launch offer: {pct}% off every promotion until {date}",
@@ -2089,5 +2126,21 @@
       "deliver": "Deliver",
       "open": "Open order"
     }
+  },
+  "sellDone": {
+    "liveTitle": "Your listing is live",
+    "liveBody": "Buyers can find it now in search, in its section and on the home page.",
+    "reviewTitle": "We're taking a quick look",
+    "reviewBody": "It looks a lot like another listing on VENDII (same photos or the same details), so a person checks it first. That usually takes a few hours and we'll tell you as soon as it's live.",
+    "code": "Code",
+    "copied": "Copied",
+    "promoRunning": "Your promotion is running (order {order}).",
+    "promoUnpaid": "Your listing is live; the promotion you picked isn't paid yet.",
+    "finishPayment": "Finish payment",
+    "promoLater": "You can pay for the promotion you picked once the listing is approved, from My listings.",
+    "view": "View listing",
+    "upfront": "Put it up front",
+    "another": "Post another",
+    "myListings": "My listings"
   }
 }

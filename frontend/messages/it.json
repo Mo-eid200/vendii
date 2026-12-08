@@ -24,7 +24,14 @@
     "rowVehicles": "Veicoli",
     "rowVehiclesSub": "Auto, moto e altro",
     "rowJobs": "Lavoro",
-    "rowJobsSub": "Aziende e persone che assumono ora"
+    "rowJobsSub": "Aziende e persone che assumono ora",
+    "rowEmpty": {
+      "homes": "Sii il primo immobile su VENDII",
+      "vehicles": "Sii il primo veicolo su VENDII",
+      "jobs": "Sii il primo lavoro su VENDII"
+    },
+    "rowEmptyBody": "Gli annunci compaiono qui appena pubblicati, prima quelli a pagamento.",
+    "rowEmptyCta": "Pubblica un annuncio"
   },
   "nav": {
     "search": "Cerca",
@@ -777,7 +784,8 @@
       "park": "Parco",
       "gym": "Palestra"
     },
-    "appliedAlready": "Candidatura inviata — apri la chat"
+    "appliedAlready": "Candidatura inviata — apri la chat",
+    "code": "Codice annuncio"
   },
   "groups": {
     "payment": "Pagamento"

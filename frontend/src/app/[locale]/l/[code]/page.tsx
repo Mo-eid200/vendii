@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Check, Eye, MapPin, ShieldAlert, X, Zap } from "lucide-react";
+import { Check, Eye, KeyRound, MapPin, ShieldAlert, X, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
@@ -16,7 +16,7 @@ import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
 import { TrustBadges } from "@/components/TrustBadges";
 import { api, ApiError } from "@/lib/api";
-import { formatMeasure, formatMoney, pick } from "@/lib/format";
+import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
 import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -126,9 +126,13 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               )}
             </div>
             <h1 className="mt-3 text-[30px] font-bold sm:text-[40px]">{title}</h1>
-            {l.location && (
-              <p className="mt-2 inline-flex items-center gap-1.5 text-ink-soft"><MapPin size={16} /> {l.location.name}</p>
-            )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-ink-soft">
+              {l.location && <p className="inline-flex items-center gap-1.5"><MapPin size={16} /> {l.location.name}</p>}
+              <p className="inline-flex items-center gap-1.5 tabular" title={t("code")}>
+                <KeyRound size={16} aria-hidden /> <span className="sr-only">{t("code")}</span>
+                <span className="font-semibold text-ink">{displayCode(l.public_code)}</span>
+              </p>
+            </div>
             {l.translated && <p className="mt-2 text-xs text-ink-faint">{t("translated")}</p>}
           </header>
 

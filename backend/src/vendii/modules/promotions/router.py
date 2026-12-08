@@ -39,6 +39,24 @@ async def checkout(listing_id: uuid.UUID, body: OrderIn, ctx: UserCtx, settings:
     return await service.checkout(settings, ctx, listing_id, [i.model_dump() for i in body.items], ctx.actor.locale)
 
 
+class SectorQuoteIn(OrderIn):
+    sector: str = Field(max_length=40)
+    price_amount: int | None = Field(default=None, ge=0)
+    price_currency: str | None = Field(default=None, min_length=3, max_length=3)
+
+
+@router.get("/v1/promotions/offer")
+async def offer(sector: str, ctx: UserCtx) -> dict[str, Any]:
+    """Promotion options for a listing still being written (picked before publishing)."""
+    return await service.offer_for_sector(ctx, sector[:40])
+
+
+@router.post("/v1/promotions/quote")
+async def sector_quote(body: SectorQuoteIn, ctx: UserCtx) -> dict[str, Any]:
+    return await service.quote_for_sector(ctx, body.sector, body.price_amount, body.price_currency,
+                                          [i.model_dump() for i in body.items])
+
+
 @router.post("/v1/promotions/orders/{order_id}/pay-test")
 async def pay_test(order_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
     """Development only: completes a test-mode order without moving money."""

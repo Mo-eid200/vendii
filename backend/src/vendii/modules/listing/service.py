@@ -301,13 +301,23 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         if problems:
             raise ValidationFailed("the listing is not ready to publish", details={"fields": problems})
 
+        # Live at once, unless it looks copied from another account (same photos or the very same details),
+        # or the owner asked for new accounts' first listings to be reviewed.
         target = "active"
-        if cur["status"] == "draft":
-            published_before = await db.fetch_val(
-                conn, "SELECT count(*) FROM listing.listings WHERE account_id = :a AND published_at IS NOT NULL",
-                {"a": cur["account_id"]})
-            review_first_n = await setting_int(conn, "listing.require_review_first_n", 2, hi=1000)
-            if published_before < review_first_n:
+        hold: dict[str, Any] | None = None
+        if cur["status"] == "draft" and role != "staff":
+            review_first_n = await setting_int(conn, "listing.require_review_first_n", 0, hi=1000)
+            if review_first_n:
+                published_before = await db.fetch_val(
+                    conn, "SELECT count(*) FROM listing.listings WHERE account_id = :a AND published_at IS NOT NULL",
+                    {"a": cur["account_id"]})
+                if published_before < review_first_n:
+                    hold = {"reason": "new_account_review"}
+            if hold is None and str(await setting(conn, "listing.hold_suspected_duplicates", True)).lower() != "false":
+                from vendii.modules.listing.duplicates import suspected_copy
+
+                hold = await suspected_copy(conn, listing_id)
+            if hold is not None:
                 target = "pending_review"
         domain.check_transition(cur["status"], target, "system" if target == "pending_review" else "owner")
         # Free listings run 30 days, paid plans 6 months; a sector can run its own length (job posts).
@@ -317,12 +327,17 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         expiry = datetime.now(UTC) + timedelta(days=days)
         await db.execute(
             conn,
-            "UPDATE listing.listings SET status = :st, status_reason = NULL, schema_version = :sv, "
+            "UPDATE listing.listings SET status = :st, status_reason = :why, schema_version = :sv, "
             "published_at = CASE WHEN :st = 'active' THEN coalesce(published_at, now()) ELSE published_at END, "
             "expires_at = :exp, expiry_reminded_at = NULL, bumped_at = now() WHERE id = :id",
-            {"st": target, "sv": schema["version"], "exp": expiry, "id": listing_id})
+            {"st": target, "why": hold["reason"] if hold else None, "sv": schema["version"], "exp": expiry, "id": listing_id})
         await _write_projections(conn, listing_id, schema["json_schema"], cur["transaction_type"], cur["attributes"])
         await _rescore(conn, listing_id)
+        if hold is not None and hold["reason"] != "new_account_review":
+            await db.execute(conn, "INSERT INTO trust.moderation_cases (queue, subject_type, subject_id, priority, "
+                                   "ai_recommendation) SELECT 'duplicates', 'listing', :id, 2, CAST(:r AS jsonb) WHERE NOT EXISTS "
+                                   "(SELECT 1 FROM trust.moderation_cases WHERE subject_id = :id AND queue = 'duplicates' "
+                                   "AND status <> 'resolved')", {"id": listing_id, "r": db.jsonb(hold)})
         await emit(conn, ctx, event_type="listing.published" if target == "active" else "listing.submitted_for_review",
                    aggregate_type="listing", aggregate_id=listing_id,
                    payload={"category_path": cur["category_path"], "transaction_type": cur["transaction_type"]})
@@ -429,7 +444,8 @@ async def get(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) ->
 
 async def get_by_code(settings: Settings, ctx: RequestContext, code: str) -> s.ListingOut:
     async with db.read_only() as conn:
-        lid = await db.fetch_val(conn, "SELECT id FROM listing.listings WHERE public_code = :c AND deleted_at IS NULL",
+        lid = await db.fetch_val(conn, "SELECT id FROM listing.listings WHERE (public_code = :c OR legacy_code = :c) "
+                                       "AND deleted_at IS NULL ORDER BY (public_code = :c) DESC LIMIT 1",
                                  {"c": normalize_code(code)})
     if lid is None:
         raise NotFound("listing not found")

@@ -52,7 +52,14 @@
     "rowVehicles": "Mjete",
     "rowVehiclesSub": "Makina, motorë e më shumë",
     "rowJobs": "Punë",
-    "rowJobsSub": "Kompani dhe njerëz që punësojnë tani"
+    "rowJobsSub": "Kompani dhe njerëz që punësojnë tani",
+    "rowEmpty": {
+      "homes": "Bëhu prona e parë në VENDII",
+      "vehicles": "Bëhu mjeti i parë në VENDII",
+      "jobs": "Bëhu puna e parë në VENDII"
+    },
+    "rowEmptyBody": "Njoftimet shfaqen këtu sapo publikohen, të paguarat të parat.",
+    "rowEmptyCta": "Posto një njoftim"
   },
   "search": {
     "results": "{count, plural, =0 {Asnjë rezultat} one {# rezultat} other {# rezultate}}",
@@ -167,7 +174,8 @@
       "park": "Park",
       "gym": "Palestër"
     },
-    "appliedAlready": "Ke aplikuar — hap chat-in"
+    "appliedAlready": "Ke aplikuar — hap chat-in",
+    "code": "Kodi i njoftimit"
   },
   "sell": {
     "draftsSaved": "Keni {n} njoftime të papërfunduara",
@@ -360,6 +368,17 @@
       "remove": "Hiq pyetjen",
       "addYesNo": "Pyetje po/jo",
       "addChoice": "Pyetje me zgjedhje"
+    },
+    "publishAndPay": "Publiko · {total}",
+    "upfront": {
+      "title": "Vendose njoftimin në krye",
+      "body": "Opsionale: nivel me ngjyrë, shirita, ofertë flash ose rrjete sociale. Shih kartën tënde teksa zgjedh.",
+      "picked": "{n, plural, one {# zgjedhje} other {# zgjedhje}} · {total}",
+      "optional": "Gjithçka opsionale. Nëse e kalon, njoftimi publikohet si i zakonshëm; mund ta shtosh më vonë nga Njoftimet e mia.",
+      "calc": "Llogaritësi",
+      "nothing": "Asnjë zgjedhje: njoftimi publikohet si i zakonshëm, falas.",
+      "when": "Paguhet sapo njoftimi publikohet. Nëse pret një kontroll të shkurtër, paguan pasi miratohet.",
+      "clear": "Hiq zgjedhjet"
     }
   },
   "auth": {
@@ -1973,5 +1992,21 @@
       "deliver": "Dorëzo",
       "open": "Hap porosinë"
     }
+  },
+  "sellDone": {
+    "liveTitle": "Njoftimi yt është publik",
+    "liveBody": "Blerësit e gjejnë tani në kërkim, në seksionin e tij dhe në faqen kryesore.",
+    "reviewTitle": "Po i hedhim një sy",
+    "reviewBody": "Duket shumë si një njoftim tjetër në VENDII (të njëjtat foto ose të dhëna), ndaj e kontrollon një person më parë. Zakonisht zgjat disa orë dhe të njoftojmë sapo të jetë publik.",
+    "code": "Kodi",
+    "copied": "U kopjua",
+    "promoRunning": "Promovimi yt është aktiv (porosia {order}).",
+    "promoUnpaid": "Njoftimi është publik; promovimi i zgjedhur nuk është paguar ende.",
+    "finishPayment": "Përfundo pagesën",
+    "promoLater": "Promovimin e zgjedhur mund ta paguash pasi njoftimi miratohet, nga Njoftimet e mia.",
+    "view": "Shiko njoftimin",
+    "upfront": "Vendose në krye",
+    "another": "Posto një tjetër",
+    "myListings": "Njoftimet e mia"
   }
 }

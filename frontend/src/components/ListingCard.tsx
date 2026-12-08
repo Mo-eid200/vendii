@@ -3,7 +3,7 @@
 import { BedDouble, Eye, Fuel, Gauge, Heart, Maximize2, Settings2, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
-import { formatMeasure, formatMoney, pick } from "@/lib/format";
+import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import type { ListingCard as Card } from "@/lib/types";
 import { TONE_BG } from "@/lib/promo";
@@ -159,7 +159,12 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       </div>
       <h3 className={`line-clamp-2 font-medium leading-snug ${halo ? "display text-[22px]" : "text-[15px]"}`}>{item.title}</h3>
       {item.summary && <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft" dir="auto">{item.summary}</p>}
-      {item.location?.name && <p className="truncate text-sm text-ink-soft">{pick(item.location.name, locale)}</p>}
+      {(item.location?.name || item.code) && (
+        <p className="flex items-center gap-2 text-sm text-ink-soft">
+          {item.location?.name && <span className="min-w-0 truncate">{pick(item.location.name, locale)}</span>}
+          {item.code && <span className="ms-auto shrink-0 rounded-md bg-canvas px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-ink-faint tabular">{displayCode(item.code)}</span>}
+        </p>
+      )}
       {facts.length > 0 && (
         <ul className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[13px] text-ink-soft">
           {facts.slice(0, halo ? 6 : 4).map((f, i) => (

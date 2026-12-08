@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Check, Download, PencilLine, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Download, PencilLine, Rocket, Trash2 } from "lucide-react";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
@@ -15,13 +15,14 @@ import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/compo
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
+import { EMPTY_SELECTION, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
-import { pick, toMinor } from "@/lib/format";
+import { formatMoney, pick, toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
-import type { Category, CategorySchema, Listing, Location } from "@/lib/types";
+import type { Category, CategorySchema, Listing, ListingCard, Location, PromoteQuote } from "@/lib/types";
 
 const STEPS = 4;
 const SALARY_PERIODS = ["hour", "month", "year"] as const;
@@ -73,6 +74,10 @@ function SellPage() {
   const [source, setSource] = useState<string | null>(null);
   const [pin, setPin] = useState<PinValue>({ point: null, precision: "approximate", street: "", building: "" });
   const ti = useTranslations("import");
+  // Optional: put the listing up front (level, ribbons, flash deal, social media), bought right after it goes live.
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promo, setPromo] = useState<PromoSelection>(EMPTY_SELECTION);
+  const [promoQuote, setPromoQuote] = useState<PromoteQuote | null>(null);
 
   // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
   const fmt = useFormatter();
@@ -142,6 +147,33 @@ function SellPage() {
   const contactReady = useContactReady(contact);
   const priceMinor = price ? toMinor(price, currency) : null;
   const readyPhotos = photos.filter((p) => p.status === "done");
+  const sector = category?.sector_key ?? choice.sector ?? null;
+  const offer = useQuery({
+    queryKey: ["promo-offer", sector, locale],
+    queryFn: () => api<PromoOffer>("/v1/promotions/offer", { query: { sector: sector! }, locale }),
+    enabled: Boolean(session && sector && step === 4),
+    staleTime: 5 * 60_000,
+  });
+  const promoItems = useMemo(() => selectionItems(promo, offer.data, currency), [promo, offer.data, currency]);
+  useEffect(() => {
+    if (!promoItems.length || !sector) { setPromoQuote(null); return; }
+    const h = setTimeout(() => {
+      api<PromoteQuote>("/v1/promotions/quote", { method: "POST",
+        body: { sector, price_amount: priceMinor, price_currency: priceMinor ? currency : null, items: promoItems } })
+        .then(setPromoQuote).catch(() => setPromoQuote(null));
+    }, 300);
+    return () => clearTimeout(h);
+  }, [promoItems, sector, priceMinor, currency]);
+  /** The seller's card as it will look in search and on the home page. */
+  const previewCard: ListingCard | null = tx ? {
+    id: draftKey, code: "", title: title.trim() || t("draftUntitled"), status: "active", category_path: category?.path ?? "",
+    category_name: {}, transaction_type: tx as ListingCard["transaction_type"], price: { amount: priceMinor, currency, period },
+    location: location ? { path: location.path, name: { [locale]: location.name }, precision: "area" } : null,
+    cover: null,
+    images: [...readyPhotos].sort((a, b) => Number(b.assetId === cover) - Number(a.assetId === cover))
+      .filter((p) => p.previewUrl).slice(0, 6).map((p) => ({ key: p.previewUrl, w: null, h: null })),
+    attributes: attrs, seller: null, promotion_level: 0, published_at: null, summary: summary || null,
+  } : null;
 
   // The type's ready-made answers (land kind, installments) go into the details.
   const presetSig = JSON.stringify([choice.categoryId, choice.presetKey, choice.deal]);
@@ -214,8 +246,22 @@ function SellPage() {
       };
       let id = listingId;
       if (id) {
+        // Already live or waiting for review: no second publish, straight to where it stands.
+        const current = await api<Listing>(`/v1/listings/${id}`).catch(() => null);
+        if (current && current.status === "pending_review") {
+          clearDraft();
+          return router.push({ pathname: "/sell/done", query: { id, status: current.status, code: current.public_code } });
+        }
         const { category_id: _c, transaction_type: _t, original_locale: _l, ...patch } = body;
         await api<Listing>(`/v1/listings/${id}`, { method: "PATCH", body: { ...patch, location: patch.location ?? undefined } });
+        if (current && current.status !== "draft" && current.status !== "expired" && current.status !== "paused") {
+          if (readyPhotos.length) {
+            const ids = readyPhotos.map((p) => p.assetId);
+            await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: ids, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
+          }
+          clearDraft();
+          return router.push({ pathname: "/sell/done", query: { id, status: current.status, code: current.public_code } });
+        }
       } else {
         try {
           id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: draftKey })).id;
@@ -236,9 +282,23 @@ function SellPage() {
       if (!publish) { clearDraft(); return router.push("/account/listings"); }
       const live = await api<Listing>(`/v1/listings/${id}/publish`, { method: "POST" });
       clearDraft();
-      setMessage(live.status === "active" ? t("published") : t("inReview"));
-      // Live now: offer a level, ribbons, a flash deal or social media before showing the listing.
-      if (live.status === "active") router.push(`/account/listings/${id}/promote?new=1`);
+      const query: Record<string, string> = { id: id!, status: live.status, code: live.public_code };
+      // Up front: the picks are bought as soon as the listing is live (card payments open the payment page).
+      if (promoItems.length) {
+        if (live.status === "active") {
+          try {
+            const r = await api<{ order_id: string; code: string; status: string; redirect_url: string | null }>(
+              `/v1/listings/${id}/promote/checkout`, { method: "POST", body: { items: promoItems } });
+            if (r.redirect_url) { window.location.href = r.redirect_url; return; }
+            query.order = r.code;
+            query.paid = r.status === "paid" ? "1" : "0";
+          } catch {
+            query.paid = "0";
+          }
+        } else query.promo = "later";
+        try { sessionStorage.setItem(`vendii.promo.pick.${id}`, JSON.stringify(promo)); } catch { /* private mode */ }
+      }
+      return router.push({ pathname: "/sell/done", query });
     } catch (e) {
       if (e instanceof ApiError) {
         const fe = e.fieldErrors();
@@ -448,6 +508,46 @@ function SellPage() {
                 <h2 className="text-xl font-bold">{t("contact.title")}</h2>
                 <ContactChoice value={contact} onChange={setContact} />
               </section>
+              {!listingId && sector && (
+                <section aria-labelledby="upfront" className={`overflow-hidden rounded-[var(--radius-card)] border-2 transition ${promoOpen ? "border-cobalt" : "border-line"}`}>
+                  <button type="button" aria-expanded={promoOpen} aria-controls="upfront-body" onClick={() => setPromoOpen((v) => !v)}
+                          className="flex w-full items-center gap-4 bg-gradient-to-r from-cobalt/10 via-signal/10 to-transparent p-5 text-start">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><Rocket size={22} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span id="upfront" className="block text-lg font-bold">{t("upfront.title")}</span>
+                      <span className="block text-sm text-ink-soft">
+                        {promoItems.length && promoQuote
+                          ? t("upfront.picked", { n: promoItems.length, total: formatMoney({ amount: promoQuote.total, currency: promoQuote.currency }, locale) ?? "" })
+                          : t("upfront.body")}
+                      </span>
+                    </span>
+                    {(offer.data?.launch?.pct ?? 0) > 0 && (
+                      <span className="hidden shrink-0 rounded-full bg-signal px-3 py-1 text-xs font-bold text-[#182033] sm:inline">−{offer.data!.launch!.pct}%</span>
+                    )}
+                    <ChevronDown size={20} className={`shrink-0 transition-transform ${promoOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  {promoOpen && (
+                    <div id="upfront-body" className="space-y-6 border-t border-line p-5">
+                      <p className="text-sm text-ink-soft">{t("upfront.optional")}</p>
+                      {offer.data ? (
+                        <>
+                          <PromoPicker compact offer={offer.data} value={promo} onChange={setPromo} card={previewCard}
+                                       listingPrice={{ amount: priceMinor, currency }} />
+                          <div className="rounded-[var(--radius-card)] bg-canvas p-5">
+                            <p className="mb-3 font-bold">{t("upfront.calc")}</p>
+                            <PromoSummary offer={offer.data} quote={promoItems.length ? promoQuote : null}
+                                          empty={<p className="text-sm text-ink-soft">{t("upfront.nothing")}</p>} />
+                            {promoItems.length > 0 && <p className="mt-3 text-xs text-ink-soft">{t("upfront.when")}</p>}
+                            {promoItems.length > 0 && (
+                              <button type="button" className="btn-ghost mt-2 h-9 px-3 text-sm" onClick={() => setPromo(EMPTY_SELECTION)}>{t("upfront.clear")}</button>
+                            )}
+                          </div>
+                        </>
+                      ) : offer.isError ? <p className="text-sm text-ink-soft">{te("generic")}</p> : <div className="skeleton h-64" />}
+                    </div>
+                  )}
+                </section>
+              )}
               {!canPublish && (
                 <ul className="space-y-1 text-sm text-ink-soft">
                   {!readyPhotos.length && <li>• {t("need.photo")}</li>}
@@ -471,7 +571,9 @@ function SellPage() {
               <>
                 <button type="button" className="btn-outline" disabled={busy || !categoryId || !tx} onClick={() => void save(false)}>{t("saveDraft")}</button>
                 <button type="button" className="btn-primary" disabled={busy || !canPublish} onClick={() => void save(true)}>
-                  {listingId ? t("publishChanges") : t("publish")}
+                  {listingId ? t("publishChanges") : promoItems.length && promoQuote
+                    ? t("publishAndPay", { total: formatMoney({ amount: promoQuote.total, currency: promoQuote.currency }, locale) ?? "" })
+                    : t("publish")}
                 </button>
               </>
             )}

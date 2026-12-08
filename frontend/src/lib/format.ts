@@ -61,3 +61,10 @@ export function relativeTime(iso: string, locale: string): string {
   }
   return rtf.format(Math.round(value), unit);
 }
+
+/** A listing code as people read and say it: VH482913 → VH-482913 (older random codes stay as they are). */
+export function displayCode(code: string | null | undefined): string {
+  if (!code) return "";
+  const m = /^([A-Z]{2})(\d{6,8})$/.exec(code);
+  return m ? `${m[1]}-${m[2]}` : code;
+}

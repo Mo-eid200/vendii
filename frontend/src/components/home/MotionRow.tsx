@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import type { ListingCard as Card } from "@/lib/types";
@@ -16,9 +16,11 @@ const DEADZONE = 0.16;     // pointer near the middle holds the row still so a c
  * holds it still. Click a card to open it. Touch screens scroll it natively; reduced-motion users get
  * a still, scrollable row. Paid listings come first, highest level first (the API's order).
  */
-export function MotionRow({ id, title, subtitle, accent, items, locale, labels, moreHref, moreLabel, rtl }: {
+export function MotionRow({ id, title, subtitle, accent, items, locale, labels, moreHref, moreLabel, rtl, empty }: {
   id: string; title: string; subtitle?: string; accent?: ReactNode; items: Card[]; locale: string; labels: CardLabels;
   moreHref: { pathname: string; query?: Record<string, string> }; moreLabel: string; rtl: boolean;
+  /** Shown while the section has no listings yet, so every section keeps its row. */
+  empty?: { title: string; body: string; cta: string; href: string };
 }) {
   const box = useRef<HTMLDivElement>(null);
   const speed = useRef(IDLE_PX_S);
@@ -26,8 +28,8 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
   const held = useRef(0);            // timestamp until which auto-motion is paused (touch, keyboard, wheel)
   const [loop, setLoop] = useState(false);
 
-  // Repeat the cards once so the row can run forever without a visible jump.
-  useEffect(() => { setLoop(items.length >= 4); }, [items.length]);
+  // A short row is repeated until it fills the width, then doubled so it can run forever without a jump.
+  useEffect(() => { setLoop(items.length >= 2); }, [items.length]);
 
   useEffect(() => {
     const el = box.current;
@@ -74,8 +76,8 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
     el.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: "smooth" });
   };
 
-  if (!items.length) return null;
-  const shown = loop ? [...items, ...items] : items;
+  const seq = loop ? Array.from({ length: Math.max(1, Math.ceil(8 / items.length)) }, () => items).flat() : items;
+  const shown = loop ? [...seq, ...seq] : seq;
 
   return (
     <section aria-labelledby={`${id}-title`} className="py-10 sm:py-12">
@@ -85,7 +87,7 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
           <h2 id={`${id}-title`} className="section-title">{title}</h2>
           {subtitle && <p className="mt-1 text-ink-soft">{subtitle}</p>}
         </div>
-        <div className="hidden gap-2 sm:flex">
+        <div className={`hidden gap-2 ${items.length > 1 ? "sm:flex" : ""}`}>
           <button type="button" aria-label="‹" onClick={() => nudge(-1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-line-strong bg-surface hover:border-cobalt hover:text-cobalt">
             <ChevronLeft size={18} />
           </button>
@@ -99,6 +101,18 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
           <ChevronLeft size={16} className="hidden rtl:block" aria-hidden />
         </Link>
       </div>
+      {!items.length ? (
+        <div className="container-page">
+          <Link href={empty?.href ?? moreHref} className="group flex flex-col items-start gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-line-strong bg-surface p-6 transition-colors hover:border-cobalt sm:flex-row sm:items-center sm:p-8">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-cobalt-tint text-cobalt"><Plus size={26} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-bold">{empty?.title ?? title}</span>
+              {empty?.body && <span className="mt-1 block text-ink-soft">{empty.body}</span>}
+            </span>
+            {empty?.cta && <span className="btn-primary shrink-0">{empty.cta}</span>}
+          </Link>
+        </div>
+      ) : (
       <div className="relative">
         <div aria-hidden className="pointer-events-none absolute inset-y-0 start-0 z-10 w-10 bg-gradient-to-r from-[var(--row-bg,var(--color-canvas))] to-transparent sm:w-20 rtl:bg-gradient-to-l" />
         <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 z-10 w-10 bg-gradient-to-l from-[var(--row-bg,var(--color-canvas))] to-transparent sm:w-20 rtl:bg-gradient-to-r" />
@@ -121,6 +135,7 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }

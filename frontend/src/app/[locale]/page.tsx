@@ -70,7 +70,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
                   <div key={r.key}>
                     <MotionRow id={`row-${r.key}`} title={r.title} subtitle={r.sub} accent={r.accent} items={r.items}
                                locale={locale} labels={labels} rtl={rtl} moreLabel={ts("seeAll")}
-                               moreHref={{ pathname: "/search", query: { sector: r.sector } }} />
+                               moreHref={{ pathname: "/search", query: { sector: r.sector } }}
+                               empty={{ title: t(`rowEmpty.${r.key}`), body: t("rowEmptyBody"), cta: t("rowEmptyCta"), href: "/sell" }} />
                     {r.items.length > 0 && r.after && <div className="container-page pb-4"><AdSlot slot={r.after} /></div>}
                   </div>
                 ))}

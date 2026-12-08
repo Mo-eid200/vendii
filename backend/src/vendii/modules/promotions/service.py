@@ -55,27 +55,18 @@ async def _load(conn: AsyncConnection, country: str) -> tuple[dict[str, pricing.
     return products, prices, {r["key"]: int(r["hours"]) for r in drows}, prows, drows
 
 
-async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
-    """Everything the promote page needs: options, prices per duration, what is already running."""
-    loc = ctx.actor.locale
-    async with db.transaction(ctx) as conn:
-        listing = await _owned_listing(conn, ctx, listing_id)
-        _products, prices, _hours, prows, drows = await _load(conn, listing["country_code"])
-        active = await db.fetch_all(
-            conn, "SELECT b.product_key, b.kind, upper(b.period) AS until FROM ads.boosts b WHERE b.listing_id = :id "
-                  "AND b.status = 'active' AND upper(b.period) > now() ORDER BY b.kind, b.level DESC NULLS LAST",
-            {"id": listing_id})
-        max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
-        flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
-        launch = await launch_discount(conn, "promotions")
-        # The listing's own search card, so the page can preview it with the options the seller picks.
-        card = await db.fetch_val(conn, "SELECT card FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
+async def _offer(conn: AsyncConnection, loc: str, country: str, sector: str) -> dict[str, Any]:
+    """Options with prices per duration for one sector, the rules and the launch offer."""
+    _products, prices, _hours, prows, drows = await _load(conn, country)
+    max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
+    flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
+    launch = await launch_discount(conn, "promotions")
     items = []
     currency = None
     for r in prows:
         row_prices = {}
         for d in drows:
-            pr = pricing.best_price(prices, r["key"], d["key"], listing["sector_key"])
+            pr = pricing.best_price(prices, r["key"], d["key"], sector)
             if pr and (not r["allowed_durations"] or d["key"] in r["allowed_durations"]):
                 row_prices[d["key"]] = pr.amount
                 currency = currency or pr.currency
@@ -86,16 +77,49 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
                       "ribbon": _loc(r["ribbon_i18n"], loc), "benefits": list(r["benefits"]), "prices": row_prices,
                       "channels": list(r.get("channels") or []), "includes": _loc_list(r.get("includes_i18n"), loc)})
     return {
-        "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
-                    "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
         "currency": currency,
         "durations": [{"key": d["key"], "hours": d["hours"], "label": _loc(d["label_i18n"], loc)} for d in drows],
         "products": items,
-        "active": [dict(a) for a in active],
         "rules": {"max_ribbons": max_ribbons, "flash_min_discount_pct": flash_pct, "bundle_discount_pct": 10},
         "launch": launch,
+    }
+
+
+async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
+    """Everything the promote page needs: options, prices per duration, what is already running."""
+    async with db.transaction(ctx) as conn:
+        listing = await _owned_listing(conn, ctx, listing_id)
+        offer = await _offer(conn, ctx.actor.locale, listing["country_code"], listing["sector_key"])
+        active = await db.fetch_all(
+            conn, "SELECT b.product_key, b.kind, upper(b.period) AS until FROM ads.boosts b WHERE b.listing_id = :id "
+                  "AND b.status = 'active' AND upper(b.period) > now() ORDER BY b.kind, b.level DESC NULLS LAST",
+            {"id": listing_id})
+        # The listing's own search card, so the page can preview it with the options the seller picks.
+        card = await db.fetch_val(conn, "SELECT card FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
+    return {
+        "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
+                    "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
+        **offer,
+        "active": [dict(a) for a in active],
         "card": card,
     }
+
+
+async def offer_for_sector(ctx: RequestContext, sector: str) -> dict[str, Any]:
+    """The same options before a listing exists (chosen while posting, bought once it is live)."""
+    async with db.read_only() as conn:
+        if not await db.fetch_val(conn, "SELECT 1 FROM catalog.sectors WHERE key = :k", {"k": sector}):
+            raise NotFound("unknown sector")
+        offer = await _offer(conn, ctx.actor.locale, ctx.country, sector)
+    return {"listing": None, **offer, "active": [], "card": None}
+
+
+async def quote_for_sector(ctx: RequestContext, sector: str, price_amount: int | None, price_currency: str | None,
+                           items: list[dict[str, Any]]) -> dict[str, Any]:
+    async with db.read_only() as conn:
+        listing = {"country_code": ctx.country, "sector_key": sector, "price_amount": price_amount,
+                   "price_currency": price_currency}
+        return _quote_out(await _quote(conn, listing, items))
 
 
 async def _quote(conn: AsyncConnection, listing: dict[str, Any], items: list[dict[str, Any]]) -> pricing.Quote:
