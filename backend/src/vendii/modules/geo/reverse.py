@@ -6,6 +6,7 @@ they carry VENDII's identity, are rate limited, and each spot is cached for a mo
 
 from __future__ import annotations
 
+import contextlib
 import json
 from typing import Any
 
@@ -33,9 +34,10 @@ async def reverse(lat: float, lng: float, language: str) -> dict[str, str | None
     try:
         hit = await redis().get(key)
         if hit:
-            return json.loads(hit)
+            cached: dict[str, str | None] = json.loads(hit)
+            return cached
     except Exception:  # the cache is a bonus
-        hit = None
+        pass
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0), headers={"User-Agent": USER_AGENT}) as client:
             r = await client.get(NOMINATIM, params={"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lng:.6f}", "zoom": 18,
@@ -45,8 +47,6 @@ async def reverse(lat: float, lng: float, language: str) -> dict[str, str | None
     except Exception as exc:
         log.info(f"reverse_geocode_failed reason={exc}")
         return {"street": None, "area": None, "city": None}
-    try:
+    with contextlib.suppress(Exception):
         await redis().set(key, json.dumps(out), ex=CACHE_S)
-    except Exception:
-        pass
     return out
