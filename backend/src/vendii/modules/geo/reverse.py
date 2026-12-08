@@ -31,13 +31,12 @@ async def reverse(lat: float, lng: float, language: str) -> dict[str, str | None
     from vendii.core.redis import redis
 
     key = f"geo:rev:{round(lat, 5)}:{round(lng, 5)}:{language}"
-    try:
+    hit = None
+    with contextlib.suppress(Exception):  # the cache is a bonus
         hit = await redis().get(key)
-        if hit:
-            cached: dict[str, str | None] = json.loads(hit)
-            return cached
-    except Exception:  # the cache is a bonus
-        pass
+    if hit:
+        cached: dict[str, str | None] = json.loads(hit)
+        return cached
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0), headers={"User-Agent": USER_AGENT}) as client:
             r = await client.get(NOMINATIM, params={"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lng:.6f}", "zoom": 18,
