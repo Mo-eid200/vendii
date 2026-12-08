@@ -208,7 +208,8 @@ function SellPage() {
       const live = await api<Listing>(`/v1/listings/${id}/publish`, { method: "POST" });
       clearDraft();
       setMessage(live.status === "active" ? t("published") : t("inReview"));
-      if (live.status === "active") router.push(`/l/${live.public_code}`);
+      // Live now: offer a level, ribbons, a flash deal or social media before showing the listing.
+      if (live.status === "active") router.push(`/account/listings/${id}/promote?new=1`);
     } catch (e) {
       if (e instanceof ApiError) {
         const fe = e.fieldErrors();

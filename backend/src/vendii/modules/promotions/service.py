@@ -10,7 +10,7 @@ from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from vendii.core.outbox import emit
-from vendii.core.platform_settings import setting, setting_int
+from vendii.core.platform_settings import launch_discount, setting, setting_int
 from vendii.modules.promotions import payments, pricing
 from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
 
@@ -67,6 +67,7 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
             {"id": listing_id})
         max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
         flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
+        launch = await launch_discount(conn, "promotions")
     items = []
     currency = None
     for r in prows:
@@ -80,7 +81,8 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
             continue
         items.append({"key": r["key"], "kind": r["kind"], "level": r["level"], "tone": r["tone"],
                       "name": _loc(r["name_i18n"], loc), "description": _loc(r["description_i18n"], loc),
-                      "ribbon": _loc(r["ribbon_i18n"], loc), "benefits": list(r["benefits"]), "prices": row_prices})
+                      "ribbon": _loc(r["ribbon_i18n"], loc), "benefits": list(r["benefits"]), "prices": row_prices,
+                      "channels": list(r.get("channels") or []), "includes": _loc_list(r.get("includes_i18n"), loc)})
     return {
         "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
                     "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
@@ -89,16 +91,25 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
         "products": items,
         "active": [dict(a) for a in active],
         "rules": {"max_ribbons": max_ribbons, "flash_min_discount_pct": flash_pct, "bundle_discount_pct": 10},
+        "launch": launch,
     }
 
 
 async def _quote(conn: AsyncConnection, listing: dict[str, Any], items: list[dict[str, Any]]) -> pricing.Quote:
     products, prices, hours, _p, _d = await _load(conn, listing["country_code"])
     wanted = [pricing.Wanted(i["product_key"], i["duration_key"], i.get("flash_price")) for i in items]
+    launch = await launch_discount(conn, "promotions")
     return pricing.quote(wanted, products=products, prices=prices, hours=hours, sector=listing["sector_key"],
                          listing_price=listing["price_amount"], listing_currency=listing["price_currency"],
                          max_ribbons=await setting_int(conn, "promotions.max_ribbons", 2),
-                         flash_min_discount_pct=await setting_int(conn, "promotions.flash_min_discount_pct", 5))
+                         flash_min_discount_pct=await setting_int(conn, "promotions.flash_min_discount_pct", 5),
+                         launch_pct=launch["pct"],
+                         allow_stacking=str(await setting(conn, "promotions.allow_discount_stacking", False)).lower() == "true")
+
+
+def _loc_list(v: dict[str, list[str]] | None, locale: str) -> list[str]:
+    v = v or {}
+    return v.get(locale) or v.get("en") or next(iter(v.values()), [])
 
 
 def _quote_out(q: pricing.Quote) -> dict[str, Any]:
@@ -208,6 +219,11 @@ async def _capture(conn: AsyncConnection, order_id: uuid.UUID, *, provider_ref: 
                                      "ON p.key = i.product_key WHERE i.order_id = :o", {"o": order_id})
     halo = False
     for it in items:
+        if it["kind"] == "social":  # produced and published by the marketing desk
+            from vendii.modules.marketing.service import open_listing_social
+
+            await open_listing_social(conn, o, it)
+            continue
         # Starts now (database clock, same transaction) or, for a renewal, when the running one ends.
         await db.execute(
             conn, "INSERT INTO ads.boosts (listing_id, order_item_id, product_key, kind, level, period, options) "

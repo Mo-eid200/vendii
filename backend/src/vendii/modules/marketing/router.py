@@ -21,6 +21,7 @@ class OrderIn(BaseModel):
     kind: Literal["banner", "service", "inquiry"]
     plan_key: str | None = Field(default=None, max_length=60)
     service_key: str | None = Field(default=None, max_length=40)
+    service_days: int | None = Field(default=None, ge=1, le=365)
     with_design: bool = False
     starts_at: datetime | None = None
     link_url: str | None = Link

@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, CheckCircle2, CreditCard, Loader2, Sparkles, Zap } from "lucide-react";
+import { Check, CheckCircle2, CreditCard, Loader2, Megaphone, Sparkles, Zap } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { RibbonTag, TierPill, ToneRail } from "@/components/PromoBadges";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
@@ -35,6 +35,9 @@ function Promote() {
   const [flashOn, setFlashOn] = useState(false);
   const [flashDur, setFlashDur] = useState("3d");
   const [flashPrice, setFlashPrice] = useState("");
+  const [social, setSocial] = useState<string | null>(null);
+  const [socialDur, setSocialDur] = useState("7d");
+  const isNew = sp.get("new") === "1";
   const [quote, setQuote] = useState<PromoteQuote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,17 +50,24 @@ function Promote() {
   const tiers = c?.products.filter((p) => p.kind === "tier") ?? [];
   const ribbonProducts = c?.products.filter((p) => p.kind === "ribbon") ?? [];
   const flash = c?.products.find((p) => p.kind === "flash");
+  const socials = c?.products.filter((p) => p.kind === "social") ?? [];
+  const launchPct = c?.launch?.pct ?? 0;
+  /** Base price, struck through with the launch price beside it while the offer runs. */
+  const tag = (v: number): ReactNode => launchPct
+    ? <><s className="me-1 text-ink-faint">{money(v)}</s><b className="text-trust">{money(Math.round(v * (100 - launchPct) / 100))}</b></>
+    : money(v);
 
   const items: Item[] = useMemo(() => {
     const out: Item[] = [];
     if (tier) out.push({ product_key: tier, duration_key: tierDur });
     for (const [k, d] of Object.entries(ribbons)) out.push({ product_key: k, duration_key: d });
+    if (social) out.push({ product_key: social, duration_key: socialDur });
     if (flashOn && flash) {
       const minor = flashPrice ? toMinor(flashPrice, listingCurrency) : null;
       out.push({ product_key: flash.key, duration_key: flashDur, flash_price: minor ?? undefined });
     }
     return out;
-  }, [tier, tierDur, ribbons, flashOn, flash, flashDur, flashPrice, listingCurrency]);
+  }, [tier, tierDur, ribbons, social, socialDur, flashOn, flash, flashDur, flashPrice, listingCurrency]);
 
   useEffect(() => {
     if (!items.length) { setQuote(null); setQuoteError(null); return; }
@@ -122,6 +132,12 @@ function Promote() {
         <p className="text-sm text-ink-soft">{t("eyebrow")}</p>
         <h1 className="mt-1 text-[30px] font-bold sm:text-[36px]">{t("title")}</h1>
         <p className="mt-1 text-ink-soft" dir="auto">{c.listing.title}</p>
+        {isNew && <p className="mt-3 rounded-lg bg-trust-tint px-3 py-2 text-sm text-trust">{t("newListing")}</p>}
+        {launchPct > 0 && (
+          <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-full bg-signal px-4 py-1.5 text-sm font-bold text-[#182033]">
+            <Sparkles size={15} /> {t("launchBanner", { pct: launchPct, date: c.launch?.until ? new Date(c.launch.until).toLocaleDateString(locale) : "" })}
+          </p>
+        )}
       </header>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -142,7 +158,7 @@ function Promote() {
                     {on && <Check size={18} className="absolute end-4 top-4 text-cobalt" />}
                     <span className="block text-lg font-bold">{p.name}</span>
                     <span className="mt-1 block text-sm text-ink-soft">{p.description}</span>
-                    <span className="mt-3 block text-sm">{t("from")} <b className="tabular">{money(from)}</b></span>
+                    <span className="mt-3 block text-sm tabular">{t("from")} {tag(from)}</span>
                     {activeOf(p.key) && <span className="mt-2 block text-xs font-semibold text-trust">{t("runningUntil", { date: new Date(activeOf(p.key)!.until).toLocaleDateString(locale) })}</span>}
                   </button>
                 );
@@ -169,7 +185,8 @@ function Promote() {
                     </div>
                     <div className="relative text-start sm:text-end">
                       <span className="block text-sm text-white/70">{t("from")}</span>
-                      <span className="display text-[30px] font-bold tabular">{money(Math.min(...Object.values(p.prices)))}</span>
+                      <span className="display text-[30px] font-bold tabular">{launchPct ? money(Math.round(Math.min(...Object.values(p.prices)) * (100 - launchPct) / 100)) : money(Math.min(...Object.values(p.prices)))}</span>
+                      {launchPct > 0 && <s className="block text-sm text-white/60 tabular">{money(Math.min(...Object.values(p.prices)))}</s>}
                       {on && <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-signal sm:justify-end"><Check size={16} /> {t("selected")}</span>}
                     </div>
                   </button>
@@ -178,7 +195,7 @@ function Promote() {
             })}
             {tier && (
               <Durations label={t("forHowLong")} options={durationsFor(tiers.find((p) => p.key === tier)!)} value={tierDur} onChange={setTierDur}
-                         price={(k) => money(tiers.find((p) => p.key === tier)!.prices[k]!)} />
+                         price={(k) => tag(tiers.find((p) => p.key === tier)!.prices[k]!)} />
             )}
           </section>
 
@@ -195,11 +212,11 @@ function Promote() {
                     <button type="button" disabled={full} aria-pressed={on} className="flex w-full items-center gap-3 text-start"
                             onClick={() => setRibbons((r) => { const n = { ...r }; if (on) delete n[p.key]; else n[p.key] = "7d"; return n; })}>
                       <RibbonTag tone={p.tone} label={p.ribbon} />
-                      <span className="ms-auto text-sm text-ink-soft">{t("from")} <b className="tabular text-ink">{money(Math.min(...Object.values(p.prices)))}</b></span>
+                      <span className="ms-auto text-sm text-ink-soft tabular">{t("from")} {tag(Math.min(...Object.values(p.prices)))}</span>
                       <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
                     </button>
                     {on && (
-                      <Durations compact options={durationsFor(p)} value={ribbons[p.key]!} price={(k) => money(p.prices[k]!)}
+                      <Durations compact options={durationsFor(p)} value={ribbons[p.key]!} price={(k) => tag(p.prices[k]!)}
                                  onChange={(d) => setRibbons((r) => ({ ...r, [p.key]: d }))} />
                     )}
                   </div>
@@ -231,11 +248,43 @@ function Promote() {
                     <span className="hint block">{t("flashHint", { pct: c.rules.flash_min_discount_pct, now: formatMoney({ amount: c.listing.price_amount, currency: listingCurrency }, locale) ?? "" })}</span>
                   </label>
                   <Durations label={t("forHowLong")} options={durationsFor(flash)} value={flashDur} onChange={setFlashDur}
-                             price={(k) => money(flash.prices[k]!)} />
+                             price={(k) => tag(flash.prices[k]!)} />
                 </div>
               )}
             </section>
           ) : null}
+
+          {/* 4 — social media */}
+          {socials.length > 0 && (
+            <section aria-labelledby="soc">
+              <h2 id="soc" className="flex items-center gap-2 text-xl font-bold"><Megaphone size={20} className="text-cobalt" /> {t("socialTitle")}</h2>
+              <p className="mt-1 text-sm text-ink-soft">{t("socialHint")}</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {socials.map((p) => {
+                  const on = social === p.key;
+                  return (
+                    <button key={p.key} type="button" aria-pressed={on} onClick={() => setSocial(on ? null : p.key)}
+                            className={`rounded-[var(--radius-card)] border-2 bg-surface p-4 text-start transition ${on ? "border-cobalt shadow-[var(--shadow-float)]" : "border-line hover:border-line-strong"}`}>
+                      <span className="flex items-center gap-2">
+                        {(p.channels ?? []).map((ch) => <ChannelDot key={ch} channel={ch} />)}
+                        {on && <Check size={18} className="ms-auto text-cobalt" />}
+                      </span>
+                      <span className="mt-2 block font-bold">{p.name}</span>
+                      <span className="block text-sm text-ink-soft">{p.description}</span>
+                      {(p.includes ?? []).length > 0 && (
+                        <ul className="mt-2 space-y-1 text-xs text-ink-soft">{p.includes!.map((x) => <li key={x} className="flex gap-1.5"><Check size={13} className="mt-0.5 shrink-0 text-trust" />{x}</li>)}</ul>
+                      )}
+                      <span className="mt-2 block text-sm tabular">{t("from")} {tag(Math.min(...Object.values(p.prices)))}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {social && (
+                <Durations label={t("forHowLong")} options={durationsFor(socials.find((p) => p.key === social)!)} value={socialDur}
+                           onChange={setSocialDur} price={(k) => tag(socials.find((p) => p.key === social)!.prices[k]!)} />
+              )}
+            </section>
+          )}
         </div>
 
         {/* summary */}
@@ -254,7 +303,10 @@ function Promote() {
                 );
               })}
               {quote.discount > 0 && (
-                <div className="flex justify-between text-trust"><dt>{t("bundle", { pct: c.rules.bundle_discount_pct })}</dt><dd className="tabular">−{money(quote.discount, quote.currency)}</dd></div>
+                <div className="flex justify-between text-trust">
+                  <dt>{launchPct && quote.discount >= Math.floor(quote.subtotal * launchPct / 100) ? t("launchDiscount", { pct: launchPct }) : t("bundle", { pct: c.rules.bundle_discount_pct })}</dt>
+                  <dd className="tabular">−{money(quote.discount, quote.currency)}</dd>
+                </div>
               )}
               <div className="flex items-baseline justify-between border-t border-line pt-3">
                 <dt className="font-semibold">{t("total")}</dt>
@@ -276,6 +328,7 @@ function Promote() {
             </button>
           )}
           <p className="text-xs text-ink-soft">{t("terms")}</p>
+          {isNew && <Link href={`/l/${c.listing.code}`} className="btn-ghost w-full">{t("skip")}</Link>}
         </aside>
       </div>
     </div>
@@ -283,7 +336,7 @@ function Promote() {
 }
 
 function Durations({ options, value, onChange, price, label, compact = false }: {
-  options: { key: string; label: string }[]; value: string; onChange(v: string): void; price(k: string): string;
+  options: { key: string; label: string }[]; value: string; onChange(v: string): void; price(k: string): ReactNode;
   label?: string; compact?: boolean;
 }) {
   return (
@@ -300,6 +353,12 @@ function Durations({ options, value, onChange, price, label, compact = false }: 
       </div>
     </div>
   );
+}
+
+function ChannelDot({ channel }: { channel: string }) {
+  const style: Record<string, string> = { facebook: "bg-[#1877f2]", instagram: "bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af]", tiktok: "bg-[#111]" };
+  const letter: Record<string, string> = { facebook: "f", instagram: "IG", tiktok: "TT" };
+  return <span title={channel} className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white ${style[channel] ?? "bg-ink"}`}>{letter[channel] ?? channel}</span>;
 }
 
 function errorText(t: ReturnType<typeof useTranslations>, e: ApiError): string {

@@ -1261,6 +1261,12 @@
     "hide": "Fshih këtë reklamë"
   },
   "promote": {
+    "newListing": "Njoftimi juaj është publik. Doni ta shohin më shumë njerëz?",
+    "launchBanner": "Ofertë hapjeje: {pct}% ulje për çdo promovim deri më {date}",
+    "launchDiscount": "Ofertë hapjeje −{pct}%",
+    "socialTitle": "Ndajeni në rrjetet sociale",
+    "socialHint": "Ekipi ynë e publikon njoftimin në llogaritë e VENDII për periudhën që zgjidhni.",
+    "skip": "Jo tani, shiko njoftimin",
     "eyebrow": "Promovo njoftimin",
     "title": "Arrij më shumë blerës",
     "levelTitle": "Zgjidh nivelin",
@@ -1294,6 +1300,7 @@
     "viewListing": "Shiko njoftimin",
     "backToListings": "Kthehu te njoftimet e mia",
     "errors": {
+      "one_social": "Zgjidhni një opsion për rrjetet sociale.",
       "generic": "Diçka shkoi keq. Provo sërish.",
       "one_tier": "Zgjidh vetëm një nivel.",
       "too_many_ribbons": "Më shumë shirita se sa lejohet.",
@@ -1852,6 +1859,7 @@
     }
   },
   "marketing": {
+    "launchBanner": "Ofertë hapjeje: {pct}% ulje deri më {date}",
     "title": "Reklamo në VENDII",
     "subtitle": "Vendoseni biznesin tuaj para njerëzve që kërkojnë shtëpi, makina dhe punë në Shqipëri. Banerë në faqe dhe fushata në rrjetet sociale, të dizajnuara nga ekipi ynë nëse dëshironi.",
     "businessOnly": "Reklamat janë për llogaritë e biznesit.",

@@ -24,11 +24,14 @@ PRODUCTS = {
     "new_price": Product("new_price", "ribbon", None, ()),
     "installments": Product("installments", "ribbon", None, ()),
     "flash_deal": Product("flash_deal", "flash", None, ("1d", "3d", "7d")),
+    "social_duo": Product("social_duo", "social", None, ("3d", "7d", "14d", "30d")),
+    "social_all": Product("social_all", "social", None, ("3d", "7d", "14d", "30d")),
 }
 HOURS = {"1d": 24, "3d": 72, "7d": 168, "14d": 336, "30d": 720}
 PRICES = [Price(k, d, None, a, "EUR") for k, d, a in [
     ("featured", "7d", 900), ("halo", "7d", 6900), ("halo", "30d", 19900), ("urgent_sale", "7d", 400),
-    ("new_price", "7d", 400), ("installments", "7d", 400), ("flash_deal", "3d", 700)]]
+    ("new_price", "7d", 400), ("installments", "7d", 400), ("flash_deal", "3d", 700), ("social_duo", "7d", 1200),
+    ("social_all", "7d", 1800)]]
 PRICES.append(Price("featured", "7d", "vehicles", 700, "EUR"))
 
 
@@ -53,7 +56,21 @@ def test_bundle_takes_ten_percent_off_add_ons() -> None:
     assert solo.discount == 0  # type: ignore[attr-defined]
 
 
+def test_launch_discount_replaces_the_bundle_unless_stacking_is_on() -> None:
+    wanted = [Wanted("halo", "7d"), Wanted("urgent_sale", "7d"), Wanted("social_duo", "7d")]
+    kw = dict(products=PRODUCTS, prices=PRICES, hours=HOURS, sector="real_estate", listing_price=100_000_00, listing_currency="EUR")
+    base = quote(wanted, **kw)  # type: ignore[arg-type]
+    assert base.discount == (400 + 1200) // 10
+    launch = quote(wanted, launch_pct=50, **kw)  # type: ignore[arg-type]
+    assert launch.subtotal == 6900 + 400 + 1200 and launch.discount == launch.subtotal // 2  # larger one wins
+    stacked = quote(wanted, launch_pct=50, allow_stacking=True, **kw)  # type: ignore[arg-type]
+    assert stacked.discount == launch.subtotal // 2 + (400 + 1200) // 10
+    social = next(ln for ln in launch.lines if ln.product_key == "social_duo")
+    assert social.kind == "social" and social.hours == 168
+
+
 @pytest.mark.parametrize(("wanted", "code"), [
+    ((Wanted("social_duo", "7d"), Wanted("social_all", "7d")), "one_social"),
     ((Wanted("featured", "7d"), Wanted("halo", "7d")), "one_tier"),
     ((Wanted("urgent_sale", "7d"), Wanted("new_price", "7d"), Wanted("installments", "7d")), "too_many_ribbons"),
     ((Wanted("flash_deal", "7d", 90_000_00),), "no_price"),

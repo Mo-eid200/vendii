@@ -409,10 +409,12 @@ export interface PromoteCatalog {
   listing: { id: string; code: string; title: string; price_amount: number | null; price_currency: string | null };
   currency: string | null;
   durations: { key: string; hours: number; label: string }[];
-  products: { key: string; kind: "tier" | "ribbon" | "flash"; level: number | null; tone: Tone; name: string;
-              description: string; ribbon: string; benefits: string[]; prices: Record<string, number> }[];
+  products: { key: string; kind: "tier" | "ribbon" | "flash" | "social"; level: number | null; tone: Tone; name: string;
+              description: string; ribbon: string; benefits: string[]; prices: Record<string, number>;
+              channels?: string[]; includes?: string[] }[];
   active: { product_key: string; kind: string; until: string }[];
   rules: { max_ribbons: number; flash_min_discount_pct: number; bundle_discount_pct: number };
+  launch?: { pct: number; until: string | null };
 }
 
 export interface PromoteQuote {

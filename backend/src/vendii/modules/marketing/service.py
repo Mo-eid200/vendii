@@ -26,13 +26,13 @@ from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from vendii.core.i18n import pick
 from vendii.core.outbox import emit
-from vendii.core.platform_settings import setting, setting_int
+from vendii.core.platform_settings import launch_discount, setting, setting_int
 
 ORDER_COLUMNS = (
     "o.id, o.public_code, o.kind, o.plan_key, o.placement_key, o.service_key, o.with_design, o.listing_id, o.starts_at, "
     "o.ends_at, o.link_url, o.headline, o.brief, o.desktop_asset_id, o.mobile_asset_id, o.currency, o.total, o.status, "
     "o.paid_at, o.due_at, o.delivered_at, o.deliverable_url, o.last_message_at, o.staff_unread, o.customer_unread, "
-    "o.created_at, o.account_id, o.banner_id"
+    "o.created_at, o.account_id, o.banner_id, o.subtotal, o.discount, o.service_days"
 )
 
 
@@ -51,6 +51,12 @@ async def catalog(ctx: RequestContext) -> dict[str, Any]:
         is_business = bool(ctx.actor.account_id and await db.fetch_val(
             conn, "SELECT kind = 'organization' FROM identity.accounts WHERE id = :a", {"a": ctx.actor.account_id}))
         design_hours = await setting_int(conn, "marketing.design_hours", 48, lo=1, hi=720)
+        tiers = await db.fetch_all(conn, "SELECT service_key, days, price_amount, currency FROM ads.marketing_service_prices "
+                                         "WHERE is_active ORDER BY service_key, days")
+        launch = await launch_discount(conn, "marketing")
+    by_service: dict[str, list[dict[str, Any]]] = {}
+    for t in tiers:
+        by_service.setdefault(t["service_key"], []).append({"days": t["days"], "price": t["price_amount"], "currency": t["currency"]})
     by_place: dict[str, list[dict[str, Any]]] = {}
     for p in plans:
         by_place.setdefault(p["placement_key"], []).append(
@@ -65,8 +71,9 @@ async def catalog(ctx: RequestContext) -> dict[str, Any]:
         "services": [{"key": s["key"], "kind": s["kind"], "name": pick(s["name_i18n"], loc),
                       "description": pick(s["description_i18n"], loc), "includes": _pick_list(s["includes_i18n"], loc),
                       "channels": s["channels"], "price": s["price_amount"], "currency": s["currency"],
-                      "delivery_hours": s["delivery_hours"]} for s in services],
+                      "delivery_hours": s["delivery_hours"], "durations": by_service.get(s["key"], [])} for s in services],
         "design_hours": design_hours,
+        "launch": launch,
         "can_order": is_business,
     }
 
@@ -109,7 +116,7 @@ async def create_order(settings: Settings, ctx: RequestContext, body: dict[str, 
                                "service": None, "design": False, "listing": body.get("listing_id"), "start": None,
                                "end": None, "link": body.get("link_url"), "headline": body.get("headline"),
                                "brief": body.get("brief"), "desk": body.get("desktop_asset_id"),
-                               "mob": body.get("mobile_asset_id")}
+                               "mob": body.get("mobile_asset_id"), "days": None}
         if body.get("listing_id") and not await db.fetch_val(
                 conn, "SELECT 1 FROM listing.listings WHERE id = :l AND account_id = :a AND deleted_at IS NULL",
                 {"l": body["listing_id"], "a": acc["id"]}):
@@ -144,18 +151,32 @@ async def create_order(settings: Settings, ctx: RequestContext, body: dict[str, 
             if svc is None:
                 raise ValidationFailed("choose a package", code="service_unknown")
             total, currency = int(svc["price_amount"]), svc["currency"]
+            durations = await db.fetch_all(conn, "SELECT days, price_amount, currency FROM ads.marketing_service_prices "
+                                                 "WHERE service_key = :k AND is_active", {"k": svc["key"]})
+            if durations:  # social packages are sold per duration
+                pick_d = next((d for d in durations if int(d["days"]) == int(body.get("service_days") or 0)), None)
+                if pick_d is None:
+                    raise ValidationFailed("choose how long the campaign runs", code="duration_required")
+                total, currency = int(pick_d["price_amount"]), pick_d["currency"]
+                row["days"] = int(pick_d["days"])
             row.update(service=svc["key"])
             label = f"VENDII {pick(svc['name_i18n'], 'en')}"
         else:  # inquiry: a question for the marketing desk, nothing to pay
             if not (body.get("brief") or "").strip():
                 raise ValidationFailed("tell us what you'd like to promote", code="brief_required")
 
+        # Launch offer: a percentage off the whole order while it runs.
+        subtotal = total
+        discount = subtotal * (await launch_discount(conn, "marketing"))["pct"] // 100
+        total = subtotal - discount
         order = await db.fetch_one(
             conn, "INSERT INTO ads.marketing_orders (account_id, user_id, kind, plan_key, placement_key, service_key, "
                   "with_design, listing_id, starts_at, ends_at, link_url, headline, brief, desktop_asset_id, mobile_asset_id, "
-                  "currency, total, status) VALUES (:a, :u, :kind, :plan, :place, :service, :design, :listing, :start, :end, "
-                  ":link, :headline, :brief, :desk, :mob, :cur, :total, :status) RETURNING *",
-            {**row, "cur": currency, "total": total, "status": "open" if kind == "inquiry" else "pending_payment"})
+                  "currency, subtotal, discount, total, service_days, status) VALUES (:a, :u, :kind, :plan, :place, :service, "
+                  ":design, :listing, :start, :end, :link, :headline, :brief, :desk, :mob, :cur, :sub, :disc, :total, :days, "
+                  ":status) RETURNING *",
+            {**row, "cur": currency, "sub": subtotal, "disc": discount, "total": total,
+             "status": "open" if kind == "inquiry" else "pending_payment"})
         assert order is not None
         if (body.get("brief") or "").strip():
             await _add_message(conn, order["id"], "customer", ctx.actor.user_id, body["brief"].strip())
@@ -231,7 +252,10 @@ async def capture(conn: AsyncConnection, settings: Settings, order_id: uuid.UUID
             await db.fetch_val(conn, "SELECT delivery_hours FROM ads.marketing_services WHERE key = :k", {"k": o["service_key"]}) or 48)
         status = "in_design" if o["kind"] == "banner" else "in_progress"
         await db.execute(conn, "UPDATE ads.marketing_orders SET status = :s, paid_at = now(), "
-                               "due_at = now() + make_interval(hours => :h) WHERE id = :id", {"s": status, "h": hours, "id": order_id})
+                               "due_at = now() + make_interval(hours => :h), "
+                               "starts_at = CASE WHEN service_days IS NOT NULL THEN now() ELSE starts_at END, "
+                               "ends_at = CASE WHEN service_days IS NOT NULL THEN now() + make_interval(days => service_days) "
+                               "ELSE ends_at END WHERE id = :id", {"s": status, "h": hours, "id": order_id})
         await _add_message(conn, order_id, "system", None, f"payment_received_{status}")
     await notify(conn, account_id=o["account_id"], kind="marketing_paid", title_key="notify.marketing_paid",
                  params={"code": o["public_code"]}, link=f"/account/marketing/{order_id}")
@@ -279,6 +303,26 @@ async def _put_live(conn: AsyncConnection, settings: Settings, order_id: uuid.UU
                            "delivered_at = coalesce(delivered_at, CASE WHEN with_design THEN now() END) WHERE id = :id",
                      {"b": banner["id"], "st": "live" if banner["live_now"] else "scheduled", "s": banner["starts_at"],
                       "e": banner["ends_at"], "id": order_id})
+
+
+async def open_listing_social(conn: AsyncConnection, ad_order: dict[str, Any], item: dict[str, Any]) -> uuid.UUID:
+    """A social add-on paid together with a listing promotion becomes work for the marketing desk."""
+    from vendii.config import get_settings
+
+    hours = int(await db.fetch_val(conn, "SELECT delivery_hours FROM ads.marketing_services WHERE key = :k",
+                                   {"k": item["product_key"]}) or 48)
+    o = await db.fetch_one(
+        conn, "INSERT INTO ads.marketing_orders (account_id, user_id, kind, service_key, listing_id, currency, subtotal, "
+              "total, status, paid_at, due_at, starts_at, ends_at, service_days, source_order_id) "
+              "VALUES (:a, :u, 'service', :k, :l, :cur, :amt, :amt, 'in_progress', now(), now() + make_interval(hours => :h), "
+              "now(), now() + make_interval(hours => :dur), :days, :src) RETURNING *",
+        {"a": ad_order["account_id"], "u": ad_order["user_id"], "k": item["product_key"], "l": ad_order["listing_id"],
+         "cur": ad_order["currency"], "amt": int(item["amount"]), "h": hours, "dur": int(item["hours"]),
+         "days": max(1, int(item["hours"]) // 24), "src": ad_order["id"]})
+    assert o is not None
+    await _add_message(conn, o["id"], "system", None, "payment_received_in_progress")
+    await _alert_desk(conn, get_settings(), o, "listing_social")
+    return uuid.UUID(str(o["id"]))
 
 
 # --- the conversation -----------------------------------------------------------------------------------------

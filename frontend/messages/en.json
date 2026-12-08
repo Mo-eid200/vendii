@@ -1277,6 +1277,12 @@
     "hide": "Hide this ad"
   },
   "promote": {
+    "newListing": "Your listing is live. Want more people to see it?",
+    "launchBanner": "Launch offer: {pct}% off every promotion until {date}",
+    "launchDiscount": "Launch offer −{pct}%",
+    "socialTitle": "Share it on social media",
+    "socialHint": "Our team publishes your listing on VENDII's accounts for the period you choose.",
+    "skip": "Not now, view my listing",
     "eyebrow": "Promote your listing",
     "title": "Get seen by more buyers",
     "levelTitle": "Choose a level",
@@ -1310,6 +1316,7 @@
     "viewListing": "View listing",
     "backToListings": "Back to my listings",
     "errors": {
+      "one_social": "Choose one social media option.",
       "generic": "Something went wrong. Try again.",
       "one_tier": "Pick only one level.",
       "too_many_ribbons": "That's more ribbons than allowed.",
@@ -1868,6 +1875,7 @@
     }
   },
   "marketing": {
+    "launchBanner": "Launch offer: {pct}% off until {date}",
     "title": "Advertise on VENDII",
     "subtitle": "Put your business in front of people looking for homes, cars and jobs in Albania. Banners on the site, campaigns on social media, designed by our team if you like.",
     "businessOnly": "Advertising is for business accounts.",

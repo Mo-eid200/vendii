@@ -19,3 +19,17 @@ async def setting_int(conn: AsyncConnection, key: str, default: int, *, lo: int 
         return max(lo, min(hi, int(await setting(conn, key, default))))
     except (TypeError, ValueError):
         return default
+
+
+async def launch_discount(conn: AsyncConnection, area: str) -> dict[str, Any]:
+    """The launch offer for an area ('promotions' or 'marketing'): {pct, until} while it runs, pct 0 otherwise.
+    Read with the database clock so every server agrees on when it ends."""
+    pct = await setting_int(conn, f"{area}.launch_discount_pct", 0, lo=0, hi=90)
+    until = await setting(conn, f"{area}.launch_discount_until", None)
+    if not pct:
+        return {"pct": 0, "until": None}
+    if until:
+        running = await db.fetch_val(conn, "SELECT now() < CAST(:u AS timestamptz)", {"u": str(until)})
+        if not running:
+            return {"pct": 0, "until": None}
+    return {"pct": pct, "until": str(until) if until else None}

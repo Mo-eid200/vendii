@@ -13,8 +13,8 @@ import { formatMoney } from "@/lib/format";
 interface Size { w: number; h: number }
 interface Plan { key: string; days: number; price: number; currency: string }
 interface Placement { key: string; page: string; format: string; sizes: { desktop: Size; mobile: Size }; name: string; rotation: number; plans: Plan[] }
-interface Service { key: string; kind: "design" | "social"; name: string; description: string; includes: string[]; channels: string[]; price: number; currency: string; delivery_hours: number }
-interface Catalog { placements: Placement[]; services: Service[]; design_hours: number; can_order: boolean }
+interface Service { key: string; kind: "design" | "social"; name: string; description: string; includes: string[]; channels: string[]; price: number; currency: string; delivery_hours: number; durations: { days: number; price: number; currency: string }[] }
+interface Catalog { placements: Placement[]; services: Service[]; design_hours: number; can_order: boolean; launch: { pct: number; until: string | null } }
 
 export default function AdvertisePage() {
   return <Suspense fallback={<div className="container-page py-16"><div className="skeleton h-64" /></div>}><Advertise /></Suspense>;
@@ -33,6 +33,13 @@ function Advertise() {
   const [sent, setSent] = useState(false);
   const money = (amount: number, currency: string) => formatMoney({ amount, currency }, locale) ?? "";
   const c = cat.data;
+  const pct = c?.launch?.pct ?? 0;
+  const off = (amount: number) => Math.round(amount * (100 - pct) / 100);
+  /** Base price struck through, launch price beside it, while the launch offer runs. */
+  const tag = (amount: number, currency: string, big = false) => pct
+    ? <span className="inline-flex flex-wrap items-baseline justify-center gap-x-1.5"><s className="text-xs font-normal text-ink-faint">{money(amount, currency)}</s><span className={big ? "" : "text-trust"}>{money(off(amount), currency)}</span></span>
+    : money(amount, currency);
+  const [socialDays, setSocialDays] = useState<Record<string, number>>({});
   const design = c?.services.find((s) => s.key === "banner_design");
   const social = c?.services.filter((s) => s.kind === "social") ?? [];
 
@@ -69,6 +76,11 @@ function Advertise() {
             <Link href="/account/business" className="btn-primary h-10">{t("createBusiness")}</Link>
           </div>
         )}
+        {pct > 0 && (
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-signal px-4 py-1.5 text-sm font-bold text-[#182033]">
+            <Sparkles size={15} /> {t("launchBanner", { pct, date: c?.launch.until ? new Date(c.launch.until).toLocaleDateString(locale) : "" })}
+          </p>
+        )}
         {error && <p className="mt-4 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
       </header>
 
@@ -96,7 +108,7 @@ function Advertise() {
                     {p.plans.map((pl) => (
                       <li key={pl.key} className="rounded-lg border border-line px-2 py-2 text-center">
                         <p className="text-xs text-ink-soft">{t("days", { n: pl.days })}</p>
-                        <p className="font-bold tabular">{money(pl.price, pl.currency)}</p>
+                        <p className="font-bold tabular">{tag(pl.price, pl.currency)}</p>
                       </li>
                     ))}
                   </ul>
@@ -122,7 +134,8 @@ function Advertise() {
           </div>
           <div className="rounded-[var(--radius-card)] bg-white/10 p-6 text-center backdrop-blur">
             <p className="text-sm text-white/70">{design.name}</p>
-            <p className="mt-1 text-[36px] font-bold tabular">+{money(design.price, design.currency)}</p>
+            {pct > 0 && <s className="block text-sm text-white/60 tabular">{money(design.price, design.currency)}</s>}
+            <p className="mt-1 text-[36px] font-bold tabular">+{money(off(design.price), design.currency)}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-white/80"><Clock size={14} /> {t("delivery", { hours: design.delivery_hours })}</p>
           </div>
         </section>
@@ -144,12 +157,25 @@ function Advertise() {
                 <ul className="space-y-1.5">
                   {s.includes.map((x) => <li key={x} className="flex items-start gap-2 text-sm"><Check size={15} className="mt-0.5 shrink-0 text-trust" /> {x}</li>)}
                 </ul>
-                <div className="mt-auto pt-2">
-                  <p className="text-[26px] font-bold tabular">{money(s.price, s.currency)}</p>
-                  <p className="text-xs text-ink-faint">{t("delivery", { hours: s.delivery_hours })}</p>
-                </div>
+                {s.durations.length > 0 ? (
+                  <div className="mt-auto grid grid-cols-3 gap-1.5 pt-2" role="radiogroup">
+                    {s.durations.map((d) => {
+                      const on = (socialDays[s.key] ?? s.durations[0]!.days) === d.days;
+                      return (
+                        <button key={d.days} type="button" role="radio" aria-checked={on} onClick={() => setSocialDays((x) => ({ ...x, [s.key]: d.days }))}
+                                className={`rounded-lg border px-1 py-2 text-center ${on ? "border-cobalt bg-cobalt-tint" : "border-line"}`}>
+                          <span className="block text-xs text-ink-soft">{t("days", { n: d.days })}</span>
+                          <span className="block text-sm font-bold tabular">{tag(d.price, d.currency)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-auto pt-2"><p className="text-[26px] font-bold tabular">{tag(s.price, s.currency, true)}</p></div>
+                )}
+                <p className="text-xs text-ink-faint">{t("delivery", { hours: s.delivery_hours })}</p>
                 <button type="button" className="btn-primary" disabled={busy === s.key || (Boolean(session) && !c?.can_order)}
-                        onClick={() => void order({ kind: "service", service_key: s.key })}>{t("order")}</button>
+                        onClick={() => void order({ kind: "service", service_key: s.key, service_days: s.durations.length ? (socialDays[s.key] ?? s.durations[0]!.days) : null })}>{t("order")}</button>
               </article>
             ))}
           </div>
@@ -172,7 +198,7 @@ function Advertise() {
       </section>
 
       {booking && c && (
-        <BookingForm placement={booking} designPrice={design ? money(design.price, design.currency) : ""} money={money}
+        <BookingForm placement={booking} designPrice={design ? money(off(design.price), design.currency) : ""} money={(a, cur) => money(off(a), cur)}
                      onCancel={() => setBooking(null)} onSubmit={order} busy={busy !== null} />
       )}
     </div>

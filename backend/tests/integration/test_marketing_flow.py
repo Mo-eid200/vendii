@@ -76,9 +76,11 @@ def test_catalogue_has_slots_sizes_prices_and_packages(s) -> None:
     assert keys[0] == "home.after_homes" and "listing.below_details" in keys
     home = cat["placements"][0]
     assert home["sizes"]["desktop"] == {"w": 1200, "h": 200} and [p["days"] for p in home["plans"]] == [7, 14, 30]
-    assert {x["key"] for x in cat["services"]} >= {"banner_design", "social_one", "social_duo", "social_trio", "social_month"}
-    trio = next(x for x in cat["services"] if x["key"] == "social_trio")
-    assert trio["channels"] == ["facebook", "instagram", "tiktok"] and trio["includes"]
+    assert {x["key"] for x in cat["services"]} == {"banner_design", "social_one", "social_duo", "social_tiktok", "social_all"}
+    allp = next(x for x in cat["services"] if x["key"] == "social_all")
+    assert allp["channels"] == ["facebook", "instagram", "tiktok"] and allp["includes"]
+    assert [(d["days"], d["price"]) for d in allp["durations"]] == [(7, 1800), (14, 3000), (30, 4900)]
+    assert cat["launch"]["pct"] == 50 and home["plans"][2]["price"] == 4500
     assert cat["can_order"] is True
     assert run(service.catalog(ctx(PERSON_USER, PERSON)))["can_order"] is False
 
@@ -94,7 +96,7 @@ def test_own_artwork_goes_live_and_rotates_in_the_slot(s) -> None:
     o = run(service.create_order(SETTINGS, ctx(USER, BIZ), {
         "kind": "banner", "plan_key": "home.after_homes.7", "desktop_asset_id": ART, "mobile_asset_id": ART_M,
         "link_url": "https://acme.test", "headline": "New homes in Blloku", "brief": "Spring campaign"}, "en"))
-    assert o["status"] == "pending_payment" and o["total"] == 4900
+    assert o["status"] == "pending_payment" and o["total"] == 750  # 15 € less the 50 % launch offer
     run(service.pay_test(SETTINGS, ctx(USER, BIZ), o["order_id"]))
     got = run(service.get_order(ctx(USER, BIZ), o["order_id"]))
     assert got["status"] == "live" and got["banner_id"] and "marketing_paid" in s.sent
@@ -109,7 +111,7 @@ def test_design_for_me_then_the_desk_delivers(s) -> None:
     o = run(service.create_order(SETTINGS, ctx(USER, BIZ), {
         "kind": "banner", "plan_key": "search.top.14", "with_design": True, "brief": "Make it elegant, navy and gold",
         "link_url": "/u/acme"}, "en"))
-    assert o["total"] == 6900 + 3900
+    assert o["total"] == (2200 + 1500) // 2
     run(service.pay_test(SETTINGS, ctx(USER, BIZ), o["order_id"]))
     desk = ctx(STAFF, PERSON, ("ads.write",))
     got = run(service.desk_order(desk, o["order_id"]))
@@ -125,11 +127,16 @@ def test_design_for_me_then_the_desk_delivers(s) -> None:
 
 
 def test_social_package_is_delivered_with_a_link(s) -> None:
-    o = run(service.create_order(SETTINGS, ctx(USER, BIZ), {"kind": "service", "service_key": "social_trio",
-                                                            "brief": "Our new tower"}, "en"))
+    with pytest.raises(ValidationFailed):  # social packages need a duration
+        run(service.create_order(SETTINGS, ctx(USER, BIZ), {"kind": "service", "service_key": "social_all"}, "en"))
+    o = run(service.create_order(SETTINGS, ctx(USER, BIZ), {"kind": "service", "service_key": "social_all",
+                                                            "service_days": 7, "brief": "Our new tower"}, "en"))
+    assert o["total"] == 900
     run(service.pay_test(SETTINGS, ctx(USER, BIZ), o["order_id"]))
     desk = ctx(STAFF, PERSON, ("ads.write",))
-    assert run(service.desk_order(desk, o["order_id"]))["status"] == "in_progress"
+    got = run(service.desk_order(desk, o["order_id"]))
+    assert got["status"] == "in_progress" and got["service_days"] == 7 and got["ends_at"] is not None
+    assert got["subtotal"] == 1800 and got["discount"] == 900
     done = run(service.deliver(SETTINGS, desk, o["order_id"], {"deliverable_url": "https://instagram.com/p/x"}))
     assert done["status"] == "delivered" and done["deliverable_url"] == "https://instagram.com/p/x"
 

@@ -69,7 +69,10 @@ def test_catalog_lists_every_option_with_prices(s) -> None:
     cat = run(service.catalog(ctx(SELLER, SELLER_ACC), LID))
     keys = {p["key"]: p for p in cat["products"]}
     assert {"featured", "premium", "top", "halo", "urgent_sale", "flash_deal"} <= set(keys)
-    assert keys["halo"]["prices"]["30d"] == 19900 and keys["halo"]["name"] == "هالة VENDII"
+    assert keys["halo"]["prices"]["30d"] == 4900 and keys["halo"]["name"] == "هالة VENDII"
+    assert keys["social_all"]["kind"] == "social" and keys["social_all"]["channels"] == ["facebook", "instagram", "tiktok"]
+    assert set(keys["social_all"]["prices"]) == {"3d", "7d", "14d", "30d"} and keys["social_all"]["includes"]
+    assert cat["launch"]["pct"] == 50
     assert set(keys["flash_deal"]["prices"]) == {"1d", "3d", "7d"}
     assert cat["currency"] == "EUR" and [d["key"] for d in cat["durations"]] == ["1d", "3d", "7d", "14d", "30d"]
 
@@ -84,7 +87,9 @@ def test_buy_pay_boost_and_expire(s) -> None:
     items = [{"product_key": "halo", "duration_key": "7d"}, {"product_key": "urgent_sale", "duration_key": "7d"},
              {"product_key": "flash_deal", "duration_key": "3d", "flash_price": 10_000_000}]
     q = run(service.quote(me, LID, items))
-    assert q["total"] == 6900 + 400 + 700 - (400 + 700) // 10
+    subtotal = 1700 + 150 + 300
+    assert q["subtotal"] == subtotal and q["discount"] == subtotal // 2  # the launch offer beats the 10 % bundle
+    assert q["total"] == subtotal - subtotal // 2
     out = run(service.checkout(SETTINGS, me, LID, items, "ar"))
     assert out["status"] == "pending_payment" and out["provider"] == "test" and out["redirect_url"] is None
     run(service.pay_test(SETTINGS, me, out["order_id"]))
@@ -112,6 +117,18 @@ def test_buy_pay_boost_and_expire(s) -> None:
           f"WHERE listing_id = '{LID}'")
     assert run(service.refresh_all(None)) >= 1  # type: ignore[arg-type]
     assert s.query(f"SELECT promotion_level FROM listing.listings WHERE id = '{LID}'", None)[0]["promotion_level"] == 0
+
+
+def test_social_add_on_goes_to_the_marketing_desk(s) -> None:
+    me = ctx(SELLER, SELLER_ACC)
+    items = [{"product_key": "premium", "duration_key": "7d"}, {"product_key": "social_all", "duration_key": "7d"}]
+    out = run(service.checkout(SETTINGS, me, LID, items, "ar"))
+    run(service.pay_test(SETTINGS, me, out["order_id"]))
+    boosts = s.query(f"SELECT product_key FROM ads.boosts WHERE listing_id = '{LID}'", None)
+    assert [b["product_key"] for b in boosts] == ["premium"]
+    mk = s.query(f"SELECT service_key, status, service_days, listing_id::text AS l, due_at IS NOT NULL AS due "
+                 f"FROM ads.marketing_orders WHERE source_order_id = '{out['order_id']}'", None)
+    assert mk == [{"service_key": "social_all", "status": "in_progress", "service_days": 7, "l": LID, "due": True}]
 
 
 def test_checkout_rejects_bad_orders(s) -> None:

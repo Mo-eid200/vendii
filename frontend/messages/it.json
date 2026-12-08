@@ -831,6 +831,7 @@
     }
   },
   "marketing": {
+    "launchBanner": "Offerta di lancio: {pct}% di sconto fino al {date}",
     "title": "Fai pubblicità su VENDII",
     "subtitle": "Metti la tua attività davanti a chi cerca casa, auto e lavoro in Albania. Banner sul sito e campagne social, progettati dal nostro team se vuoi.",
     "businessOnly": "La pubblicità è per gli account business.",
