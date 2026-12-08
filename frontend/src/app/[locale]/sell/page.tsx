@@ -64,13 +64,43 @@ function SellPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [draftKey] = useState(newClientId); // one idempotency key per draft → double-click never creates two
+  const [draftKey, setDraftKey] = useState(newClientId); // one idempotency key per draft → double-click never creates two
   const [listingId, setListingId] = useState<string | null>(null); // after the first save we PATCH, not re-create
   const sp = useSearchParams();
   const [start, setStart] = useState<"choose" | "import" | "form">(sp.get("import") ? "import" : "choose");
   const [source, setSource] = useState<string | null>(null);
   const [pin, setPin] = useState<PinValue>({ point: null, precision: "approximate", street: "", building: "" });
   const ti = useTranslations("import");
+
+  // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
+  const storeKey = session ? `vendii.sell.draft.${session.account_id}` : null;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (!storeKey || restored) return;
+    setRestored(true);
+    const d = readDraft(storeKey);
+    if (!d) return;
+    setStart(d.start); setStep(d.step); setChoice(d.choice); setTitle(d.title); setDescription(d.description);
+    setSummary(d.summary); setPrice(d.price); setCurrency(d.currency); setSalaryPeriod(d.salaryPeriod);
+    setAttrs(d.attrs); setLocation(d.location); setCover(d.cover); setContact(d.contact); setScreening(d.screening);
+    setPin(d.pin); setSource(d.source); setDraftKey(d.draftKey); setListingId(d.listingId);
+    if (d.photos.length) {
+      setPhotos(d.photos.map((id) => ({ assetId: id, previewUrl: "", status: "done" as const })));
+      void Promise.all(d.photos.map((id) => api<{ urls: Record<string, string> }>(`/v1/media/${id}`).then(
+        (a): UploadedPhoto | null => ({ assetId: id, previewUrl: a.urls.thumb ?? a.urls.card ?? Object.values(a.urls)[0] ?? "", status: "done" }),
+      ).catch((): UploadedPhoto | null => null))).then((list) => setPhotos(list.filter((x): x is UploadedPhoto => x !== null)));
+    }
+  }, [storeKey, restored]);
+  useEffect(() => {
+    if (!storeKey || !restored || start === "choose") return;
+    const id = setTimeout(() => writeDraft(storeKey, {
+      v: 1, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location, cover, contact,
+      screening, pin, source, draftKey, listingId, photos: photos.filter((p) => p.status === "done").map((p) => p.assetId),
+    }), 400);
+    return () => clearTimeout(id);
+  }, [storeKey, restored, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location,
+      cover, contact, screening, pin, source, draftKey, listingId, photos]);
+  const clearDraft = () => { if (storeKey) try { localStorage.removeItem(storeKey); } catch { /* storage off */ } };
 
   const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
   const categoryId = choice.categoryId;
@@ -174,8 +204,9 @@ function SellPage() {
         const ids = readyPhotos.map((p) => p.assetId);
         await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: ids, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
       }
-      if (!publish) return router.push("/account/listings");
+      if (!publish) { clearDraft(); return router.push("/account/listings"); }
       const live = await api<Listing>(`/v1/listings/${id}/publish`, { method: "POST" });
+      clearDraft();
       setMessage(live.status === "active" ? t("published") : t("inReview"));
       if (live.status === "active") router.push(`/l/${live.public_code}`);
     } catch (e) {
@@ -415,4 +446,30 @@ function PublishingAs() {
       </button>
     </div>
   );
+}
+
+/** What is kept of an unfinished listing between visits (photos by id: the files are already uploaded). */
+interface SellDraft {
+  v: 1; start: "choose" | "import" | "form"; step: number; choice: TypeChoice; title: string; description: string; summary: string;
+  price: string; currency: string; salaryPeriod: SalaryPeriod; attrs: Record<string, unknown>; location: Location | null;
+  cover: string | null; contact: Contact; screening: ScreeningQuestion[]; pin: PinValue; source: string | null;
+  draftKey: string; listingId: string | null; photos: string[];
+}
+
+const DRAFT_TTL_MS = 14 * 24 * 3600 * 1000;
+
+function readDraft(key: string): SellDraft | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const { at, draft } = JSON.parse(raw) as { at: number; draft: SellDraft };
+    if (!draft || draft.v !== 1 || Date.now() - at > DRAFT_TTL_MS) { localStorage.removeItem(key); return null; }
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(key: string, draft: SellDraft): void {
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), draft })); } catch { /* storage full or off */ }
 }
