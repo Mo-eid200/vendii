@@ -69,6 +69,8 @@ class Settings(BaseSettings):
 
     # Messaging providers
     resend_api_key: SecretStr = SecretStr("")
+    # Signing secret of the Resend webhook that delivers mail to the team inbox (email.received).
+    resend_webhook_secret: SecretStr = SecretStr("")
     mail_from: str = "VENDII <no-reply@vendii.net>"
     mail_reply_to: str | None = None
     whatsapp_token: SecretStr = SecretStr("")

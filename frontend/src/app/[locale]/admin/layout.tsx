@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgePercent, ChevronDown, ExternalLink, FolderTree, Globe2, KeyRound, LayoutDashboard, Megaphone, ShieldCheck } from "lucide-react";
+import { BadgePercent, ChevronDown, ExternalLink, FolderTree, Globe2, Inbox, KeyRound, LayoutDashboard, Megaphone, ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ToastProvider } from "@/components/admin/ui";
@@ -72,6 +72,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             {can("listings.read") && nav("/admin/moderation", t("moderation"), <ShieldCheck size={16} />)}
             {can("catalog.read") && nav("/admin/catalog", t("catalogTree"), <FolderTree size={16} />)}
             {can("geo.read") && nav("/admin/countries", t("countriesLaunch"), <Globe2 size={16} />)}
+            {can("inbox.read") && nav("/admin/inbox", t("inboxNav"), <Inbox size={16} />)}
             {can("ads.read") && nav("/admin/pricing", t("pricingNav"), <BadgePercent size={16} />)}
             {can("ads.read") && nav("/admin/marketing", t("marketingDesk"), <Megaphone size={16} />)}
             <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-ink-soft hover:bg-ink/5">

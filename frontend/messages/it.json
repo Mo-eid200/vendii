@@ -468,6 +468,7 @@
     "unreachable": "Lo spazio non risponde. Aggiorna la pagina tra poco."
   },
   "admin": {
+    "inboxNav": "Posta",
     "pricingNav": "Prezzi",
     "marketingDesk": "Desk marketing",
     "uploadImage": "Carica immagine",

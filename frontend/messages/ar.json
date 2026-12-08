@@ -577,6 +577,42 @@
     "sold": "تم البيع"
   },
   "admin": {
+    "inboxNav": "البريد",
+    "inbox": {
+      "title": "البريد",
+      "noAccess": "تحتاج صلاحية البريد لقراءة بريد الفريق.",
+      "compose": "رسالة جديدة",
+      "mailboxes": "صناديق البريد",
+      "all": "كل البريد",
+      "status": "عرض",
+      "statusName": {
+        "active": "الكل عدا السبام",
+        "open": "مفتوحة",
+        "pending": "بانتظار ردهم",
+        "closed": "مغلقة",
+        "spam": "سبام"
+      },
+      "search": "ابحث بالاسم أو البريد أو الموضوع…",
+      "empty": "لا يوجد شيء هنا.",
+      "unread": "غير مقروءة",
+      "pick": "اختر محادثة",
+      "back": "رجوع",
+      "close": "إغلاق",
+      "reopen": "إعادة فتح",
+      "spam": "سبام",
+      "by": "بواسطة {who}",
+      "replyFrom": "الرد من {box} إلى {to}",
+      "replyPlaceholder": "اكتب ردك…",
+      "shortcut": "Ctrl + Enter للإرسال",
+      "sendClose": "إرسال وإغلاق",
+      "send": "إرسال",
+      "sent": "تم الإرسال",
+      "from": "من",
+      "to": "إلى",
+      "subject": "الموضوع",
+      "message": "الرسالة",
+      "cancel": "إلغاء"
+    },
     "pricingNav": "التسعير",
     "pricing": {
       "title": "التسعير",

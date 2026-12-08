@@ -951,6 +951,22 @@ RESOURCES_RAW: list[Resource] = [
                  F("clicks", "int", readonly=True, list=True),
                  F("is_active", "bool", list=True),
                  CREATED]),
+    Resource("mailboxes", "admin.mailboxes", T("Email addresses", "عناوين البريد", "Adresat e emailit"), "site", "inbox",
+             pk=("address",), label_sql="t.address", default_sort="sort", soft_delete={"is_active": "false"},
+             description=T("VENDII's own addresses read in Dashboard → Inbox. Mail to an unknown address lands in the catch-all. "
+                           "People in 'notify' get a short email when something new arrives.",
+                           "عناوين VENDII التي تُقرأ في الداشبورد ← البريد. أي بريد لعنوان غير معروف يذهب للعنوان الشامل. "
+                           "من في 'notify' يصله تنبيه قصير عند وصول رسالة."),
+             fields=[
+                 F("address", "text", required=True, create_only=True, list=True, max_length=200),
+                 F("name", "text", required=True, list=True, max_length=80,
+                   help=T("Shown as the sender, e.g. VENDII Support.", "يظهر كاسم المرسل، مثل VENDII Support.")),
+                 F("description", "text"),
+                 F("signature", "textarea", help=T("Added under every reply.", "يُضاف تحت كل رد.")),
+                 F("notify_emails", "tags", help=T("Personal emails told about new mail.", "إيميلات شخصية يصلها تنبيه بالبريد الجديد.")),
+                 F("is_catch_all", "bool", list=True),
+                 F("sort", "int", sort=True),
+                 F("is_active", "bool", list=True)]),
     Resource("banner_plans", "ads.banner_plans", T("Banner prices", "أسعار البنرات", "Çmimet e banerëve"), "ads", "ads",
              pk=("key",), label_sql="t.key", default_sort="sort", soft_delete={"is_active": "false"},
              description=T("What a business pays for a banner slot, per duration. The launch discount is applied on top "

@@ -577,6 +577,42 @@
     "sold": "Mark sold"
   },
   "admin": {
+    "inboxNav": "Inbox",
+    "inbox": {
+      "title": "Inbox",
+      "noAccess": "You need the Inbox permission to read the team's mail.",
+      "compose": "New message",
+      "mailboxes": "Mailboxes",
+      "all": "All mail",
+      "status": "Show",
+      "statusName": {
+        "active": "Everything but spam",
+        "open": "Open",
+        "pending": "Waiting for them",
+        "closed": "Closed",
+        "spam": "Spam"
+      },
+      "search": "Search name, email, subject…",
+      "empty": "Nothing here.",
+      "unread": "Unread",
+      "pick": "Pick a conversation",
+      "back": "Back",
+      "close": "Close",
+      "reopen": "Reopen",
+      "spam": "Spam",
+      "by": "by {who}",
+      "replyFrom": "Reply from {box} to {to}",
+      "replyPlaceholder": "Write your reply…",
+      "shortcut": "Ctrl + Enter sends",
+      "sendClose": "Send and close",
+      "send": "Send",
+      "sent": "Sent",
+      "from": "From",
+      "to": "To",
+      "subject": "Subject",
+      "message": "Message",
+      "cancel": "Cancel"
+    },
     "pricingNav": "Pricing",
     "pricing": {
       "title": "Pricing",
