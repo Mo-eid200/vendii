@@ -133,6 +133,17 @@ function Field({ field, value, parentValue, onChange, error, locale }: {
         </div>
       );
     }
+    case "date":
+      // A calendar, never a free-text box: the value is stored as YYYY-MM-DD.
+      return (
+        <div>
+          {label}
+          <input id={id} className={cls} type="date" aria-describedby={describedBy}
+                 value={typeof value === "string" ? value.slice(0, 10) : ""}
+                 onChange={(e) => onChange(e.target.value || undefined)} />
+          {errorEl}
+        </div>
+      );
     case "number":
     case "measure":
       return (
