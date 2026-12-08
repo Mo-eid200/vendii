@@ -422,3 +422,68 @@ img.fade-img[data-loaded="true"] { opacity: 1; }
     transition-duration: 1ms !important; scroll-behavior: auto !important; }
   .lift:hover, .group:hover .drift { transform: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Sector scenes on the homepage (components/home/SectorScenes.tsx)                                */
+/* Ambient motion is slow and quiet; hovering a tile wakes its scene up.                            */
+/* ---------------------------------------------------------------------------------------------- */
+@keyframes sc-twinkle { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+@keyframes sc-glint { 0%, 100% { opacity: .2; translate: 0 0 } 50% { opacity: .95; translate: 6px 0 } }
+@keyframes sc-drift { from { translate: -30px 0 } to { translate: 30px 0 } }
+@keyframes sc-sway { 0%, 100% { rotate: -2.5deg } 50% { rotate: 2.5deg } }
+@keyframes sc-road { from { transform: translateX(0) } to { transform: translateX(-70px) } }
+@keyframes sc-spin { to { rotate: 360deg } }
+@keyframes sc-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
+@keyframes sc-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes sc-steam { 0% { opacity: 0; transform: translateY(4px) } 40% { opacity: .9 } 100% { opacity: 0; transform: translateY(-10px) } }
+@keyframes sc-streak { from { transform: translateX(40px) } to { transform: translateX(-40px) } }
+
+.sc-twinkle { animation: sc-twinkle 3.6s ease-in-out infinite; }
+.sc-citylight { animation: sc-twinkle 6s ease-in-out infinite; }
+.sc-glint { animation: sc-glint 3.2s ease-in-out infinite; }
+.sc-birds, .sc-cloud { animation: sc-drift 14s ease-in-out infinite alternate; }
+/* only the elements that rotate or scale around themselves measure from their own box */
+.sc-sway, .sc-wheel, .sc-check, .sc-bar, .sc-unflip { transform-box: fill-box; }
+.sc-sway { transform-origin: 50% 85%; animation: sc-sway 5s ease-in-out infinite; }
+
+/* homes */
+.sc-win { fill: rgb(255 255 255 / .13); transition: fill .45s ease; }
+.sc-win-on { fill: #ffcf6b; }
+.scene-tile:hover .sc-win { fill: #ffcf6b; }
+.sc-sun { transition: translate 1.4s cubic-bezier(.2,.7,.2,1); }
+.scene-tile:hover .sc-sun { translate: 0 16px; }
+.sc-villa-glass2 { transition: fill .6s ease .3s; }
+.scene-tile:hover .sc-villa-glass2 { fill: #ffc56e; }
+
+/* vehicles */
+.sc-road { animation: sc-road 2.6s linear infinite; }
+.scene-tile:hover .sc-road { animation-duration: .55s; }
+.sc-wheel { transform-origin: center; animation: sc-spin 2.6s linear infinite; }
+.scene-tile:hover .sc-wheel { animation-duration: .5s; }
+.sc-car { animation: sc-bob 3s ease-in-out infinite; transition: translate .9s cubic-bezier(.2,.7,.2,1); }
+.scene-tile:hover .sc-car { translate: 10px 0; animation-duration: .35s; }
+.sc-beam { opacity: .4; transition: opacity .5s ease; }
+.scene-tile:hover .sc-beam { opacity: 1; }
+.sc-headlight { transition: filter .5s ease; }
+.scene-tile:hover .sc-headlight { filter: drop-shadow(0 0 6px #fff6d6); }
+.sc-streaks { opacity: 0; transition: opacity .4s ease; }
+.scene-tile:hover .sc-streaks { opacity: .55; animation: sc-streak .6s linear infinite; }
+
+/* jobs */
+.sc-card { animation: sc-float 4s ease-in-out infinite; transition: translate .6s cubic-bezier(.2,.7,.2,1); }
+.scene-tile:hover .sc-card { translate: -10px 0; }
+.sc-check { transform-origin: center; scale: 0; transition: scale .35s cubic-bezier(.3,1.6,.5,1); }
+.scene-tile:hover .sc-check { scale: 1; }
+.sc-bar { transform-origin: 50% 100%; scale: 1 var(--bar, .5); transition: scale .7s cubic-bezier(.2,.7,.2,1); }
+.scene-tile:hover .sc-bar { scale: 1 1; }
+.sc-ring { stroke-dashoffset: 70; transition: stroke-dashoffset 1s cubic-bezier(.2,.7,.2,1); }
+.scene-tile:hover .sc-ring { stroke-dashoffset: 11; }
+.sc-steam { animation: sc-steam 2.8s ease-out infinite; }
+
+/* the wide jobs tile mirrors in right-to-left pages so the drawing stays clear of the text */
+[dir="rtl"] .sc-flip { transform: scaleX(-1); }
+[dir="rtl"] .sc-flip .sc-unflip { transform-origin: center; transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-tile svg *, .scene-tile:hover svg * { animation: none !important; transition: none !important; }
+}

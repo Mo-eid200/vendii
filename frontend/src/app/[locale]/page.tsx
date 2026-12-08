@@ -2,6 +2,7 @@ import { Briefcase, Building2, Car, MapPin, ShieldCheck, Sparkles, Store } from 
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
 import { MotionRow } from "@/components/home/MotionRow";
+import { SectorScenes } from "@/components/home/SectorScenes";
 import { SmartSearch } from "@/components/SmartSearch";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
@@ -145,77 +146,12 @@ function Hero({ title, subtitle, t }: { title: string; subtitle: string; t: T })
             <SmartSearch examples={examples} />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <Facade href={{ pathname: "/search", query: { sector: "real_estate" } }} label={t("homes")} sub={t("homesSub")} kind="homes" />
-          <Facade href={{ pathname: "/search", query: { sector: "vehicles" } }} label={t("vehicles")} sub={t("vehiclesSub")} kind="vehicles" />
-          <JobsFacade href={{ pathname: "/search", query: { sector: "jobs" } }} label={t("jobs")} sub={t("jobsSub")} />
-        </div>
+        <SectorScenes labels={{ homes: t("homes"), homesSub: t("homesSub"), vehicles: t("vehicles"), vehiclesSub: t("vehiclesSub"), jobs: t("jobs"), jobsSub: t("jobsSub") }} />
       </div>
     </section>
   );
 }
 
-/** The two doors into the marketplace, drawn as a building facade and a road at night. */
-function Facade({ href, label, sub, kind }: {
-  href: { pathname: string; query: Record<string, string> }; label: string; sub: string; kind: "homes" | "vehicles";
-}) {
-  const homes = kind === "homes";
-  const lit = new Set([2, 7, 9, 14, 16, 21]);
-  return (
-    <Link href={href}
-          className={`group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[var(--radius-page)] p-5 text-on-cobalt sm:p-6 ${homes ? "bg-brand-deep" : "bg-[#0f1626]"}`}>
-      <div aria-hidden className="absolute inset-0">
-        {homes ? (
-          <div className="absolute inset-x-5 top-5 grid grid-cols-4 gap-2 sm:inset-x-6 sm:top-6">
-            {Array.from({ length: 24 }, (_, i) => (
-              <span key={i}
-                    className={`aspect-[3/4] rounded-[5px] transition-colors duration-500 ${lit.has(i) ? "bg-signal group-hover:bg-white" : "bg-white/14 group-hover:bg-white/22"}`} />
-            ))}
-          </div>
-        ) : (
-          <svg viewBox="0 0 200 250" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice">
-            <path d="M70 250 L95 60 L105 60 L130 250 Z" fill="rgb(255 255 255 / 0.07)" />
-            {[0, 1, 2, 3, 4].map((i) => (
-              <rect key={i} x={99} y={75 + i * 34} width={2 + i * 0.6} height={14 + i * 3} rx={1}
-                    className="fill-signal transition-transform duration-700 group-hover:translate-y-3" />
-            ))}
-            <circle cx="62" cy="40" r="2" fill="white" opacity="0.6" />
-            <circle cx="150" cy="28" r="1.5" fill="white" opacity="0.5" />
-            <circle cx="170" cy="70" r="1.2" fill="white" opacity="0.4" />
-          </svg>
-        )}
-      </div>
-      <div className="relative">
-        <p className="display flex items-center gap-2 text-2xl font-bold sm:text-[28px]">
-          {homes ? <Building2 size={22} /> : <Car size={22} />} {label}
-        </p>
-        <p className="mt-1 text-sm text-white/75">{sub}</p>
-      </div>
-    </Link>
-  );
-}
-
-/** Jobs: a wide tile under the two sector tiles, drawn as a stack of job cards. */
-function JobsFacade({ href, label, sub }: { href: { pathname: string; query: Record<string, string> }; label: string; sub: string }) {
-  return (
-    <Link href={href}
-          className="group relative col-span-2 flex min-h-36 flex-col justify-end overflow-hidden rounded-[var(--radius-page)] bg-[#12302b] p-5 text-on-cobalt sm:p-6">
-      <div aria-hidden className="absolute inset-y-4 end-4 flex w-[46%] flex-col justify-center gap-2 sm:end-6">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="flex items-center gap-2 rounded-xl bg-white/10 p-2 transition-transform duration-500 group-hover:-translate-x-1.5 rtl:group-hover:translate-x-1.5"
-                style={{ transitionDelay: `${i * 60}ms`, opacity: 1 - i * 0.22 }}>
-            <span className="h-6 w-6 shrink-0 rounded-lg bg-signal" />
-            <span className="flex-1 space-y-1"><span className="block h-1.5 w-3/4 rounded-full bg-white/50" /><span className="block h-1.5 w-1/2 rounded-full bg-white/25" /></span>
-          </span>
-        ))}
-      </div>
-      <div className="relative max-w-[50%]">
-        <p className="display flex items-center gap-2 text-2xl font-bold sm:text-[28px]"><Briefcase size={22} /> {label}</p>
-        <p className="mt-1 text-sm text-white/75">{sub}</p>
-      </div>
-    </Link>
-  );
-}
 
 function TrustStrip({ t }: { t: T }) {
   const items = [
