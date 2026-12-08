@@ -528,6 +528,11 @@
     "bad_format": "Check the format"
   },
   "notify": {
+    "marketing_paid": "Payment received for {code}",
+    "marketing_message": "New message from VENDII marketing ({code})",
+    "marketing_banner_live": "Your banner is ready ({code})",
+    "marketing_delivered": "Your campaign was delivered ({code})",
+    "marketing_ended": "Your campaign {code} has ended",
     "listing_expiring": "Your listing “{title}” ends in {days} days: renew it to keep it up",
     "listing_expired": "Your listing “{title}” has ended: renew it within {purge_days} days or it will be removed",
     "new_message": "New message",
@@ -564,6 +569,7 @@
     "sold": "Mark sold"
   },
   "admin": {
+    "marketingDesk": "Marketing desk",
     "title": "Owner Dashboard",
     "overview": "Overview",
     "catalogTree": "Category tree",
@@ -873,6 +879,7 @@
     "hello": "Your dashboard",
     "newListing": "New listing",
     "nav": {
+      "marketing": "Marketing",
       "overview": "Overview",
       "listings": "My listings",
       "profile": "Public profile",
@@ -1214,6 +1221,7 @@
     "disconnect": "Disconnect"
   },
   "footer": {
+    "advertise": "Advertise",
     "about": "A marketplace for homes, vehicles and jobs, from people and businesses you can check.",
     "buy": "Find",
     "homes": "Homes",
@@ -1852,6 +1860,107 @@
       "offer": "Make an offer",
       "hired": "Mark hired",
       "rejected": "Reject"
+    }
+  },
+  "marketing": {
+    "title": "Advertise on VENDII",
+    "subtitle": "Put your business in front of people looking for homes, cars and jobs in Albania. Banners on the site, campaigns on social media, designed by our team if you like.",
+    "businessOnly": "Advertising is for business accounts.",
+    "switchBusiness": "Switch to your business or create one to order.",
+    "createBusiness": "Business account",
+    "bannersTitle": "Banners on VENDII",
+    "bannersBody": "Pick a place and how long. Several campaigns share a slot and take turns calmly, so every banner gets seen.",
+    "sizes": "Sizes",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "rotation": "Up to {n} campaigns take turns here",
+    "days": "{n} days",
+    "book": "Book this place",
+    "designTitle": "We design it for you",
+    "designBody": "Send us your idea, logo and photos: our designers make the banner in every size, with professional images and promotional copy, within {hours} hours.",
+    "socialTitle": "Social media campaigns",
+    "socialBody": "We publish your listing or brand on VENDII's Facebook, Instagram and TikTok, designed by specialists.",
+    "order": "Order",
+    "delivery": "Ready within {hours} hours",
+    "contactTitle": "Talk to our marketing team",
+    "contactBody": "Something else in mind, a photo shoot or a bigger campaign? Write to us and we'll answer here.",
+    "contactPlaceholder": "Tell us about your business and what you'd like to promote",
+    "send": "Send",
+    "sent": "Thanks: our marketing team will answer in your orders.",
+    "form": {
+      "title": "Book: {place}",
+      "duration": "How long",
+      "start": "Start date",
+      "startHint": "Leave empty to start as soon as it's paid.",
+      "artwork": "Your banner",
+      "ownArt": "I have my banner",
+      "designForMe": "Design it for me (+{price})",
+      "uploadDesktop": "Desktop banner · {w}×{h} px",
+      "uploadMobile": "Mobile banner · {w}×{h} px (optional)",
+      "uploadHint": "PNG or JPG. Keep text and logos away from the edges.",
+      "uploading": "Uploading…",
+      "replace": "Replace",
+      "link": "Where should it lead?",
+      "linkHint": "Your website (https://…) or a page on VENDII such as /u/your-business",
+      "headline": "Short description (for screen readers)",
+      "brief": "What should the banner say?",
+      "briefPlaceholder": "Offer, colours, the photos to use… Attach files in the order chat after paying.",
+      "listing": "About one of your listings (optional)",
+      "total": "Total",
+      "continue": "Continue to payment",
+      "cancel": "Cancel"
+    },
+    "orders": "Marketing",
+    "ordersTitle": "Your campaigns and orders",
+    "noOrders": "No campaigns yet.",
+    "browse": "See advertising options",
+    "status": {
+      "open": "Waiting for our reply",
+      "pending_payment": "Awaiting payment",
+      "in_design": "Our team is designing it",
+      "scheduled": "Scheduled",
+      "live": "Live",
+      "in_progress": "In production",
+      "delivered": "Delivered",
+      "ended": "Ended",
+      "cancelled": "Cancelled"
+    },
+    "kind": {
+      "banner": "Banner",
+      "service": "Package",
+      "inquiry": "Question"
+    },
+    "pay": "Pay {amount}",
+    "payTest": "Pay (test mode)",
+    "paid": "Payment received.",
+    "dueBy": "Ready by {date}",
+    "runs": "{start} – {end}",
+    "result": "Result",
+    "chatTitle": "Conversation with the marketing team",
+    "chatPlaceholder": "Write to the marketing team…",
+    "attach": "Attach an image",
+    "you": "You",
+    "team": "VENDII marketing",
+    "system": {
+      "payment_received_banner_scheduled": "Payment received. Your banner is scheduled and will rotate in its slot.",
+      "payment_received_in_design": "Payment received. Our designers are on it and will deliver within 48 hours.",
+      "payment_received_in_progress": "Payment received. Our team is preparing your campaign.",
+      "marketing_banner_live": "Your banner is ready and scheduled.",
+      "marketing_delivered": "Your campaign was delivered."
+    },
+    "desk": {
+      "title": "Marketing desk",
+      "all": "To do",
+      "business": "Business",
+      "due": "Due",
+      "unread": "{n} new",
+      "deliverTitle": "Hand over the work",
+      "deliverBanner": "Upload the finished banner (desktop, then mobile) and it goes live.",
+      "deliverService": "Add the link to the published campaign and mark it delivered.",
+      "resultLink": "Link to the result (https://…)",
+      "note": "Message to the customer",
+      "deliver": "Deliver",
+      "open": "Open order"
     }
   }
 }

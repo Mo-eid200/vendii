@@ -37,7 +37,7 @@ async def slots(ctx: RequestContext, page: str, sector: str | None) -> list[dict
     locale = ctx.actor.locale
     async with db.read_only() as conn:
         places = await db.fetch_all(
-            conn, "SELECT key, format, max_items, every_n, source, google_client, google_slot FROM ads.placements "
+            conn, "SELECT key, format, sizes, max_items, every_n, source, google_client, google_slot FROM ads.placements "
                   "WHERE is_active AND page = :p AND source <> 'off' AND (sector_key IS NULL OR sector_key = :s) "
                   "AND (countries = '{}' OR :c = ANY(countries)) ORDER BY key", {"p": page, "s": sector, "c": ctx.country})
         out = []
@@ -61,7 +61,7 @@ async def slots(ctx: RequestContext, page: str, sector: str | None) -> list[dict
                     pl["source"] == "google" or (pl["source"] == "house_then_google" and not banners)):
                 google = {"client": pl["google_client"], "slot": pl["google_slot"]}
             if banners or google:
-                out.append({"key": pl["key"], "format": pl["format"], "every_n": pl["every_n"],
+                out.append({"key": pl["key"], "format": pl["format"], "every_n": pl["every_n"], "sizes": pl["sizes"],
                             "banners": banners, "google": google})
     return out
 

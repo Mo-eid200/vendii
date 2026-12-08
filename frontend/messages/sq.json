@@ -528,6 +528,11 @@
     "bad_format": "Kontrollo formatin"
   },
   "notify": {
+    "marketing_paid": "Pagesa u mor për {code}",
+    "marketing_message": "Mesazh i ri nga marketingu VENDII ({code})",
+    "marketing_banner_live": "Baneri juaj është gati ({code})",
+    "marketing_delivered": "Fushata juaj u dorëzua ({code})",
+    "marketing_ended": "Fushata juaj {code} përfundoi",
     "listing_expiring": "Njoftimi “{title}” mbaron pas {days} ditësh: rinovojeni që të mbetet",
     "listing_expired": "Njoftimi “{title}” ka mbaruar: rinovojeni brenda {purge_days} ditëve ose do të hiqet",
     "new_message": "Mesazh i ri",
@@ -564,6 +569,7 @@
     "sold": "Shëno si shitur"
   },
   "admin": {
+    "marketingDesk": "Tavolina e marketingut",
     "title": "Paneli i pronarit",
     "overview": "Përmbledhje",
     "catalogTree": "Pema e kategorive",
@@ -857,6 +863,7 @@
     "hello": "Paneli yt",
     "newListing": "Njoftim i ri",
     "nav": {
+      "marketing": "Marketingu",
       "overview": "Përmbledhje",
       "listings": "Njoftimet e mia",
       "profile": "Profili publik",
@@ -1198,6 +1205,7 @@
     "disconnect": "Shkëput"
   },
   "footer": {
+    "advertise": "Reklamo",
     "about": "Treg për prona, automjete dhe punë, me njerëz dhe biznese që mund t'i verifikoni.",
     "buy": "Gjej",
     "homes": "Prona",
@@ -1836,6 +1844,107 @@
       "offer": "Bëj ofertë",
       "hired": "I punësuar",
       "rejected": "Refuzo"
+    }
+  },
+  "marketing": {
+    "title": "Reklamo në VENDII",
+    "subtitle": "Vendoseni biznesin tuaj para njerëzve që kërkojnë shtëpi, makina dhe punë në Shqipëri. Banerë në faqe dhe fushata në rrjetet sociale, të dizajnuara nga ekipi ynë nëse dëshironi.",
+    "businessOnly": "Reklamat janë për llogaritë e biznesit.",
+    "switchBusiness": "Kaloni te biznesi juaj ose krijoni një për të porositur.",
+    "createBusiness": "Llogari biznesi",
+    "bannersTitle": "Banerë në VENDII",
+    "bannersBody": "Zgjidhni vendin dhe kohëzgjatjen. Disa fushata ndajnë një vend dhe shfaqen me radhë, qetësisht.",
+    "sizes": "Madhësitë",
+    "desktop": "Desktop",
+    "mobile": "Celular",
+    "rotation": "Deri në {n} fushata shfaqen me radhë këtu",
+    "days": "{n} ditë",
+    "book": "Rezervo këtë vend",
+    "designTitle": "E dizajnojmë ne për ju",
+    "designBody": "Na dërgoni idenë, logon dhe fotot: dizajnerët tanë e bëjnë banerin në çdo madhësi, me imazhe dhe tekste profesionale, brenda {hours} orëve.",
+    "socialTitle": "Fushata në rrjetet sociale",
+    "socialBody": "Publikojmë njoftimin ose markën tuaj në Facebook, Instagram dhe TikTok të VENDII, të dizajnuara nga specialistë.",
+    "order": "Porosit",
+    "delivery": "Gati brenda {hours} orëve",
+    "contactTitle": "Flisni me ekipin e marketingut",
+    "contactBody": "Keni diçka tjetër në mendje, një fotosesion apo fushatë më të madhe? Na shkruani dhe do t'ju përgjigjemi këtu.",
+    "contactPlaceholder": "Na tregoni për biznesin tuaj dhe çfarë doni të promovoni",
+    "send": "Dërgo",
+    "sent": "Faleminderit: ekipi i marketingut do t'ju përgjigjet te porositë.",
+    "form": {
+      "title": "Rezervo: {place}",
+      "duration": "Kohëzgjatja",
+      "start": "Data e fillimit",
+      "startHint": "Lëreni bosh që të fillojë sapo të paguhet.",
+      "artwork": "Baneri juaj",
+      "ownArt": "Kam banerin tim",
+      "designForMe": "Dizajnojeni ju (+{price})",
+      "uploadDesktop": "Baner desktop · {w}×{h} px",
+      "uploadMobile": "Baner celular · {w}×{h} px (opsional)",
+      "uploadHint": "PNG ose JPG. Mbani tekstin dhe logot larg skajeve.",
+      "uploading": "Po ngarkohet…",
+      "replace": "Zëvendëso",
+      "link": "Ku duhet të çojë?",
+      "linkHint": "Faqja juaj (https://…) ose një faqe në VENDII si /u/biznesi-juaj",
+      "headline": "Përshkrim i shkurtër (për lexuesit e ekranit)",
+      "brief": "Çfarë duhet të thotë baneri?",
+      "briefPlaceholder": "Oferta, ngjyrat, fotot… Bashkëngjitni skedarë në bisedë pas pagesës.",
+      "listing": "Për një nga njoftimet tuaja (opsional)",
+      "total": "Totali",
+      "continue": "Vazhdo te pagesa",
+      "cancel": "Anulo"
+    },
+    "orders": "Marketingu",
+    "ordersTitle": "Fushatat dhe porositë tuaja",
+    "noOrders": "Ende pa fushata.",
+    "browse": "Shiko mundësitë e reklamimit",
+    "status": {
+      "open": "Në pritje të përgjigjes",
+      "pending_payment": "Në pritje të pagesës",
+      "in_design": "Ekipi po e dizajnon",
+      "scheduled": "E planifikuar",
+      "live": "Aktive",
+      "in_progress": "Në prodhim",
+      "delivered": "E dorëzuar",
+      "ended": "Përfundoi",
+      "cancelled": "Anuluar"
+    },
+    "kind": {
+      "banner": "Baner",
+      "service": "Paketë",
+      "inquiry": "Pyetje"
+    },
+    "pay": "Paguaj {amount}",
+    "payTest": "Paguaj (modalitet testi)",
+    "paid": "Pagesa u mor.",
+    "dueBy": "Gati deri më {date}",
+    "runs": "{start} – {end}",
+    "result": "Rezultati",
+    "chatTitle": "Biseda me ekipin e marketingut",
+    "chatPlaceholder": "Shkruajini ekipit të marketingut…",
+    "attach": "Bashkëngjit një imazh",
+    "you": "Ju",
+    "team": "Marketingu VENDII",
+    "system": {
+      "payment_received_banner_scheduled": "Pagesa u mor. Baneri u planifikua dhe do të shfaqet me radhë në vendin e tij.",
+      "payment_received_in_design": "Pagesa u mor. Dizajnerët tanë po punojnë dhe do ta dorëzojnë brenda 48 orëve.",
+      "payment_received_in_progress": "Pagesa u mor. Ekipi po përgatit fushatën tuaj.",
+      "marketing_banner_live": "Baneri juaj është gati dhe i planifikuar.",
+      "marketing_delivered": "Fushata juaj u dorëzua."
+    },
+    "desk": {
+      "title": "Tavolina e marketingut",
+      "all": "Për t'u bërë",
+      "business": "Biznesi",
+      "due": "Afati",
+      "unread": "{n} të reja",
+      "deliverTitle": "Dorëzo punën",
+      "deliverBanner": "Ngarkoni banerin e përfunduar (desktop, pastaj celular) dhe del live.",
+      "deliverService": "Shtoni lidhjen e fushatës së publikuar dhe shënojeni të dorëzuar.",
+      "resultLink": "Lidhja e rezultatit (https://…)",
+      "note": "Mesazh për klientin",
+      "deliver": "Dorëzo",
+      "open": "Hap porosinë"
     }
   }
 }

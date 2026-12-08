@@ -487,3 +487,24 @@ img.fade-img[data-loaded="true"] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .scene-tile svg *, .scene-tile:hover svg * { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Ad slots: campaigns sharing a slot take turns with a slow crossfade and a few pixels of drift.  */
+/* ---------------------------------------------------------------------------------------------- */
+.ad-stage { display: grid; grid-template: 1fr / 1fr; }
+.ad-frame {
+  grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translateX(14px) scale(1.01);
+  transition: opacity 1.1s cubic-bezier(.4, 0, .2, 1), transform 1.6s cubic-bezier(.2, .7, .2, 1), visibility 0s linear 1.1s;
+}
+[dir="rtl"] .ad-frame { transform: translateX(-14px) scale(1.01); }
+.ad-frame[data-on="true"] {
+  opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+  transition: opacity 1.1s cubic-bezier(.4, 0, .2, 1), transform 1.6s cubic-bezier(.2, .7, .2, 1), visibility 0s;
+}
+.ad-creative { aspect-ratio: var(--ad-ratio-m, 9 / 5); }
+@media (min-width: 640px) { .ad-creative { aspect-ratio: var(--ad-ratio-d, 6 / 1); } }
+.ad-creative > .ad-frame { height: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .ad-frame, .ad-frame[data-on="true"], [dir="rtl"] .ad-frame { transform: none; transition: opacity .4s linear, visibility 0s; }
+}

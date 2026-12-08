@@ -39,6 +39,7 @@ export function Footer() {
           [t("import"), "/sell?import=1"],
           [t("pricing"), "/pricing"],
           [t("business"), { pathname: "/pricing", query: { for: "business" } }],
+          [t("advertise"), "/advertise"],
           [t("dashboard"), "/account"],
         ]} />
 

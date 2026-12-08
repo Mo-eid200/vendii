@@ -116,6 +116,7 @@
     }
   },
   "footer": {
+    "advertise": "Pubblicità",
     "about": "Un marketplace di case, veicoli e lavoro, con persone e aziende verificabili.",
     "buy": "Trova",
     "homes": "Case",
@@ -271,6 +272,7 @@
     "renewFailed": "Non siamo riusciti a rinnovare l'annuncio. Riprova.",
     "endsIn": "{days, plural, =0 {Scade oggi} one {Scade tra # giorno} other {Scade tra # giorni}}",
     "nav": {
+      "marketing": "Marketing",
       "assistant": "Assistente",
       "messenger": "Impostazioni chat",
       "workspace": "Spazio del team",
@@ -315,6 +317,11 @@
     "close": "Chiudi aiuto"
   },
   "notify": {
+    "marketing_paid": "Pagamento ricevuto per {code}",
+    "marketing_message": "Nuovo messaggio dal marketing VENDII ({code})",
+    "marketing_banner_live": "Il tuo banner è pronto ({code})",
+    "marketing_delivered": "La tua campagna è stata consegnata ({code})",
+    "marketing_ended": "La tua campagna {code} è terminata",
     "listing_expiring": "Il tuo annuncio “{title}” scade tra {days} giorni: rinnovalo per tenerlo online",
     "listing_expired": "Il tuo annuncio “{title}” è scaduto: rinnovalo entro {purge_days} giorni o verrà rimosso",
     "team_message": "{sender} in {business}: {preview}",
@@ -456,6 +463,7 @@
     "unreachable": "Lo spazio non risponde. Aggiorna la pagina tra poco."
   },
   "admin": {
+    "marketingDesk": "Desk marketing",
     "uploadImage": "Carica immagine",
     "uploading": "Caricamento…",
     "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
@@ -815,6 +823,107 @@
       "offer": "Fai un'offerta",
       "hired": "Assunto",
       "rejected": "Rifiuta"
+    }
+  },
+  "marketing": {
+    "title": "Fai pubblicità su VENDII",
+    "subtitle": "Metti la tua attività davanti a chi cerca casa, auto e lavoro in Albania. Banner sul sito e campagne social, progettati dal nostro team se vuoi.",
+    "businessOnly": "La pubblicità è per gli account business.",
+    "switchBusiness": "Passa alla tua attività o creane una per ordinare.",
+    "createBusiness": "Account business",
+    "bannersTitle": "Banner su VENDII",
+    "bannersBody": "Scegli lo spazio e la durata. Più campagne condividono uno spazio e si alternano con calma.",
+    "sizes": "Formati",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "rotation": "Fino a {n} campagne si alternano qui",
+    "days": "{n} giorni",
+    "book": "Prenota questo spazio",
+    "designTitle": "Lo progettiamo noi",
+    "designBody": "Inviaci idea, logo e foto: i nostri designer creano il banner in ogni formato, con immagini e testi professionali, entro {hours} ore.",
+    "socialTitle": "Campagne social",
+    "socialBody": "Pubblichiamo il tuo annuncio o marchio su Facebook, Instagram e TikTok di VENDII, curato da specialisti.",
+    "order": "Ordina",
+    "delivery": "Pronto entro {hours} ore",
+    "contactTitle": "Parla con il nostro team marketing",
+    "contactBody": "Hai in mente altro, un servizio fotografico o una campagna più grande? Scrivici e ti rispondiamo qui.",
+    "contactPlaceholder": "Raccontaci la tua attività e cosa vuoi promuovere",
+    "send": "Invia",
+    "sent": "Grazie: il team marketing ti risponderà nei tuoi ordini.",
+    "form": {
+      "title": "Prenota: {place}",
+      "duration": "Durata",
+      "start": "Data di inizio",
+      "startHint": "Lascia vuoto per partire appena pagato.",
+      "artwork": "Il tuo banner",
+      "ownArt": "Ho il mio banner",
+      "designForMe": "Progettatelo voi (+{price})",
+      "uploadDesktop": "Banner desktop · {w}×{h} px",
+      "uploadMobile": "Banner mobile · {w}×{h} px (facoltativo)",
+      "uploadHint": "PNG o JPG. Tieni testi e loghi lontani dai bordi.",
+      "uploading": "Caricamento…",
+      "replace": "Sostituisci",
+      "link": "Dove deve portare?",
+      "linkHint": "Il tuo sito (https://…) o una pagina su VENDII come /u/tua-attivita",
+      "headline": "Breve descrizione (per gli screen reader)",
+      "brief": "Cosa deve dire il banner?",
+      "briefPlaceholder": "Offerta, colori, foto da usare… Allega file nella chat dopo il pagamento.",
+      "listing": "Su uno dei tuoi annunci (facoltativo)",
+      "total": "Totale",
+      "continue": "Vai al pagamento",
+      "cancel": "Annulla"
+    },
+    "orders": "Marketing",
+    "ordersTitle": "Le tue campagne e ordini",
+    "noOrders": "Ancora nessuna campagna.",
+    "browse": "Vedi le opzioni pubblicitarie",
+    "status": {
+      "open": "In attesa di risposta",
+      "pending_payment": "In attesa di pagamento",
+      "in_design": "Il team lo sta progettando",
+      "scheduled": "Programmato",
+      "live": "Online",
+      "in_progress": "In produzione",
+      "delivered": "Consegnato",
+      "ended": "Terminato",
+      "cancelled": "Annullato"
+    },
+    "kind": {
+      "banner": "Banner",
+      "service": "Pacchetto",
+      "inquiry": "Domanda"
+    },
+    "pay": "Paga {amount}",
+    "payTest": "Paga (modalità test)",
+    "paid": "Pagamento ricevuto.",
+    "dueBy": "Pronto entro il {date}",
+    "runs": "{start} – {end}",
+    "result": "Risultato",
+    "chatTitle": "Conversazione con il team marketing",
+    "chatPlaceholder": "Scrivi al team marketing…",
+    "attach": "Allega un'immagine",
+    "you": "Tu",
+    "team": "Marketing VENDII",
+    "system": {
+      "payment_received_banner_scheduled": "Pagamento ricevuto. Il banner è programmato e ruoterà nel suo spazio.",
+      "payment_received_in_design": "Pagamento ricevuto. I nostri designer sono al lavoro e consegneranno entro 48 ore.",
+      "payment_received_in_progress": "Pagamento ricevuto. Il team sta preparando la tua campagna.",
+      "marketing_banner_live": "Il tuo banner è pronto e programmato.",
+      "marketing_delivered": "La tua campagna è stata consegnata."
+    },
+    "desk": {
+      "title": "Desk marketing",
+      "all": "Da fare",
+      "business": "Attività",
+      "due": "Scadenza",
+      "unread": "{n} nuovi",
+      "deliverTitle": "Consegna il lavoro",
+      "deliverBanner": "Carica il banner finito (desktop, poi mobile) e va online.",
+      "deliverService": "Aggiungi il link della campagna pubblicata e segnala come consegnata.",
+      "resultLink": "Link al risultato (https://…)",
+      "note": "Messaggio al cliente",
+      "deliver": "Consegna",
+      "open": "Apri ordine"
     }
   }
 }

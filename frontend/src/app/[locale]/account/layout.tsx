@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutDashboard, LayoutList,
-  MessageCircleMore, MessagesSquare, Plus, ShieldCheck, UserRound, UsersRound, type LucideIcon,
-} from "lucide-react";
+import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutDashboard, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
@@ -40,6 +37,7 @@ const BUSINESS: NavItem[] = [
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
   { href: "/account/workspace", key: "workspace", icon: Briefcase },
+  { href: "/account/marketing", key: "marketing", icon: Megaphone },
   { href: "/account/plan", key: "businessPlan", icon: CreditCard, manage: true },
 ];
 
