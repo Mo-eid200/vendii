@@ -87,7 +87,7 @@ function SellPage() {
     if (d.photos.length) {
       setPhotos(d.photos.map((id) => ({ assetId: id, previewUrl: "", status: "done" as const })));
       void Promise.all(d.photos.map((id) => api<{ urls: Record<string, string> }>(`/v1/media/${id}`).then(
-        (a): UploadedPhoto | null => ({ assetId: id, previewUrl: a.urls.thumb ?? a.urls.card ?? Object.values(a.urls)[0] ?? "", status: "done" }),
+        (a): UploadedPhoto | null => ({ assetId: id, previewUrl: a.urls.card_640 ?? a.urls.thumb_320 ?? Object.values(a.urls)[0] ?? "", status: "done" }),
       ).catch((): UploadedPhoto | null => null))).then((list) => setPhotos(list.filter((x): x is UploadedPhoto => x !== null)));
     }
   }, [storeKey, restored]);

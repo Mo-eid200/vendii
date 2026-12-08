@@ -45,13 +45,14 @@ async def slots(ctx: RequestContext, page: str, sector: str | None) -> list[dict
             banners: list[dict[str, Any]] = []
             if pl["source"] in {"house", "house_then_google"}:
                 rows = await db.fetch_all(
-                    conn, "SELECT id, title_i18n, body_i18n, cta_i18n, image_url, link_url, tone, sponsor, weight "
+                    conn, "SELECT id, kind, title_i18n, body_i18n, cta_i18n, image_url, image_mobile_url, alt_text, link_url, tone, sponsor, weight "
                           "FROM ads.house_banners WHERE placement_key = :k AND is_active AND starts_at <= now() "
                           "AND (ends_at IS NULL OR ends_at > now()) AND (countries = '{}' OR :c = ANY(countries)) "
                           "AND (locales = '{}' OR :l = ANY(locales)) AND (sectors = '{}' OR :s = ANY(sectors))",
                     {"k": pl["key"], "c": ctx.country, "l": locale, "s": sector})
                 banners = [{
-                    "id": b["id"], "title": _loc(b["title_i18n"], locale), "body": _loc(b["body_i18n"], locale),
+                    "id": b["id"], "kind": b["kind"], "image_mobile_url": b["image_mobile_url"], "alt": b["alt_text"] or "",
+                    "title": _loc(b["title_i18n"], locale), "body": _loc(b["body_i18n"], locale),
                     "cta": _loc(b["cta_i18n"], locale), "image_url": b["image_url"], "tone": b["tone"],
                     "sponsor": b["sponsor"], "href": f"/v1/ads/c/{b['id']}", "internal": b["link_url"].startswith("/"),
                 } for b in pick_weighted(rows, int(pl["max_items"]))]

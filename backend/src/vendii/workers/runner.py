@@ -33,6 +33,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("trust_scores", 900, "vendii.modules.trust.service:recompute_recent"),
     ("promotions", 60, "vendii.modules.promotions.service:refresh_all"),
     ("plans", 300, "vendii.modules.billing.service:tick"),
+    ("marketing", 60, "vendii.modules.marketing.service:tick"),  # campaigns start and end
     ("listing_lifetime", 300, "vendii.modules.listing.lifetime:tick"),  # remind, expire, remove
 ]
 
