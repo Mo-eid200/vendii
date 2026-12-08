@@ -267,6 +267,9 @@
     }
   },
   "account": {
+    "renew": "Rinnova",
+    "renewFailed": "Non siamo riusciti a rinnovare l'annuncio. Riprova.",
+    "endsIn": "{days, plural, =0 {Scade oggi} one {Scade tra # giorno} other {Scade tra # giorni}}",
     "nav": {
       "assistant": "Assistente",
       "messenger": "Impostazioni chat",
@@ -312,6 +315,8 @@
     "close": "Chiudi aiuto"
   },
   "notify": {
+    "listing_expiring": "Il tuo annuncio “{title}” scade tra {days} giorni: rinnovalo per tenerlo online",
+    "listing_expired": "Il tuo annuncio “{title}” è scaduto: rinnovalo entro {purge_days} giorni o verrà rimosso",
     "team_message": "{sender} in {business}: {preview}",
     "quota_reached": "{metric, select, agent_negotiations {Le trattative dell'agente di questo mese sono esaurite} other {I crediti AI di questo mese sono esauriti}}",
     "plan_active": "Il tuo piano è attivo",

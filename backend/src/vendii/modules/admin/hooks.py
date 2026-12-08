@@ -16,7 +16,6 @@ from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, InvalidTransition, NotFound, ValidationFailed
 from vendii.core.outbox import emit
-from vendii.core.platform_settings import setting_int
 
 Row = dict[str, Any]
 Before = Callable[[AsyncConnection, RequestContext, str, Row, Row | None], Awaitable[Row]]
@@ -352,8 +351,9 @@ async def _listing_status(conn: AsyncConnection, ctx: RequestContext, row: Row, 
         conn, "UPDATE listing.listings SET status = :s, status_reason = :r, "
               "published_at = CASE WHEN :s = 'active' THEN coalesce(published_at, now()) ELSE published_at END, "
               "expires_at = CASE WHEN :s = 'active' AND (expires_at IS NULL OR expires_at < now()) "
-              "  THEN now() + make_interval(days => :days) ELSE expires_at END WHERE id = :id",
-        {"s": to, "r": reason, "id": row["id"], "days": await setting_int(conn, "listing.default_expiry_days", 60)})
+              "  THEN now() + make_interval(days => :days) ELSE expires_at END, "
+              "expiry_reminded_at = CASE WHEN :s = 'active' THEN NULL ELSE expiry_reminded_at END WHERE id = :id",
+        {"s": to, "r": reason, "id": row["id"], "days": await _lifetime(conn, row["id"])})
     await emit(conn, ctx, event_type=f"listing.{'published' if to == 'active' else to}", aggregate_type="listing",
                aggregate_id=row["id"], payload={"by": "staff", "reason": reason})
     if notify_key:
@@ -542,3 +542,10 @@ def is_uuid(v: Any) -> bool:
     except ValueError:
         return False
     return True
+
+
+async def _lifetime(conn, listing_id):  # type: ignore[no-untyped-def]
+    from vendii.modules.listing.lifetime import lifetime_days
+
+    r = await db.fetch_one(conn, "SELECT account_id, sector_key FROM listing.listings WHERE id = :id", {"id": listing_id})
+    return await lifetime_days(conn, r["account_id"], r["sector_key"]) if r else 30

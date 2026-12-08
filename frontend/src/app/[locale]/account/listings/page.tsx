@@ -40,6 +40,18 @@ function AccountListings() {
   const [opened, setOpened] = useState<Set<string>>(() => new Set(sp.get("open") ? [sp.get("open")!] : []));
   const rows = useQuery({ queryKey: ["mine", tab], queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab } }) });
 
+  const renewId = sp.get("renew");
+  const [renewing, setRenewing] = useState<string | null>(null);
+  const [renewError, setRenewError] = useState<string | null>(null);
+  async function renew(id: string) {
+    setRenewing(id); setRenewError(null);
+    await api(`/v1/listings/${id}/renew`, { method: "POST" })
+      .catch((e: { message?: string }) => setRenewError(e?.message ?? t("renewFailed")));
+    setRenewing(null);
+    await qc.invalidateQueries({ queryKey: ["mine"] });
+  }
+  const daysLeft = (iso: string | null) => (iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000) : null);
+
   async function setStatus(id: string, status: string) {
     await api(`/v1/listings/${id}/status`, { method: "POST", body: { status } }).catch(() => undefined);
     await qc.invalidateQueries({ queryKey: ["mine"] });
@@ -58,6 +70,7 @@ function AccountListings() {
           </button>
         ))}
       </div>
+      {renewError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{renewError}</p>}
       {rows.isLoading && <div className="skeleton h-24" />}
       {rows.data?.length === 0 && (
         <div className="panel p-10 text-center">
@@ -67,12 +80,17 @@ function AccountListings() {
       )}
       <ul className="space-y-3">
         {rows.data?.map((r) => (
-          <li key={r.id} className="panel">
+          <li key={r.id} className={`panel ${renewId === r.id ? "ring-2 ring-cobalt" : ""}`}>
             <div className="flex flex-wrap items-center gap-4 p-4">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className={`badge h-6 px-2 text-xs ${STATUS_STYLE[r.status] ?? "bg-canvas text-ink-soft"}`}>{t(`status.${r.status}`)}</span>
                   {r.quality_score != null && <span className="text-xs text-ink-soft">{t("quality", { q: r.quality_score })}</span>}
+                  {r.status === "active" && (daysLeft(r.expires_at) ?? 99) <= 14 && (
+                    <span className={`text-xs font-semibold ${(daysLeft(r.expires_at) ?? 99) <= 3 ? "text-danger" : "text-ink-soft"}`}>
+                      {t("endsIn", { days: Math.max(0, daysLeft(r.expires_at) ?? 0) })}
+                    </span>
+                  )}
                 </div>
                 <Link href={`/l/${r.public_code}`} className="mt-1 block truncate font-semibold hover:text-cobalt">{r.title || t("untitled")}</Link>
                 <p className="text-sm text-ink-soft tabular">{formatMoney({ amount: r.price_amount, currency: r.price_currency }, locale) ?? "—"}</p>
@@ -97,7 +115,12 @@ function AccountListings() {
                   <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
                 )}
                 {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}
-                {(r.status === "paused" || r.status === "expired") && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}
+                {r.status === "paused" && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}
+                {(r.status === "expired" || (r.status === "active" && (daysLeft(r.expires_at) ?? 99) <= 14)) && (
+                  <button className="chip border-transparent bg-trust text-white hover:opacity-90" disabled={renewing === r.id} onClick={() => void renew(r.id)}>
+                    {t("renew")}
+                  </button>
+                )}
                 {["active", "under_offer", "reserved"].includes(r.status) && <button className="chip" onClick={() => void setStatus(r.id, "sold")}>{tm("sold")}</button>}
                 <button className="btn-icon" aria-expanded={open === r.id} aria-label={t("details")} onClick={() => { setOpened((o) => new Set(o).add(r.id)); setOpen(open === r.id ? null : r.id); }}>
                   <ChevronDown size={18} className={`transition-transform ${open === r.id ? "rotate-180" : ""}`} />

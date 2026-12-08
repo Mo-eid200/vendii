@@ -528,6 +528,8 @@
     "bad_format": "Check the format"
   },
   "notify": {
+    "listing_expiring": "Your listing “{title}” ends in {days} days: renew it to keep it up",
+    "listing_expired": "Your listing “{title}” has ended: renew it within {purge_days} days or it will be removed",
     "new_message": "New message",
     "offer_received": "You received an offer",
     "saved_search_match": "New match for “{saved_search}”",
@@ -864,6 +866,9 @@
     "more": "Show more"
   },
   "account": {
+    "renew": "Renew",
+    "renewFailed": "We couldn't renew this listing. Try again.",
+    "endsIn": "{days, plural, =0 {Ends today} one {Ends in # day} other {Ends in # days}}",
     "menu": "Account",
     "hello": "Your dashboard",
     "newListing": "New listing",

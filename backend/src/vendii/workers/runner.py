@@ -16,10 +16,6 @@ from vendii.workers.relay import run_relay
 
 PERIODIC: list[tuple[str, int, str]] = [
     ("release_holds", 60, "SELECT booking.release_expired_holds()"),
-    ("expire_listings", 300,
-     "WITH x AS (UPDATE listing.listings SET status = 'expired' WHERE status = 'active' AND expires_at < now() "
-     "RETURNING id) INSERT INTO core.outbox_events (event_type, aggregate_type, aggregate_id, actor_kind) "
-     "SELECT 'listing.expired', 'listing', id, 'system' FROM x"),
     ("expire_offers", 300,
      "UPDATE negotiation.offers SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now()"),
     ("cleanup_idempotency", 3600, "DELETE FROM core.idempotency_keys WHERE expires_at < now()"),
@@ -37,6 +33,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("trust_scores", 900, "vendii.modules.trust.service:recompute_recent"),
     ("promotions", 60, "vendii.modules.promotions.service:refresh_all"),
     ("plans", 300, "vendii.modules.billing.service:tick"),
+    ("listing_lifetime", 300, "vendii.modules.listing.lifetime:tick"),  # remind, expire, remove
 ]
 
 

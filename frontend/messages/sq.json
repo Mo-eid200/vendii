@@ -528,6 +528,8 @@
     "bad_format": "Kontrollo formatin"
   },
   "notify": {
+    "listing_expiring": "Njoftimi “{title}” mbaron pas {days} ditësh: rinovojeni që të mbetet",
+    "listing_expired": "Njoftimi “{title}” ka mbaruar: rinovojeni brenda {purge_days} ditëve ose do të hiqet",
     "new_message": "Mesazh i ri",
     "offer_received": "Morët një ofertë",
     "saved_search_match": "Përputhje e re për “{saved_search}”",
@@ -848,6 +850,9 @@
     "more": "Shfaq më shumë"
   },
   "account": {
+    "renew": "Rinovo",
+    "renewFailed": "Nuk e rinovuam dot njoftimin. Provo përsëri.",
+    "endsIn": "{days, plural, =0 {Mbaron sot} one {Mbaron pas # dite} other {Mbaron pas # ditësh}}",
     "menu": "Llogaria",
     "hello": "Paneli yt",
     "newListing": "Njoftim i ri",

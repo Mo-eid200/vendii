@@ -45,6 +45,12 @@ async def publish(listing_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) ->
     return await service.publish(settings, ctx, listing_id)
 
 
+@router.post("/v1/listings/{listing_id}/renew", response_model=s.ListingOut)
+async def renew(listing_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
+    """Another full term: 30 days, or 6 months with a paid plan."""
+    return await service.renew(settings, ctx, listing_id)
+
+
 @router.post("/v1/listings/{listing_id}/status", response_model=s.ListingOut)
 async def status(listing_id: uuid.UUID, body: s.StatusChange, ctx: UserCtx, settings: SettingsDep) -> s.ListingOut:
     return await service.change_status(settings, ctx, listing_id, body)

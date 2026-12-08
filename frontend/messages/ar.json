@@ -528,6 +528,8 @@
     "bad_format": "تحقق من الصيغة"
   },
   "notify": {
+    "listing_expiring": "إعلانك «{title}» ينتهي خلال {days} أيام: جدّده ليبقى منشورًا",
+    "listing_expired": "انتهى إعلانك «{title}»: جدّده خلال {purge_days} أيام وإلا سيُحذف",
     "new_message": "رسالة جديدة",
     "offer_received": "وصلك عرض",
     "saved_search_match": "نتيجة جديدة لـ «{saved_search}»",
@@ -864,6 +866,9 @@
     "more": "عرض المزيد"
   },
   "account": {
+    "renew": "تجديد",
+    "renewFailed": "تعذّر تجديد الإعلان. حاول مرة أخرى.",
+    "endsIn": "{days, plural, =0 {ينتهي اليوم} one {ينتهي خلال يوم} other {ينتهي خلال # أيام}}",
     "menu": "الحساب",
     "hello": "لوحة التحكم",
     "newListing": "إعلان جديد",

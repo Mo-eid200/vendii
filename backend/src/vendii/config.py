@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     # Product
     default_country: str = "AL"
     default_locale: str = "en"
-    listing_expiry_days: int = 60
+    listing_expiry_days: int = 30
 
     # AI (OpenQCore)
     ai_base_url: str = ""

@@ -310,21 +310,45 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
             if published_before < review_first_n:
                 target = "pending_review"
         domain.check_transition(cur["status"], target, "system" if target == "pending_review" else "owner")
-        days = await setting_int(conn, "listing.default_expiry_days", settings.listing_expiry_days, lo=1, hi=365)
-        # A sector can run shorter or longer than the default (job posts: 30 days).
-        days = await setting_int(conn, f"listing.expiry_days.{cur['sector_key']}", days, lo=1, hi=365)
+        # Free listings run 30 days, paid plans 6 months; a sector can run its own length (job posts).
+        from vendii.modules.listing.lifetime import lifetime_days
+
+        days = await lifetime_days(conn, cur["account_id"], cur["sector_key"], settings.listing_expiry_days)
         expiry = datetime.now(UTC) + timedelta(days=days)
         await db.execute(
             conn,
             "UPDATE listing.listings SET status = :st, status_reason = NULL, schema_version = :sv, "
             "published_at = CASE WHEN :st = 'active' THEN coalesce(published_at, now()) ELSE published_at END, "
-            "expires_at = :exp, bumped_at = now() WHERE id = :id",
+            "expires_at = :exp, expiry_reminded_at = NULL, bumped_at = now() WHERE id = :id",
             {"st": target, "sv": schema["version"], "exp": expiry, "id": listing_id})
         await _write_projections(conn, listing_id, schema["json_schema"], cur["transaction_type"], cur["attributes"])
         await _rescore(conn, listing_id)
         await emit(conn, ctx, event_type="listing.published" if target == "active" else "listing.submitted_for_review",
                    aggregate_type="listing", aggregate_id=listing_id,
                    payload={"category_path": cur["category_path"], "transaction_type": cur["transaction_type"]})
+    return await get(settings, ctx, listing_id)
+
+
+async def renew(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) -> s.ListingOut:
+    """Keep a listing up for another full term: an ended listing goes live again (every publish check re-runs),
+    a live one that ends within two weeks restarts its clock."""
+    from vendii.modules.listing.lifetime import lifetime_days
+
+    async with db.read_only() as conn:
+        current = await _load(conn, listing_id)
+    if current["status"] in {"expired", "paused", "draft"}:
+        return await publish(settings, ctx, listing_id)
+    async with db.transaction(ctx) as conn:
+        cur = await _load(conn, listing_id, lock=True)
+        await _role(conn, ctx, cur, "edit_listing")
+        if cur["status"] not in domain.PUBLIC:
+            raise ValidationFailed(f"a {cur['status']} listing cannot be renewed", code="not_renewable")
+        if cur["expires_at"] and cur["expires_at"] > datetime.now(UTC) + timedelta(days=14):
+            raise ValidationFailed("this listing does not need renewing yet", code="renew_too_early")
+        days = await lifetime_days(conn, cur["account_id"], cur["sector_key"], settings.listing_expiry_days)
+        await db.execute(conn, "UPDATE listing.listings SET expires_at = now() + make_interval(days => :d), "
+                               "expiry_reminded_at = NULL, bumped_at = now() WHERE id = :id", {"d": days, "id": listing_id})
+        await emit(conn, ctx, event_type="listing.renewed", aggregate_type="listing", aggregate_id=listing_id, payload={"days": days})
     return await get(settings, ctx, listing_id)
 
 
