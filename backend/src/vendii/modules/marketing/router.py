@@ -9,7 +9,10 @@ from typing import Any, Literal
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit, require_staff
+from vendii.core.context import RequestContext
+from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.core.errors import Forbidden
+from vendii.modules.admin.router import Staff
 from vendii.modules.marketing import service
 
 router = APIRouter(tags=["marketing"])
@@ -77,23 +80,31 @@ async def message(order_id: uuid.UUID, body: MessageIn, ctx: UserCtx, settings: 
     return await service.customer_message(settings, ctx, order_id, body.body, body.asset_id)
 
 
-# --- the marketing desk ---------------------------------------------------------------------------------------
+# --- the marketing desk (dashboard staff: same sign-in rules as the rest of the dashboard) ----------------------
 
-@router.get("/v1/admin/marketing/orders", dependencies=[require_staff("ads.read")])
-async def desk(status: str | None = Query(default=None, max_length=20)) -> list[dict[str, Any]]:
+def _need(ctx: RequestContext, permission: str) -> None:
+    if not ctx.actor.has_staff(permission):
+        raise Forbidden("the marketing desk needs the ads permission", code="staff_permission")
+
+@router.get("/v1/admin/marketing/orders")
+async def desk(ctx: Staff, status: str | None = Query(default=None, max_length=20)) -> list[dict[str, Any]]:
+    _need(ctx, "ads.read")
     return await service.desk_orders(status)
 
 
-@router.get("/v1/admin/marketing/orders/{order_id}", dependencies=[require_staff("ads.read")])
-async def desk_one(order_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+@router.get("/v1/admin/marketing/orders/{order_id}")
+async def desk_one(order_id: uuid.UUID, ctx: Staff) -> dict[str, Any]:
+    _need(ctx, "ads.read")
     return await service.desk_order(ctx, order_id)
 
 
-@router.post("/v1/admin/marketing/orders/{order_id}/messages", dependencies=[require_staff("ads.write")])
-async def desk_message(order_id: uuid.UUID, body: MessageIn, ctx: UserCtx) -> dict[str, Any]:
+@router.post("/v1/admin/marketing/orders/{order_id}/messages")
+async def desk_message(order_id: uuid.UUID, body: MessageIn, ctx: Staff) -> dict[str, Any]:
+    _need(ctx, "ads.write")
     return await service.staff_message(ctx, order_id, body.body, body.asset_id)
 
 
-@router.post("/v1/admin/marketing/orders/{order_id}/deliver", dependencies=[require_staff("ads.write")])
-async def desk_deliver(order_id: uuid.UUID, body: DeliverIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+@router.post("/v1/admin/marketing/orders/{order_id}/deliver")
+async def desk_deliver(order_id: uuid.UUID, body: DeliverIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "ads.write")
     return await service.deliver(settings, ctx, order_id, body.model_dump())

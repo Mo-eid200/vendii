@@ -468,12 +468,16 @@
     "unreachable": "Lo spazio non risponde. Aggiorna la pagina tra poco."
   },
   "admin": {
+    "pricingNav": "Prezzi",
     "marketingDesk": "Desk marketing",
     "uploadImage": "Carica immagine",
     "uploading": "Caricamento…",
     "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
   },
   "sell": {
+    "draftSaved": "Hai un annuncio non finito",
+    "draftUntitled": "Annuncio senza titolo",
+    "draftContinue": "Riprendi da dove eri rimasto (passo {step} di 4)",
     "rentPeriod": "L'affitto è calcolato per",
     "rentPeriodHint": "Il prezzo inserito vale per un giorno, una settimana, un mese o un anno.",
     "rentPeriods": {

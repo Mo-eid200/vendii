@@ -170,6 +170,9 @@
     "appliedAlready": "Ke aplikuar — hap chat-in"
   },
   "sell": {
+    "draftSaved": "Keni një njoftim të papërfunduar",
+    "draftUntitled": "Njoftim pa titull",
+    "draftContinue": "Vazhdoni ku e latë (hapi {step} nga 4)",
     "title": "Shto njoftim",
     "step": "Hapi {n} nga {total}",
     "category": "Çfarë po shet?",
@@ -569,6 +572,7 @@
     "sold": "Shëno si shitur"
   },
   "admin": {
+    "pricingNav": "Çmimet",
     "marketingDesk": "Tavolina e marketingut",
     "title": "Paneli i pronarit",
     "overview": "Përmbledhje",

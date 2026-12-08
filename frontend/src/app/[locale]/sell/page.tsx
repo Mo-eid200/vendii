@@ -75,12 +75,17 @@ function SellPage() {
   // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
   const storeKey = session ? `vendii.sell.draft.${session.account_id}` : null;
   const [restored, setRestored] = useState(false);
+  // A saved draft is offered on the first screen (continue it, or start a new listing); it never takes over.
+  const [saved, setSaved] = useState<SellDraft | null>(null);
   useEffect(() => {
     if (!storeKey || restored) return;
     setRestored(true);
-    const d = readDraft(storeKey);
-    if (!d) return;
-    setStart(d.start); setStep(d.step); setChoice(d.choice); setTitle(d.title); setDescription(d.description);
+    if (sp.get("import")) return;
+    setSaved(readDraft(storeKey));
+  }, [storeKey, restored, sp]);
+  function resumeDraft(d: SellDraft) {
+    setSaved(null);
+    setStart(d.start === "choose" ? "form" : d.start); setStep(d.step); setChoice(d.choice); setTitle(d.title); setDescription(d.description);
     setSummary(d.summary); setPrice(d.price); setCurrency(d.currency); setSalaryPeriod(d.salaryPeriod);
     setAttrs(d.attrs); setLocation(d.location); setCover(d.cover); setContact(d.contact); setScreening(d.screening);
     setPin(d.pin); setSource(d.source); setDraftKey(d.draftKey); setListingId(d.listingId);
@@ -90,7 +95,12 @@ function SellPage() {
         (a): UploadedPhoto | null => ({ assetId: id, previewUrl: a.urls.card_640 ?? a.urls.thumb_320 ?? Object.values(a.urls)[0] ?? "", status: "done" }),
       ).catch((): UploadedPhoto | null => null))).then((list) => setPhotos(list.filter((x): x is UploadedPhoto => x !== null)));
     }
-  }, [storeKey, restored]);
+  }
+  /** Starting fresh (by hand or by import) forgets the old draft. */
+  function startFresh(mode: "form" | "import") {
+    if (saved) { clearDraft(); setSaved(null); }
+    setStart(mode);
+  }
   useEffect(() => {
     if (!storeKey || !restored || start === "choose") return;
     const id = setTimeout(() => writeDraft(storeKey, {
@@ -242,12 +252,20 @@ function SellPage() {
         <PublishingAs />
         {start === "choose" ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <button type="button" onClick={() => setStart("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
+            {saved && (
+              <button type="button" onClick={() => resumeDraft(saved)}
+                      className="card flex flex-col items-start gap-3 border-2 border-trust p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)] sm:col-span-2">
+                <span className="text-sm font-semibold text-trust">{t("draftSaved")}</span>
+                <span className="text-lg font-bold" dir="auto">{saved.title.trim() || t("draftUntitled")}</span>
+                <span className="text-ink-soft">{t("draftContinue", { step: saved.step })}</span>
+              </button>
+            )}
+            <button type="button" onClick={() => startFresh("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><PencilLine size={22} /></span>
               <span className="text-lg font-bold">{ti("startScratch")}</span>
               <span className="text-ink-soft">{ti("startScratchBody")}</span>
             </button>
-            <button type="button" onClick={() => setStart("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
+            <button type="button" onClick={() => startFresh("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-on-ink"><Download size={22} /></span>
               <span className="text-lg font-bold">{ti("startImport")}</span>
               <span className="text-ink-soft">{ti("startImportBody")}</span>

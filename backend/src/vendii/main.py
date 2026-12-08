@@ -16,6 +16,7 @@ from vendii.core import db
 from vendii.core.http import IdempotencyMiddleware, RequestContextMiddleware, install_error_handlers
 from vendii.core.logging import configure_logging
 from vendii.core.redis import close_redis, init_redis, redis
+from vendii.modules.admin.pricing import router as pricing_router
 from vendii.modules.admin.router import router as admin_router
 from vendii.modules.adslots.router import router as adslots_router
 from vendii.modules.billing.router import router as billing_router
@@ -83,7 +84,7 @@ def create_app() -> FastAPI:
 
     for r in (identity_router, geo_router, catalog_router, media_router, listing_router, search_router,
               messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, promotions_router, adslots_router, billing_router,
-              integrations_router, jobs_router, marketing_router, admin_router):
+              integrations_router, jobs_router, marketing_router, pricing_router, admin_router):
         app.include_router(r)
 
     @app.get("/healthz", include_in_schema=False)
