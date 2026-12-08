@@ -415,6 +415,8 @@ export interface PromoteCatalog {
   active: { product_key: string; kind: string; until: string }[];
   rules: { max_ribbons: number; flash_min_discount_pct: number; bundle_discount_pct: number };
   launch?: { pct: number; until: string | null };
+  /** The listing's search card, previewed with the options being picked. */
+  card?: ListingCard | null;
 }
 
 export interface PromoteQuote {

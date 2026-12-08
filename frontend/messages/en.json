@@ -1331,6 +1331,17 @@
     "hide": "Hide this ad"
   },
   "promote": {
+    "previewTitle": "How buyers will see it",
+    "previewHint": "Your card in search and on the home page, with what you pick below.",
+    "compareTitle": "Compare the levels",
+    "compareWhat": "What you get",
+    "compareColour": "Colour on your card",
+    "tone": {"blue": "Blue ribbon", "orange": "Orange ribbon + frame", "red": "Red ribbon + frame", "halo": "Living rainbow halo"},
+    "ribbonWhy": {"urgent_sale": "You need to sell soon: buyers looking for a quick deal notice it first.", "new_price": "You lowered the price: tells buyers who saw it before to look again.", "no_commission": "No agent fee: a strong reason for buyers to contact you directly.", "installments": "Payment in instalments is possible: widens who can afford it.", "ready_to_move": "Ready to move in: no works, no waiting.", "open_house": "You have an open viewing day: invite buyers to come and see it.", "first_owner": "Sold by its first owner: buyers trust the history more."},
+    "ribbonsWhere": "Ribbons show on your card in search, on the home page and on the listing page.",
+    "socialPlanTitle": "In this period:",
+    "socialPlan": {"3d": "1 designed post and 1 story.", "7d": "2 designed posts and 2 stories.", "14d": "4 designed posts and 4 stories.", "30d": "8 designed posts and 8 stories."},
+    "socialPlanVideo": "Plus a 5-second video made from your photos for TikTok and Reels.",
     "newListing": "Your listing is live. Want more people to see it?",
     "launchBanner": "Launch offer: {pct}% off every promotion until {date}",
     "launchDiscount": "Launch offer −{pct}%",
@@ -1345,6 +1356,10 @@
     "runningUntil": "Running until {date}",
     "onlyOnVendii": "Only on VENDII",
     "benefit": {
+      "rank_boost": "Shows above regular listings",
+      "ribbon": "Coloured ribbon on the card",
+      "highlight": "Framed, highlighted card",
+      "homepage": "Appears in the home page rows",
       "double_width": "Double-width card that stands out in every list",
       "pinned": "Pinned to the first slot of search results",
       "spotlight": "Featured in the home page spotlight",

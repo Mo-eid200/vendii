@@ -1,15 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, CheckCircle2, CreditCard, Loader2, Megaphone, Sparkles, Zap } from "lucide-react";
+import { Check, CheckCircle2, CreditCard, Eye, Loader2, Megaphone, Minus, Sparkles, Zap } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ListingCard as Card, type CardLabels } from "@/components/ListingCard";
 import { RibbonTag, TierPill, ToneRail } from "@/components/PromoBadges";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
-import type { PromoteCatalog, PromoteQuote } from "@/lib/types";
+import type { Promo, PromoteCatalog, PromoteQuote } from "@/lib/types";
 
 type Item = { product_key: string; duration_key: string; flash_price?: number };
 
@@ -142,6 +143,9 @@ function Promote() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-10">
+          {/* live preview: the seller's own card, wearing what they pick */}
+          {c.card && <Preview catalog={c} tier={tier} ribbons={ribbons} flash={flashOn && flash ? { dur: flashDur, price: flashPrice } : null} />}
+
           {/* 1 — level */}
           <section aria-labelledby="lvl">
             <h2 id="lvl" className="text-xl font-bold">{t("levelTitle")}</h2>
@@ -193,6 +197,7 @@ function Promote() {
                 </div>
               );
             })}
+            <Compare tiers={tiers} />
             {tier && (
               <Durations label={t("forHowLong")} options={durationsFor(tiers.find((p) => p.key === tier)!)} value={tierDur} onChange={setTierDur}
                          price={(k) => tag(tiers.find((p) => p.key === tier)!.prices[k]!)} />
@@ -202,7 +207,7 @@ function Promote() {
           {/* 2 — ribbons */}
           <section aria-labelledby="rib">
             <h2 id="rib" className="text-xl font-bold">{t("ribbonsTitle")}</h2>
-            <p className="mt-1 text-sm text-ink-soft">{t("ribbonsHint", { n: c.rules.max_ribbons })}</p>
+            <p className="mt-1 text-sm text-ink-soft">{t("ribbonsHint", { n: c.rules.max_ribbons })} {t("ribbonsWhere")}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {ribbonProducts.map((p) => {
                 const on = p.key in ribbons;
@@ -215,6 +220,7 @@ function Promote() {
                       <span className="ms-auto text-sm text-ink-soft tabular">{t("from")} {tag(Math.min(...Object.values(p.prices)))}</span>
                       <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
                     </button>
+                    {t.has(`ribbonWhy.${p.key}`) && <p className="mt-2 text-sm text-ink-soft">{t(`ribbonWhy.${p.key}`)}</p>}
                     {on && (
                       <Durations compact options={durationsFor(p)} value={ribbons[p.key]!} price={(k) => tag(p.prices[k]!)}
                                  onChange={(d) => setRibbons((r) => ({ ...r, [p.key]: d }))} />
@@ -280,8 +286,14 @@ function Promote() {
                 })}
               </div>
               {social && (
-                <Durations label={t("forHowLong")} options={durationsFor(socials.find((p) => p.key === social)!)} value={socialDur}
-                           onChange={setSocialDur} price={(k) => tag(socials.find((p) => p.key === social)!.prices[k]!)} />
+                <>
+                  <Durations label={t("forHowLong")} options={durationsFor(socials.find((p) => p.key === social)!)} value={socialDur}
+                             onChange={setSocialDur} price={(k) => tag(socials.find((p) => p.key === social)!.prices[k]!)} />
+                  {t.has(`socialPlan.${socialDur}`) && (
+                    <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm"><b>{t("socialPlanTitle")}</b> {t(`socialPlan.${socialDur}`)}
+                      {social === "social_tiktok" || social === "social_all" ? ` ${t("socialPlanVideo")}` : ""}</p>
+                  )}
+                </>
               )}
             </section>
           )}
@@ -352,6 +364,87 @@ function Durations({ options, value, onChange, price, label, compact = false }: 
         ))}
       </div>
     </div>
+  );
+}
+
+/** The seller's card as buyers will see it, with the level, ribbons and flash deal being picked. */
+function Preview({ catalog: c, tier, ribbons, flash }: {
+  catalog: PromoteCatalog; tier: string | null; ribbons: Record<string, string>; flash: { dur: string; price: string } | null;
+}) {
+  const t = useTranslations("promote");
+  const tc = useTranslations("card");
+  const tx = useTranslations("tx");
+  const tp = useTranslations("period");
+  const tl = useTranslations("listing");
+  const locale = useLocale();
+  const labels: CardLabels = useMemo(() => ({
+    tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short"), job: tx("job") },
+    period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, tp(p)])),
+    priceOnRequest: tl("priceOnRequest"), promoted: tc("promoted"), flash: tc("flash"), endsIn: tc("endsIn"), halo: tc("halo"),
+    photoOf: tc.raw("photoOf") as string, views: tc.raw("views") as string,
+  }), [tx, tp, tl, tc]);
+  const card = c.card!;
+  const hours = (k: string) => c.durations.find((d) => d.key === k)?.hours ?? 24;
+  const tp_ = c.products.find((p) => p.key === tier);
+  const listingCurrency = c.listing.price_currency ?? "EUR";
+  const flashMinor = flash?.price ? toMinor(flash.price, listingCurrency) : null;
+  const promo: Promo = {
+    tier: tp_ ? { key: tp_.key, level: tp_.level ?? 1, tone: tp_.tone, text: { [locale]: tp_.ribbon }, until: new Date(Date.now() + 7 * 864e5).toISOString() } : null,
+    ribbons: Object.keys(ribbons).map((k) => c.products.find((p) => p.key === k)).filter(Boolean)
+      .map((p) => ({ key: p!.key, tone: p!.tone, text: { [locale]: p!.ribbon } })),
+    flash: flash && c.listing.price_amount && flashMinor && flashMinor < c.listing.price_amount
+      ? { price_amount: flashMinor, original_amount: c.listing.price_amount, currency: listingCurrency,
+          until: new Date(Date.now() + hours(flash.dur) * 36e5).toISOString() } : null,
+  };
+  const halo = tier === "halo";
+  return (
+    <section aria-labelledby="pv" className="rounded-[var(--radius-card)] bg-canvas p-4 sm:p-5">
+      <h2 id="pv" className="flex items-center gap-2 font-bold"><Eye size={18} className="text-cobalt" /> {t("previewTitle")}</h2>
+      <p className="mt-0.5 text-sm text-ink-soft">{t("previewHint")}</p>
+      <div className={`pointer-events-none mt-4 ${halo ? "" : "max-w-[320px]"}`} aria-hidden>
+        <Card item={{ ...card, promo }} locale={locale} labels={labels} />
+      </div>
+    </section>
+  );
+}
+
+/** What each level gives, side by side, with its colour. */
+function Compare({ tiers }: { tiers: PromoteCatalog["products"] }) {
+  const t = useTranslations("promote");
+  const rows = ["rank_boost", "ribbon", "highlight", "homepage", "pinned", "double_width", "spotlight", "saved_search_push"];
+  if (!tiers.length) return null;
+  return (
+    <details className="mt-5 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+      <summary className="cursor-pointer select-none px-4 py-3 font-semibold text-cobalt">{t("compareTitle")}</summary>
+      <div className="overflow-x-auto border-t border-line">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-line">
+              <th className="px-4 py-3 text-start font-semibold text-ink-soft">{t("compareWhat")}</th>
+              {tiers.map((p) => (
+                <th key={p.key} className="px-2 py-3 text-center"><span className="inline-flex"><TierPill tierKey={p.key} tone={p.tone} label={p.ribbon || p.name} /></span></th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-line bg-canvas/60">
+              <td className="px-4 py-2 text-ink-soft">{t("compareColour")}</td>
+              {tiers.map((p) => <td key={p.key} className="px-2 py-2 text-center text-xs">{t.has(`tone.${p.tone}`) ? t(`tone.${p.tone}`) : p.tone}</td>)}
+            </tr>
+            {rows.map((r) => (
+              <tr key={r} className="border-b border-line last:border-0">
+                <td className="px-4 py-2">{t(`benefit.${r}`)}</td>
+                {tiers.map((p) => (
+                  <td key={p.key} className="px-2 py-2 text-center">
+                    {p.benefits.includes(r) ? <Check size={17} className="mx-auto text-trust" /> : <Minus size={15} className="mx-auto text-ink-faint" />}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
 

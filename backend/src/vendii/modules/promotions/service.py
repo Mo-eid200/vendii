@@ -68,6 +68,8 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
         max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
         flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
         launch = await launch_discount(conn, "promotions")
+        # The listing's own search card, so the page can preview it with the options the seller picks.
+        card = await db.fetch_val(conn, "SELECT card FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
     items = []
     currency = None
     for r in prows:
@@ -92,6 +94,7 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
         "active": [dict(a) for a in active],
         "rules": {"max_ribbons": max_ribbons, "flash_min_discount_pct": flash_pct, "bundle_discount_pct": 10},
         "launch": launch,
+        "card": card,
     }
 
 
