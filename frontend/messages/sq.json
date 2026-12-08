@@ -170,6 +170,10 @@
     "appliedAlready": "Ke aplikuar — hap chat-in"
   },
   "sell": {
+    "draftsSaved": "Keni {n} njoftime të papërfunduara",
+    "draftResume": "Vazhdo",
+    "draftDelete": "Fshi këtë draft",
+    "draftDeleteConfirm": "Ta fshijmë këtë njoftim të papërfunduar?",
     "verifyTitle": "Një hap i fundit: konfirmoni që jeni ju",
     "verifyBody": "Ju dërgojmë një kod 6-shifror në email ose WhatsApp. Sapo ta vendosni, njoftimi publikohet menjëherë.",
     "verifyByEmail": "Email",

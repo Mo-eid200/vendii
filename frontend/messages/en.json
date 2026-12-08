@@ -170,6 +170,10 @@
     "appliedAlready": "Applied — open the chat"
   },
   "sell": {
+    "draftsSaved": "You have {n} unfinished listings",
+    "draftResume": "Continue",
+    "draftDelete": "Delete this draft",
+    "draftDeleteConfirm": "Delete this unfinished listing? Photos already uploaded are kept in your account.",
     "verifyTitle": "One last step: confirm it's you",
     "verifyBody": "We send a 6-digit code to your email or WhatsApp. Once you enter it, your listing is published right away.",
     "verifyByEmail": "Email",

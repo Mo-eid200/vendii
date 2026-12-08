@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Check, Download, PencilLine } from "lucide-react";
+import { Check, Download, PencilLine, Trash2 } from "lucide-react";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
@@ -75,18 +75,24 @@ function SellPage() {
   const ti = useTranslations("import");
 
   // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
-  const storeKey = session ? `vendii.sell.draft.${session.account_id}` : null;
+  const fmt = useFormatter();
+  const storeKey = session ? `vendii.sell.drafts.${session.account_id}` : null;
   const [restored, setRestored] = useState(false);
-  // A saved draft is offered on the first screen (continue it, or start a new listing); it never takes over.
-  const [saved, setSaved] = useState<SellDraft | null>(null);
+  // Unfinished listings are offered on the first screen (continue one, delete one, or start another);
+  // starting a new listing keeps the others.
+  const [saved, setSaved] = useState<{ at: number; draft: SellDraft }[]>([]);
   useEffect(() => {
     if (!storeKey || restored) return;
     setRestored(true);
     if (sp.get("import")) return;
-    setSaved(readDraft(storeKey));
+    setSaved(readDrafts(storeKey));
   }, [storeKey, restored, sp]);
+  function dropDraft(key: string) {
+    if (storeKey) removeDraft(storeKey, key);
+    setSaved((list) => list.filter((d) => d.draft.draftKey !== key));
+  }
   function resumeDraft(d: SellDraft) {
-    setSaved(null);
+    setSaved([]);
     setStart(d.start === "choose" ? "form" : d.start); setStep(d.step); setChoice(d.choice); setTitle(d.title); setDescription(d.description);
     setSummary(d.summary); setPrice(d.price); setCurrency(d.currency); setSalaryPeriod(d.salaryPeriod);
     setAttrs(d.attrs); setLocation(d.location); setCover(d.cover); setContact(d.contact); setScreening(d.screening);
@@ -98,9 +104,10 @@ function SellPage() {
       ).catch((): UploadedPhoto | null => null))).then((list) => setPhotos(list.filter((x): x is UploadedPhoto => x !== null)));
     }
   }
-  /** Starting fresh (by hand or by import) forgets the old draft. */
+  /** A new listing gets its own draft; the unfinished ones stay where they are. */
   function startFresh(mode: "form" | "import") {
-    if (saved) { clearDraft(); setSaved(null); }
+    setSaved([]);
+    setDraftKey(newClientId());
     setStart(mode);
   }
   useEffect(() => {
@@ -112,7 +119,7 @@ function SellPage() {
     return () => clearTimeout(id);
   }, [storeKey, restored, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location,
       cover, contact, screening, pin, source, draftKey, listingId, photos]);
-  const clearDraft = () => { if (storeKey) try { localStorage.removeItem(storeKey); } catch { /* storage off */ } };
+  const clearDraft = () => { if (storeKey) removeDraft(storeKey, draftKey); };
 
   const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
   const categoryId = choice.categoryId;
@@ -216,6 +223,7 @@ function SellPage() {
           // A key left over from an earlier attempt with different details: start a fresh one and send again.
           if (!(e instanceof ApiError) || e.problem.code !== "idempotency_key_reused") throw e;
           const fresh = newClientId();
+          if (storeKey) removeDraft(storeKey, draftKey);  // the draft moves to its new key
           setDraftKey(fresh);
           id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: fresh })).id;
         }
@@ -273,13 +281,24 @@ function SellPage() {
         <PublishingAs />
         {start === "choose" ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            {saved && (
-              <button type="button" onClick={() => resumeDraft(saved)}
-                      className="card flex flex-col items-start gap-3 border-2 border-trust p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)] sm:col-span-2">
-                <span className="text-sm font-semibold text-trust">{t("draftSaved")}</span>
-                <span className="text-lg font-bold" dir="auto">{saved.title.trim() || t("draftUntitled")}</span>
-                <span className="text-ink-soft">{t("draftContinue", { step: saved.step })}</span>
-              </button>
+            {saved.length > 0 && (
+              <section className="space-y-2 sm:col-span-2" aria-label={t("draftSaved")}>
+                <p className="text-sm font-semibold text-trust">{t(saved.length > 1 ? "draftsSaved" : "draftSaved", { n: saved.length })}</p>
+                {saved.map(({ at, draft: d }) => (
+                  <div key={d.draftKey} className="card flex items-center gap-3 border-2 border-trust/60 p-4 sm:p-5">
+                    <button type="button" onClick={() => resumeDraft(d)} className="min-w-0 flex-1 text-start">
+                      <span className="block truncate text-lg font-bold" dir="auto">{d.title.trim() || t("draftUntitled")}</span>
+                      <span className="block text-sm text-ink-soft">
+                        {t("draftContinue", { step: d.step })} · {fmt.relativeTime(new Date(at))}
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => resumeDraft(d)} className="btn-primary h-10 shrink-0">{t("draftResume")}</button>
+                    <button type="button" aria-label={t("draftDelete")} title={t("draftDelete")}
+                            onClick={() => { if (window.confirm(t("draftDeleteConfirm"))) dropDraft(d.draftKey); }}
+                            className="btn-icon shrink-0 text-ink-faint hover:bg-danger-tint hover:text-danger"><Trash2 size={18} /></button>
+                  </div>
+                ))}
+              </section>
             )}
             <button type="button" onClick={() => startFresh("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><PencilLine size={22} /></span>
@@ -500,20 +519,48 @@ interface SellDraft {
 
 const DRAFT_TTL_MS = 14 * 24 * 3600 * 1000;
 
-function readDraft(key: string): SellDraft | null {
+type StoredDrafts = Record<string, { at: number; draft: SellDraft }>;
+const MAX_DRAFTS = 10;
+
+function loadAll(key: string): StoredDrafts {
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const { at, draft } = JSON.parse(raw) as { at: number; draft: SellDraft };
-    if (!draft || draft.v !== 1 || Date.now() - at > DRAFT_TTL_MS) { localStorage.removeItem(key); return null; }
-    return draft;
+    const all = JSON.parse(localStorage.getItem(key) ?? "{}") as StoredDrafts;
+    // The single draft kept before several were possible comes along once.
+    const legacyKey = key.replace("vendii.sell.drafts.", "vendii.sell.draft.");
+    const legacy = localStorage.getItem(legacyKey);
+    if (legacy) {
+      const one = JSON.parse(legacy) as { at: number; draft: SellDraft };
+      if (one?.draft?.draftKey) all[one.draft.draftKey] = one;
+      localStorage.removeItem(legacyKey);
+    }
+    return all;
   } catch {
-    return null;
+    return {};
   }
 }
 
+/** Unfinished listings, newest first (older than 14 days are forgotten). */
+function readDrafts(key: string): { at: number; draft: SellDraft }[] {
+  const all = loadAll(key);
+  const fresh = Object.values(all).filter((d) => d?.draft?.v === 1 && Date.now() - d.at <= DRAFT_TTL_MS);
+  return fresh.sort((x, y) => y.at - x.at);
+}
+
 function writeDraft(key: string, draft: SellDraft): void {
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), draft })); } catch { /* storage full or off */ }
+  try {
+    const all = loadAll(key);
+    all[draft.draftKey] = { at: Date.now(), draft };
+    const keep = Object.entries(all).sort(([, x], [, y]) => y.at - x.at).slice(0, MAX_DRAFTS);
+    localStorage.setItem(key, JSON.stringify(Object.fromEntries(keep)));
+  } catch { /* storage full or off */ }
+}
+
+function removeDraft(key: string, draftKey: string): void {
+  try {
+    const all = loadAll(key);
+    delete all[draftKey];
+    localStorage.setItem(key, JSON.stringify(all));
+  } catch { /* storage off */ }
 }
 
 /** Verify an email or phone right here, then publishing continues by itself. */
