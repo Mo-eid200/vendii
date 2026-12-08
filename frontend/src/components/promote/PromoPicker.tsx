@@ -6,7 +6,7 @@ import { useMemo, type ReactNode } from "react";
 import { ListingCard as Card, type CardLabels } from "@/components/ListingCard";
 import { RibbonTag, TierPill, ToneRail } from "@/components/PromoBadges";
 import { formatMoney, toMinor } from "@/lib/format";
-import type { ListingCard, Promo, PromoteCatalog, PromoteQuote } from "@/lib/types";
+import type { ListingCard, Promo, PromoteCatalog } from "@/lib/types";
 
 /** What the seller is picking. The same shape on the sell page (before publishing) and the promote page. */
 export interface PromoSelection {
@@ -30,18 +30,57 @@ export type PromoOffer = Pick<PromoteCatalog, "currency" | "durations" | "produc
 
 export type PromoItem = { product_key: string; duration_key: string; flash_price?: number };
 
-/** The order lines the server prices (and later charges). */
-export function selectionItems(sel: PromoSelection, offer: PromoOffer | undefined, listingCurrency: string): PromoItem[] {
+type ListingPrice = { amount: number | null; currency: string };
+
+/** A flash deal counts only once its price is filled in and low enough; until then it is simply left out. */
+export function flashCheck(sel: PromoSelection, offer: PromoOffer | undefined, listing: ListingPrice):
+  { state: "off" | "need_price" | "too_high" | "ok"; minor: number | null } {
+  if (!sel.flashOn || !offer?.products.some((p) => p.kind === "flash") || !listing.amount) return { state: "off", minor: null };
+  const minor = sel.flashPrice.trim() ? toMinor(sel.flashPrice, listing.currency) : null;
+  if (!minor || minor <= 0) return { state: "need_price", minor: null };
+  const ceiling = Math.floor(listing.amount * (100 - offer.rules.flash_min_discount_pct) / 100);
+  return minor > ceiling ? { state: "too_high", minor } : { state: "ok", minor };
+}
+
+/** The order lines the server prices (and later charges): only the parts that are complete. */
+export function selectionItems(sel: PromoSelection, offer: PromoOffer | undefined, listing: ListingPrice): PromoItem[] {
   const out: PromoItem[] = [];
   if (sel.tier) out.push({ product_key: sel.tier, duration_key: sel.tierDur });
   for (const [k, d] of Object.entries(sel.ribbons)) out.push({ product_key: k, duration_key: d });
-  if (sel.social) out.push({ product_key: sel.social, duration_key: sel.socialDur });
   const flash = offer?.products.find((p) => p.kind === "flash");
-  if (sel.flashOn && flash) {
-    const minor = sel.flashPrice ? toMinor(sel.flashPrice, listingCurrency) : null;
-    out.push({ product_key: flash.key, duration_key: sel.flashDur, flash_price: minor ?? undefined });
-  }
+  const fc = flashCheck(sel, offer, listing);
+  if (flash && fc.state === "ok") out.push({ product_key: flash.key, duration_key: sel.flashDur, flash_price: fc.minor! });
+  if (sel.social) out.push({ product_key: sel.social, duration_key: sel.socialDur });
   return out;
+}
+
+export type PartKey = "tier" | "ribbons" | "flash" | "social";
+export interface LocalQuote {
+  currency: string;
+  parts: { key: PartKey; lines: { product_key: string; duration_key: string; amount: number }[]; amount: number }[];
+  subtotal: number; discount: number; discountKind: "launch" | "bundle" | null; total: number;
+}
+
+/** The calculator, right in the page: same rules as the server (a launch offer or the bundle discount, the larger). */
+export function localQuote(sel: PromoSelection, offer: PromoOffer, listing: ListingPrice): LocalQuote {
+  const kindOf = (key: string) => offer.products.find((p) => p.key === key)?.kind;
+  const priceOf = (key: string, dur: string) => offer.products.find((p) => p.key === key)?.prices[dur] ?? 0;
+  const parts: LocalQuote["parts"] = (["tier", "ribbons", "flash", "social"] as PartKey[]).map((key) => ({ key, lines: [], amount: 0 }));
+  for (const it of selectionItems(sel, offer, listing)) {
+    const k = kindOf(it.product_key);
+    const part = parts.find((p) => p.key === (k === "tier" ? "tier" : k === "ribbon" ? "ribbons" : k === "flash" ? "flash" : "social"))!;
+    const amount = priceOf(it.product_key, it.duration_key);
+    part.lines.push({ product_key: it.product_key, duration_key: it.duration_key, amount });
+    part.amount += amount;
+  }
+  const subtotal = parts.reduce((n, p) => n + p.amount, 0);
+  const count = parts.reduce((n, p) => n + p.lines.length, 0);
+  const tierOn = parts[0]!.lines.length > 0;
+  const bundle = tierOn && count > 1 ? Math.floor((subtotal - parts[0]!.amount) / 10) : 0;
+  const launch = Math.floor(subtotal * (offer.launch?.pct ?? 0) / 100);
+  const discount = Math.max(bundle, launch);
+  return { currency: offer.currency ?? "EUR", parts: parts.filter((p) => p.lines.length), subtotal, discount,
+           discountKind: discount === 0 ? null : launch >= bundle ? "launch" : "bundle", total: subtotal - discount };
 }
 
 /**
@@ -51,7 +90,7 @@ export function selectionItems(sel: PromoSelection, offer: PromoOffer | undefine
  */
 export function PromoPicker({ offer, value, onChange, card, listingPrice, compact = false }: {
   offer: PromoOffer; value: PromoSelection; onChange(v: PromoSelection): void; card: ListingCard | null;
-  listingPrice: { amount: number | null; currency: string }; compact?: boolean;
+  listingPrice: ListingPrice; compact?: boolean;
 }) {
   const t = useTranslations("promote");
   const locale = useLocale();
@@ -69,6 +108,13 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
   const durationsFor = (p: PromoOffer["products"][number]) => offer.durations.filter((d) => p.prices[d.key] !== undefined);
   const activeOf = (key: string) => offer.active?.find((a) => a.product_key === key);
   const { tier, ribbons, social } = value;
+  const fc = flashCheck(value, offer, listingPrice);
+  const lq = localQuote(value, offer, listingPrice);
+  // What each part costs after the launch offer (the calculator shows the exact total with all discounts).
+  const partAmount = (key: PartKey) => {
+    const p = lq.parts.find((x) => x.key === key);
+    return p ? after(p.amount) : null;
+  };
 
   return (
     <div className={compact ? "space-y-8" : "space-y-10"}>
@@ -83,7 +129,7 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
       {card && <Preview offer={offer} card={card} value={value} listingPrice={listingPrice} />}
 
       {/* 1 — level */}
-      <section aria-labelledby="lvl">
+      <Part n={1} id="lvl" amount={partAmount("tier")} money={money}>
         <h3 id="lvl" className="text-xl font-bold">{t("levelTitle")}</h3>
         <p className="mt-1 text-sm text-ink-soft">{t("levelHint")}</p>
         <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.level")}</p>
@@ -141,11 +187,11 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
           <Durations label={t("forHowLong")} options={durationsFor(tiers.find((p) => p.key === tier)!)} value={value.tierDur}
                      onChange={(d) => set({ tierDur: d })} price={(k) => tag(tiers.find((p) => p.key === tier)!.prices[k]!)} />
         )}
-      </section>
+      </Part>
 
       {/* 2 — ribbons */}
       {ribbonProducts.length > 0 && (
-        <section aria-labelledby="rib">
+        <Part n={2} id="rib" amount={partAmount("ribbons")} money={money}>
           <h3 id="rib" className="text-xl font-bold">{t("ribbonsTitle")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("ribbonsHint", { n: offer.rules.max_ribbons })} {t("ribbonsWhere")}</p>
           <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.ribbons")}</p>
@@ -172,12 +218,12 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
               );
             })}
           </div>
-        </section>
+        </Part>
       )}
 
       {/* 3 — flash deal */}
       {flash && listingPrice.amount ? (
-        <section aria-labelledby="fl" className={`rounded-[var(--radius-card)] border-2 p-5 transition ${value.flashOn ? "border-signal bg-signal-tint" : "border-line bg-surface"}`}>
+        <Part n={3} id="fl" amount={partAmount("flash")} money={money} tone={value.flashOn ? "signal" : undefined}>
           <div className="flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-signal text-[#182033]"><Zap size={20} fill="currentColor" /></span>
             <div className="min-w-0 flex-1">
@@ -200,14 +246,16 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
               </label>
               <Durations label={t("forHowLong")} options={durationsFor(flash)} value={value.flashDur} onChange={(d) => set({ flashDur: d })}
                          price={(k) => tag(flash.prices[k]!)} />
+              {fc.state === "need_price" && <p className="text-sm font-semibold text-[#a06700]">{t("flashNeedPrice")}</p>}
+              {fc.state === "too_high" && <p className="text-sm font-semibold text-danger">{t("flashTooHigh", { pct: offer.rules.flash_min_discount_pct })}</p>}
             </div>
           )}
-        </section>
+        </Part>
       ) : null}
 
       {/* 4 — social media */}
       {socials.length > 0 && (
-        <section aria-labelledby="soc">
+        <Part n={flash && listingPrice.amount ? 4 : 3} id="soc" amount={partAmount("social")} money={money}>
           <h3 id="soc" className="flex items-center gap-2 text-xl font-bold"><Megaphone size={20} className="text-cobalt" /> {t("socialTitle")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("socialHint")}</p>
           <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.social")}</p>
@@ -241,39 +289,68 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
               )}
             </>
           )}
-        </section>
+        </Part>
       )}
     </div>
   );
 }
 
-/** The calculator: one line per pick, the launch or bundle discount, and the total, as the server priced it. */
-export function PromoSummary({ offer, quote, empty }: { offer: PromoOffer; quote: PromoteQuote | null; empty?: ReactNode }) {
+/** One part of the offer, in its own box: number, what it costs on its own right now (or "not added"). */
+function Part({ n, id, amount, money, tone, children }: {
+  n: number; id: string; amount: number | null; money(v: number): string; tone?: "signal"; children: ReactNode;
+}) {
+  const t = useTranslations("promote");
+  return (
+    <section aria-labelledby={id}
+             className={`rounded-[var(--radius-card)] border-2 p-4 transition-colors sm:p-6 ${tone === "signal" ? "border-signal bg-signal-tint" : amount !== null ? "border-cobalt/60 bg-surface" : "border-line bg-surface"}`}>
+      <div className="mb-4 flex items-center gap-3 border-b border-line pb-3">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${amount !== null ? "bg-cobalt text-on-cobalt" : "bg-ink/10 text-ink-soft"}`}>
+          {amount !== null ? <Check size={16} /> : n}
+        </span>
+        <span className="text-xs font-bold uppercase tracking-wider text-ink-faint">{t("partOf", { n })}</span>
+        <span className={`ms-auto rounded-full px-3 py-1 text-sm font-semibold tabular ${amount !== null ? "bg-cobalt-tint text-cobalt" : "bg-ink/5 text-ink-faint"}`}>
+          {amount !== null ? t("partCost", { amount: money(amount) }) : t("partNone")}
+        </span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The calculator: updates with every pick. One block per part, then the discount and the total. */
+export function PromoSummary({ offer, selection, listingPrice, empty }: {
+  offer: PromoOffer; selection: PromoSelection; listingPrice: ListingPrice; empty?: ReactNode;
+}) {
   const t = useTranslations("promote");
   const locale = useLocale();
-  const launchPct = offer.launch?.pct ?? 0;
-  if (!quote) return <>{empty ?? <p className="text-sm text-ink-soft">{t("pickSomething")}</p>}</>;
-  const money = (v: number) => formatMoney({ amount: v, currency: quote.currency }, locale) ?? "";
+  const q = localQuote(selection, offer, listingPrice);
+  if (!q.parts.length) return <>{empty ?? <p className="text-sm text-ink-soft">{t("pickSomething")}</p>}</>;
+  const money = (v: number) => formatMoney({ amount: v, currency: q.currency }, locale) ?? "";
   return (
-    <dl className="space-y-2 text-sm">
-      {quote.lines.map((ln) => {
-        const p = offer.products.find((x) => x.key === ln.product_key);
-        return (
-          <div key={ln.product_key} className="flex justify-between gap-3">
-            <dt className="text-ink-soft">{p?.name} <span className="text-ink-faint">· {offer.durations.find((d) => d.key === ln.duration_key)?.label}</span></dt>
-            <dd className="tabular">{money(ln.amount)}</dd>
-          </div>
-        );
-      })}
-      {quote.discount > 0 && (
-        <div className="flex justify-between text-trust">
-          <dt>{launchPct && quote.discount >= Math.floor(quote.subtotal * launchPct / 100) ? t("launchDiscount", { pct: launchPct }) : t("bundle", { pct: offer.rules.bundle_discount_pct })}</dt>
-          <dd className="tabular">−{money(quote.discount)}</dd>
+    <dl className="space-y-3 text-sm">
+      {q.parts.map((part) => (
+        <div key={part.key} className="rounded-lg bg-surface px-3 py-2">
+          <dt className="mb-1 text-xs font-bold uppercase tracking-wider text-ink-faint">{t(`partName.${part.key}`)}</dt>
+          {part.lines.map((ln) => {
+            const p = offer.products.find((x) => x.key === ln.product_key);
+            return (
+              <dd key={ln.product_key} className="flex justify-between gap-3">
+                <span className="text-ink-soft">{p?.name} <span className="text-ink-faint">· {offer.durations.find((d) => d.key === ln.duration_key)?.label}</span></span>
+                <span className="tabular">{money(ln.amount)}</span>
+              </dd>
+            );
+          })}
+        </div>
+      ))}
+      {q.discount > 0 && (
+        <div className="flex justify-between px-3 text-trust">
+          <dt>{q.discountKind === "launch" ? t("launchDiscount", { pct: offer.launch?.pct ?? 0 }) : t("bundle", { pct: offer.rules.bundle_discount_pct })}</dt>
+          <dd className="tabular">−{money(q.discount)}</dd>
         </div>
       )}
-      <div className="flex items-baseline justify-between border-t border-line pt-3">
+      <div className="flex items-baseline justify-between border-t border-line px-3 pt-3">
         <dt className="font-semibold">{t("total")}</dt>
-        <dd className="display text-[28px] font-bold tabular">{money(quote.total)}</dd>
+        <dd className="display text-[28px] font-bold tabular">{money(q.total)}</dd>
       </div>
     </dl>
   );

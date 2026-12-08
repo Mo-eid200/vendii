@@ -1397,6 +1397,17 @@
       "s3b": "Nga 1 ditë deri 1 muaj. Paguan një herë; asgjë nuk rinovohet vetë.",
       "priceKey": "= i vizatuari është çmimi normal, jeshili është sa paguan tani ({pct}% zbritje në nisje).",
       "tip": "S'je i sigurt? Shumica nisin me Featured për 7 ditë. Mund ta kalosh fare: njoftimi publikohet falas."
+    },
+    "partOf": "Pjesa {n}",
+    "partCost": "Kjo pjesë: {amount}",
+    "partNone": "Pa shtuar",
+    "flashNeedPrice": "Shkruani çmimin flash për ta shtuar këtë pjesë.",
+    "flashTooHigh": "Çmimi flash duhet të jetë të paktën {pct}% më i ulët se çmimi aktual.",
+    "partName": {
+      "tier": "Ngjyra e kartës (niveli)",
+      "ribbons": "Shiritat",
+      "flash": "Oferta flash",
+      "social": "Rrjetet sociale"
     }
   },
   "legal": {

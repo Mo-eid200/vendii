@@ -33,7 +33,7 @@ function Promote() {
     } catch { return EMPTY_SELECTION; }
   });
   const isNew = sp.get("new") === "1";
-  const [quote, setQuote] = useState<PromoteQuote | null>(null);
+  const [, setQuote] = useState<PromoteQuote | null>(null);  // the server double-checks the picks (errors show below)
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<{ order_id: string; code: string } | null>(null);
@@ -41,7 +41,8 @@ function Promote() {
 
   const c = cat.data;
   const listingCurrency = c?.listing.price_currency ?? "EUR";
-  const items = useMemo(() => selectionItems(sel, c, listingCurrency), [sel, c, listingCurrency]);
+  const listingPrice = useMemo(() => ({ amount: c?.listing.price_amount ?? null, currency: listingCurrency }), [c, listingCurrency]);
+  const items = useMemo(() => selectionItems(sel, c, listingPrice), [sel, c, listingPrice]);
 
   useEffect(() => {
     if (!items.length) { setQuote(null); setQuoteError(null); return; }
@@ -109,14 +110,13 @@ function Promote() {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <PromoPicker offer={c} value={sel} onChange={setSel} card={c.card ?? null}
-                       listingPrice={{ amount: c.listing.price_amount, currency: listingCurrency }} />
+          <PromoPicker offer={c} value={sel} onChange={setSel} card={c.card ?? null} listingPrice={listingPrice} />
         </div>
 
         {/* summary */}
         <aside className="card space-y-4 p-6 lg:sticky lg:top-24">
           <h2 className="text-lg font-bold">{t("summary")}</h2>
-          <PromoSummary offer={c} quote={items.length ? quote : null} />
+          <PromoSummary offer={c} selection={sel} listingPrice={listingPrice} />
           {quoteError && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{quoteError}</p>}
           {pending ? (
             <div className="space-y-2 rounded-[var(--radius-control)] bg-signal-tint p-3">
@@ -126,7 +126,7 @@ function Promote() {
               </button>
             </div>
           ) : (
-            <button className="btn-primary w-full" disabled={!quote || busy} onClick={() => void pay()}>
+            <button className="btn-primary w-full" disabled={!items.length || Boolean(quoteError) || busy} onClick={() => void pay()}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t("pay")}
             </button>
           )}

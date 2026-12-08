@@ -15,14 +15,14 @@ import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/compo
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
-import { EMPTY_SELECTION, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
+import { EMPTY_SELECTION, localQuote, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
 import { formatMoney, pick, toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
-import type { Category, CategorySchema, Listing, ListingCard, Location, PromoteQuote } from "@/lib/types";
+import type { Category, CategorySchema, Listing, ListingCard, Location } from "@/lib/types";
 
 const STEPS = 4;
 const SALARY_PERIODS = ["hour", "month", "year"] as const;
@@ -77,7 +77,6 @@ function SellPage() {
   // Optional: put the listing up front (level, ribbons, flash deal, social media), bought right after it goes live.
   const [promoOpen, setPromoOpen] = useState(false);
   const [promo, setPromo] = useState<PromoSelection>(EMPTY_SELECTION);
-  const [promoQuote, setPromoQuote] = useState<PromoteQuote | null>(null);
 
   // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
   const fmt = useFormatter();
@@ -154,16 +153,11 @@ function SellPage() {
     enabled: Boolean(session && sector && step === 4),
     staleTime: 5 * 60_000,
   });
-  const promoItems = useMemo(() => selectionItems(promo, offer.data, currency), [promo, offer.data, currency]);
-  useEffect(() => {
-    if (!promoItems.length || !sector) { setPromoQuote(null); return; }
-    const h = setTimeout(() => {
-      api<PromoteQuote>("/v1/promotions/quote", { method: "POST",
-        body: { sector, price_amount: priceMinor, price_currency: priceMinor ? currency : null, items: promoItems } })
-        .then(setPromoQuote).catch(() => setPromoQuote(null));
-    }, 300);
-    return () => clearTimeout(h);
-  }, [promoItems, sector, priceMinor, currency]);
+  const listingPriceObj = useMemo(() => ({ amount: priceMinor, currency }), [priceMinor, currency]);
+  const promoItems = useMemo(() => selectionItems(promo, offer.data, listingPriceObj), [promo, offer.data, listingPriceObj]);
+  // Priced right here with every pick (same rules as the server, which checks again at payment).
+  const promoQuote = useMemo(() => (offer.data && promoItems.length ? localQuote(promo, offer.data, listingPriceObj) : null),
+                             [offer.data, promo, promoItems.length, listingPriceObj]);
   /** The seller's card as it will look in search and on the home page. */
   const previewCard: ListingCard | null = tx ? {
     id: draftKey, code: "", title: title.trim() || t("draftUntitled"), status: "active", category_path: category?.path ?? "",
@@ -535,7 +529,7 @@ function SellPage() {
                                        listingPrice={{ amount: priceMinor, currency }} />
                           <div className="rounded-[var(--radius-card)] bg-canvas p-5">
                             <p className="mb-3 font-bold">{t("upfront.calc")}</p>
-                            <PromoSummary offer={offer.data} quote={promoItems.length ? promoQuote : null}
+                            <PromoSummary offer={offer.data} selection={promo} listingPrice={listingPriceObj}
                                           empty={<p className="text-sm text-ink-soft">{t("upfront.nothing")}</p>} />
                             {promoItems.length > 0 && <p className="mt-3 text-xs text-ink-soft">{t("upfront.when")}</p>}
                             {promoItems.length > 0 && (

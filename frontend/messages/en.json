@@ -1531,6 +1531,17 @@
       "s3b": "1 day to 1 month. You pay once; nothing renews by itself.",
       "priceKey": "= crossed out is the normal price, green is what you pay now ({pct}% off at launch).",
       "tip": "Not sure? Most sellers start with Featured for 7 days. You can skip all of this: the listing is still published, free."
+    },
+    "partOf": "Part {n}",
+    "partCost": "This part: {amount}",
+    "partNone": "Not added",
+    "flashNeedPrice": "Enter the flash price to add this part.",
+    "flashTooHigh": "The flash price must be at least {pct}% below the current price.",
+    "partName": {
+      "tier": "Card colour (level)",
+      "ribbons": "Ribbons",
+      "flash": "Flash deal",
+      "social": "Social media"
     }
   },
   "legal": {
