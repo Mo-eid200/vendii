@@ -64,7 +64,7 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
   const launchPct = offer.launch?.pct ?? 0;
   const after = (v: number) => Math.round(v * (100 - launchPct) / 100);
   const tag = (v: number): ReactNode => launchPct
-    ? <><s className="me-1 text-ink-faint">{money(v)}</s><b className="text-trust">{money(after(v))}</b></>
+    ? <span className="inline-flex flex-wrap items-baseline gap-x-1.5"><s className="text-ink-faint">{money(v)}</s><b className="text-trust">{money(after(v))}</b></span>
     : money(v);
   const durationsFor = (p: PromoOffer["products"][number]) => offer.durations.filter((d) => p.prices[d.key] !== undefined);
   const activeOf = (key: string) => offer.active?.find((a) => a.product_key === key);
@@ -78,12 +78,15 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
         </p>
       )}
 
+      <HowItWorks launchPct={launchPct} />
+
       {card && <Preview offer={offer} card={card} value={value} listingPrice={listingPrice} />}
 
       {/* 1 — level */}
       <section aria-labelledby="lvl">
         <h3 id="lvl" className="text-xl font-bold">{t("levelTitle")}</h3>
         <p className="mt-1 text-sm text-ink-soft">{t("levelHint")}</p>
+        <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.level")}</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {tiers.filter((p) => p.key !== "halo").map((p) => {
             const on = tier === p.key;
@@ -145,17 +148,20 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
         <section aria-labelledby="rib">
           <h3 id="rib" className="text-xl font-bold">{t("ribbonsTitle")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("ribbonsHint", { n: offer.rules.max_ribbons })} {t("ribbonsWhere")}</p>
+          <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.ribbons")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {ribbonProducts.map((p) => {
               const on = p.key in ribbons;
               const full = !on && Object.keys(ribbons).length >= offer.rules.max_ribbons;
               return (
                 <div key={p.key} className={`rounded-[var(--radius-card)] border-2 bg-surface p-4 transition ${on ? "border-cobalt" : "border-line"} ${full ? "opacity-50" : ""}`}>
-                  <button type="button" disabled={full} aria-pressed={on} className="flex w-full items-center gap-3 text-start"
+                  <button type="button" disabled={full} aria-pressed={on} className="block w-full text-start"
                           onClick={() => { const n = { ...ribbons }; if (on) delete n[p.key]; else n[p.key] = "7d"; set({ ribbons: n }); }}>
-                    <RibbonTag tone={p.tone} label={p.ribbon} />
-                    <span className="ms-auto text-sm text-ink-soft tabular">{t("from")} {tag(Math.min(...Object.values(p.prices)))}</span>
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
+                    <span className="flex items-start justify-between gap-3">
+                      <RibbonTag tone={p.tone} label={p.ribbon} />
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${on ? "border-cobalt bg-cobalt text-on-cobalt" : "border-line-strong"}`}>{on && <Check size={14} />}</span>
+                    </span>
+                    <span className="mt-2 block text-sm tabular text-ink-soft">{t("from")} {tag(Math.min(...Object.values(p.prices)))}</span>
                   </button>
                   {t.has(`ribbonWhy.${p.key}`) && <p className="mt-2 text-sm text-ink-soft">{t(`ribbonWhy.${p.key}`)}</p>}
                   {on && (
@@ -177,6 +183,7 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
             <div className="min-w-0 flex-1">
               <h3 id="fl" className="text-xl font-bold">{flash.name}</h3>
               <p className="text-sm text-ink-soft">{flash.description}</p>
+              <p className="mt-1 text-sm"><b>{t("simple.label")}</b> {t("simple.flash")}</p>
             </div>
             <button type="button" role="switch" aria-checked={value.flashOn} aria-labelledby="fl" onClick={() => set({ flashOn: !value.flashOn })}
                     className={`relative mt-1 h-7 w-12 shrink-0 rounded-full transition-colors ${value.flashOn ? "bg-cobalt" : "bg-line-strong"}`}>
@@ -184,8 +191,8 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
             </button>
           </div>
           {value.flashOn && (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block">
+            <div className="mt-4 space-y-4">
+              <label className="block max-w-sm">
                 <span className="label">{t("flashPrice")}</span>
                 <input className="field tabular" inputMode="decimal" value={value.flashPrice} onChange={(e) => set({ flashPrice: e.target.value })}
                        placeholder={formatMoney({ amount: Math.floor(listingPrice.amount * 0.9), currency: listingPrice.currency }, locale) ?? ""} />
@@ -203,6 +210,7 @@ export function PromoPicker({ offer, value, onChange, card, listingPrice, compac
         <section aria-labelledby="soc">
           <h3 id="soc" className="flex items-center gap-2 text-xl font-bold"><Megaphone size={20} className="text-cobalt" /> {t("socialTitle")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("socialHint")}</p>
+          <p className="mt-2 rounded-lg bg-cobalt-tint px-3 py-2 text-sm"><b>{t("simple.label")}</b> {t("simple.social")}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {socials.map((p) => {
               const on = social === p.key;
@@ -271,6 +279,38 @@ export function PromoSummary({ offer, quote, empty }: { offer: PromoOffer; quote
   );
 }
 
+/** Three steps in plain words, and how to read the prices. */
+function HowItWorks({ launchPct }: { launchPct: number }) {
+  const t = useTranslations("promote.how");
+  const steps = [
+    { n: 1, title: t("s1"), body: t("s1b") },
+    { n: 2, title: t("s2"), body: t("s2b") },
+    { n: 3, title: t("s3"), body: t("s3b") },
+  ];
+  return (
+    <section aria-labelledby="how" className="rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5">
+      <h3 id="how" className="font-bold">{t("title")}</h3>
+      <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+        {steps.map((s) => (
+          <li key={s.n} className="flex gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cobalt text-sm font-bold text-on-cobalt">{s.n}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{s.title}</span>
+              <span className="block text-sm text-ink-soft">{s.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {launchPct > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-sm text-ink-soft">
+          <s className="text-ink-faint">€10</s> <b className="text-trust">€5</b> {t("priceKey", { pct: launchPct })}
+        </p>
+      )}
+      <p className="mt-2 text-sm text-ink-soft">{t("tip")}</p>
+    </section>
+  );
+}
+
 function Durations({ options, value, onChange, price, label, compact = false }: {
   options: { key: string; label: string }[]; value: string; onChange(v: string): void; price(k: string): ReactNode;
   label?: string; compact?: boolean;
@@ -278,12 +318,12 @@ function Durations({ options, value, onChange, price, label, compact = false }: 
   return (
     <div className={compact ? "mt-3" : "mt-5"}>
       {label && <p className="label">{label}</p>}
-      <div role="radiogroup" className={`grid gap-2 ${compact ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-5"}`}>
+      <div role="radiogroup" className={`grid gap-2 ${compact ? "grid-cols-[repeat(auto-fill,minmax(92px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(110px,1fr))]"}`}>
         {options.map((d) => (
           <button key={d.key} type="button" role="radio" aria-checked={value === d.key} onClick={() => onChange(d.key)}
-                  className={`rounded-[var(--radius-control)] border px-2 py-2 text-center transition ${value === d.key ? "border-cobalt bg-cobalt-tint" : "border-line hover:border-line-strong"}`}>
+                  className={`min-w-0 rounded-[var(--radius-control)] border px-2 py-2 text-center transition ${value === d.key ? "border-cobalt bg-cobalt-tint" : "border-line hover:border-line-strong"}`}>
             <span className="block text-sm font-semibold">{d.label}</span>
-            <span className="block text-xs text-ink-soft tabular">{price(d.key)}</span>
+            <span className="mt-0.5 block text-xs leading-tight text-ink-soft tabular">{price(d.key)}</span>
           </button>
         ))}
       </div>

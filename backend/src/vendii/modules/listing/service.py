@@ -356,6 +356,14 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
                    aggregate_type="listing", aggregate_id=listing_id,
                    payload={"category_path": cur["category_path"], "transaction_type": cur["transaction_type"]})
         await show_in_search(conn, listing_id)
+        from vendii.modules.notify.service import notify
+
+        days = await db.fetch_val(conn, "SELECT GREATEST(1, ceil(EXTRACT(EPOCH FROM expires_at - now()) / 86400))::int "
+                                        "FROM listing.listings WHERE id = :id", {"id": listing_id})
+        kind = "listing_published" if target == "active" else "listing_in_review"
+        await notify(conn, account_id=cur["account_id"], kind=kind, title_key=f"notify.{kind}",
+                     params={"title": cur["title"], "days": days or 30},
+                     link=f"/l/{cur['public_code']}" if target == "active" else "/account/listings")
     return await get(settings, ctx, listing_id)
 
 

@@ -478,7 +478,7 @@
       "seen": "Parë",
       "failed": "Nuk u dërgua"
     },
-    "back": "Kthehu te bisedat",
+    "back": "Kthehu te paneli",
     "more": "Më shumë",
     "jumpToLatest": "Shko te mesazhi i fundit",
     "assistant": "asistent",
@@ -587,7 +587,9 @@
     "quota_reached": "{metric, select, agent_negotiations {Negociatat me agjent për këtë muaj mbaruan} other {Kreditet AI për këtë muaj mbaruan}}",
     "plan_active": "Plani juaj është aktiv",
     "plan_ending": "Plani juaj mbaron së shpejti — shtoni një muaj për ta mbajtur",
-    "plan_ended": "Plani juaj mbaroi; jeni në planin falas"
+    "plan_ended": "Plani juaj mbaroi; jeni në planin falas",
+    "listing_published": "Faleminderit: “{title}” është publik për {days} ditë",
+    "listing_in_review": "“{title}” pret një kontroll të shkurtër para publikimit"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -697,7 +699,38 @@
     "mfaRequiredCta": "Hyr sërish",
     "uploadImage": "Ngarko imazh",
     "uploading": "Duke ngarkuar…",
-    "uploadFailed": "Ngarkimi dështoi. Provo një imazh tjetër (JPG, PNG, WebP, HEIC; të paktën 200 px)."
+    "uploadFailed": "Ngarkimi dështoi. Provo një imazh tjetër (JPG, PNG, WebP, HEIC; të paktën 200 px).",
+    "menu": "Menyja",
+    "close": "Mbyll",
+    "group": {
+      "daily": "Çdo ditë",
+      "money": "Paratë",
+      "setup": "Ngritja e platformës",
+      "data": "Të gjitha tabelat"
+    },
+    "hint": {
+      "overview": "Shifrat dhe çfarë pret për ju",
+      "moderation": "Njoftime që presin miratim",
+      "inbox": "Posta e ekipit: support@, info@, marketing@",
+      "pricing": "Çmimet e promovimit dhe zbritja e nisjes",
+      "marketing": "Porositë e banerave dhe rrjeteve sociale",
+      "catalog": "Seksionet, kategoritë dhe fushat",
+      "countries": "Ku është i hapur VENDII",
+      "data": "Çdo tabelë e platformës, për ndryshime të avancuara"
+    },
+    "system": {
+      "ok": "Gjithçka punon",
+      "okBody": "Kërkimi, email-et, njoftimet dhe kontrollet e dublikatave janë në rregull.",
+      "behind": "Puna në sfond ka mbetur pas",
+      "behindBody": "{n} detyra presin (më e vjetra {mins} min). Njoftimet e reja mund të mos dalin në kërkim.",
+      "workerOn": "Puna në sfond e ndezur",
+      "redis": "Radha (Redis) e arritshme",
+      "relay": "Dërguesi i detyrave punon",
+      "consumers": "Trajtuesit punojnë: {n} nga {total}",
+      "howToFix": "Puna në sfond është fikur në server: vendosni VENDII_EMBEDDED_WORKER=true në Cloud Run (dhe në .env lokal).",
+      "reindex": "Rifresko kërkimin",
+      "reindexed": "Kërkimi u rifreskua: {n} njoftime publike."
+    }
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -1346,6 +1379,24 @@
       "duplicate_product": "Ky opsion është tashmë në porosi.",
       "listing_not_live": "Promovohen vetëm njoftimet aktive.",
       "mixed_currency": "Opsionet duhet të kenë të njëjtën monedhë."
+    },
+    "simple": {
+      "label": "Shkurt:",
+      "level": "niveli e ngre njoftimin mbi njoftimet e zakonshme dhe i jep kartës një ngjyrë. Niveli më i lartë = vend më i lartë dhe më shumë shikues.",
+      "ribbons": "shiriti është një etiketë e vogël me ngjyrë mbi foton, si “Shitje urgjente”. U tregon blerësve me një shikim pse ia vlen.",
+      "flash": "e ul çmimin për pak ditë; blerësit shohin çmimin e vjetër të vizatuar dhe një numërim mbrapsht.",
+      "social": "ekipi ynë e poston njoftimin në Facebook, Instagram ose TikTok të VENDII, që ta shohin edhe ata që s'kërkojnë ende."
+    },
+    "how": {
+      "title": "Si funksionon (1 minutë)",
+      "s1": "Zgjidh një nivel",
+      "s1b": "Njoftimi ngjitet lart dhe merr një ngjyrë.",
+      "s2": "Shto shirita nëse do",
+      "s2b": "Etiketa të shkurtra mbi foto, si “Pa komision”.",
+      "s3": "Zgjidh kohëzgjatjen",
+      "s3b": "Nga 1 ditë deri 1 muaj. Paguan një herë; asgjë nuk rinovohet vetë.",
+      "priceKey": "= i vizatuari është çmimi normal, jeshili është sa paguan tani ({pct}% zbritje në nisje).",
+      "tip": "S'je i sigurt? Shumica nisin me Featured për 7 ditë. Mund ta kalosh fare: njoftimi publikohet falas."
     }
   },
   "legal": {

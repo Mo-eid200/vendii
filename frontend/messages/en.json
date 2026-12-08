@@ -478,7 +478,7 @@
       "seen": "Seen",
       "failed": "Not sent"
     },
-    "back": "Back to conversations",
+    "back": "Back to my dashboard",
     "more": "More options",
     "jumpToLatest": "Jump to the latest message",
     "assistant": "assistant",
@@ -587,7 +587,9 @@
     "quota_reached": "{metric, select, agent_negotiations {Your agent negotiations for this month are used up} other {Your AI credits for this month are used up}}",
     "plan_active": "Your plan is active",
     "plan_ending": "Your plan ends soon — add a month to keep it",
-    "plan_ended": "Your plan ended; you are on the free plan"
+    "plan_ended": "Your plan ended; you are on the free plan",
+    "listing_published": "Thanks for listing with us: “{title}” is live for {days} days",
+    "listing_in_review": "“{title}” is waiting for a quick check before it goes live"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -798,7 +800,38 @@
     "mfaRequiredCta": "Sign in again",
     "uploadImage": "Upload image",
     "uploading": "Uploading…",
-    "uploadFailed": "Upload failed. Try another image (JPG, PNG, WebP, HEIC; at least 200 px)."
+    "uploadFailed": "Upload failed. Try another image (JPG, PNG, WebP, HEIC; at least 200 px).",
+    "menu": "Menu",
+    "close": "Close",
+    "group": {
+      "daily": "Every day",
+      "money": "Money",
+      "setup": "Set up the platform",
+      "data": "All data tables"
+    },
+    "hint": {
+      "overview": "Numbers at a glance and what needs you",
+      "moderation": "Listings waiting for approval",
+      "inbox": "Team mail: support@, info@, marketing@",
+      "pricing": "Promotion prices and the launch discount",
+      "marketing": "Banner and social media orders",
+      "catalog": "Sections, categories and their fields",
+      "countries": "Where VENDII is open",
+      "data": "Every table behind the platform, for advanced edits"
+    },
+    "system": {
+      "ok": "Everything is running",
+      "okBody": "Search, emails, notifications and duplicate checks are up to date.",
+      "behind": "The background worker is behind",
+      "behindBody": "{n} tasks are waiting (oldest {mins} min). New listings may not reach search, and emails may wait.",
+      "workerOn": "Worker switched on",
+      "redis": "Queue (Redis) reachable",
+      "relay": "Task sender running",
+      "consumers": "Task handlers running: {n} of {total}",
+      "howToFix": "The worker is off on the server: set VENDII_EMBEDDED_WORKER=true on Cloud Run (and in your local .env).",
+      "reindex": "Refresh search now",
+      "reindexed": "Search refreshed: {n} live listings."
+    }
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -1480,6 +1513,24 @@
       "duplicate_product": "That option is already in your order.",
       "listing_not_live": "Only live listings can be promoted.",
       "mixed_currency": "Options must be priced in the same currency."
+    },
+    "simple": {
+      "label": "In short:",
+      "level": "a level moves your listing above normal listings and gives its card a colour. Higher level = higher place and more people see it.",
+      "ribbons": "a ribbon is a small coloured label on your photo, like “Urgent sale”. It tells buyers in one look why your listing is worth opening.",
+      "flash": "you lower the price for a few days; buyers see the old price crossed out and a countdown, so they act fast.",
+      "social": "our team posts your listing on VENDII's Facebook, Instagram or TikTok, so people who aren't searching yet see it too."
+    },
+    "how": {
+      "title": "How it works (1 minute)",
+      "s1": "Pick a level",
+      "s1b": "Your listing moves up and gets a colour.",
+      "s2": "Add ribbons if you like",
+      "s2b": "Short labels on your photo, like “No commission”.",
+      "s3": "Choose how long",
+      "s3b": "1 day to 1 month. You pay once; nothing renews by itself.",
+      "priceKey": "= crossed out is the normal price, green is what you pay now ({pct}% off at launch).",
+      "tip": "Not sure? Most sellers start with Featured for 7 days. You can skip all of this: the listing is still published, free."
     }
   },
   "legal": {

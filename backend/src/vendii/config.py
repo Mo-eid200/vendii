@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     apple_private_key: SecretStr = SecretStr("")   # contents of the .p8 key (PEM)
     stripe_secret_key: SecretStr = SecretStr("")
     stripe_webhook_secret: SecretStr = SecretStr("")
+    # 2Checkout (Verifone) hosted checkout — same account setup as OpenQCore. Merchant code and the account
+    # "Secret key" (Integrations → Webhooks & API) sign the IPN; the "Buy-link secret word" signs checkout links.
+    twocheckout_merchant_code: str = ""
+    twocheckout_secret_key: SecretStr = SecretStr("")
+    twocheckout_buy_link_secret: SecretStr = SecretStr("")
+    twocheckout_test_orders: bool = False   # true → links create test orders and test IPNs are accepted
     import_proxy_url: str = ""          # egress proxy for the listing importer (blocks private ranges)
     stt_url: str = ""
     stt_api_key: SecretStr = SecretStr("")

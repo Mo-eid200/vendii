@@ -263,7 +263,8 @@
       "visit": "Posso venire a vederlo?",
       "price": "Il prezzo è trattabile?",
       "details": "Puoi inviare altre foto?"
-    }
+    },
+    "back": "Torna alla dashboard"
   },
   "status": {
     "title": "Stato",
@@ -340,7 +341,9 @@
     "quota_reached": "{metric, select, agent_negotiations {Le trattative dell'agente di questo mese sono esaurite} other {I crediti AI di questo mese sono esauriti}}",
     "plan_active": "Il tuo piano è attivo",
     "plan_ending": "Il tuo piano scade a breve — aggiungi un mese per mantenerlo",
-    "plan_ended": "Il tuo piano è scaduto; sei sul piano gratuito"
+    "plan_ended": "Il tuo piano è scaduto; sei sul piano gratuito",
+    "listing_published": "Grazie: “{title}” è online per {days} giorni",
+    "listing_in_review": "“{title}” attende un breve controllo prima di andare online"
   },
   "billing": {
     "title": "Piano e consumi",

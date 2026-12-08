@@ -1,11 +1,12 @@
 "use client";
 
-import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutDashboard, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { Link, usePathname } from "@/i18n/routing";
 import { mediaUrl } from "@/lib/media";
 import { useRequireAuth } from "@/lib/useRequireAuth";
+import { ModeSwitch } from "@/components/account/ModeSwitch";
 import { useWorkspace, type BusinessSummary } from "@/lib/workspace";
 
 type NavItem = { href: string; key: string; icon: LucideIcon; manage?: boolean };
@@ -45,7 +46,6 @@ const BUSINESS: NavItem[] = [
 export default function AccountLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("account");
   const pathname = usePathname();
-  const router = useRouter();
   const { session, ready } = useRequireAuth();
   const ws = useWorkspace();
   if (!ready || !session || !ws.ready) return <div className="container-page py-16"><div className="skeleton h-40" /></div>;
@@ -58,27 +58,11 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
     return pathname.startsWith(href);
   };
 
-  function goBusiness() {
-    if (ws.business) return;
-    const first = ws.businesses[0];
-    if (first) ws.switchToBusiness(first.account_id);
-    else router.push("/account/business/new");
-  }
-
   return (
     <div className="container-page grid gap-6 py-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-10 lg:py-10">
       <aside aria-label={t("menu")} className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         {/* Mode switch: the two main spaces, and the platform console for staff. */}
-        <div className="grid grid-flow-col auto-cols-fr gap-1 rounded-[var(--radius-control)] bg-ink/[0.05] p-1" role="tablist" aria-label={t("mode.label")}>
-          <ModeTab on={!business} onClick={ws.switchToPersonal} icon={UserRound}>{t("mode.personal")}</ModeTab>
-          <ModeTab on={business} onClick={goBusiness} icon={Building2}>{t("mode.business")}</ModeTab>
-          {ws.isStaff && (
-            <Link href="/admin" role="tab" aria-selected={false}
-                  className="flex h-10 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] text-sm font-semibold text-ink-soft hover:bg-surface/70 hover:text-ink">
-              <LayoutDashboard size={15} /> {t("mode.platform")}
-            </Link>
-          )}
-        </div>
+        <ModeSwitch />
 
         <IdentityCard business={ws.business} businesses={ws.businesses} personalName={ws.personalName}
                       onPick={ws.switchToBusiness} />
@@ -112,15 +96,6 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0">{children}</div>
     </div>
-  );
-}
-
-function ModeTab({ on, onClick, icon: Icon, children }: { on: boolean; onClick(): void; icon: LucideIcon; children: ReactNode }) {
-  return (
-    <button type="button" role="tab" aria-selected={on} onClick={onClick}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] text-sm font-semibold transition ${on ? "bg-surface text-ink shadow-[var(--shadow-card)]" : "text-ink-soft hover:bg-surface/70 hover:text-ink"}`}>
-      <Icon size={15} /> {children}
-    </button>
   );
 }
 

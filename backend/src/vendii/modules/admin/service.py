@@ -386,7 +386,56 @@ async def dashboard(ctx: RequestContext) -> dict[str, Any]:
         recent = await db.fetch_all(conn, "SELECT occurred_at, actor_kind, action, target_type, target_id "
                                           "FROM core.audit_log ORDER BY occurred_at DESC LIMIT 15")
     return {"kpi": kpi, "listings_by_status": by_status, "listings_by_category": by_category, "daily": daily,
-            "recent_activity": recent}
+            "recent_activity": recent, "system": await system_health()}
+
+
+async def reindex_search(ctx: RequestContext) -> dict[str, Any]:
+    _require(ctx, "listings.write")
+    from vendii.modules.search.indexer import reindex_all
+
+    async with db.transaction(ctx) as conn:
+        n = await reindex_all(conn)
+        await audit(conn, ctx, action="search.reindex", target_type="search", target_id=None, after={"listings": n})
+    return {"listings": n}
+
+
+async def system_health() -> dict[str, Any]:
+    """Is the background worker alive? (relay heartbeat, consumers, oldest waiting event, last delivery error)."""
+    import time
+
+    from vendii.core.redis import redis
+
+    now = int(time.time())
+    beats: dict[str, int | None] = {}
+    try:
+        from vendii.workers.consumers import GROUPS
+
+        groups = list(GROUPS)
+    except Exception:  # the worker's dependencies are missing here (tests): report what we can
+        groups = []
+    try:
+        keys = ["vendii:hb:relay", *[f"vendii:hb:group:{g}" for g in groups]]
+        vals = await redis().mget(keys)
+        for k, v in zip(keys, vals, strict=True):
+            beats[k.removeprefix("vendii:hb:")] = now - int(v) if v else None
+        redis_ok = True
+    except Exception:
+        redis_ok = False
+    async with db.read_only() as conn:
+        backlog = await db.fetch_one(conn, """
+            SELECT count(*) AS waiting, EXTRACT(EPOCH FROM now() - min(occurred_at))::int AS oldest_s,
+                   max(attempts) AS attempts,
+                   (SELECT last_error FROM core.outbox_events WHERE published_at IS NULL AND last_error IS NOT NULL
+                     ORDER BY occurred_at DESC LIMIT 1) AS last_error
+              FROM core.outbox_events WHERE published_at IS NULL""")
+    from vendii.config import get_settings
+
+    relay_age = beats.get("relay")
+    stale = [g for g in groups if beats.get(f"group:{g}") is None]
+    return {"embedded_worker": get_settings().embedded_worker, "redis_ok": redis_ok,
+            "relay_alive": relay_age is not None and relay_age < 90, "relay_seen_s_ago": relay_age,
+            "consumers_alive": len(groups) - len(stale), "consumers_total": len(groups), "consumers_down": stale,
+            **dict(backlog or {})}
 
 
 async def moderation_queue(ctx: RequestContext, limit: int) -> list[dict[str, Any]]:

@@ -84,5 +84,5 @@ WITH released AS (
 )
 INSERT INTO core.outbox_events (event_type, aggregate_type, aggregate_id, actor_account_id, actor_kind, payload)
 SELECT 'listing.published', 'listing', r.id, r.account_id, 'system',
-       jsonb_build_object('category_path', c.path::text, 'transaction_type', r.transaction_type)
+       jsonb_build_object('category_path', c.path::text, 'transaction_type', r.transaction_type, 'released', true)
   FROM released r JOIN catalog.categories c ON c.id = r.category_id;

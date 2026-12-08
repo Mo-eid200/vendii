@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Activity, CheckCircle2, RefreshCw, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge, statusTone } from "@/components/admin/ui";
 import { Link } from "@/i18n/routing";
@@ -14,14 +15,22 @@ interface Dashboard {
   listings_by_category: { path: string; name_i18n: I18nLabel; n: number }[];
   daily: { day: string; listings: number; users: number }[];
   recent_activity: { occurred_at: string; actor_kind: string; action: string; target_type: string; target_id: string | null }[];
+  system?: SystemHealth;
+}
+
+interface SystemHealth {
+  embedded_worker: boolean; redis_ok: boolean; relay_alive: boolean; relay_seen_s_ago: number | null;
+  consumers_alive: number; consumers_total: number; consumers_down: string[];
+  waiting: number; oldest_s: number | null; attempts: number | null; last_error: string | null;
 }
 
 const KPI_LINKS: Record<string, string> = {
   pending_review: "/admin/moderation", open_reports: "/admin/r/reports", open_cases: "/admin/r/moderation_cases",
   pending_verifications: "/admin/r/verifications", users: "/admin/r/users", listings_active: "/admin/r/listings",
-  events_backlog: "/admin/r/outbox_events", open_deals: "/admin/r/deals",
+  open_deals: "/admin/r/deals",
 };
-const ATTENTION = new Set(["pending_review", "open_reports", "open_cases", "pending_verifications", "events_backlog"]);
+const ATTENTION = new Set(["pending_review", "open_reports", "open_cases", "pending_verifications"]);
+const HIDDEN = new Set(["events_backlog"]);  // shown in the system card instead
 
 export default function Overview() {
   const t = useTranslations("admin");
@@ -35,9 +44,10 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-extrabold">{t("overview")}</h1>
+      {d.data.system && <SystemCard sys={d.data.system} />}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Object.entries(kpi).map(([k, v]) => {
+        {Object.entries(kpi).filter(([k]) => !HIDDEN.has(k)).map(([k, v]) => {
           const hot = ATTENTION.has(k) && v > 0;
           const body = (
             <div className={`card h-full p-4 ${hot ? "ring-2 ring-sun" : ""}`}>
@@ -103,5 +113,47 @@ export default function Overview() {
         </div>
       </div>
     </div>
+  );
+}
+
+
+/** Is the background worker (search, emails, notifications, duplicate checks) keeping up? */
+function SystemCard({ sys }: { sys: SystemHealth }) {
+  const t = useTranslations("admin.system");
+  const reindex = useMutation({ mutationFn: () => api<{ listings: number }>("/v1/admin/system/reindex", { method: "POST" }) });
+  const healthy = sys.relay_alive && sys.consumers_alive === sys.consumers_total && sys.redis_ok && (sys.oldest_s ?? 0) < 300;
+  const mins = sys.oldest_s != null ? Math.max(1, Math.round(sys.oldest_s / 60)) : 0;
+  return (
+    <div className={`card p-5 ${healthy ? "" : "ring-2 ring-sun"}`}>
+      <div className="flex flex-wrap items-start gap-4">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${healthy ? "bg-trust-tint text-trust" : "bg-signal-tint text-[#a06700]"}`}>
+          {healthy ? <CheckCircle2 size={22} /> : <TriangleAlert size={22} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="flex items-center gap-2 font-bold"><Activity size={16} className="text-ink-faint" /> {healthy ? t("ok") : t("behind")}</h2>
+          <p className="mt-0.5 text-sm text-ink-soft">{healthy ? t("okBody") : t("behindBody", { n: sys.waiting, mins })}</p>
+          <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+            <Row ok={sys.embedded_worker}>{t("workerOn")}</Row>
+            <Row ok={sys.redis_ok}>{t("redis")}</Row>
+            <Row ok={sys.relay_alive}>{t("relay")}</Row>
+            <Row ok={sys.consumers_alive === sys.consumers_total}>{t("consumers", { n: sys.consumers_alive, total: sys.consumers_total })}</Row>
+          </ul>
+          {sys.last_error && <p className="mt-3 rounded-lg bg-canvas px-3 py-2 font-mono text-xs text-ink-soft" dir="ltr">{sys.last_error}</p>}
+          {!sys.embedded_worker && <p className="mt-3 text-sm text-ink-soft">{t("howToFix")}</p>}
+        </div>
+        <button type="button" className="btn-outline h-10 shrink-0" disabled={reindex.isPending} onClick={() => reindex.mutate()}>
+          <RefreshCw size={16} className={reindex.isPending ? "animate-spin" : ""} /> {t("reindex")}
+        </button>
+      </div>
+      {reindex.data && <p role="status" className="mt-3 text-sm text-trust">{t("reindexed", { n: reindex.data.listings })}</p>}
+    </div>
+  );
+}
+
+function Row({ ok, children }: { ok: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex items-center gap-2">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${ok ? "bg-trust" : "bg-danger"}`} aria-hidden /> <span className={ok ? "" : "font-semibold"}>{children}</span>
+    </li>
   );
 }

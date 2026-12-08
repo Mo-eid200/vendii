@@ -62,18 +62,29 @@ def _fields(r: Any) -> dict[str, str]:
 
 
 async def run_relay(stop: asyncio.Event) -> None:
+    """Drain the outbox. LISTEN makes it instant where the database allows it; behind a transaction pooler (e.g.
+    Neon's -pooler endpoint) LISTEN is not available, so the 2 s poll alone carries it."""
     wake = asyncio.Event()
-    raw = await db.engine().raw_connection()
-    driver = raw.driver_connection  # asyncpg.Connection
-    assert driver is not None, "relay needs a live asyncpg connection"
+    raw: Any = None
+    driver: Any = None
 
     def _on_notify(*_: Any) -> None:
         wake.set()
 
-    await driver.add_listener("vendii_outbox", _on_notify)
-    log.info("relay_started")
+    try:
+        raw = await db.engine().raw_connection()
+        driver = raw.driver_connection
+        await driver.add_listener("vendii_outbox", _on_notify)
+    except Exception as exc:
+        log.warning("relay_listen_unavailable", error=str(exc)[:300])
+        if raw is not None:
+            with contextlib.suppress(Exception):
+                raw.close()
+        raw = driver = None
+    log.info("relay_started", listen=driver is not None)
     try:
         while not stop.is_set():
+            await heartbeat("relay")
             sent = await relay_once()
             if sent == BATCH:
                 continue  # backlog: keep draining
@@ -81,5 +92,17 @@ async def run_relay(stop: asyncio.Event) -> None:
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(wake.wait(), timeout=2.0)
     finally:
-        await driver.remove_listener("vendii_outbox", _on_notify)
-        raw.close()
+        if driver is not None:
+            with contextlib.suppress(Exception):
+                await driver.remove_listener("vendii_outbox", _on_notify)
+        if raw is not None:
+            with contextlib.suppress(Exception):
+                raw.close()
+
+
+async def heartbeat(name: str) -> None:
+    """'I'm alive' for the owner dashboard's system card (kept 90 s)."""
+    import time
+
+    with contextlib.suppress(Exception):
+        await redis().set(f"vendii:hb:{name}", str(int(time.time())), ex=90)

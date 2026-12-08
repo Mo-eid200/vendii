@@ -118,6 +118,18 @@ async def notifier(settings: Settings, ev: Event) -> None:
                                     {"title": row["title"], "reason": ev.payload.get("reason") or ""},
                                     f"/l/{row['public_code']}" if ev.type == "listing.published" else "/account/listings")
             return
+        if ev.type in {"listing.published", "listing.submitted_for_review"} and ev.payload.get("by") != "staff":
+            row = await db.fetch_one(conn, "SELECT account_id, title, public_code, status, "
+                                           "GREATEST(1, ceil(EXTRACT(EPOCH FROM expires_at - now()) / 86400))::int AS days "
+                                           "FROM listing.listings WHERE id = :id", {"id": ev.aggregate_id})
+            if row and not ev.payload.get("released"):
+                live = ev.type == "listing.published"
+                code = row["public_code"]
+                shown = f"{code[:2]}-{code[2:]}" if len(code) > 2 and code[:2].isalpha() and code[2:].isdigit() else code
+                await email_account(conn, settings, row["account_id"], "listing_published" if live else "listing_in_review",
+                                    {"title": row["title"], "code": shown, "days": row["days"] or 30},
+                                    f"/l/{code}" if live else "/account/listings")
+            return
         if ev.type == "message.created":
             recipients = await db.fetch_all(
                 conn, "SELECT account_id FROM messaging.participants WHERE conversation_id = :c AND left_at IS NULL "
@@ -450,7 +462,10 @@ async def run_group(settings: Settings, group: str, handler: Handler, stop: asyn
             raise
     log.info("consumer_started", group=group, consumer=consumer)
     last_claim = 0.0
+    from vendii.workers.relay import heartbeat
+
     while not stop.is_set():
+        await heartbeat(f"group:{group}")
         loop_time = asyncio.get_running_loop().time()
         batch: list[tuple[str, dict[str, str]]] = []
         if loop_time - last_claim > 30:  # pick up events whose consumer died mid-flight

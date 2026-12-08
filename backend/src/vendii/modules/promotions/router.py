@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Header, Request, Response
 from pydantic import BaseModel, Field
 
 from vendii.core.deps import SettingsDep, UserCtx, limit
@@ -66,6 +66,13 @@ async def pay_test(order_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> 
 @router.get("/v1/me/promotions/orders")
 async def my_orders(ctx: UserCtx) -> list[dict[str, Any]]:
     return await service.my_orders(ctx)
+
+
+@router.post("/v1/payments/2checkout/ipn", include_in_schema=False)
+async def twocheckout_ipn(request: Request, settings: SettingsDep) -> Response:
+    """2Checkout's Instant Payment Notification (set this URL in 2Checkout → Integrations → Webhooks & API → IPN)."""
+    receipt = await service.handle_2checkout_ipn(settings, await request.body())
+    return Response(content=receipt, media_type="text/plain")
 
 
 @router.post("/v1/payments/stripe/webhook", include_in_schema=False)

@@ -13,7 +13,8 @@ export interface GalleryImage {
 }
 
 /**
- * Mosaic on the page, full-screen viewer on click: arrows, swipe that follows the finger, Esc, focus kept inside.
+ * Mosaic on the page; on click a photo box centred on the screen: arrows on both sides, close button, counter,
+ * thumbnails, swipe that follows the finger, Esc, and a click outside the box closes it.
  * The viewer fades in and out; photos slide in from the side you moved toward.
  */
 export function Gallery({ images, title }: { images: GalleryImage[]; title: string }) {
@@ -79,8 +80,10 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
       </div>
 
       {pres.mounted && (
+        // Backdrop: a click outside the photo box closes the viewer.
         <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} data-state={pres.state}
-             className="motion-fade fixed inset-0 z-50 flex flex-col bg-night/97 text-white outline-none backdrop-blur-sm"
+             onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}
+             className="motion-fade fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 text-white outline-none backdrop-blur-sm sm:p-8"
              onTouchStart={(e) => { touch.current = e.touches[0]?.clientX ?? null; }}
              onTouchMove={(e) => {
                const start = touch.current;
@@ -94,38 +97,42 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
                touch.current = null;
                setDrag(0);
              }}>
-          <div className="flex items-center gap-3 p-4">
-            <span className="tabular text-sm text-white/75">{shown + 1} / {n}</span>
-            <button type="button" onClick={() => setOpen(null)} className="btn-icon ms-auto text-white hover:bg-white/10" aria-label={t("close")}>
-              <X size={22} />
-            </button>
-          </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6">
-            {/* eslint-disable-next-line @next/next/no-img-element -- full-size variant from the media CDN */}
-            <img key={shown} src={images[shown]!.full} alt={`${title} — ${shown + 1}`}
-                 className={`max-h-full max-w-full select-none rounded-lg object-contain ${pres.state === "open" ? (dir > 0 ? "slide-next" : "slide-prev") : ""}`}
-                 style={drag ? { transform: `translateX(${drag}px)`, transition: "none" } : undefined} draggable={false} />
-            {n > 1 && (
-              <>
-                <button type="button" onClick={() => go(-1)} aria-label={t("previous")}
-                        className="btn-icon absolute start-3 top-1/2 h-12 w-12 -translate-y-1/2 bg-white/10 text-white hover:bg-white/20">
-                  <ChevronLeft className="rtl:rotate-180" />
-                </button>
-                <button type="button" onClick={() => go(1)} aria-label={t("next")}
-                        className="btn-icon absolute end-3 top-1/2 h-12 w-12 -translate-y-1/2 bg-white/10 text-white hover:bg-white/20">
-                  <ChevronRight className="rtl:rotate-180" />
-                </button>
-              </>
-            )}
-          </div>
-          <div ref={strip} className="scroller justify-center px-4 pb-4">
-            {images.map((m, i) => (
-              <button key={m.id} type="button" data-i={i} onClick={() => { setDir(i >= shown ? 1 : -1); setOpen(i); }} aria-label={t("openPhoto", { n: i + 1 })}
-                      className={`h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition duration-[var(--d-base)] ${i === shown ? "scale-105 ring-white" : "opacity-60 ring-transparent hover:opacity-100"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.card} alt="" loading="lazy" className="h-full w-full object-cover" />
+          {/* The photo box, centred: photo, arrows on both sides, close button and counter inside it. */}
+          <div className="relative flex max-h-full w-full max-w-[1100px] flex-col overflow-hidden rounded-2xl bg-night shadow-2xl ring-1 ring-white/10">
+            <div className="relative flex h-[min(78vh,760px)] items-center justify-center bg-black">
+              {/* eslint-disable-next-line @next/next/no-img-element -- full-size variant from the media CDN */}
+              <img key={shown} src={images[shown]!.full} alt={`${title} — ${shown + 1}`}
+                   className={`max-h-full max-w-full select-none object-contain ${pres.state === "open" ? (dir > 0 ? "slide-next" : "slide-prev") : ""}`}
+                   style={drag ? { transform: `translateX(${drag}px)`, transition: "none" } : undefined} draggable={false} />
+              <span className="tabular absolute start-3 top-3 rounded-full bg-black/60 px-3 py-1 text-sm">{shown + 1} / {n}</span>
+              <button type="button" onClick={() => setOpen(null)} aria-label={t("close")}
+                      className="btn-icon absolute end-3 top-3 h-10 w-10 bg-black/60 text-white hover:bg-black/80">
+                <X size={20} />
               </button>
-            ))}
+              {n > 1 && (
+                <>
+                  <button type="button" onClick={() => go(-1)} aria-label={t("previous")}
+                          className="btn-icon absolute start-3 top-1/2 h-12 w-12 -translate-y-1/2 bg-black/55 text-white hover:bg-black/80">
+                    <ChevronLeft className="rtl:rotate-180" />
+                  </button>
+                  <button type="button" onClick={() => go(1)} aria-label={t("next")}
+                          className="btn-icon absolute end-3 top-1/2 h-12 w-12 -translate-y-1/2 bg-black/55 text-white hover:bg-black/80">
+                    <ChevronRight className="rtl:rotate-180" />
+                  </button>
+                </>
+              )}
+            </div>
+            {n > 1 && (
+              <div ref={strip} className="scroller justify-center gap-2 bg-night px-3 py-3">
+                {images.map((m, i) => (
+                  <button key={m.id} type="button" data-i={i} onClick={() => { setDir(i >= shown ? 1 : -1); setOpen(i); }} aria-label={t("openPhoto", { n: i + 1 })}
+                          className={`h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition duration-[var(--d-base)] ${i === shown ? "ring-white" : "opacity-60 ring-transparent hover:opacity-100"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={m.card} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

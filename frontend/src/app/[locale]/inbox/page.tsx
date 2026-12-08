@@ -1,12 +1,12 @@
 "use client";
 
-import { MessagesSquare } from "lucide-react";
+import { ArrowLeft, MessagesSquare } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect } from "react";
 import { ConversationList } from "@/components/inbox/ConversationList";
 import { Thread } from "@/components/inbox/Thread";
-import { useRouter } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { useAuth } from "@/lib/auth";
 import { useLiveConnected } from "@/lib/live";
 import { useWorkspace } from "@/lib/workspace";
@@ -40,6 +40,10 @@ function Inbox() {
   return (
     <div className="container-page py-4 sm:py-6">
       <div className="mb-3 flex items-center gap-3">
+        {/* Back to the dashboard (the inbox lives outside it, full width). */}
+        <Link href="/account" className="btn-ghost h-9 w-9 shrink-0 p-0" aria-label={t("back")} title={t("back")}>
+          <ArrowLeft size={19} className="rtl:rotate-180" />
+        </Link>
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         {ws.business && <span className="chip chip-on h-8 cursor-default">{ws.business.display_name}</span>}
         <span className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors duration-[var(--d-slow)] ${connected ? "text-trust" : "text-ink-faint"}`}

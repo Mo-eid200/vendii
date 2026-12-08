@@ -83,10 +83,10 @@ async def main(only: list[str] | None = None) -> None:
         loop.add_signal_handler(sig, stop.set)
     tasks = []
     if not only or "relay" in only:
-        tasks.append(asyncio.create_task(run_relay(stop)))
+        tasks.append(asyncio.create_task(supervised("relay", lambda: run_relay(stop), stop)))
     for group, handler in GROUPS.items():
         if not only or group in only:
-            tasks.append(asyncio.create_task(run_group(settings, group, handler, stop)))
+            tasks.append(asyncio.create_task(supervised(group, lambda g=group, h=handler: run_group(settings, g, h, stop), stop)))  # type: ignore[misc]
     if not only or "periodic" in only:
         tasks += [asyncio.create_task(periodic(n, s, q, stop)) for n, s, q in PERIODIC]
         tasks += [asyncio.create_task(python_job(n, s, t, stop)) for n, s, t in PYTHON_JOBS]
@@ -99,12 +99,30 @@ async def main(only: list[str] | None = None) -> None:
     await db.dispose_engine()
 
 
+async def supervised(name: str, make: Callable[[], Awaitable[None]], stop: asyncio.Event) -> None:
+    """Keep one background loop alive: if it crashes (database blip, Redis restart), log it and start it again,
+    waiting a little longer each time (up to a minute)."""
+    delay = 1.0
+    while not stop.is_set():
+        try:
+            await make()
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("worker_task_crashed", task=name, restart_in_s=delay)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=delay)
+        delay = min(delay * 2, 60.0)
+
+
 async def start_embedded(settings: Settings) -> Callable[[], Awaitable[None]]:
     """Start the relay, consumers and periodic jobs as tasks inside the API process (see
     Settings.embedded_worker). Returns an awaitable that stops them. Engine and Redis are already open."""
     stop = asyncio.Event()
-    tasks = [asyncio.create_task(run_relay(stop))]
-    tasks += [asyncio.create_task(run_group(settings, g, h, stop)) for g, h in GROUPS.items()]
+    tasks = [asyncio.create_task(supervised("relay", lambda: run_relay(stop), stop))]
+    tasks += [asyncio.create_task(supervised(g, lambda g=g, h=h: run_group(settings, g, h, stop), stop))  # type: ignore[misc]
+              for g, h in GROUPS.items()]
     tasks += [asyncio.create_task(periodic(n, s, q, stop)) for n, s, q in PERIODIC]
     tasks += [asyncio.create_task(python_job(n, s, t, stop)) for n, s, t in PYTHON_JOBS]
     log.info("embedded_worker_started", tasks=len(tasks))

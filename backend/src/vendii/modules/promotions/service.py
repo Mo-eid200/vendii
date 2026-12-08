@@ -231,6 +231,78 @@ async def handle_stripe_webhook(settings: Settings, payload: bytes, signature_he
     return {"status": "captured"}
 
 
+async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
+    """2Checkout IPN: signature checked, each notification handled once, the amount re-checked against our order,
+    then the order is confirmed (promotion → boosts start, banner/service → marketing desk, plan → subscription).
+    Refunds and chargebacks are recorded on the payment. Returns the read receipt 2Checkout expects."""
+    from decimal import Decimal, InvalidOperation
+    from urllib.parse import parse_qsl
+
+    from vendii.core.logging import log
+    from vendii.core.money import minor_units
+
+    secret = settings.twocheckout_secret_key.get_secret_value()
+    items = parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True)
+    payments.verify_tco_ipn(items, secret)
+
+    def first(*keys: str) -> str:
+        return payments.tco_first(items, *keys)
+
+    receipt = payments.tco_receipt(items, secret)
+    if first("TEST_ORDER") == "1" and not settings.twocheckout_test_orders:
+        log.warning("tco_test_ipn_ignored", ref=first("REFNO"))
+        return receipt
+    status, chargeback = first("ORDERSTATUS").upper(), first("CHARGEBACK_RESOLUTION").upper()
+    refno = first("REFNO") or first("ORDERNO")
+    meta = payments.tco_parse_ref(first("REFNOEXT") or first("MERCHANT_ORDER_ID"))
+    kind, oid = meta.get("k", "promotion"), meta.get("o")
+    if not oid:
+        return receipt
+    event_id = f"{refno}:{status}:{chargeback}:{first('TOTAL_REFUNDABLE_AMOUNT')}"
+    async with db.engine().begin() as conn:
+        fresh = await db.fetch_val(conn, "INSERT INTO integrations.inbound_events (provider, event_id) VALUES ('2checkout', :e) "
+                                         "ON CONFLICT DO NOTHING RETURNING 1", {"e": event_id})
+        if not fresh:
+            return receipt
+        table = {"promotion": "ads.orders", "marketing": "ads.marketing_orders"}.get(kind, "payment.subscriptions")
+        total_col = "amount" if table == "payment.subscriptions" else "total"
+        order = await db.fetch_one(conn, f"SELECT id, {total_col} AS total, currency, payment_id FROM {table} WHERE id = :id",
+                                   {"id": uuid.UUID(oid)})
+        if order is None:
+            return receipt
+        if chargeback in {"OPEN", "LOST", "ACCEPTED"} or status == "REFUND":
+            new = "refunded" if (status == "REFUND" and first("REFUND_TYPE").upper() != "PARTIAL") or chargeback == "LOST" \
+                else "partially_refunded" if status == "REFUND" else None
+            if new and order["payment_id"]:
+                await db.execute(conn, "UPDATE payment.payments SET status = :s, metadata = metadata || CAST(:m AS jsonb) "
+                                       "WHERE id = :p", {"s": new, "p": order["payment_id"],
+                                                         "m": db.jsonb({"refno": refno, "chargeback": chargeback})})
+            await emit(conn, None, event_type="payment.refunded" if status == "REFUND" else "payment.chargeback",
+                       aggregate_type=kind, aggregate_id=order["id"], payload={"refno": refno, "chargeback": chargeback})
+            return receipt
+        if status != "COMPLETE":
+            return receipt  # authorised, pending, cancelled before payment: nothing to start
+        try:
+            exp = minor_units(order["currency"])
+            paid = int((Decimal(first("IPN_TOTALGENERAL") or "0") * (10 ** exp)).to_integral_value())
+        except InvalidOperation:
+            paid = -1
+        if paid != int(order["total"]) or first("CURRENCY").upper() != order["currency"]:
+            log.error("tco_amount_mismatch", order=oid, paid=paid, expected=order["total"])
+            raise ValidationFailed("amount mismatch", code="amount_mismatch")
+        if kind == "marketing":
+            from vendii.modules.marketing.service import capture as capture_marketing
+
+            await capture_marketing(conn, settings, order["id"], provider_ref=refno)
+        elif kind == "subscription":
+            from vendii.modules.billing.service import capture as capture_plan
+
+            await capture_plan(conn, order["id"], provider_ref=refno)
+        else:
+            await _capture(conn, order["id"], provider_ref=refno)
+    return receipt
+
+
 async def _capture(conn: AsyncConnection, order_id: uuid.UUID, *, provider_ref: str | None) -> None:
     """Idempotent: mark paid, create boosts (renewals extend the running window), refresh the listing."""
     o = await db.fetch_one(conn, "SELECT * FROM ads.orders WHERE id = :id FOR UPDATE", {"id": order_id})

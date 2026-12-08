@@ -59,6 +59,12 @@ async def dashboard(ctx: Staff) -> dict[str, Any]:
     return await service.dashboard(ctx)
 
 
+@router.post("/system/reindex")
+async def system_reindex(ctx: Staff) -> dict[str, Any]:
+    """Rebuild every live listing's search card (home rows, sections, search) in one go."""
+    return await service.reindex_search(ctx)
+
+
 @router.get("/moderation/queue")
 async def moderation_queue(ctx: Staff, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[dict[str, Any]]:
     return await service.moderation_queue(ctx, limit)

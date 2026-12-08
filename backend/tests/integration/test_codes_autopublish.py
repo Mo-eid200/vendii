@@ -121,3 +121,25 @@ def test_a_copied_description_holds_it(s) -> None:
     s.run(f"UPDATE listing.listings SET description = '{text}' WHERE id IN ('{L1}', '{L2}');")
     hold = run(_hold(L2))
     assert hold and hold["reason"] == "description_copied"
+
+
+def _make_business(s, acc: uuid.UUID) -> None:
+    org = uuid.uuid4()
+    s.run(f"""INSERT INTO identity.organizations (id, kind, legal_name, country_code) VALUES ('{org}', 'real_estate_agency', 'Agency {acc}', 'AL');
+              UPDATE identity.accounts SET kind = 'organization', user_id = NULL, organization_id = '{org}' WHERE id = '{acc}';""")
+
+
+def test_two_businesses_may_carry_the_same_listing(s) -> None:
+    _make_business(s, A1)
+    _make_business(s, A2)
+    s.run(_listing(L1, A1, U1, "active", "Flat in Blloku two bedrooms", 12000000))
+    s.run(_listing(L2, A2, U2, "draft", "Flat in Blloku two bedrooms", 12000000))
+    assert run(_hold(L2)) is None
+
+
+def test_a_business_copying_a_person_is_held(s) -> None:
+    _make_business(s, A2)
+    s.run(_listing(L1, A1, U1, "active", "Flat in Blloku two bedrooms", 12000000))
+    s.run(_listing(L2, A2, U2, "draft", "Flat in Blloku two bedrooms", 12000000))
+    hold = run(_hold(L2))
+    assert hold and hold["reason"] == "details_match_other_account"
