@@ -185,8 +185,9 @@ class IdempotencyMiddleware:
             await self.app(scope, _receive, _send)
         finally:
             async with db.engine().begin() as conn:
-                if status >= 500:
-                    # Let the client retry a server failure with the same key.
+                if status >= 400:
+                    # Only a success is remembered. A rejected request (validation error, server failure) frees
+                    # the key, so the client can fix its input and send it again with the same key.
                     await conn.execute(text("DELETE FROM core.idempotency_keys WHERE key = :k"), {"k": key})
                 else:
                     try:

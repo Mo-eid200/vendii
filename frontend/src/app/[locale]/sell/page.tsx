@@ -207,7 +207,15 @@ function SellPage() {
         const { category_id: _c, transaction_type: _t, original_locale: _l, ...patch } = body;
         await api<Listing>(`/v1/listings/${id}`, { method: "PATCH", body: { ...patch, location: patch.location ?? undefined } });
       } else {
-        id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: draftKey })).id;
+        try {
+          id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: draftKey })).id;
+        } catch (e) {
+          // A key left over from an earlier attempt with different details: start a fresh one and send again.
+          if (!(e instanceof ApiError) || e.problem.code !== "idempotency_key_reused") throw e;
+          const fresh = newClientId();
+          setDraftKey(fresh);
+          id = (await api<Listing>("/v1/listings", { method: "POST", body, idempotencyKey: fresh })).id;
+        }
         setListingId(id);
       }
       if (readyPhotos.length) {
