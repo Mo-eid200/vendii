@@ -18,7 +18,7 @@ class DomainError(Exception):
 
     def to_problem(self, instance: str | None = None) -> dict[str, Any]:
         body: dict[str, Any] = {
-            "type": f"https://errors.vendii.com/{self.code}",
+            "type": f"https://errors.vendii.net/{self.code}",
             "title": self.message,
             "status": self.status,
             "code": self.code,

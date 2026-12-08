@@ -69,7 +69,7 @@ class Settings(BaseSettings):
 
     # Messaging providers
     resend_api_key: SecretStr = SecretStr("")
-    mail_from: str = "VENDII <no-reply@vendii.com>"
+    mail_from: str = "VENDII <no-reply@vendii.net>"
     mail_reply_to: str | None = None
     whatsapp_token: SecretStr = SecretStr("")
     whatsapp_phone_number_id: str = ""

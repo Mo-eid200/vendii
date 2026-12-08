@@ -32,7 +32,7 @@ URL = re.compile(r"\b((?:https?://|www\.)[^\s<>\"']+)", re.IGNORECASE)
 PHONE = re.compile(r"(?:\+|00)?\d[\d\s().-]{7,}\d")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "shorturl.at", "t.ly"}
-TRUSTED_HOSTS = {"vendii.com", "www.vendii.com", "vendii.al"}
+TRUSTED_HOSTS = {"vendii.net", "www.vendii.net", "media.vendii.net", "vendii.com", "www.vendii.com", "vendii.al"}
 
 
 def _norm(text: str) -> str:

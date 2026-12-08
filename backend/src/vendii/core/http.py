@@ -38,7 +38,7 @@ def install_error_handlers(app: FastAPI) -> None:
             {"field": ".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]), "code": e["type"], "message": e["msg"]}
             for e in exc.errors()
         ]
-        body = {"type": "https://errors.vendii.com/validation_failed", "title": "request is invalid",
+        body = {"type": "https://errors.vendii.net/validation_failed", "title": "request is invalid",
                 "status": 422, "code": "validation_failed", "instance": request.url.path,
                 "details": {"fields": fields}}
         return JSONResponse(body, status_code=422, media_type=PROBLEM)
@@ -46,7 +46,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled_error", path=request.url.path)
-        body = {"type": "https://errors.vendii.com/internal", "title": "something went wrong on our side",
+        body = {"type": "https://errors.vendii.net/internal", "title": "something went wrong on our side",
                 "status": 500, "code": "internal", "instance": request.url.path,
                 "trace_id": getattr(request.state, "trace_id", None)}
         return JSONResponse(body, status_code=500, media_type=PROBLEM)
@@ -201,7 +201,7 @@ class IdempotencyMiddleware:
 
 
 async def _problem(send: Send, status: int, code: str, title: str) -> None:
-    body = orjson.dumps({"type": f"https://errors.vendii.com/{code}", "title": title, "status": status, "code": code})
+    body = orjson.dumps({"type": f"https://errors.vendii.net/{code}", "title": title, "status": status, "code": code})
     await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", PROBLEM.encode())]})
     await send({"type": "http.response.body", "body": body})
 
