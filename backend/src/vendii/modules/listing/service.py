@@ -14,6 +14,7 @@ from vendii.core.context import RequestContext
 from vendii.core.errors import Forbidden, NotFound, QuotaExceeded, ValidationFailed
 from vendii.core.i18n import pick
 from vendii.core.ids import normalize_code, uuid7
+from vendii.core.logging import log
 from vendii.core.outbox import audit, emit
 from vendii.core.platform_settings import setting, setting_int
 from vendii.modules.catalog import service as catalog
@@ -41,6 +42,18 @@ async def _load(conn: AsyncConnection, listing_id: uuid.UUID, *, lock: bool = Fa
     if row is None:
         raise NotFound("listing not found")
     return row
+
+
+async def show_in_search(conn: AsyncConnection, listing_id: uuid.UUID) -> None:
+    """Bring the search card in step right away (home rows, sections, search), not only when the event pipeline
+    gets to it. A failure here never undoes the change; the search-indexer consumer retries from the event."""
+    from vendii.modules.search.indexer import reindex
+
+    try:
+        async with conn.begin_nested():
+            await reindex(conn, listing_id)
+    except Exception as exc:  # logged; the consumer catches up
+        log.warning("search_sync_failed", listing_id=str(listing_id), error=str(exc)[:300])
 
 
 async def _delegations(conn: AsyncConnection, principal: uuid.UUID, agent: uuid.UUID | None) -> list[domain.Delegation]:
@@ -235,6 +248,7 @@ async def update(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID,
         await emit(conn, ctx, event_type="listing.updated", aggregate_type="listing", aggregate_id=listing_id,
                    payload={"fields": sorted(k for k in patch.model_dump(exclude_none=True)),
                             "schema_version": schema_version})
+        await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
 
@@ -341,6 +355,7 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         await emit(conn, ctx, event_type="listing.published" if target == "active" else "listing.submitted_for_review",
                    aggregate_type="listing", aggregate_id=listing_id,
                    payload={"category_path": cur["category_path"], "transaction_type": cur["transaction_type"]})
+        await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
 
@@ -364,6 +379,7 @@ async def renew(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) 
         await db.execute(conn, "UPDATE listing.listings SET expires_at = now() + make_interval(days => :d), "
                                "expiry_reminded_at = NULL, bumped_at = now() WHERE id = :id", {"d": days, "id": listing_id})
         await emit(conn, ctx, event_type="listing.renewed", aggregate_type="listing", aggregate_id=listing_id, payload={"days": days})
+        await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
 
@@ -382,6 +398,7 @@ async def change_status(settings: Settings, ctx: RequestContext, listing_id: uui
                          {"s": body.status, "r": body.reason, "id": listing_id})
         await emit(conn, ctx, event_type=f"listing.{body.status}", aggregate_type="listing", aggregate_id=listing_id,
                    payload={"from": cur["status"]})
+        await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
 
@@ -425,6 +442,7 @@ async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid
             await _rescore(conn, listing_id)
         await emit(conn, ctx, event_type="listing.media_changed", aggregate_type="listing", aggregate_id=listing_id,
                    payload={"count": len(body.asset_ids)})
+        await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
 

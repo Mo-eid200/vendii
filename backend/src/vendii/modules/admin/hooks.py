@@ -356,6 +356,9 @@ async def _listing_status(conn: AsyncConnection, ctx: RequestContext, row: Row, 
         {"s": to, "r": reason, "id": row["id"], "days": await _lifetime(conn, row["id"])})
     await emit(conn, ctx, event_type=f"listing.{'published' if to == 'active' else to}", aggregate_type="listing",
                aggregate_id=row["id"], payload={"by": "staff", "reason": reason})
+    from vendii.modules.listing.service import show_in_search
+
+    await show_in_search(conn, row["id"])
     if notify_key:
         from vendii.modules.notify.service import notify
 

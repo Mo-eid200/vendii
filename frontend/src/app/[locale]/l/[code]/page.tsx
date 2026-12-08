@@ -3,6 +3,7 @@ import { Check, Eye, KeyRound, MapPin, ShieldAlert, X, Zap } from "lucide-react"
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
+import { SUPERSEDED } from "@/lib/attributes";
 import { Countdown } from "@/components/Countdown";
 import { ListingActions } from "@/components/ListingActions";
 import { RibbonTag, TierPill } from "@/components/PromoBadges";
@@ -78,6 +79,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
       key: g.key,
       rows: g.fields
         .filter((f) => l.attributes[f.key] !== undefined && l.attributes[f.key] !== null && !f.pii)
+        // "Parking ✓" next to "Parking: Street parking" says the same thing twice: keep the richer one.
+        .filter((f) => !(SUPERSEDED[f.key] && l.attributes[SUPERSEDED[f.key]!] != null))
         .map((f) => {
           const v = l.attributes[f.key];
           let text: string | boolean;

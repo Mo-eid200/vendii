@@ -1,5 +1,6 @@
 "use client";
 
+import { SUPERSEDED } from "@/lib/attributes";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { pick } from "@/lib/format";
@@ -43,13 +44,14 @@ export function DynamicForm({ ui, values, onChange, errors, locale, groups }: {
     onChange(next);
   };
 
+  const keys = new Set(ui.groups.flatMap((g) => g.fields.map((f) => f.key)));
   return (
     <div className="space-y-8">
       {ui.groups.filter((g) => g.key !== "legacy" && (!groups || groups.includes(g.key))).map((g) => (
         <section key={g.key}>
           <h3 className="mb-4 text-lg font-bold">{ts.has(g.key) ? ts(g.key) : g.key}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
-            {g.fields.map((f) => (
+            {g.fields.filter((f) => !(SUPERSEDED[f.key] && keys.has(SUPERSEDED[f.key]!))).map((f) => (
               <Field key={f.key} field={f} value={values[f.key]} parentValue={f.depends_on ? values[f.depends_on] : undefined}
                      onChange={(v) => set(f.key, v)} error={errors[f.key] ? (te.has(errors[f.key]!) ? te(errors[f.key]!) : errors[f.key]) : undefined}
                      locale={locale} />
