@@ -68,7 +68,7 @@ async def _deliver(settings: Any, sub: dict[str, Any], payload: dict[str, Any]) 
 
 
 def _web_push(settings: Any, sub: dict[str, Any], payload: dict[str, Any]) -> tuple[bool, bool]:
-    from pywebpush import WebPushException, webpush
+    from pywebpush import WebPushException, webpush  # type: ignore[import-untyped]
 
     try:
         webpush(subscription_info={"endpoint": sub["endpoint"], "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}},

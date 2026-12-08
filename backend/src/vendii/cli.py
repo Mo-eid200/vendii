@@ -152,6 +152,9 @@ def vapid_keys() -> None:
     key = ec.generate_private_key(ec.SECP256R1())
     priv = key.private_numbers().private_value.to_bytes(32, "big")
     pub = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
-    b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")  # noqa: E731
+
+    def b64(b: bytes) -> str:
+        return base64.urlsafe_b64encode(b).decode().rstrip("=")
+
     click.echo(f"VENDII_VAPID_PUBLIC_KEY={b64(pub)}")
     click.echo(f"VENDII_VAPID_PRIVATE_KEY={b64(priv)}")

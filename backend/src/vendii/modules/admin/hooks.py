@@ -544,7 +544,7 @@ def is_uuid(v: Any) -> bool:
     return True
 
 
-async def _lifetime(conn, listing_id):  # type: ignore[no-untyped-def]
+async def _lifetime(conn: AsyncConnection, listing_id: uuid.UUID) -> int:
     from vendii.modules.listing.lifetime import lifetime_days
 
     r = await db.fetch_one(conn, "SELECT account_id, sector_key FROM listing.listings WHERE id = :id", {"id": listing_id})

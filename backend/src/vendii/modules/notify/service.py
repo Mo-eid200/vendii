@@ -32,7 +32,7 @@ async def notify(conn: AsyncConnection, *, account_id: uuid.UUID | str, kind: st
     # Phones and browsers with push turned on get it too (the worker sends it after this commits).
     from vendii.core.outbox import emit
 
-    await emit(conn, None, event_type="notification.created", aggregate_type="account", aggregate_id=account_id,
+    await emit(conn, None, event_type="notification.created", aggregate_type="account", aggregate_id=uuid.UUID(str(account_id)),
                payload={"notification_id": str(nid), "kind": kind, "title_key": title_key, "params": params or {},
                         "link": link})
     # Every notification also arrives live, so the bell, the badge and the sound update at once.
