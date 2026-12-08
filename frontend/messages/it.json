@@ -475,6 +475,7 @@
     "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
   },
   "sell": {
+    "fixFields": "Controlla: {fields}",
     "draftSaved": "Hai un annuncio non finito",
     "draftUntitled": "Annuncio senza titolo",
     "draftContinue": "Riprendi da dove eri rimasto (passo {step} di 4)",

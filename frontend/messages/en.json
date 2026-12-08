@@ -170,6 +170,7 @@
     "appliedAlready": "Applied — open the chat"
   },
   "sell": {
+    "fixFields": "Please check: {fields}",
     "draftSaved": "You have an unfinished listing",
     "draftUntitled": "Untitled listing",
     "draftContinue": "Continue where you left off (step {step} of 4)",

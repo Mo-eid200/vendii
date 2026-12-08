@@ -18,7 +18,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
-import { toMinor } from "@/lib/format";
+import { pick, toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, Location } from "@/lib/types";
 
@@ -233,8 +233,17 @@ function SellPage() {
         const fe = e.fieldErrors();
         setErrors(fe);
         if (Object.keys(fe).some((k) => !["title", "description", "summary"].includes(k))) setStep(2);
+        // Name the fields that need attention and bring the first one into view.
+        const allFields = ui ? ui.groups.flatMap((g) => g.fields) : [];
+        const named = Object.keys(fe).map((k) => {
+          const f = allFields.find((x) => x.key === k);
+          return f ? pick(f.label, locale) : k === "title" ? t("listingTitle") : k === "description" ? t("description") : k;
+        });
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
-          : e.problem.code === "photo_limit" ? t("photoLimitSave") : e.problem.title);
+          : e.problem.code === "photo_limit" ? t("photoLimitSave")
+          : named.length ? t("fixFields", { fields: named.join(locale === "ar" ? "، " : ", ") }) : e.problem.title);
+        const first = Object.keys(fe)[0];
+        if (first) setTimeout(() => document.getElementById(`f-${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
       } else setMessage(te("generic"));
     } finally {
       setBusy(false);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 import { pick } from "@/lib/format";
 import type { FormField, UiSchemaForTx } from "@/lib/types";
 
@@ -19,7 +20,18 @@ export function DynamicForm({ ui, values, onChange, errors, locale, groups }: {
   groups?: string[];
 }) {
   const te = useTranslations("errors");
-  const ts = useTranslations("sell");
+  const ts = useTranslations("groups");
+  // A date typed by hand before the calendar existed ("1") can't be shown or sent: drop it.
+  const badDates = ui.groups.flatMap((g) => g.fields)
+    .filter((f) => f.widget === "date" && values[f.key] !== undefined && !/^\d{4}-\d{2}-\d{2}/.test(String(values[f.key])))
+    .map((f) => f.key);
+  useEffect(() => {
+    if (!badDates.length) return;
+    const next = { ...values };
+    for (const k of badDates) delete next[k];
+    onChange(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [badDates.join(",")]);
   const set = (key: string, v: unknown) => {
     const next = { ...values };
     if (v === undefined || v === "" || (Array.isArray(v) && v.length === 0)) delete next[key];

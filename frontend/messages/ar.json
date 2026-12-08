@@ -170,6 +170,7 @@
     "appliedAlready": "تم التقديم — افتح المحادثة"
   },
   "sell": {
+    "fixFields": "يرجى مراجعة: {fields}",
     "draftSaved": "لديك إعلان لم يكتمل",
     "draftUntitled": "إعلان بلا عنوان",
     "draftContinue": "تابع من حيث توقفت (الخطوة {step} من 4)",

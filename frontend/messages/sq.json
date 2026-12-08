@@ -170,6 +170,7 @@
     "appliedAlready": "Ke aplikuar — hap chat-in"
   },
   "sell": {
+    "fixFields": "Ju lutem kontrolloni: {fields}",
     "draftSaved": "Keni një njoftim të papërfunduar",
     "draftUntitled": "Njoftim pa titull",
     "draftContinue": "Vazhdoni ku e latë (hapi {step} nga 4)",
