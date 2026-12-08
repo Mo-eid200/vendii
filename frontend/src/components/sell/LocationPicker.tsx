@@ -131,19 +131,21 @@ async function findPlace(q: string, language: string, engine: "google" | "osm"):
   return { lat: p.lat, lng: p.lng, precise: false, zoom: p.level === "city" ? 12 : 14 };
 }
 
-/** Street name for a point, from Google's geocoder (only when Google Maps is on). */
-async function streetFor(p: { lat: number; lng: number }, language: string): Promise<string | null> {
-  try {
-    const gm = await loadGoogleMaps(language);
-    const { results } = await new gm.Geocoder().geocode({ location: p });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const parts = (results?.[0]?.address_components ?? []) as any[];
-    const route = parts.find((c) => c.types.includes("route"))?.long_name;
-    const number = parts.find((c) => c.types.includes("street_number"))?.long_name;
-    return route ? [route, number].filter(Boolean).join(" ") : null;
-  } catch {
-    return null;
+/** Street name for a point: Google's geocoder when Google Maps is on, OpenStreetMap (through the API) otherwise. */
+async function streetFor(p: { lat: number; lng: number }, language: string, engine: "google" | "osm"): Promise<string | null> {
+  if (engine === "google") {
+    try {
+      const gm = await loadGoogleMaps(language);
+      const { results } = await new gm.Geocoder().geocode({ location: p });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const parts = (results?.[0]?.address_components ?? []) as any[];
+      const route = parts.find((c) => c.types.includes("route"))?.long_name;
+      const number = parts.find((c) => c.types.includes("street_number"))?.long_name;
+      if (route) return [route, number].filter(Boolean).join(" ");
+    } catch { /* fall back to OpenStreetMap */ }
   }
+  const r = await api<{ street: string | null }>("/v1/geo/reverse", { query: { lat: p.lat, lng: p.lng } }).catch(() => null);
+  return r?.street ?? null;
 }
 
 /**
@@ -160,6 +162,7 @@ export function LocationPicker({ value, onChange, center }: {
   const mapRef = useRef<PickerMap | null>(null);
   const valueRef = useRef(value);
   valueRef.current = value;
+  const autoStreet = useRef<string | null>(null);  // the last street we filled in (moving the pin may replace it)
   const [engine, setEngine] = useState<"google" | "osm">(hasGoogleMaps && !googleRefused() ? "google" : "osm");
   const [link, setLink] = useState("");
   const [linkError, setLinkError] = useState(false);
@@ -174,9 +177,14 @@ export function LocationPicker({ value, onChange, center }: {
     const point = { lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) };
     onChange({ ...valueRef.current, point, precision: valueRef.current.point ? valueRef.current.precision : "approximate" });
     if (fly) mapRef.current?.fly(point, Math.max(mapRef.current.zoom(), 16));
-    if (engine === "google" && !valueRef.current.street.trim()) {
-      void streetFor(point, locale).then((street) => {
-        if (street && !valueRef.current.street.trim()) onChange({ ...valueRef.current, street });
+    // The street fills itself in from the pin (until the seller types their own).
+    if (!valueRef.current.street.trim() || autoStreet.current === valueRef.current.street) {
+      void streetFor(point, locale, engine).then((street) => {
+        const cur = valueRef.current.street;
+        if (street && (!cur.trim() || autoStreet.current === cur)) {
+          autoStreet.current = street;
+          onChange({ ...valueRef.current, street });
+        }
       });
     }
   };

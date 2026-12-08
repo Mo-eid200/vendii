@@ -197,7 +197,8 @@ function SellPage() {
           ...(pin.point ?? {}),
           address: Object.fromEntries(Object.entries({ street: pin.street.trim(), building: pin.building.trim() }).filter(([, v]) => v)),
         } : null,
-        attributes: attrs,
+        // Only what this type's form has: answers left from another type (e.g. land zoning) are dropped.
+        attributes: ui ? Object.fromEntries(Object.entries(attrs).filter(([k]) => ui.groups.some((g) => g.fields.some((f) => f.key === k)))) : attrs,
         contact_options: contact,
         ...(isJob ? { screening: cleanScreening(screening) } : {}),
         ...(source && !listingId ? { source_url: source, import_attested: true } : {}),

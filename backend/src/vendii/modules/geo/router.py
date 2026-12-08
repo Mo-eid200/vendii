@@ -99,3 +99,12 @@ async def resolve_link(ctx: Ctx, url: Annotated[str, Query(min_length=8, max_len
 
     lat, lng = await resolve(url)
     return {"lat": lat, "lng": lng}
+
+
+@router.get("/v1/geo/reverse", dependencies=[limit("georev", per_ip=60, window_s=60)])
+async def reverse_geocode(ctx: Ctx, lat: Annotated[float, Query(ge=-90, le=90)],
+                          lng: Annotated[float, Query(ge=-180, le=180)]) -> dict[str, str | None]:
+    """The street at a point on the map, so the seller doesn't have to type it."""
+    from vendii.modules.geo.reverse import reverse
+
+    return await reverse(lat, lng, ctx.actor.locale)
