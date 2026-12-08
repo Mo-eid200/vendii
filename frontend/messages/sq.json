@@ -214,6 +214,10 @@
     "equipment": "Pajisjet",
     "legacy": "Më shumë",
     "loc": {
+      "search": "Gjej një adresë ose zonë",
+      "searchPlaceholder": "p.sh. Rruga Myslym Shyri, Blloku ose Durrës",
+      "find": "Gjej",
+      "notFound": "Nuk e gjetëm këtë vend. Provo një rrugë, zonë ose qytet.",
       "intro": "Vendos pikën e saktë. Më poshtë zgjidh sa shohin blerësit.",
       "mapLabel": "Harta: prek për të vendosur pikën",
       "tapMap": "Prek hartën për të vendosur pikën",

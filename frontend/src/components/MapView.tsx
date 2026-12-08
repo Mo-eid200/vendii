@@ -67,7 +67,10 @@ export function MapView({ points, height = 320, zoom = 14, className = "", ariaL
       loadGoogleMaps(locale).then((gm) => {
         if (cancelled) return;
         el.innerHTML = "";
-        const map = new gm.Map(el, {
+        const host = document.createElement("div");
+        host.style.cssText = "position:absolute;inset:0";
+        el.appendChild(host);
+        const map = new gm.Map(host, {
           center: { lat: first.lat, lng: first.lng }, zoom: startZoom,
           mapTypeControl: false, streetViewControl: false, fullscreenControl: true,
           gestureHandling: "cooperative", clickableIcons: false,
@@ -100,8 +103,11 @@ export function MapView({ points, height = 320, zoom = 14, className = "", ariaL
     void import("maplibre-gl").then(({ default: maplibregl }) => {
       if (cancelled) return;
       el.innerHTML = "";
+      const host = document.createElement("div");
+      host.style.cssText = "position:absolute;inset:0";
+      el.appendChild(host);
       map = new maplibregl.Map({
-        container: el, style: STYLE_URL, center: [first.lng, first.lat], zoom: startZoom,
+        container: host, style: STYLE_URL, center: [first.lng, first.lat], zoom: startZoom,
         attributionControl: { compact: true }, cooperativeGestures: true,
       });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");

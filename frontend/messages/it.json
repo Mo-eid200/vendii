@@ -473,6 +473,10 @@
     "salary": "Stipendio",
     "jobTitlePlaceholder": "es. Receptionist, tempo pieno",
     "loc": {
+      "search": "Trova un indirizzo o una zona",
+      "searchPlaceholder": "es. Rruga Myslym Shyri, Blloku o Durazzo",
+      "find": "Trova",
+      "notFound": "Non abbiamo trovato questo luogo. Prova una via, una zona o una città.",
       "intro": "Indica il punto esatto. Sotto scegli cosa vedono gli acquirenti.",
       "mapLabel": "Mappa: tocca per posizionare il segnaposto",
       "tapMap": "Tocca la mappa per posizionare il segnaposto",

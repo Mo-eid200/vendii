@@ -1,9 +1,10 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Crosshair, Eye, EyeOff, Link2, Loader2, MapPin } from "lucide-react";
+import { Crosshair, Eye, EyeOff, Link2, Loader2, MapPin, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { api } from "@/lib/api";
 import { googleRefused, hasGoogleMaps, loadGoogleMaps, onGoogleRefused, PIN_ICON } from "@/lib/googleMaps";
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/liberty";
@@ -49,8 +50,8 @@ type Pick = (p: { lat: number; lng: number }) => void;
 
 async function googlePicker(el: HTMLElement, start: { lat: number; lng: number }, zoom: number, onPick: Pick, language: string): Promise<PickerMap> {
   const gm = await loadGoogleMaps(language);
-  el.innerHTML = "";
-  const map = new gm.Map(el, {
+  const host = freshHost(el);
+  const map = new gm.Map(host, {
     center: start, zoom, mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
     clickableIcons: false, gestureHandling: "greedy",
   });
@@ -68,14 +69,24 @@ async function googlePicker(el: HTMLElement, start: { lat: number; lng: number }
         marker.addListener("dragend", () => { const ll = marker.getPosition(); onPick({ lat: ll.lat(), lng: ll.lng() }); });
       } else marker.setPosition(p);
     },
-    destroy: () => { marker?.setMap(null); el.innerHTML = ""; },
+    destroy: () => { marker?.setMap(null); host.remove(); },
   };
+}
+
+/** Each engine draws into its own child element, so switching engines never inherits the other's styles. */
+function freshHost(el: HTMLElement): HTMLDivElement {
+  el.innerHTML = "";
+  const host = document.createElement("div");
+  host.style.position = "absolute";
+  host.style.inset = "0";
+  el.appendChild(host);
+  return host;
 }
 
 async function osmPicker(el: HTMLElement, start: { lat: number; lng: number }, zoom: number, onPick: Pick): Promise<PickerMap> {
   const { default: maplibregl } = await import("maplibre-gl");
-  el.innerHTML = "";
-  const map = new maplibregl.Map({ container: el, style: STYLE_URL, center: [start.lng, start.lat], zoom, attributionControl: { compact: true } });
+  const host = freshHost(el);
+  const map = new maplibregl.Map({ container: host, style: STYLE_URL, center: [start.lng, start.lat], zoom, attributionControl: { compact: true } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.on("click", (e) => onPick({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
   let marker: import("maplibre-gl").Marker | null = null;
@@ -92,8 +103,32 @@ async function osmPicker(el: HTMLElement, start: { lat: number; lng: number }, z
         marker.on("dragend", () => { const ll = marker!.getLngLat(); onPick({ lat: ll.lat, lng: ll.lng }); });
       } else marker.setLngLat([p.lng, p.lat]);
     },
-    destroy: () => map.remove(),
+    destroy: () => { map.remove(); host.remove(); },
   };
+}
+
+export interface FoundPlace { lat: number; lng: number; precise: boolean; zoom: number }
+
+/** An address or area typed by the seller: Google's geocoder when available, VENDII's own places otherwise. */
+async function findPlace(q: string, language: string, engine: "google" | "osm"): Promise<FoundPlace | null> {
+  if (engine === "google") {
+    try {
+      const gm = await loadGoogleMaps(language);
+      const { results } = await new gm.Geocoder().geocode({ address: q, region: "al" });
+      const r = results?.[0];
+      if (r) {
+        const types: string[] = r.types ?? [];
+        const precise = types.some((x) => ["street_address", "premise", "subpremise", "establishment", "point_of_interest"].includes(x));
+        const zoom = precise ? 17 : types.includes("route") ? 16 : types.some((x) => x.startsWith("sublocality") || x === "neighborhood") ? 14 : 12;
+        return { lat: r.geometry.location.lat(), lng: r.geometry.location.lng(), precise, zoom };
+      }
+    } catch { /* fall through to VENDII places */ }
+  }
+  const places = await api<{ id: string; lat: number | null; lng: number | null; level: string }[]>("/v1/geo/locations", { query: { q, limit: 1 } })
+    .catch(() => []);
+  const p = places[0];
+  if (!p || p.lat == null || p.lng == null) return null;
+  return { lat: p.lat, lng: p.lng, precise: false, zoom: p.level === "city" ? 12 : 14 };
 }
 
 /** Street name for a point, from Google's geocoder (only when Google Maps is on). */
@@ -130,6 +165,10 @@ export function LocationPicker({ value, onChange, center }: {
   const [linkError, setLinkError] = useState(false);
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [resolving, setResolving] = useState(false);
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   const setPoint = (p: { lat: number; lng: number }, fly = true) => {
     const point = { lat: +p.lat.toFixed(6), lng: +p.lng.toFixed(6) };
@@ -182,10 +221,28 @@ export function LocationPicker({ value, onChange, center }: {
       { enableHighAccuracy: true, timeout: 12_000 },
     );
   };
-  const fromLink = () => {
+  const fromLink = async () => {
     const c = coordsFromText(link);
-    setLinkError(!c);
-    if (c) { setPoint(c); setLink(""); }
+    if (c) { setLinkError(false); setPoint(c); setLink(""); return; }
+    // Short links (maps.app.goo.gl) only reveal the place after a redirect: the API follows it.
+    setResolving(true);
+    try {
+      const r = await api<{ lat: number; lng: number }>("/v1/geo/resolve-link", { query: { url: link.trim() } });
+      setLinkError(false); setPoint(r); setLink("");
+    } catch {
+      setLinkError(true);
+    } finally {
+      setResolving(false);
+    }
+  };
+  const search = async () => {
+    if (!query.trim()) return;
+    setSearching(true); setNotFound(false);
+    const f = await findPlace(query.trim(), locale, engine);
+    setSearching(false);
+    if (!f) return setNotFound(true);
+    if (f.precise) setPoint({ lat: f.lat, lng: f.lng }, false);
+    mapRef.current?.fly({ lat: f.lat, lng: f.lng }, f.zoom);
   };
 
   const PRECISIONS: { key: Precision; icon: typeof Eye }[] = [
@@ -194,6 +251,21 @@ export function LocationPicker({ value, onChange, center }: {
 
   return (
     <div className="space-y-4">
+      <div>
+        <label className="label" htmlFor="mapsearch">{t("loc.search")}</label>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-faint" />
+            <input id="mapsearch" className="field ps-9" value={query} placeholder={t("loc.searchPlaceholder")}
+                   onChange={(e) => { setQuery(e.target.value); setNotFound(false); }}
+                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search(); } }} />
+          </div>
+          <button type="button" className="btn-outline" onClick={() => void search()} disabled={!query.trim() || searching}>
+            {searching ? <Loader2 size={16} className="animate-spin" /> : t("loc.find")}
+          </button>
+        </div>
+        {notFound && <p className="mt-1.5 text-sm text-danger">{t("loc.notFound")}</p>}
+      </div>
       <div className="relative h-[340px] overflow-hidden rounded-[var(--radius-card)] bg-line sm:h-[400px]">
         <div ref={box} className="absolute inset-0" role="application" aria-label={t("loc.mapLabel")} />
         {!value.point && (
@@ -216,9 +288,11 @@ export function LocationPicker({ value, onChange, center }: {
             <input id="maplink" className={`field ps-9 ${linkError ? "border-danger" : ""}`} dir="ltr" value={link}
                    placeholder="https://maps.app.goo.gl/… · https://www.google.com/maps/@41.32,19.81"
                    onChange={(e) => { setLink(e.target.value); setLinkError(false); }}
-                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); fromLink(); } }} />
+                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void fromLink(); } }} />
           </div>
-          <button type="button" className="btn-outline" onClick={fromLink} disabled={!link.trim()}>{t("loc.place")}</button>
+          <button type="button" className="btn-outline" onClick={() => void fromLink()} disabled={!link.trim() || resolving}>
+            {resolving ? <Loader2 size={16} className="animate-spin" /> : t("loc.place")}
+          </button>
         </div>
         <p className={`mt-1.5 text-sm ${linkError ? "text-danger" : "text-ink-faint"}`}>{linkError ? t("loc.badLink") : t("loc.linkHint")}</p>
       </div>

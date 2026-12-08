@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query
 
 from vendii.core import db
-from vendii.core.deps import Ctx
+from vendii.core.deps import Ctx, limit
 from vendii.core.errors import NotFound
 from vendii.core.i18n import pick
 
@@ -90,3 +90,12 @@ async def listing_nearby(listing_id: uuid.UUID) -> dict[str, Any]:
     from vendii.modules.geo import nearby
 
     return await nearby.for_listing(listing_id)
+
+
+@router.get("/v1/geo/resolve-link", dependencies=[limit("maplink", per_ip=30, window_s=60)])
+async def resolve_link(ctx: Ctx, url: Annotated[str, Query(min_length=8, max_length=2000)]) -> dict[str, float]:
+    """Pin a pasted map link, including Google short links, which only reveal the place after a redirect."""
+    from vendii.modules.geo.maplink import resolve
+
+    lat, lng = await resolve(url)
+    return {"lat": lat, "lng": lng}

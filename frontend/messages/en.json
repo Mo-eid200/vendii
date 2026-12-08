@@ -214,6 +214,10 @@
     "equipment": "Equipment",
     "legacy": "More",
     "loc": {
+      "search": "Find an address or area",
+      "searchPlaceholder": "e.g. Rruga Myslym Shyri, Blloku or Durrës",
+      "find": "Find",
+      "notFound": "We couldn't find that place. Try a street, area or city name.",
       "intro": "Pin the exact place. You decide below how much buyers see.",
       "mapLabel": "Map: tap to place the pin",
       "tapMap": "Tap the map to drop the pin",
