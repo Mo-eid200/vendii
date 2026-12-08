@@ -139,3 +139,19 @@ def dev_seed() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+@main.command("vapid-keys")
+def vapid_keys() -> None:
+    """Print a new VAPID key pair for browser push (set VENDII_VAPID_PUBLIC_KEY / VENDII_VAPID_PRIVATE_KEY)."""
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    priv = key.private_numbers().private_value.to_bytes(32, "big")
+    pub = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")  # noqa: E731
+    click.echo(f"VENDII_VAPID_PUBLIC_KEY={b64(pub)}")
+    click.echo(f"VENDII_VAPID_PRIVATE_KEY={b64(priv)}")

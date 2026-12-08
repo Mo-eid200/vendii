@@ -8,6 +8,7 @@ import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import { usePresence as usePresenceAnim } from "@/lib/motion";
+import { disablePush, enablePush, pushState, refreshPush, type PushState } from "@/lib/push";
 
 interface Notice { id: string; kind: string; title_key: string; params: Record<string, unknown>; link: string | null; read_at: string | null; created_at: string }
 
@@ -80,6 +81,7 @@ export function NotificationBell() {
               </button>
             )}
           </div>
+          <PushRow />
           <ul className="max-h-[min(70vh,460px)] overflow-y-auto">
             {q.data?.items.length === 0 && (
               <li className="flex flex-col items-center gap-2 px-6 py-10 text-center text-ink-soft"><Sparkles size={22} /> {th("noNotifications")}</li>
@@ -101,6 +103,32 @@ export function NotificationBell() {
             ))}
           </ul>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Turn on notifications for this device (browser push), or see that they're on or blocked. */
+function PushRow() {
+  const th = useTranslations("header");
+  const [state, setState] = useState<PushState>("unsupported");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void pushState().then((s) => { setState(s); if (s === "on") void refreshPush(); });
+  }, []);
+  if (state === "unsupported") return null;
+  const toggle = async () => {
+    setBusy(true);
+    try { setState(state === "on" ? await disablePush() : await enablePush()); } finally { setBusy(false); }
+  };
+  return (
+    <div className={`flex items-center gap-3 border-b border-line px-4 py-2.5 text-sm ${state === "on" ? "" : "bg-signal-tint/60"}`}>
+      <BellRing size={16} className="shrink-0 text-cobalt" />
+      <span className="flex-1">{state === "on" ? th("pushOn") : state === "denied" ? th("pushBlocked") : th("pushOffer")}</span>
+      {state !== "denied" && (
+        <button type="button" disabled={busy} onClick={() => void toggle()} className="shrink-0 font-semibold text-cobalt">
+          {state === "on" ? th("pushTurnOff") : th("pushTurnOn")}
+        </button>
       )}
     </div>
   );

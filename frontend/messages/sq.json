@@ -1452,6 +1452,11 @@
     "settings": "Cilësimet e bisedave"
   },
   "header": {
+    "pushOffer": "Merrni njoftime për mesazhe dhe oferta në këtë pajisje",
+    "pushOn": "Njoftimet janë aktive në këtë pajisje",
+    "pushBlocked": "Njoftimet janë bllokuar: lejojini te cilësimet e shfletuesit",
+    "pushTurnOn": "Aktivizo",
+    "pushTurnOff": "Çaktivizo",
     "notifications": "Njoftime ({count} të palexuara)",
     "notificationsTitle": "Njoftimet",
     "markAllRead": "Shëno të gjitha si të lexuara",

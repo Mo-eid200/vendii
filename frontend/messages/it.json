@@ -308,6 +308,11 @@
     "applicants": "Candidati ({n})"
   },
   "header": {
+    "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
+    "pushOn": "Le notifiche sono attive su questo dispositivo",
+    "pushBlocked": "Notifiche bloccate: consentile nelle impostazioni del browser",
+    "pushTurnOn": "Attiva",
+    "pushTurnOff": "Disattiva",
     "notificationsTitle": "Notifiche",
     "markAllRead": "Segna tutto come letto",
     "noNotifications": "Tutto letto."

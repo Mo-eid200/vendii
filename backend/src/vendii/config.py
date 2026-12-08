@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     # (--no-cpu-throttling) and at least one warm instance (--min-instances=1).
     embedded_worker: bool = False
 
+    # Browser push notifications (Web Push). Generate a key pair once with `vendii vapid-keys`; the public key
+    # is served to the site, the private one stays here. Empty = push is off and the site hides the switch.
+    vapid_public_key: str = ""
+    vapid_private_key: SecretStr = SecretStr("")
+    vapid_subject: str = "mailto:support@vendii.net"
+
     # Security
     jwt_secret: SecretStr = SecretStr("dev-only-change-me-dev-only-change-me")
     jwt_issuer: str = "vendii"

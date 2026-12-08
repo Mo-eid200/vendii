@@ -9,7 +9,8 @@
     "start": "next start -H 0.0.0.0",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prebuild": "node scripts/push-strings.mjs"
   },
   "dependencies": {
     "next": "^15.1.0",

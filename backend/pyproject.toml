@@ -27,6 +27,7 @@ dependencies = [
   "click>=8.1",
   "python-multipart>=0.0.17",
   "pypdf>=5.1",                     # reading CVs (job applications)
+  "pywebpush>=2.0",                 # browser push notifications (VAPID)
 ]
 
 [project.optional-dependencies]

@@ -1468,6 +1468,11 @@
     "settings": "Chat settings"
   },
   "header": {
+    "pushOffer": "Get notified about messages and offers on this device",
+    "pushOn": "Notifications are on for this device",
+    "pushBlocked": "Notifications are blocked: allow them in your browser settings",
+    "pushTurnOn": "Turn on",
+    "pushTurnOff": "Turn off",
     "notifications": "Notifications ({count} unread)",
     "notificationsTitle": "Notifications",
     "markAllRead": "Mark all read",

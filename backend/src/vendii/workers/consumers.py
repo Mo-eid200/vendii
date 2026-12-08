@@ -405,7 +405,21 @@ async def nearby_prefetch(settings: Settings, ev: Event) -> None:
     await nearby.for_listing(ev.aggregate_id)
 
 
+async def pusher(settings: Settings, ev: Event) -> None:
+    """Sends each stored notification as a push to the account's phones and browsers."""
+    if ev.type != "notification.created":
+        return
+    from vendii.modules.notify.push import send_to_account
+
+    p = ev.payload
+    async with db.engine().begin() as conn:
+        await send_to_account(conn, settings, ev.aggregate_id, {
+            "id": p.get("notification_id"), "kind": p.get("kind"), "title_key": p.get("title_key"),
+            "params": p.get("params") or {}, "link": p.get("link")})
+
+
 GROUPS: dict[str, Handler] = {
+    "pusher": pusher,
     "duplicate-detector": duplicate_detector,
     "nearby-places": nearby_prefetch,
     "trust-updater": trust_updater,
