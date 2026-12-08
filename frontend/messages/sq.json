@@ -170,6 +170,10 @@
     "appliedAlready": "Ke aplikuar — hap chat-in"
   },
   "sell": {
+    "verifyTitle": "Një hap i fundit: konfirmoni që jeni ju",
+    "verifyBody": "Ju dërgojmë një kod 6-shifror në email ose WhatsApp. Sapo ta vendosni, njoftimi publikohet menjëherë.",
+    "verifyByEmail": "Email",
+    "verifyByPhone": "WhatsApp",
     "fixFields": "Ju lutem kontrolloni: {fields}",
     "draftSaved": "Keni një njoftim të papërfunduar",
     "draftUntitled": "Njoftim pa titull",

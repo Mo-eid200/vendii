@@ -9,6 +9,7 @@ import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
 import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker";
+import { OtpVerify } from "@/components/account/OtpVerify";
 import { PriceRange } from "@/components/sell/PriceRange";
 import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/components/sell/ScreeningEditor";
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
@@ -64,6 +65,7 @@ function SellPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [needVerify, setNeedVerify] = useState(false);
   const [draftKey, setDraftKey] = useState(newClientId); // one idempotency key per draft → double-click never creates two
   const [listingId, setListingId] = useState<string | null>(null); // after the first save we PATCH, not re-create
   const sp = useSearchParams();
@@ -240,6 +242,7 @@ function SellPage() {
           const f = allFields.find((x) => x.key === k);
           return f ? pick(f.label, locale) : k === "title" ? t("listingTitle") : k === "description" ? t("description") : k;
         });
+        setNeedVerify(e.problem.code === "contact_unverified");
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
           : e.problem.code === "photo_limit" ? t("photoLimitSave")
           : named.length ? t("fixFields", { fields: named.join(locale === "ar" ? "، " : ", ") }) : e.problem.title);
@@ -436,7 +439,9 @@ function SellPage() {
             </div>
           )}
 
-          {message && <p className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">{message}</p>}
+          {needVerify ? (
+            <VerifyInline onVerified={() => { setNeedVerify(false); setMessage(null); void save(true); }} />
+          ) : message && <p className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">{message}</p>}
 
           <div className="mt-8 flex flex-wrap items-center gap-2">
             {step > 1 && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
@@ -509,4 +514,32 @@ function readDraft(key: string): SellDraft | null {
 
 function writeDraft(key: string, draft: SellDraft): void {
   try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), draft })); } catch { /* storage full or off */ }
+}
+
+/** Verify an email or phone right here, then publishing continues by itself. */
+function VerifyInline({ onVerified }: { onVerified(): void }) {
+  const t = useTranslations("sell");
+  const q = useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => api<{ verification: { email: string | null; email_verified: boolean; phone: string | null; phone_verified: boolean } }>("/v1/me/dashboard"),
+  });
+  const v = q.data?.verification;
+  const [kind, setKind] = useState<"email" | "phone">("email");
+  return (
+    <section className="mt-6 rounded-[var(--radius-card)] border-2 border-cobalt/40 bg-cobalt-tint/30 p-4 sm:p-5" aria-live="polite">
+      <h3 className="font-bold">{t("verifyTitle")}</h3>
+      <p className="mt-1 text-sm text-ink-soft">{t("verifyBody")}</p>
+      <div className="mt-3 flex gap-2" role="tablist">
+        {(["email", "phone"] as const).map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
+                  className={`chip h-10 px-4 ${kind === k ? "chip-on" : ""}`}>{t(k === "email" ? "verifyByEmail" : "verifyByPhone")}</button>
+        ))}
+      </div>
+      <div className="mt-4">
+        {v ? <OtpVerify key={kind} kind={kind} current={kind === "email" ? v.email : v.phone}
+                        verified={kind === "email" ? v.email_verified : v.phone_verified} onDone={onVerified} />
+           : <div className="skeleton h-24" />}
+      </div>
+    </section>
+  );
 }

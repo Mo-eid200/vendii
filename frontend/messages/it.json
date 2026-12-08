@@ -475,6 +475,10 @@
     "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
   },
   "sell": {
+    "verifyTitle": "Ultimo passo: conferma che sei tu",
+    "verifyBody": "Ti inviamo un codice di 6 cifre via email o WhatsApp. Appena lo inserisci, l'annuncio viene pubblicato.",
+    "verifyByEmail": "Email",
+    "verifyByPhone": "WhatsApp",
     "fixFields": "Controlla: {fields}",
     "draftSaved": "Hai un annuncio non finito",
     "draftUntitled": "Annuncio senza titolo",
