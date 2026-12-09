@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Grid2x2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FadeImg } from "@/components/motion/FadeImg";
 import { usePresence } from "@/lib/motion";
 
@@ -79,8 +80,8 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
         )}
       </div>
 
-      {pres.mounted && (
-        // Backdrop: a click outside the photo box closes the viewer.
+      {pres.mounted && createPortal(
+        // Rendered on <body>: nothing on the page can shift it. A click outside the photo box closes the viewer.
         <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} data-state={pres.state}
              onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}
              className="motion-fade fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 text-white outline-none backdrop-blur-sm sm:p-8"
@@ -134,7 +135,8 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

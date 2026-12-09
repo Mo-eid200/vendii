@@ -390,7 +390,8 @@ dialog[open]::backdrop { background: color-mix(in oklab, var(--night) 55%, trans
 @starting-style { .collapse[data-open="true"] { grid-template-rows: 0fr; opacity: 0; } }
 
 /* Page content settles in once per navigation (see app/[locale]/template.tsx). */
-.page-enter { animation: page-in var(--d-slow) var(--ease-out) both; }
+/* backwards, not both: a transform kept after the animation would trap every fixed overlay (photo viewer, drawers) inside the page. */
+.page-enter { animation: page-in var(--d-slow) var(--ease-out) backwards; }
 
 /* Cards lift a little under the pointer; photos drift slowly. */
 .lift { transition: transform var(--d-base) var(--ease-out), box-shadow var(--d-base) var(--ease-out); }
