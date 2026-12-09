@@ -43,6 +43,7 @@ export interface ListingCard {
   distance_m?: number;
   /** The seller's one-line pitch shown on the card. */
   summary?: string | null;
+  also?: number;             // other businesses offering the same item (shown once in search)
   views?: number | null;
 }
 

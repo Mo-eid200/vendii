@@ -422,7 +422,7 @@ function Preview({ offer, card, value, listingPrice }: {
     tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short"), job: tx("job") },
     period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, tp(p)])),
     priceOnRequest: tl("priceOnRequest"), promoted: tc("promoted"), flash: tc("flash"), endsIn: tc("endsIn"), halo: tc("halo"),
-    photoOf: tc.raw("photoOf") as string, views: tc.raw("views") as string,
+    photoOf: tc.raw("photoOf") as string, views: tc.raw("views") as string, also: tc.raw("also") as string,
   }), [tx, tp, tl, tc]);
   const hours = (k: string) => offer.durations.find((d) => d.key === k)?.hours ?? 24;
   const tierP = offer.products.find((p) => p.key === value.tier);

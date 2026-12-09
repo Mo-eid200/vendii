@@ -135,8 +135,31 @@ async def reindex(conn: AsyncConnection, listing_id: uuid.UUID) -> bool:
     kept = await db.fetch_val(conn, UPSERT, {"id": listing_id})
     if kept is None:
         await db.execute(conn, "DELETE FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
-        return False
-    return True
+    group = await db.fetch_val(conn, "SELECT group_id FROM listing.listings WHERE id = :id", {"id": listing_id})
+    if group is not None:
+        await regroup(conn, group)
+    return kept is not None
+
+
+REGROUP = """
+WITH g AS (
+  SELECT d.listing_id,
+         row_number() OVER (ORDER BY d.promotion_level DESC, d.published_at ASC NULLS LAST, d.listing_id) AS rn,
+         count(*) OVER () AS n
+    FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id
+   WHERE l.group_id = :g AND d.status = 'active'
+)
+UPDATE search.listing_documents d
+   SET group_lead = (g.rn = 1), card = jsonb_set(d.card, '{also}', to_jsonb(g.n - 1))
+  FROM g WHERE d.listing_id = g.listing_id
+"""
+
+
+async def regroup(conn: AsyncConnection, group_id: uuid.UUID) -> None:
+    """One listing of the group leads in search; its card counts the others ("also offered by N")."""
+    from vendii.core import db
+
+    await db.execute(conn, REGROUP, {"g": group_id})
 
 
 async def reindex_all(conn: AsyncConnection) -> int:

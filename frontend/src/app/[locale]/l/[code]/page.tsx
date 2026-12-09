@@ -53,15 +53,16 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const tp = await getTranslations("period");
   const tg = await getTranslations("groups");
   const l = await load(code, locale);
-  const [schema, similar, labels] = await Promise.all([
+  // All at once: one round trip to the API instead of two in a row.
+  const [schema, similar, labels, detailSlots] = await Promise.all([
     api<CategorySchema>(`/v1/catalog/categories/${l.category_id}/schema`, {
       query: { version: l.schema_version, transaction_type: l.transaction_type }, locale, revalidate: 3600,
     }).catch(() => null),
     api<{ items: ListingCard[] }>(`/v1/listings/${l.id}/similar`, { locale, revalidate: 300 }).catch(() => ({ items: [] })),
     getCardLabels(),
+    api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
+      .then((r) => r.slots).catch(() => [] as Slot[]),
   ]);
-  const detailSlots = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
-    .then((r) => r.slots).catch(() => [] as Slot[]);
   const sidebarAd = detailSlots.find((x) => x.key === "listing.sidebar");
   const belowAd = detailSlots.find((x) => x.key === "listing.below_details");
   const tc = await getTranslations("card");

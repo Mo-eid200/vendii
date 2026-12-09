@@ -191,7 +191,9 @@ async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUI
 
 
 async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
-    if settings.is_prod:
+    from vendii.core.platform_settings import test_payments_allowed
+
+    if not await test_payments_allowed(settings.is_prod):
         raise Forbidden("test payments are switched off in production")
     async with db.transaction(ctx) as conn:
         o = await db.fetch_one(conn, "SELECT o.*, p.provider FROM ads.orders o LEFT JOIN payment.payments p ON p.id = o.payment_id "

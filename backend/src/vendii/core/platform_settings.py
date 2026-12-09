@@ -33,3 +33,14 @@ async def launch_discount(conn: AsyncConnection, area: str) -> dict[str, Any]:
         if not running:
             return {"pct": 0, "until": None}
     return {"pct": pct, "until": str(until) if until else None}
+
+
+async def test_payments_allowed(is_prod: bool) -> bool:
+    """Test payments (no money moves) run everywhere except production, unless the owner opened them there
+    (Settings → payments.allow_test_in_production) to try the paid flows before a real gateway is live."""
+    if not is_prod:
+        return True
+    from vendii.core import db
+
+    async with db.read_only() as conn:
+        return str(await setting(conn, "payments.allow_test_in_production", False)).lower() == "true"

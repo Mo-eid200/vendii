@@ -103,6 +103,8 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if query.only_listing_id:
         where.append("d.listing_id = CAST(:only_id AS uuid)")
         p["only_id"] = query.only_listing_id
+    else:
+        where.append("d.group_lead")  # the same item offered by several businesses shows once
     if query.min_promotion:
         where.append("d.promotion_level >= :minpromo")
         p["minpromo"] = int(query.min_promotion)

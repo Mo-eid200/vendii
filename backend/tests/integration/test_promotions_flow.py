@@ -140,8 +140,16 @@ def test_checkout_rejects_bad_orders(s) -> None:
 def test_test_payments_are_refused_in_production(s) -> None:
     me = ctx(SELLER, SELLER_ACC)
     out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    s.run("UPDATE admin.settings SET value = 'false' WHERE key = 'payments.allow_test_in_production'")
     with pytest.raises(Forbidden):
         run(service.pay_test(Settings.model_construct(env="prod"), me, out["order_id"]))
+
+
+def test_the_owner_can_open_test_payments_in_production(s) -> None:
+    me = ctx(SELLER, SELLER_ACC)
+    out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    s.run("UPDATE admin.settings SET value = 'true' WHERE key = 'payments.allow_test_in_production'")
+    assert run(service.pay_test(Settings.model_construct(env="prod"), me, out["order_id"]))["status"] == "paid"
 
 
 def test_ad_slots_return_localized_house_banners(s) -> None:

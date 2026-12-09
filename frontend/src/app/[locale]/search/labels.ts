@@ -19,6 +19,7 @@ export async function getCardLabels(): Promise<CardLabels & { sectors: Record<st
     endsIn: card("endsIn"),
     halo: card("halo"),
     views: card.raw("views") as string,  // template; the card fills {n}
+    also: card.raw("also") as string,    // template; the card fills #
     sellerType: Object.fromEntries(["private", "broker", "agency", "developer", "dealership", "store", "company"].map((k) => [k, st(k)])),
     sectors: { real_estate: sectors("real_estate"), vehicles: sectors("vehicles"), jobs: sectors("jobs") },
   };

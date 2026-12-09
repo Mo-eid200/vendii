@@ -1,5 +1,5 @@
 
-import Image from "next/image";
+import { Logo } from "@/components/Logo";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 
@@ -12,14 +12,7 @@ export function Footer() {
       <div className="container-page grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link href="/" aria-label="VENDII" className="inline-flex">
-            <Image
-              src="/vendii-wordmark.svg"
-              alt="VENDII"
-              width={320}
-              height={100}
-              className="h-12 w-auto object-contain object-left"
-              priority={false}
-            />
+            <Logo className="h-14" />
           </Link>
 
           <p className="mt-2 max-w-xs text-sm text-ink-soft">

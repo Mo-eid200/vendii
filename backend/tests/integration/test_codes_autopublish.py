@@ -129,17 +129,33 @@ def _make_business(s, acc: uuid.UUID) -> None:
               UPDATE identity.accounts SET kind = 'organization', user_id = NULL, organization_id = '{org}' WHERE id = '{acc}';""")
 
 
-def test_two_businesses_may_carry_the_same_listing(s) -> None:
+def test_a_second_business_needs_a_plan(s) -> None:
     _make_business(s, A1)
     _make_business(s, A2)
     s.run(_listing(L1, A1, U1, "active", "Flat in Blloku two bedrooms", 12000000))
     s.run(_listing(L2, A2, U2, "draft", "Flat in Blloku two bedrooms", 12000000))
-    assert run(_hold(L2)) is None
+    d = run(_decide(L2))
+    assert d.action == "need_plan" and run(_hold(L2)) is None
 
 
-def test_a_business_copying_a_person_is_held(s) -> None:
+def test_a_business_may_carry_a_persons_listing_and_they_group(s) -> None:
     _make_business(s, A2)
+    s.run(_listing(L1, A1, U1, "active", "Flat in Blloku two bedrooms", 12000000))
+    s.run(_listing(L2, A2, U2, "draft", "Flat in Blloku two bedrooms", 12000000))
+    d = run(_decide(L2))
+    assert d.action == "publish" and d.group_id == L1
+
+
+def test_a_person_copying_a_business_is_held(s) -> None:
+    _make_business(s, A1)
     s.run(_listing(L1, A1, U1, "active", "Flat in Blloku two bedrooms", 12000000))
     s.run(_listing(L2, A2, U2, "draft", "Flat in Blloku two bedrooms", 12000000))
     hold = run(_hold(L2))
     assert hold and hold["reason"] == "details_match_other_account"
+
+
+async def _decide(lid: uuid.UUID):
+    from vendii.modules.listing.duplicates import decide
+
+    async with db.read_only() as conn:
+        return await decide(conn, lid)

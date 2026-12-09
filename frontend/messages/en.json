@@ -379,7 +379,9 @@
       "nothing": "Nothing picked: your listing goes up as a normal listing, free.",
       "when": "Charged right after your listing goes live. If it waits for a quick check, you pay once it's approved.",
       "clear": "Clear picks"
-    }
+    },
+    "needsPlan": "A business already offers this one. With a business plan you can offer it too: it shows as one listing with “more sellers”, and your listing is saved as a draft.",
+    "seePlans": "See plans"
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -852,7 +854,8 @@
     "flash": "Flash deal",
     "endsIn": "ends in",
     "halo": "VENDII Halo",
-    "views": "{n} views"
+    "views": "{n} views",
+    "also": "+# more sellers"
   },
   "sellerType": {
     "private": "Private seller",
@@ -2203,6 +2206,7 @@
     "view": "View listing",
     "upfront": "Put it up front",
     "another": "Post another",
-    "myListings": "My listings"
+    "myListings": "My listings",
+    "testPaid": "Test payment: no money was charged."
   }
 }

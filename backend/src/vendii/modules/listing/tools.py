@@ -374,7 +374,7 @@ async def similar(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
             return []
         area = ".".join(str(r["location_path"]).split(".")[:2]) if r["location_path"] else None
         rows = await db.fetch_all(
-            conn, "SELECT card FROM search.listing_documents d WHERE d.country_code = :cc AND d.listing_id <> :id "
+            conn, "SELECT card FROM search.listing_documents d WHERE d.country_code = :cc AND d.listing_id <> :id AND d.group_lead "
                   "AND d.category_path = CAST(:cat AS ltree) AND d.transaction_type = :tx AND d.status = 'active' "
                   "AND (CAST(:area AS text) IS NULL OR d.location_path <@ CAST(:area AS ltree)) "
                   "ORDER BY abs(coalesce(d.price_eur_minor, 0) - coalesce(CAST(:p AS bigint), 0)), d.trust_score DESC NULLS LAST "

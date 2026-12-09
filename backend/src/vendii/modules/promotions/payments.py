@@ -32,7 +32,9 @@ class Started:
 async def start(settings: Settings, provider: str, *, order: dict[str, Any], success_url: str,
                 cancel_url: str) -> Started:
     if provider == "test":
-        if settings.is_prod:
+        from vendii.core.platform_settings import test_payments_allowed
+
+        if not await test_payments_allowed(settings.is_prod):
             raise NotAvailable("test payments are switched off in production", code="test_payments_off")
         return Started("test", None, None)
     if provider == "stripe":

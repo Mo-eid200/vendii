@@ -71,7 +71,8 @@ function Done() {
 
           {paid === "1" && (
             <p className="flex items-start gap-3 rounded-[var(--radius-card)] bg-cobalt-tint p-4 text-sm">
-              <Sparkles size={18} className="mt-0.5 shrink-0 text-cobalt" /> {t("promoRunning", { order: order ?? "" })}
+              <Sparkles size={18} className="mt-0.5 shrink-0 text-cobalt" />
+              <span>{t("promoRunning", { order: order ?? "" })}{sp.get("test") === "1" && <span className="block text-ink-soft">{t("testPaid")}</span>}</span>
             </p>
           )}
           {paid === "0" && (

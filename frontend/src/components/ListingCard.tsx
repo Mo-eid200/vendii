@@ -23,6 +23,7 @@ export interface CardLabels {
   endsIn?: string;           // "Ends in"
   halo?: string;             // "VENDII Halo"
   views?: string;            // template: "{n} views"
+  also?: string;             // template: "+# more sellers"
 }
 
 const ROTATE_MS = 3200;
@@ -159,9 +160,10 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       </div>
       <h3 className={`line-clamp-2 font-medium leading-snug ${halo ? "display text-[22px]" : "text-[15px]"}`}>{item.title}</h3>
       {item.summary && <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft" dir="auto">{item.summary}</p>}
-      {(item.location?.name || item.code) && (
+      {(item.location?.name || item.code || item.also) && (
         <p className="flex items-center gap-2 text-sm text-ink-soft">
           {item.location?.name && <span className="min-w-0 truncate">{pick(item.location.name, locale)}</span>}
+          {item.also ? <span className="shrink-0 rounded-md bg-cobalt-tint px-1.5 py-0.5 text-[11px] font-semibold text-cobalt">{labels.also?.replace("#", String(item.also)) ?? `+${item.also}`}</span> : null}
           {item.code && <span className="ms-auto shrink-0 rounded-md bg-canvas px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-ink-faint tabular">{displayCode(item.code)}</span>}
         </p>
       )}

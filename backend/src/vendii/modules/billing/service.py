@@ -141,7 +141,9 @@ async def subscribe(settings: Settings, ctx: RequestContext, plan_key: str, loca
 
 
 async def pay_test(settings: Settings, ctx: RequestContext, subscription_id: uuid.UUID) -> dict[str, Any]:
-    if settings.is_prod:
+    from vendii.core.platform_settings import test_payments_allowed
+
+    if not await test_payments_allowed(settings.is_prod):
         raise Forbidden("test payments are switched off in production")
     async with db.transaction(ctx) as conn:
         s = await db.fetch_one(conn, "SELECT s.*, p.provider FROM payment.subscriptions s LEFT JOIN payment.payments p "

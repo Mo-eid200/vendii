@@ -369,7 +369,8 @@ async def dashboard(ctx: RequestContext) -> dict[str, Any]:
                  AND completed_at > now() - interval '30 days')                                       AS deals_completed_30d,
               (SELECT count(*) FROM core.outbox_events WHERE published_at IS NULL)                    AS events_backlog,
               (SELECT coalesce(sum(CASE WHEN direction = 'credit' THEN amount ELSE -amount END), 0)
-                 FROM payment.ledger_entries WHERE account_code LIKE 'revenue:%'
+                 FROM payment.ledger_entries e WHERE account_code LIKE 'revenue:%'
+                 AND NOT EXISTS (SELECT 1 FROM payment.payments p WHERE p.id = e.payment_id AND p.provider = 'test')
                  AND occurred_at > now() - interval '30 days')                                        AS revenue_30d_minor
         """)
         by_status = await db.fetch_all(conn, "SELECT status, count(*) AS n FROM listing.listings WHERE deleted_at IS NULL "

@@ -76,6 +76,7 @@ function SellPage() {
   const ti = useTranslations("import");
   // Optional: put the listing up front (level, ribbons, flash deal, social media), bought right after it goes live.
   const [promoOpen, setPromoOpen] = useState(false);
+  const [needPlan, setNeedPlan] = useState(false);
   const [promo, setPromo] = useState<PromoSelection>(EMPTY_SELECTION);
 
   // --- the draft survives a refresh, a closed tab or a lost connection ---------------------------------
@@ -281,11 +282,18 @@ function SellPage() {
       if (promoItems.length) {
         if (live.status === "active") {
           try {
-            const r = await api<{ order_id: string; code: string; status: string; redirect_url: string | null }>(
+            const r = await api<{ order_id: string; code: string; status: string; provider?: string; redirect_url: string | null }>(
               `/v1/listings/${id}/promote/checkout`, { method: "POST", body: { items: promoItems } });
             if (r.redirect_url) { window.location.href = r.redirect_url; return; }
             query.order = r.code;
-            query.paid = r.status === "paid" ? "1" : "0";
+            let paid = r.status === "paid";
+            // Before the card gateway is live: a test payment (no money moves) switches the promotion on.
+            if (!paid && r.provider === "test") {
+              const tp = await api<{ status: string }>(`/v1/promotions/orders/${r.order_id}/pay-test`, { method: "POST" }).catch(() => null);
+              paid = tp?.status === "paid";
+              if (paid) query.test = "1";
+            }
+            query.paid = paid ? "1" : "0";
           } catch {
             query.paid = "0";
           }
@@ -305,7 +313,9 @@ function SellPage() {
           return f ? pick(f.label, locale) : k === "title" ? t("listingTitle") : k === "description" ? t("description") : k;
         });
         setNeedVerify(e.problem.code === "contact_unverified");
+        setNeedPlan(e.problem.code === "duplicate_needs_plan");
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
+          : e.problem.code === "duplicate_needs_plan" ? t("needsPlan")
           : e.problem.code === "photo_limit" ? t("photoLimitSave")
           : named.length ? t("fixFields", { fields: named.join(locale === "ar" ? "، " : ", ") }) : e.problem.title);
         const first = Object.keys(fe)[0];
@@ -554,7 +564,14 @@ function SellPage() {
 
           {needVerify ? (
             <VerifyInline onVerified={() => { setNeedVerify(false); setMessage(null); void save(true); }} />
-          ) : message && <p className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">{message}</p>}
+          ) : message && (
+            <div className="mt-6 rounded-xl bg-brand-tint p-3 text-sm" role="status">
+              <p>{message}</p>
+              {needPlan && (
+                <Link href={{ pathname: "/pricing", query: { for: "business" } }} className="btn-primary mt-3 h-10">{t("seePlans")}</Link>
+              )}
+            </div>
+          )}
 
           <div className="mt-8 flex flex-wrap items-center gap-2">
             {step > 1 && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}

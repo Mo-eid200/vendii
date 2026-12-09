@@ -379,7 +379,9 @@
       "nothing": "Asnjë zgjedhje: njoftimi publikohet si i zakonshëm, falas.",
       "when": "Paguhet sapo njoftimi publikohet. Nëse pret një kontroll të shkurtër, paguan pasi miratohet.",
       "clear": "Hiq zgjedhjet"
-    }
+    },
+    "needsPlan": "Një biznes e ofron tashmë. Me një plan biznesi mund ta ofroni edhe ju: shfaqet si një njoftim me “shitës të tjerë”, dhe njoftimi juaj ruhet si draft.",
+    "seePlans": "Shiko planet"
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -751,7 +753,8 @@
     "flash": "Ofertë flash",
     "endsIn": "mbaron pas",
     "halo": "VENDII Halo",
-    "views": "{n} shikime"
+    "views": "{n} shikime",
+    "also": "+# shitës të tjerë"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -2069,6 +2072,7 @@
     "view": "Shiko njoftimin",
     "upfront": "Vendose në krye",
     "another": "Posto një tjetër",
-    "myListings": "Njoftimet e mia"
+    "myListings": "Njoftimet e mia",
+    "testPaid": "Pagesë provë: nuk u tërhoq asnjë para."
   }
 }

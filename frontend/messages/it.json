@@ -82,7 +82,8 @@
     "flash": "Offerta lampo",
     "endsIn": "termina tra",
     "halo": "VENDII Halo",
-    "views": "{n} visualizzazioni"
+    "views": "{n} visualizzazioni",
+    "also": "+# altri venditori"
   },
   "sellerType": {
     "private": "Privato",
@@ -650,7 +651,9 @@
       "remove": "Rimuovi domanda",
       "addYesNo": "Domanda sì/no",
       "addChoice": "Domanda a scelta"
-    }
+    },
+    "needsPlan": "Un'azienda offre già questo annuncio. Con un piano business puoi offrirlo anche tu: appare come un solo annuncio con “altri venditori”, e il tuo è salvato come bozza.",
+    "seePlans": "Vedi i piani"
   },
   "period": {
     "once": "",
@@ -956,5 +959,8 @@
       "deliver": "Consegna",
       "open": "Apri ordine"
     }
+  },
+  "sellDone": {
+    "testPaid": "Pagamento di prova: nessun addebito."
   }
 }

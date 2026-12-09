@@ -328,9 +328,18 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
                 if published_before < review_first_n:
                     hold = {"reason": "new_account_review"}
             if hold is None and str(await setting(conn, "listing.hold_suspected_duplicates", True)).lower() != "false":
-                from vendii.modules.listing.duplicates import suspected_copy
+                from vendii.modules.listing.duplicates import decide, join_group
 
-                hold = await suspected_copy(conn, listing_id)
+                copy = await decide(conn, listing_id)
+                if copy.action == "need_plan":
+                    # Another business already carries this one: a second agency/dealer needs a plan. The listing
+                    # stays a draft so it can be published the moment the plan is active.
+                    raise Forbidden("another business already offers this; a plan lets you offer it too",
+                                    code="duplicate_needs_plan")
+                if copy.action == "hold":
+                    hold = copy.as_hold()
+                elif copy.group_id is not None:
+                    await join_group(conn, listing_id, copy.group_id, copy.matches)
             if hold is not None:
                 target = "pending_review"
         domain.check_transition(cur["status"], target, "system" if target == "pending_review" else "owner")

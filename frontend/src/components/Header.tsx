@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Briefcase, Building2, Car, Check, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -17,7 +18,6 @@ import { useMyPresence } from "@/lib/live";
 import { usePresence } from "@/lib/motion";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import type { Theme } from "@/lib/theme";
-import Image from "next/image";
 
 const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "Italiano", ar: "العربية" };
 
@@ -80,14 +80,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   className="me-2 flex shrink-0 items-center"
   aria-label="VENDII"
 >
-  <Image
-    src="/vendii-header.png"
-    alt="VENDII"
-    width={200}
-    height={56}
-    priority
-    className="h-10 w-auto object-contain"
-  />
+  <Logo className="h-9 sm:h-10" />
 </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("main")}>
