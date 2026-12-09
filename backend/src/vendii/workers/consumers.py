@@ -9,6 +9,7 @@ import socket
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 import orjson
@@ -312,7 +313,10 @@ async def media_processor(settings: Settings, ev: Event) -> None:
         obj = await asyncio.to_thread(client.get_object, Bucket=settings.s3_bucket, Key=a["storage_key"])
         data = await asyncio.to_thread(obj["Body"].read)
         try:
-            result = await asyncio.to_thread(process, data, a["purpose"])
+            from vendii.core.platform_settings import setting
+
+            marked = str(await setting(conn, "media.watermark_listings", True)).lower() != "false"
+            result = await asyncio.to_thread(partial(process, data, a["purpose"], add_watermark=marked))
         except ImageRejected as exc:
             await db.execute(conn, "UPDATE media.assets SET status = 'rejected', moderation = "
                                    "jsonb_set(moderation, '{rejected}', to_jsonb(CAST(:r AS text))) WHERE id = :id",

@@ -189,6 +189,13 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           )}
 
           {belowAd && <AdSlot slot={belowAd} />}
+          {/* Kept out of the sticky price card's column, so nothing slides over it while scrolling. */}
+          <div className="flex gap-3 rounded-[var(--radius-card)] bg-signal-tint p-4 text-sm leading-relaxed">
+            <ShieldAlert size={20} className="shrink-0 text-ink" aria-hidden />
+            <p>{t("safety")}</p>
+          </div>
+          <div className="px-1"><ReportButton listingId={l.id} /></div>
+          {sidebarAd && <div className="max-w-md"><AdSlot slot={sidebarAd} /></div>}
           <PriceInsight listingId={l.id} />
           {l.sector_key === "real_estate" && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
             <MortgageCalculator price={l.price.amount} currency={l.price.currency} />
@@ -196,7 +203,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
         </div>
 
         <aside className="space-y-4">
-          <div className="card space-y-5 p-6 lg:sticky lg:top-24">
+          <div className="card space-y-5 p-6 lg:sticky lg:top-24 lg:z-10">
             <div>
               {flash && (
                 <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-sm font-bold text-[#182033]">
@@ -218,12 +225,6 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <div className="border-t border-line pt-5"><SellerCard seller={l.seller} /></div>
             <ShareButton title={title} url={url} />
           </div>
-          <div className="flex gap-3 rounded-[var(--radius-card)] bg-signal-tint p-4 text-sm leading-relaxed">
-            <ShieldAlert size={20} className="shrink-0 text-ink" aria-hidden />
-            <p>{t("safety")}</p>
-          </div>
-          <div className="px-1"><ReportButton listingId={l.id} /></div>
-          {sidebarAd && <AdSlot slot={sidebarAd} />}
         </aside>
       </div>
 

@@ -208,7 +208,7 @@ function Banner({ b, wide, label: t, onHide, tabbable }: {
   const tone = TONES[b.tone];
   return (
     <a href={href} target={external ? "_blank" : undefined} rel={external ? "sponsored noopener" : "sponsored"} tabIndex={tabbable ? 0 : -1}
-       className={`group relative flex h-full overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-float)] ${tone.bg} ${tone.fg} ${wide ? "min-h-[180px] flex-col justify-end p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8" : "min-h-[320px] flex-col justify-end p-6"}`}>
+       className={`group relative flex h-full overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-float)] ${tone.bg} ${tone.fg} ${wide ? "min-h-[180px] flex-col justify-end p-6 pt-14 sm:flex-row sm:items-center sm:gap-8 sm:p-8 sm:pt-14" : "min-h-[300px] flex-col justify-end p-6 pt-14"}`}>
       {b.image_url && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={b.image_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-35 transition-transform duration-700 group-hover:scale-105" />
@@ -216,7 +216,7 @@ function Banner({ b, wide, label: t, onHide, tabbable }: {
       <div aria-hidden className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 end-24 h-40 w-40 rounded-full bg-white/5" />
       <div className="absolute inset-x-4 top-4 flex items-center justify-between">{badge}{close}</div>
-      <div className="relative min-w-0 flex-1">
+      <div className={`relative min-w-0 ${wide ? "flex-1" : ""}`}>
         <p className={`display font-bold leading-tight ${wide ? "text-2xl sm:text-[28px]" : "text-[22px]"}`}>{b.title}</p>
         {b.body && <p className={`mt-2 max-w-xl text-[15px] ${tone.sub}`}>{b.body}</p>}
       </div>

@@ -56,3 +56,26 @@ def test_rejects_tiny_and_non_images():
         process(b"%PDF-1.7 not an image")
     with pytest.raises(ImageRejected):
         process(photo(fmt="GIF"))
+
+
+def _variant(p, name):
+    return Image.open(io.BytesIO(next(v for v in p.variants if v.name == name).data)).convert("RGB")
+
+
+def test_listing_photos_carry_the_mark_in_the_corner_only():
+    raw = photo(seed=3)
+    clean, marked = process(raw, "listing"), process(raw, "listing", add_watermark=True)
+    a, b = _variant(clean, "full_1600"), _variant(marked, "full_1600")
+    w, h = a.size
+    def diff(box):  # mean difference per channel (WebP re-encoding adds a little noise everywhere)
+        pa, pb = list(a.crop(box).getdata()), list(b.crop(box).getdata())
+        return sum(abs(x - y) for p1, p2 in zip(pa, pb, strict=True) for x, y in zip(p1, p2, strict=True)) / (3 * len(pa))
+    corner, rest = diff((int(w * 0.75), int(h * 0.82), w, h)), diff((0, 0, int(w * 0.5), int(h * 0.5)))
+    assert corner > 8 and rest < 1
+    assert _variant(clean, "thumb_320").tobytes() == _variant(marked, "thumb_320").tobytes()
+    assert (clean.sha256, clean.dhash, clean.phash) == (marked.sha256, marked.dhash, marked.phash)  # duplicate checks see the clean photo
+
+
+def test_avatars_are_never_marked():
+    raw = photo(seed=4, size=(600, 600))
+    assert [v.data for v in process(raw, "avatar").variants] == [v.data for v in process(raw, "avatar", add_watermark=True).variants]

@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import io
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
 from PIL import Image, ImageOps
 
@@ -21,6 +23,8 @@ except ImportError:  # pragma: no cover - optional in minimal environments
 Image.MAX_IMAGE_PIXELS = 60_000_000  # decompression-bomb guard (~60 MP)
 
 VARIANTS: dict[str, int] = {"thumb_320": 320, "card_640": 640, "full_1600": 1600}
+WATERMARKED = {"card_640", "full_1600"}   # what buyers see; the tiny thumbnail and the stored original stay clean
+WATERMARK_FILE = Path(__file__).parent / "assets" / "watermark.png"
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF", "MPO"}
 
 
@@ -92,7 +96,32 @@ WIDE_PURPOSES = {"cover"}
 WIDE_VARIANTS: dict[str, tuple[int, int]] = {"cover_960": (960, 320), "cover_1920": (1920, 640)}
 
 
-def process(data: bytes, purpose: str = "listing") -> Processed:
+@lru_cache(maxsize=1)
+def _watermark_source() -> Image.Image | None:
+    try:
+        return Image.open(WATERMARK_FILE).convert("RGBA")
+    except OSError:  # pragma: no cover - asset missing from a stripped build
+        return None
+
+
+def watermark(img: Image.Image) -> Image.Image:
+    """VENDII mark in the bottom corner: about a fifth of the photo's width (never tiny, never huge), a small
+    margin, slightly see-through. Returns a new image; hashes are taken from the clean photo, not this one."""
+    src = _watermark_source()
+    if src is None:
+        return img
+    w, h = img.size
+    mw = max(96, min(int(w * 0.22), int(h * 0.55 * src.width / src.height)))
+    mark = src.resize((mw, max(1, round(src.height * mw / src.width))), Image.Resampling.LANCZOS)
+    alpha = mark.getchannel("A").point(lambda v: int(v * 0.9))
+    mark.putalpha(alpha)
+    margin = max(10, int(min(w, h) * 0.03))
+    out = img.convert("RGBA")
+    out.alpha_composite(mark, (w - mark.width - margin, h - mark.height - margin))
+    return out if img.mode == "RGBA" else out.convert("RGB")
+
+
+def process(data: bytes, purpose: str = "listing", *, add_watermark: bool = False) -> Processed:
     try:
         img: Image.Image = Image.open(io.BytesIO(data))
         fmt = img.format or ""
@@ -111,6 +140,8 @@ def process(data: bytes, purpose: str = "listing") -> Processed:
     for name, edge in VARIANTS.items():
         copy = img.copy()
         copy.thumbnail((edge, edge), Image.Resampling.LANCZOS)
+        if add_watermark and purpose == "listing" and name in WATERMARKED:
+            copy = watermark(copy)
         out = io.BytesIO()
         copy.save(out, format="WEBP", quality=82, method=5)  # re-encoding writes no EXIF
         variants.append(Variant(name, out.getvalue(), copy.width, copy.height))
