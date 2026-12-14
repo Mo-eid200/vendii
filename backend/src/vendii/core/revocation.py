@@ -15,15 +15,19 @@ from vendii.core.logging import log
 
 async def revoke_user(user_id: uuid.UUID | str, account_ids: list[str], ttl_s: int, *, keep_new: bool = False) -> None:
     """keep_new: the caller issues a fresh session right after (password reset), so only tokens from before this
-    second are cut off — tokens carry whole seconds and the new one is issued in the same second."""
+    second are cut off — tokens carry whole seconds and the new one is issued in the same second. No sign-out
+    message goes to open tabs then: a tab in the same browser would answer it by logging out with the shared
+    refresh cookie, which by then holds the new session. Old tokens stop at their next request instead, and
+    open sockets close at their next check."""
     from vendii.core.redis import redis
     from vendii.modules.notify.service import push_realtime
 
     try:
         at = int(time.time()) - (1 if keep_new else 0)
         await redis().set(f"revoked:user:{user_id}", str(at), ex=ttl_s + 60)
-        for acc in account_ids:
-            await push_realtime(acc, {"type": "session.revoked"})
+        if not keep_new:
+            for acc in account_ids:
+                await push_realtime(acc, {"type": "session.revoked"})
     except Exception as exc:  # the refresh tokens are already revoked; this only shortens the window
         log.warning(f"revocation_push_failed user_id={user_id} error={exc}")
 

@@ -100,3 +100,28 @@ def test_an_unverified_phone_cannot_reset_a_password(s) -> None:
     with pytest.raises(NotFound) as e:
         run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "sms", "+355691234567")))
     assert e.value.code == "no_account"
+
+
+def test_a_password_reset_sends_no_sign_out_message_to_open_tabs(monkeypatch) -> None:
+    """Tabs in the browser that reset the password share the new refresh cookie: a sign-out message would make them
+    log that new session out. Other devices stop at their next request instead."""
+    from vendii.core import redis as vredis
+    from vendii.core import revocation
+    from vendii.modules.notify import service as notify_service
+
+    stored: dict[str, str] = {}
+    pushed: list[str] = []
+
+    class FakeRedis:
+        async def set(self, key, value, ex=None):
+            stored[key] = value
+
+    async def push(acc, event):
+        pushed.append(acc)
+
+    monkeypatch.setattr(vredis, "redis", lambda: FakeRedis())
+    monkeypatch.setattr(notify_service, "push_realtime", push)
+    run(revocation.revoke_user("u1", ["a1"], 900, keep_new=True))
+    assert "revoked:user:u1" in stored and pushed == []
+    run(revocation.revoke_user("u2", ["a2"], 900))      # a suspension still ends every tab at once
+    assert pushed == ["a2"]
