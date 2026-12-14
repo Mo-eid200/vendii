@@ -3,6 +3,7 @@ never proxies bytes. Flow: create → PUT to url → complete → worker process
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from functools import lru_cache
 from typing import Any, Literal
@@ -70,8 +71,10 @@ def signed_url(settings: Settings, storage_key: str, ttl_s: int = SIGNED_URL_TTL
 
 def original_key(purpose: str, asset_id: uuid.UUID | str) -> str:
     """The uploaded file as sent, with its EXIF (GPS, camera serial) intact: always outside the public path.
-    Only the processed copies (EXIF stripped, resized) are ever public."""
-    return f"private/{purpose}/{asset_id}/original"
+    Only the processed copies (EXIF stripped, resized) are ever public. The random part matters where the storage's
+    public address serves the whole bucket (Cloudflare R2 has no per-folder rule): a public photo's address names
+    the asset id, so the original must not be findable from the id alone."""
+    return f"private/{purpose}/{asset_id}/{secrets.token_urlsafe(16)}/original"
 
 
 def variant_key(purpose: str, asset_id: uuid.UUID | str, name: str, *, private: bool) -> str:

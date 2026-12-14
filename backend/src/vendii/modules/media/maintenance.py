@@ -9,6 +9,7 @@ It is safe to run more than once, and it does nothing without --apply.
 from __future__ import annotations
 
 import asyncio
+import secrets
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -27,7 +28,10 @@ class Report:
 
 
 def _private(key: str) -> str:
-    return "private/" + key.removeprefix("public/")
+    """public/<purpose>/<id>/<name> → private/<purpose>/<id>/<random>/<name>: on storage whose public address serves
+    the whole bucket (R2), a path derived from the public photo's address would still be readable."""
+    head, _, name = key.removeprefix("public/").rpartition("/")
+    return f"private/{head}/{secrets.token_urlsafe(16)}/{name}"
 
 
 async def _move(client: Any, bucket: str, old: str, new: str) -> bool:

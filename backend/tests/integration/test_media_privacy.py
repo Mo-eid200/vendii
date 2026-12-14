@@ -58,7 +58,9 @@ def s():
 
 def test_new_uploads_keep_originals_private_and_only_copies_public() -> None:
     a = uuid.uuid4()
-    assert original_key("listing", a) == f"private/listing/{a}/original"
+    key = original_key("listing", a)
+    assert key.startswith(f"private/listing/{a}/") and key.endswith("/original")
+    assert key != original_key("listing", a)      # not derivable from the id a public photo's address shows
     assert variant_key("listing", a, "card_640", private=False) == f"public/listing/{a}/card_640.webp"
     assert variant_key("message", a, "card_640", private=True) == f"private/message/{a}/card_640.webp"
 
@@ -72,8 +74,10 @@ def test_the_clean_up_counts_first_and_moves_only_with_apply(s) -> None:
 
     rep = asyncio.run(maintenance.secure_originals(SETTINGS, apply=True, client=storage))
     assert (rep.originals, rep.chat_files, rep.chat_copies, rep.missing) == (3, 1, 1, [str(GONE)])
-    assert storage.keys == {f"private/listing/{PHOTO}/original", f"private/message/{CHAT}/original",
-                            f"public/listing/{PHOTO}/card_640.webp", f"private/message/{CHAT}/card_640.webp"}
+    stored = {s.run(f"SELECT storage_key FROM media.assets WHERE id = '{i}'") for i in (PHOTO, CHAT)}
+    stored.add(s.run(f"SELECT storage_key FROM media.variants WHERE asset_id = '{CHAT}'"))
+    assert storage.keys == stored | {f"public/listing/{PHOTO}/card_640.webp"}
+    assert all(k.startswith("private/") and k.count("/") == 4 for k in stored)
     assert s.run("SELECT count(*) FROM media.assets WHERE storage_key LIKE 'public/%'") == "0"
     assert s.run(f"SELECT is_private FROM media.assets WHERE id = '{CHAT}'") == "t"
     # running it again changes nothing
