@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -43,6 +44,8 @@ def create_app() -> FastAPI:
     settings = get_settings()
     settings.assert_safe_for_prod()
     configure_logging(settings.log_level, json=settings.log_json)
+    for warning in settings.launch_warnings():
+        structlog.get_logger("vendii.config").warning("config.check", problem=warning)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

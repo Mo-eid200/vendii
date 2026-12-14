@@ -125,3 +125,19 @@ def test_sealed_reservation_amount():
 def test_opaque_tokens_hash():
     token, digest = security.new_opaque_token()
     assert security.sha256_hex(token) == digest and token not in digest
+
+
+def test_launch_warnings_point_at_settings_that_are_wrong_on_a_public_server() -> None:
+    from vendii.config import Settings
+
+    assert Settings.model_construct(env="dev").launch_warnings() == []
+    loose = Settings.model_construct(env="staging", trusted_proxies=0, cookie_secure=False)
+    text = " ".join(loose.launch_warnings())
+    for name in ("development secrets", "TRUSTED_PROXIES", "MinIO", "PUBLIC_API_URL", "WEB_ORIGINS", "COOKIE_SECURE"):
+        assert name in text
+    tidy = Settings.model_construct(
+        env="prod", trusted_proxies=1, s3_access_key_id="r2-key", public_api_url="https://api.vendii.net",
+        web_origins=["https://vendii.net"], cookie_secure=True,
+    )
+    tidy.s3_secret_access_key = tidy.s3_secret_access_key.__class__("r2-secret")
+    assert tidy.launch_warnings() == []

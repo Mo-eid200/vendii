@@ -144,16 +144,43 @@ class Settings(BaseSettings):
         """URL for Alembic (sync psycopg driver)."""
         return self.database_url.replace("+asyncpg", "+psycopg")
 
-    def assert_safe_for_prod(self) -> None:
-        if not self.is_prod:
-            return
-        weak = [
+    def _dev_secrets(self) -> list[str]:
+        return [
             name
             for name in ("jwt_secret", "otp_hmac_key", "trust_hmac_key", "negotiation_enc_key", "mfa_enc_key",
                          "integrations_enc_key")
             if "dev-only" in getattr(self, name).get_secret_value()
             or getattr(self, name).get_secret_value().startswith("ZGV2")
         ]
+
+    def launch_warnings(self) -> list[str]:
+        """Settings that work but are probably wrong on a public server. Logged at startup, never fatal, so a
+        running deployment keeps starting while someone fixes its environment."""
+        if self.env not in ("staging", "prod"):
+            return []
+        out: list[str] = []
+        if self.env == "staging" and (weak := self._dev_secrets()):
+            out.append(f"development secrets in use: {', '.join(weak)}")
+        if self.trusted_proxies == 0:
+            out.append("VENDII_TRUSTED_PROXIES is 0: behind a load balancer every visitor shares its address, so "
+                       "rate limits and sign-in lockouts act on all of them at once")
+        if self.s3_access_key_id == "vendii" or self.s3_secret_access_key.get_secret_value() == "vendii-secret":
+            out.append("object storage uses the local MinIO credentials (VENDII_S3_ACCESS_KEY_ID / "
+                       "VENDII_S3_SECRET_ACCESS_KEY)")
+        local = ("localhost", "127.0.0.1")
+        if not self.public_api_url.startswith("https://") or any(h in self.public_api_url for h in local):
+            out.append(f"VENDII_PUBLIC_API_URL is {self.public_api_url!r}: OAuth callbacks and links need the "
+                       "public https address")
+        if any(any(h in o for h in local) or o.startswith("http://") for o in self.web_origins):
+            out.append("VENDII_WEB_ORIGINS lists a local or plain-http origin")
+        if self.env == "staging" and not self.cookie_secure:
+            out.append("VENDII_COOKIE_SECURE is false")
+        return out
+
+    def assert_safe_for_prod(self) -> None:
+        if not self.is_prod:
+            return
+        weak = self._dev_secrets()
         if weak:
             raise RuntimeError(f"refusing to start in prod with development secrets: {', '.join(weak)}")
         if not self.cookie_secure:
