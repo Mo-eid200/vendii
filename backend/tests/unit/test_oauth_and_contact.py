@@ -136,3 +136,36 @@ def test_apple_client_secret_is_an_es256_jwt() -> None:
 def test_phone_numbers_are_masked(raw, masked) -> None:
     assert mask_phone(raw) == masked
     assert re.sub(r"\D", "", mask_phone(raw)) != re.sub(r"\D", "", raw)
+
+
+def test_a_sign_in_must_finish_in_the_browser_that_started_it() -> None:
+    data = {"p": "google", "link": None, "b": oauth.browser_tag("cookie-1")}
+    oauth.check_browser(data, "cookie-1")
+    for cookie in (None, "", "someone-else"):
+        with pytest.raises(oauth.OAuthError):
+            oauth.check_browser(data, cookie)
+    with pytest.raises(oauth.OAuthError):  # a state without a browser tag can't be finished either
+        oauth.check_browser({"p": "google", "link": None, "b": None}, "cookie-1")
+    # connecting a provider to a signed-in account is tied to that user, not to a cookie
+    oauth.check_browser({"p": "google", "link": "00000000-0000-7000-8000-000000000001", "b": None}, None)
+
+
+def test_sign_in_start_sets_the_browser_cookie_on_the_api_host(monkeypatch) -> None:
+    import asyncio
+
+    from vendii.modules.identity import router
+
+    async def fake_start(settings, p, **kw):
+        assert kw["browser"]
+        return "https://accounts.google.com/o/oauth2/v2/auth?x=1"
+
+    monkeypatch.setattr(oauth, "start", fake_start)
+    settings = Settings.model_construct(public_api_url="https://api.vendii.test", public_web_url="https://vendii.test")
+    first = asyncio.run(router.oauth_start("google", settings, next="/account", locale="en"))
+    assert first.headers["location"] == "https://api.vendii.test/v1/auth/oauth/google/start?next=%2Faccount&locale=en&hop=1"
+    assert "set-cookie" not in first.headers
+    second = asyncio.run(router.oauth_start("google", settings, next="/account", locale="en", hop=1))
+    assert second.headers["location"].startswith("https://accounts.google.com/")
+    cookie = second.headers["set-cookie"]
+    assert cookie.startswith(f"{oauth.BROWSER_COOKIE}=") and "HttpOnly" in cookie and "Secure" in cookie
+    assert "SameSite=none" in cookie and "Path=/v1/auth/oauth" in cookie

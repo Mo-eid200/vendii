@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from typing import Annotated
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Cookie, Form, Response
 from fastapi.responses import RedirectResponse
@@ -159,22 +160,38 @@ async def oauth_providers(settings: SettingsDep) -> dict[str, list[str]]:
 
 @router.get("/v1/auth/oauth/{provider}/start", dependencies=[limit("oauth_start", per_ip=30, window_s=600)])
 async def oauth_start(provider: oauth.Provider, settings: SettingsDep, next: str | None = None,
-                      locale: str = "sq") -> RedirectResponse:
+                      locale: str = "sq", hop: int = 0) -> RedirectResponse:
+    # The cookie that ties this sign-in to this browser must be set by the host the provider calls back
+    # (public_api_url). The web app may reach this endpoint through its own origin (a proxy), so the browser is
+    # first sent to that host once, and the cookie is set there.
+    api = urlsplit(settings.public_api_url)
+    if api.hostname and not hop:
+        query = urlencode({k: v for k, v in {"next": next, "locale": locale, "hop": "1"}.items() if v})
+        return RedirectResponse(f"{settings.public_api_url.rstrip('/')}/v1/auth/oauth/{provider}/start?{query}",
+                                status_code=303, headers={"Cache-Control": "no-store"})
+    browser = secrets.token_urlsafe(32)
     try:
-        url = await oauth.start(settings, provider, next_path=next, locale=locale)
+        url = await oauth.start(settings, provider, next_path=next, locale=locale, browser=browser)
     except DomainError as exc:
         return RedirectResponse(_web(settings, locale, "/login", oauth_error=exc.code or "unavailable"), status_code=303)
-    return RedirectResponse(url, status_code=303, headers={"Cache-Control": "no-store"})
+    resp = RedirectResponse(url, status_code=303, headers={"Cache-Control": "no-store"})
+    secure = api.scheme == "https"
+    # SameSite=None so Apple's cross-site form POST back still carries it (Secure is required for that).
+    resp.set_cookie(oauth.BROWSER_COOKIE, browser, max_age=oauth.STATE_TTL_S, path="/v1/auth/oauth", httponly=True,
+                    secure=secure, samesite="none" if secure else "lax")
+    return resp
 
 
 async def _oauth_finish(provider: oauth.Provider, ctx: RequestContext, settings: Settings, *, code: str | None,
-                        state: str | None, error: str | None, apple_user: str | None) -> RedirectResponse:
+                        state: str | None, error: str | None, apple_user: str | None,
+                        browser: str | None) -> RedirectResponse:
     import json
 
     locale, next_path = "sq", "/"
     try:
         data = await oauth.take_state(provider, state or "")
         locale, next_path = data["loc"], data["next"]
+        oauth.check_browser(data, browser)
         if error or not code:
             raise oauth.OAuthError("cancelled" if error == "access_denied" or error == "user_cancelled_authorize" else "failed")
         tokens = await oauth.exchange(settings, provider, code, data["v"])
@@ -224,19 +241,29 @@ async def auth_handoff(body: HandoffIn, ctx: Ctx, settings: SettingsDep, respons
     return _session_response(response, settings, await service.refresh(settings, ctx, str(token)))
 
 
+OAuthBrowser = Annotated[str | None, Cookie(alias=oauth.BROWSER_COOKIE)]
+
+
+def _forget_browser(resp: RedirectResponse) -> RedirectResponse:
+    resp.delete_cookie(oauth.BROWSER_COOKIE, path="/v1/auth/oauth")
+    return resp
+
+
 @router.get("/v1/auth/oauth/{provider}/callback")
-async def oauth_callback(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep, code: str | None = None,
-                         state: str | None = None, error: str | None = None) -> RedirectResponse:
-    return await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error, apple_user=None)
+async def oauth_callback(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep, browser: OAuthBrowser = None,
+                         code: str | None = None, state: str | None = None, error: str | None = None) -> RedirectResponse:
+    return _forget_browser(await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error,
+                                               apple_user=None, browser=browser))
 
 
 @router.post("/v1/auth/oauth/{provider}/callback")
-async def oauth_callback_post(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep,
+async def oauth_callback_post(provider: oauth.Provider, ctx: Ctx, settings: SettingsDep, browser: OAuthBrowser = None,
                               code: Annotated[str | None, Form()] = None, state: Annotated[str | None, Form()] = None,
                               error: Annotated[str | None, Form()] = None,
                               user: Annotated[str | None, Form()] = None) -> RedirectResponse:
     """Apple answers with a form POST (response_mode=form_post)."""
-    return await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error, apple_user=user)
+    return _forget_browser(await _oauth_finish(provider, ctx, settings, code=code, state=state, error=error,
+                                               apple_user=user, browser=browser))
 
 
 @router.get("/v1/me/sign-in-methods")

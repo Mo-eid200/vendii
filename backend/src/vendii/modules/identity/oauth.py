@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -192,8 +193,18 @@ def profile_from(p: Provider, claims: dict[str, Any], apple_user: dict[str, Any]
 
 # --- flow --------------------------------------------------------------------------------------------------------
 
+BROWSER_COOKIE = "vendii_oauth"
+
+
+def browser_tag(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 async def start(settings: Settings, p: Provider, *, next_path: str | None, locale: str,
-                link_user: uuid.UUID | None = None) -> str:
+                link_user: uuid.UUID | None = None, browser: str | None = None) -> str:
+    """`browser` is a random value also set as a cookie on the browser that starts a sign-in; the callback must
+    come back with the same cookie, so a sign-in someone else started can't be finished in your browser
+    (login CSRF: being signed in to an attacker's account)."""
     from vendii.core.redis import redis
 
     if p not in enabled(settings):
@@ -201,9 +212,20 @@ async def start(settings: Settings, p: Provider, *, next_path: str | None, local
     state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
     verifier, challenge = pkce_pair()
     await redis().set(f"oauth:state:{state}", json.dumps({"p": p, "n": nonce, "v": verifier, "next": safe_next(next_path),
-                                                          "loc": locale, "link": str(link_user) if link_user else None}),
+                                                          "loc": locale, "link": str(link_user) if link_user else None,
+                                                          "b": browser_tag(browser) if browser else None}),
                         ex=STATE_TTL_S)
     return authorize_url(settings, p, state=state, nonce=nonce, challenge=challenge, locale=locale)
+
+
+def check_browser(data: dict[str, Any], cookie: str | None) -> None:
+    """A sign-in must finish in the browser that started it. Connecting a provider to a signed-in account is
+    tied to that user instead (the state names them), so it carries no browser tag."""
+    if data.get("link"):
+        return
+    want = data.get("b")
+    if not want or not cookie or not hmac.compare_digest(want, browser_tag(cookie)):
+        raise OAuthError("expired")
 
 
 async def take_state(p: Provider, state: str) -> dict[str, Any]:
