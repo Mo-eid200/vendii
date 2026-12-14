@@ -81,6 +81,16 @@ def test_card_carries_what_the_result_list_needs():
     assert "t|15000000|al.tirana.tirana.blloku|Idx Seller" in out
 
 
+def test_private_attributes_stay_off_the_public_card():
+    schema = '{"$defs": {"sale": {"properties": {"vin": {"type": "string", "x-pii": true}, "bedrooms": {"type": "integer"}}}}}'
+    out = run_in_tx(f"INSERT INTO catalog.category_schemas (category_id, version, json_schema, ui_schema) SELECT id, 9998, "
+                    f"'{schema}', '{{}}' FROM catalog.categories WHERE path = 'real_estate.residential.apartments';",
+                    f"""UPDATE listing.listings SET schema_version = 9998, attributes = '{{"bedrooms": 2, "vin": "WVWZZZ1JZXW000001"}}' WHERE id = '{LID}';""",
+                    _render(UPSERT, {"id": LID}) + ";",
+                    f"SELECT 'attrs=' || (card->'attributes')::text FROM search.listing_documents WHERE listing_id = '{LID}';")
+    assert 'attrs={"bedrooms": 2}' in out, out
+
+
 @pytest.mark.parametrize("sort", ["relevance", "newest", "price_asc", "price_desc"])
 def test_numbered_pages_use_an_offset_for_every_sort(sort):
     first = build(SearchQuery(country="AL", sort=sort, page=1, limit=1), ids())  # type: ignore[arg-type]

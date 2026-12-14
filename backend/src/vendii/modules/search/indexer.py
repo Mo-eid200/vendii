@@ -97,7 +97,13 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
          'images', coalesce((SELECT items FROM gallery), '[]'::jsonb),
          'promo', (SELECT v FROM promo),
          'map', __MAP__,
-         'attributes', l.attributes,
+         -- what anyone may see: fields the category marks private (x-pii, e.g. a VIN) stay off the public card
+         'attributes', coalesce((
+           SELECT jsonb_object_agg(a.key, a.value) FROM jsonb_each(l.attributes) a
+            WHERE coalesce((SELECT cs.json_schema #> ARRAY['$defs', l.transaction_type, 'properties', a.key, 'x-pii']
+                              FROM catalog.category_schemas cs
+                             WHERE cs.category_id = l.category_id AND cs.version = l.schema_version),
+                           'false'::jsonb) IN ('false'::jsonb, 'null'::jsonb)), '{}'::jsonb),
          'seller', (SELECT jsonb_build_object('id', id, 'name', display_name, 'kind', kind, 'handle', handle,
                                               'type', seller_type, 'trust', score, 'badges', to_jsonb(badges),
                                               'avatar_key', avatar_key) FROM seller),
