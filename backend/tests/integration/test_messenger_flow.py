@@ -162,3 +162,35 @@ def test_presence_is_only_visible_to_people_you_talk_to(s) -> None:
           f"INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) "
           f"VALUES ('{stranger}', 'individual', '{stranger}', 'X', 'AL');")
     assert set(run(presence.statuses(ctx(BUYER, B_ACC), [S_ACC, stranger]))) == {str(S_ACC)}
+
+
+def test_chat_files_are_signed_links_and_must_be_finished_uploads(s, monkeypatch) -> None:
+    from vendii.core.errors import ValidationFailed
+    from vendii.modules.media import service as media
+
+    monkeypatch.setattr(media, "signed_url", lambda settings, key, ttl_s=3600: f"signed:{key}")
+    monkeypatch.setattr(service, "get_settings", lambda: Settings.model_construct(s3_public_url="https://media.test"))
+    cid = open_chat()
+    photo, voice, unfinished = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    s.run(f"""
+      INSERT INTO media.assets (id, owner_account_id, uploaded_by, kind, purpose, storage_key, mime_type, bytes, sha256,
+        status, is_private) VALUES
+        ('{photo}', '{B_ACC}', '{BUYER}', 'image', 'message', 'private/message/{photo}/original', 'image/jpeg', 10, 'a', 'ready', true),
+        ('{voice}', '{B_ACC}', '{BUYER}', 'audio', 'message', 'private/message/{voice}/original', 'audio/webm', 10, 'b', 'ready', true),
+        ('{unfinished}', '{B_ACC}', '{BUYER}', 'image', 'message', 'private/message/{unfinished}/original', 'image/jpeg', 10, 'c',
+         'uploaded', true);
+      INSERT INTO media.variants (asset_id, variant, storage_key, width, height, bytes)
+        VALUES ('{photo}', 'card_640', 'private/message/{photo}/card_640.webp', 640, 480, 5);""")
+    with pytest.raises(ValidationFailed):
+        run(service.send(ctx(BUYER, B_ACC), cid, service.SendIn(kind="image", attachment_ids=[unfinished],
+                                                                  client_message_id=uuid.uuid4().hex)))
+    run(service.send(ctx(BUYER, B_ACC), cid, service.SendIn(kind="image", attachment_ids=[photo],
+                                                              client_message_id=uuid.uuid4().hex)))
+    run(service.send(ctx(BUYER, B_ACC), cid, service.SendIn(kind="voice", attachment_ids=[voice],
+                                                              client_message_id=uuid.uuid4().hex)))
+    files = [a for m in run(service.history(ctx(SELLER, S_ACC), cid, None, 20))["items"] for a in m["attachments"]]
+    by_kind = {a["kind"]: a for a in files}
+    # The photo is shown from its processed copy; its original (with EXIF) is never linked.
+    assert by_kind["image"]["url"] is None
+    assert by_kind["image"]["variants"] == {"card_640": f"signed:private/message/{photo}/card_640.webp"}
+    assert by_kind["audio"]["url"] == f"signed:private/message/{voice}/original"

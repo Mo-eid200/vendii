@@ -5,6 +5,7 @@
     vendii search reindex              rebuild the search read model
     vendii worker [--only relay,...]   run relay, consumers, periodic jobs
     vendii staff grant EMAIL ROLE      make a user staff (owner/admin/moderator/...)
+    vendii media secure-originals      move old public originals and chat files out of the public path
     vendii dev seed                    demo users + listings for local development
 """
 
@@ -119,6 +120,33 @@ def staff_grant(email: str, role: str) -> None:
                                        "SELECT id, :r FROM identity.users WHERE email = :e ON CONFLICT DO NOTHING",
                                  {"r": role, "e": email})
         click.echo("granted" if n else "no change (unknown email, or already granted)")
+        await db.dispose_engine()
+
+    asyncio.run(run())
+
+
+@main.group()
+def media() -> None:
+    pass
+
+
+@media.command("secure-originals")
+@click.option("--apply", is_flag=True, help="move the files; without it nothing changes and only the counts are shown")
+def media_secure_originals(apply: bool) -> None:
+    async def run() -> None:
+        from vendii.core import db
+        from vendii.modules.media.maintenance import secure_originals
+
+        settings = get_settings()
+        db.init_engine(settings)
+        rep = await secure_originals(settings, apply=apply)
+        verb = "moved" if apply else "to move"
+        click.echo(f"originals {verb}: {rep.originals}; chat files made private: {rep.chat_files}; "
+                   f"chat copies {verb}: {rep.chat_copies}")
+        if rep.missing:
+            click.echo(f"{len(rep.missing)} originals were not in storage (pointed at the private path anyway)")
+        if not apply:
+            click.echo("dry run — run again with --apply to move them")
         await db.dispose_engine()
 
     asyncio.run(run())

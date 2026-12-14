@@ -267,8 +267,7 @@ async def _variant_url(conn: AsyncConnection, settings: Settings, asset_id: uuid
     for v in prefer:
         if v in rows:
             return public_url(settings, rows[v])
-    key = await db.fetch_val(conn, "SELECT storage_key FROM media.assets WHERE id = :a", {"a": asset_id})
-    return public_url(settings, key) if key else None
+    return None  # the original upload is never public (it still carries its EXIF)
 
 
 async def _put_live(conn: AsyncConnection, settings: Settings, order_id: uuid.UUID) -> None:

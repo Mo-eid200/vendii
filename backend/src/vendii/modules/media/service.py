@@ -24,7 +24,10 @@ MIME = {
                  "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
     "audio": {"audio/mpeg", "audio/mp4", "audio/ogg", "audio/webm"},
 }
-PRIVATE_PURPOSES = {"verification", "deal_document"}
+# Files only their owner (and, for chat files, the people in that conversation) may see: served by short-lived
+# signed links, never from the public bucket path.
+PRIVATE_PURPOSES = {"verification", "deal_document", "message"}
+SIGNED_URL_TTL_S = 3600
 
 
 class UploadIn(BaseModel):
@@ -60,6 +63,21 @@ def public_url(settings: Settings, storage_key: str) -> str:
     return f"{settings.s3_public_url.rstrip('/')}/{storage_key}"
 
 
+def signed_url(settings: Settings, storage_key: str, ttl_s: int = SIGNED_URL_TTL_S) -> str:
+    return str(s3(settings).generate_presigned_url(
+        "get_object", Params={"Bucket": settings.s3_bucket, "Key": storage_key}, ExpiresIn=ttl_s))
+
+
+def original_key(purpose: str, asset_id: uuid.UUID | str) -> str:
+    """The uploaded file as sent, with its EXIF (GPS, camera serial) intact: always outside the public path.
+    Only the processed copies (EXIF stripped, resized) are ever public."""
+    return f"private/{purpose}/{asset_id}/original"
+
+
+def variant_key(purpose: str, asset_id: uuid.UUID | str, name: str, *, private: bool) -> str:
+    return f"{'private' if private else 'public'}/{purpose}/{asset_id}/{name}.webp"
+
+
 async def create_upload(settings: Settings, ctx: RequestContext, body: UploadIn) -> UploadOut:
     account_id = ctx.actor.require_account()
     if body.mime_type not in MIME[body.kind]:
@@ -68,7 +86,7 @@ async def create_upload(settings: Settings, ctx: RequestContext, body: UploadIn)
         raise ValidationFailed("file is too large", code="too_large", details={"max_bytes": settings.upload_max_bytes})
     asset_id = uuid7()
     private = body.purpose in PRIVATE_PURPOSES
-    key = f"{'private' if private else 'public'}/{body.purpose}/{asset_id}/original"
+    key = original_key(body.purpose, asset_id)
     async with db.transaction(ctx) as conn:
         pending = await db.fetch_val(conn, "SELECT count(*) FROM media.assets WHERE owner_account_id = :a "
                                            "AND status = 'uploaded' AND created_at > now() - interval '1 hour'",
@@ -149,9 +167,7 @@ async def get_asset(settings: Settings, ctx: RequestContext, asset_id: uuid.UUID
     if a["is_private"] and a["owner_account_id"] != ctx.actor.account_id:
         raise Forbidden("this file is private")
     if a["is_private"]:
-        sign = s3(settings).generate_presigned_url
-        urls = {v["variant"]: sign("get_object", Params={"Bucket": settings.s3_bucket, "Key": v["storage_key"]},
-                                   ExpiresIn=300) for v in variants}
+        urls = {v["variant"]: signed_url(settings, v["storage_key"], 300) for v in variants}
     else:
         urls = {v["variant"]: public_url(settings, v["storage_key"]) for v in variants}
     return {"id": a["id"], "kind": a["kind"], "status": a["status"], "width": a["width"], "height": a["height"],

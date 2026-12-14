@@ -298,7 +298,7 @@ async def media_importer(settings: Settings, ev: Event) -> None:
 
 async def media_processor(settings: Settings, ev: Event) -> None:
     from vendii.modules.media.processing import ImageRejected, hamming, process
-    from vendii.modules.media.service import s3
+    from vendii.modules.media.service import s3, variant_key
 
     if ev.type != "media.uploaded":
         return
@@ -325,11 +325,11 @@ async def media_processor(settings: Settings, ev: Event) -> None:
         if result.sha256 != a["sha256"]:
             await db.execute(conn, "UPDATE media.assets SET status = 'rejected' WHERE id = :id", {"id": a["id"]})
             return
-        base = a["storage_key"].rsplit("/", 1)[0]
+        cache = "private, max-age=3600" if a["is_private"] else "public, max-age=31536000, immutable"
         for v in result.variants:
-            key = f"{base}/{v.name}.webp"
+            key = variant_key(a["purpose"], a["id"], v.name, private=bool(a["is_private"]))
             await asyncio.to_thread(client.upload_fileobj, io.BytesIO(v.data), settings.s3_bucket, key,
-                                    ExtraArgs={"ContentType": v.mime, "CacheControl": "public, max-age=31536000, immutable"})
+                                    ExtraArgs={"ContentType": v.mime, "CacheControl": cache})
             await db.execute(conn, "INSERT INTO media.variants (asset_id, variant, storage_key, width, height, bytes) "
                                    "VALUES (:a, :v, :k, :w, :h, :b) ON CONFLICT (asset_id, variant) DO UPDATE SET "
                                    "storage_key = EXCLUDED.storage_key",

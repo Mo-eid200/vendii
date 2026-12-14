@@ -157,6 +157,8 @@ async def import_images(settings: Settings, ctx: RequestContext, urls: list[str]
     for u in clean:
         importer.check_url(u)
     out = []
+    from vendii.modules.media.service import original_key
+
     async with db.transaction(ctx) as conn:
         max_images = int(await db.fetch_val(conn, "SELECT (value #>> '{}')::int FROM admin.settings "
                                                   "WHERE key = 'import.max_images'") or 30)
@@ -166,7 +168,7 @@ async def import_images(settings: Settings, ctx: RequestContext, urls: list[str]
                 conn, "INSERT INTO media.assets (id, owner_account_id, uploaded_by, kind, purpose, storage_key, mime_type, "
                       "bytes, sha256, status, analysis) VALUES (:id, :a, :u, 'image', 'listing', :key, 'application/octet-stream', "
                       "0, 'pending', 'uploaded', CAST(:an AS jsonb))",
-                {"id": asset_id, "a": account_id, "u": ctx.actor.user_id, "key": f"public/listing/{asset_id}/original",
+                {"id": asset_id, "a": account_id, "u": ctx.actor.user_id, "key": original_key("listing", asset_id),
                  "an": db.jsonb({"import_source": u})})
             await emit(conn, ctx, event_type="media.import_requested", aggregate_type="media", aggregate_id=asset_id,
                        payload={"url": u})

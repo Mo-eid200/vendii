@@ -59,11 +59,13 @@ def s(monkeypatch):
       INSERT INTO identity.accounts (id, kind, organization_id, display_name, country_code) VALUES ('{BIZ}', 'organization', '{ORG}', 'Acme Homes', 'AL');
       INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) VALUES ('{PERSON}', 'individual', '{PERSON_USER}', 'Pat', 'AL');
       INSERT INTO media.assets (id, kind, purpose, owner_account_id, uploaded_by, status, mime_type, bytes, storage_key, sha256) VALUES
-        ('{ART}', 'image', 'ad_creative', '{BIZ}', '{USER}', 'ready', 'image/png', 1000, 'public/ad_creative/a/original', 'a'),
-        ('{ART_M}', 'image', 'ad_creative', '{BIZ}', '{USER}', 'ready', 'image/png', 1000, 'public/ad_creative/m/original', 'm'),
-        ('{DESK_ART}', 'image', 'ad_creative', '{PERSON}', '{STAFF}', 'ready', 'image/png', 1000, 'public/ad_creative/d/original', 'd');
+        ('{ART}', 'image', 'ad_creative', '{BIZ}', '{USER}', 'ready', 'image/png', 1000, 'private/ad_creative/a/original', 'a'),
+        ('{ART_M}', 'image', 'ad_creative', '{BIZ}', '{USER}', 'ready', 'image/png', 1000, 'private/ad_creative/m/original', 'm'),
+        ('{DESK_ART}', 'image', 'ad_creative', '{PERSON}', '{STAFF}', 'ready', 'image/png', 1000, 'private/ad_creative/d/original', 'd');
       INSERT INTO media.variants (asset_id, variant, storage_key, width, height, bytes) VALUES
-        ('{ART}', 'full_1600', 'public/ad_creative/a/full_1600', 1600, 267, 900);""")
+        ('{ART}', 'full_1600', 'public/ad_creative/a/full_1600', 1600, 267, 900),
+        ('{ART_M}', 'card_640', 'public/ad_creative/m/card_640', 640, 640, 300),
+        ('{DESK_ART}', 'full_1600', 'public/ad_creative/d/full_1600', 1600, 267, 900);""")
     sess.sent = sent  # type: ignore[attr-defined]
     yield sess
     sess.rollback()
@@ -104,7 +106,7 @@ def test_own_artwork_goes_live_and_rotates_in_the_slot(s) -> None:
     slots = run(adslots.slots(ctx(USER, BIZ), "home", None))
     banner = next(b for sl in slots if sl["key"] == "home.after_homes" for b in sl["banners"] if b["id"] == got["banner_id"])
     assert banner["kind"] == "creative" and banner["image_url"].endswith("/a/full_1600")
-    assert banner["image_mobile_url"].endswith("/m/original") and banner["alt"] == "New homes in Blloku"
+    assert banner["image_mobile_url"].endswith("/m/card_640") and banner["alt"] == "New homes in Blloku"
 
 
 def test_design_for_me_then_the_desk_delivers(s) -> None:

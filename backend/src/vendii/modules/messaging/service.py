@@ -9,7 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from vendii.config import get_settings
+from vendii.config import Settings, get_settings
 from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.errors import Forbidden, NotFound, ValidationFailed
@@ -111,7 +111,9 @@ async def _insert_message(conn: AsyncConnection, ctx: RequestContext, conversati
     # Flags never alter or block the message; the recipient sees a safety tip and trust gets a signal.
     flags = flags_for(text)
     if body.attachment_ids:
-        owned = await db.fetch_val(conn, "SELECT count(*) FROM media.assets WHERE id = ANY(:ids) AND owner_account_id = :a",
+        # Your own uploads only, finished and not refused by the photo checks.
+        owned = await db.fetch_val(conn, "SELECT count(*) FROM media.assets WHERE id = ANY(:ids) AND owner_account_id = :a "
+                                         "AND status IN ('processing', 'ready')",
                                    {"ids": body.attachment_ids, "a": account})
         if owned != len(set(body.attachment_ids)):
             raise ValidationFailed("attachments must be your own uploads", code="bad_attachment")
@@ -159,8 +161,12 @@ def _valid_point(p: dict[str, Any]) -> bool:
     return -90 <= lat <= 90 and -180 <= lng <= 180
 
 
-async def _attachments(conn: AsyncConnection, settings_public_url: str, message_ids: list[uuid.UUID]) -> dict[str, list[dict[str, Any]]]:
-    """Files on each message: photos with their sizes, voice notes and documents with a download URL."""
+async def _attachments(conn: AsyncConnection, settings: Settings, message_ids: list[uuid.UUID]) -> dict[str, list[dict[str, Any]]]:
+    """Files on each message: photos with their sizes, voice notes and documents with a download URL.
+    Callers have already checked the reader is in the conversation. Chat files are private: each link is signed and
+    expires, so a forwarded link stops working. Older public files keep their public links."""
+    from vendii.modules.media.service import public_url, signed_url
+
     if not message_ids:
         return {}
     rows = await db.fetch_all(
@@ -172,14 +178,19 @@ async def _attachments(conn: AsyncConnection, settings_public_url: str, message_
         "WHERE ma.message_id = ANY(:ids) ORDER BY ma.message_id, ma.position",
         {"ids": message_ids},
     )
-    base = settings_public_url.rstrip("/")
+    def link(key: str) -> str:  # only the public/ path is readable from the bucket; anything else is signed
+        return public_url(settings, key) if key.startswith("public/") else signed_url(settings, key)
+
     out: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
-        variants = {k: f"{base}/{v}" for k, v in (r["variants"] or {}).items()}
+        variants = {k: link(v) for k, v in (r["variants"] or {}).items()}
+        # Photos are shown from their processed copies; the original (with EXIF) is only linked for voice notes
+        # and documents, which have no processed copy.
+        url = link(r["storage_key"]) if r["kind"] != "image" and r["status"] == "ready" else None
         out.setdefault(str(r["message_id"]), []).append({
             "id": r["id"], "kind": r["kind"], "mime_type": r["mime_type"], "bytes": r["bytes"], "width": r["width"],
             "height": r["height"], "duration_ms": r["duration_ms"], "status": r["status"],
-            "url": None if r["is_private"] else f"{base}/{r['storage_key']}", "variants": variants,
+            "url": url, "variants": variants,
         })
     return out
 
@@ -343,7 +354,7 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
         from vendii.modules.profiles.service import picture_urls
 
         pics = await picture_urls(conn, [p["picture"] for p in peers])
-        files = await _attachments(conn, get_settings().s3_public_url,
+        files = await _attachments(conn, get_settings(),
                                    [r["id"] for r in rows[:limit] if r["kind"] in {"image", "voice", "document"}])
         listing = await db.fetch_one(
             conn,
