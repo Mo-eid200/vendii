@@ -31,6 +31,9 @@ LISTING_COLUMNS = """
 """
 
 
+AFTER_REJECTION = "after_rejection"  # status_reason of a rejected listing its owner reopened
+
+
 async def _load(conn: AsyncConnection, listing_id: uuid.UUID, *, lock: bool = False) -> dict[str, Any]:
     row = await db.fetch_one(
         conn,
@@ -319,7 +322,10 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         # or the owner asked for new accounts' first listings to be reviewed.
         target = "active"
         hold: dict[str, Any] | None = None
-        if cur["status"] == "draft" and role != "staff":
+        if cur["status"] == "draft" and role != "staff" and cur["status_reason"] == AFTER_REJECTION:
+            # Staff turned this listing down: after the owner's changes a person looks again before it goes live.
+            hold = {"reason": AFTER_REJECTION}
+        elif cur["status"] == "draft" and role != "staff":
             review_first_n = await setting_int(conn, "listing.require_review_first_n", 0, hi=1000)
             if review_first_n:
                 published_before = await db.fetch_val(
@@ -356,7 +362,7 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
             {"st": target, "why": hold["reason"] if hold else None, "sv": schema["version"], "exp": expiry, "id": listing_id})
         await _write_projections(conn, listing_id, schema["json_schema"], cur["transaction_type"], cur["attributes"])
         await _rescore(conn, listing_id)
-        if hold is not None and hold["reason"] != "new_account_review":
+        if hold is not None and hold["reason"] not in {"new_account_review", AFTER_REJECTION}:
             await db.execute(conn, "INSERT INTO trust.moderation_cases (queue, subject_type, subject_id, priority, "
                                    "ai_recommendation) SELECT 'duplicates', 'listing', :id, 2, CAST(:r AS jsonb) WHERE NOT EXISTS "
                                    "(SELECT 1 FROM trust.moderation_cases WHERE subject_id = :id AND queue = 'duplicates' "
@@ -411,8 +417,10 @@ async def change_status(settings: Settings, ctx: RequestContext, listing_id: uui
         cur = await _load(conn, listing_id, lock=True)
         role = await _role(conn, ctx, cur, "edit_listing")
         domain.check_transition(cur["status"], body.status, role)
+        # Reopening a rejected listing marks it, so its next publish goes back to a person, not straight live.
+        reason = AFTER_REJECTION if cur["status"] == "rejected" and body.status == "draft" else body.reason
         await db.execute(conn, "UPDATE listing.listings SET status = :s, status_reason = :r WHERE id = :id",
-                         {"s": body.status, "r": body.reason, "id": listing_id})
+                         {"s": body.status, "r": reason, "id": listing_id})
         await emit(conn, ctx, event_type=f"listing.{body.status}", aggregate_type="listing", aggregate_id=listing_id,
                    payload={"from": cur["status"]})
         await show_in_search(conn, listing_id)
