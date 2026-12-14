@@ -13,12 +13,15 @@ import uuid
 from vendii.core.logging import log
 
 
-async def revoke_user(user_id: uuid.UUID | str, account_ids: list[str], ttl_s: int) -> None:
+async def revoke_user(user_id: uuid.UUID | str, account_ids: list[str], ttl_s: int, *, keep_new: bool = False) -> None:
+    """keep_new: the caller issues a fresh session right after (password reset), so only tokens from before this
+    second are cut off — tokens carry whole seconds and the new one is issued in the same second."""
     from vendii.core.redis import redis
     from vendii.modules.notify.service import push_realtime
 
     try:
-        await redis().set(f"revoked:user:{user_id}", str(int(time.time())), ex=ttl_s + 60)
+        at = int(time.time()) - (1 if keep_new else 0)
+        await redis().set(f"revoked:user:{user_id}", str(at), ex=ttl_s + 60)
         for acc in account_ids:
             await push_realtime(acc, {"type": "session.revoked"})
     except Exception as exc:  # the refresh tokens are already revoked; this only shortens the window

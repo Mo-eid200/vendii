@@ -318,16 +318,30 @@ async def verify_otp(settings: Settings, ctx: RequestContext, body: s.OtpVerifyI
         if purpose == "reset_password":
             if not body.new_password:
                 raise ValidationFailed("choose a new password", code="password_required")
-            user_id = await db.fetch_val(conn, "SELECT id FROM identity.users WHERE email = :e OR phone_e164 = :e",
-                                         {"e": dest})
-            if user_id is None:
+            # Only the contact the code went to, and only a verified phone: an unverified number on someone's
+            # profile must never become a way into their account.
+            user = await db.fetch_one(
+                conn, "SELECT id, status FROM identity.users WHERE phone_e164 = :d AND phone_verified_at IS NOT NULL "
+                      "AND deleted_at IS NULL", {"d": dest}) if ch["channel"] != "email" else await db.fetch_one(
+                conn, "SELECT id, status FROM identity.users WHERE email = :d AND deleted_at IS NULL", {"d": dest})
+            if user is None:
                 raise NotFound("no account for this contact", code="no_account")
+            if user["status"] in {"suspended", "deleted"}:
+                raise Forbidden("this account is suspended", code="account_suspended")
+            user_id = user["id"]
             await db.execute(conn, "UPDATE identity.users SET password_hash = :h WHERE id = :u",
                              {"h": security.hash_password(body.new_password), "u": user_id})
+            # Every other session ends now: refresh tokens, live access tokens and open sockets.
             await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() "
                                    "WHERE user_id = :u AND revoked_at IS NULL", {"u": user_id})
+            from vendii.core.revocation import revoke_user
+
+            accounts = [str(r["id"]) for r in await db.fetch_all(conn, "SELECT id FROM identity.accounts WHERE user_id = :u",
+                                                                 {"u": user_id})]
+            await revoke_user(user_id, accounts, settings.access_token_ttl_s, keep_new=True)
             await audit(conn, ctx, action="user.password_reset", target_type="user", target_id=user_id)
-            return await _issue(conn, settings, user_id)
+            # A new password is not a second factor: an authenticator still has to be passed.
+            return await _session_or_challenge(conn, settings, user_id)
 
         # verify_phone / verify_email for the signed-in user
         if ctx.actor.user_id is None:

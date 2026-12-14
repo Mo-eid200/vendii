@@ -15,7 +15,7 @@ pgsession.install_stubs()
 
 from vendii.config import Settings  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Unauthenticated  # noqa: E402
+from vendii.core.errors import NotFound, Unauthenticated  # noqa: E402
 from vendii.modules.identity import service  # noqa: E402
 
 ANA = uuid.UUID("00000000-0000-7000-8000-0000000b0001")
@@ -66,3 +66,37 @@ def test_reusing_an_old_rotated_token_ends_the_whole_family(s) -> None:
         run(service.refresh(SETTINGS, CTX, first))
     assert e.value.code == "session_reused"
     assert s.run(f"SELECT count(*) FROM identity.refresh_tokens WHERE user_id = '{ANA}' AND revoked_at IS NULL") == "0"
+
+
+# ---------------------------------------------------------------- password reset
+
+def _reset_code(s, channel: str, dest: str) -> service.s.OtpVerifyIn:
+    from vendii.core import security
+
+    cid = uuid.uuid4()
+    code = "123456"
+    h = security.otp_hash(SETTINGS.otp_hmac_key.get_secret_value(), cid, code)
+    s.run(f"INSERT INTO identity.otp_challenges (id, channel, destination, purpose, code_hash, expires_at) "
+          f"VALUES ('{cid}', '{channel}', '{dest}', 'reset_password', '{h}', now() + interval '5 minutes')")
+    return service.s.OtpVerifyIn(challenge_id=cid, code=code, new_password="a-new-long-password")
+
+
+def test_a_password_reset_ends_every_other_session(s) -> None:
+    run(_first_session())
+    out = run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "email", "ana-rt@vendii.test")))
+    assert isinstance(out, service.IssuedSession)
+    # only the session the reset just issued is left
+    assert s.run(f"SELECT count(*) FROM identity.refresh_tokens WHERE user_id = '{ANA}' AND revoked_at IS NULL") == "1"
+
+
+def test_a_password_reset_still_asks_for_the_authenticator(s) -> None:
+    s.run(f"INSERT INTO identity.mfa_factors (user_id, kind, verified_at) VALUES ('{ANA}', 'totp', now())")
+    out = run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "email", "ana-rt@vendii.test")))
+    assert isinstance(out, service.MfaChallenge)
+
+
+def test_an_unverified_phone_cannot_reset_a_password(s) -> None:
+    s.run(f"UPDATE identity.users SET phone_e164 = '+355691234567' WHERE id = '{ANA}'")
+    with pytest.raises(NotFound) as e:
+        run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "sms", "+355691234567")))
+    assert e.value.code == "no_account"
