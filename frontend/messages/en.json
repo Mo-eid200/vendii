@@ -558,7 +558,8 @@
     "not_an_option": "Pick one of the options",
     "too_small": "Too small",
     "too_large": "Too large",
-    "bad_format": "Check the format"
+    "bad_format": "Check the format",
+    "payments_unavailable": "Online payments aren't available yet. Nothing was charged, and you can come back to this soon."
   },
   "notify": {
     "marketing_paid": "Payment received for {code}",

@@ -191,7 +191,7 @@ async def create_order(settings: Settings, ctx: RequestContext, body: dict[str, 
 
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/marketing/{order['id']}"
-        started = await payments.start(settings, provider,
+        started = await payments.start(settings, provider, actor=ctx.actor,
                                        order={**dict(order), "kind": "marketing", "label": label},
                                        success_url=f"{base}?paid=1", cancel_url=f"{base}?cancelled=1")
         payment = await db.fetch_one(
@@ -209,9 +209,10 @@ async def create_order(settings: Settings, ctx: RequestContext, body: dict[str, 
 
 async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
     from vendii.core.platform_settings import test_payments_allowed
+    from vendii.modules.promotions import payments
 
-    if not await test_payments_allowed(settings.is_prod):
-        raise Forbidden("test payments are switched off in production")
+    if not await test_payments_allowed(settings.is_prod, ctx.actor):
+        raise payments.payments_unavailable()
     async with db.transaction(ctx) as conn:
         o = await db.fetch_one(conn, "SELECT o.account_id, p.provider FROM ads.marketing_orders o "
                                      "LEFT JOIN payment.payments p ON p.id = o.payment_id WHERE o.id = :id", {"id": order_id})
@@ -221,16 +222,6 @@ async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID)
             raise Conflict("this order is paid by card", code="not_test_order")
         await capture(conn, settings, order_id, provider_ref=f"test-{order_id}")
     return {"order_id": order_id, "status": "paid"}
-
-
-async def capture_stripe(conn: AsyncConnection, settings: Settings, order_id: uuid.UUID, obj: dict[str, Any]) -> str:
-    o = await db.fetch_one(conn, "SELECT total, currency FROM ads.marketing_orders WHERE id = :id FOR UPDATE", {"id": order_id})
-    if o is None:
-        return "unknown_order"
-    if int(obj.get("amount_total") or 0) != int(o["total"]) or str(obj.get("currency", "")).upper() != o["currency"]:
-        raise ValidationFailed("amount mismatch", code="amount_mismatch")
-    await capture(conn, settings, order_id, provider_ref=str(obj.get("id")))
-    return "captured"
 
 
 async def capture(conn: AsyncConnection, settings: Settings, order_id: uuid.UUID, *, provider_ref: str | None) -> None:

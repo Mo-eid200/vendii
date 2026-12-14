@@ -174,7 +174,7 @@ async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUI
             return {"order_id": order["id"], "code": order["public_code"], "status": "paid", "redirect_url": None}
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/listings/{listing_id}/promote"
-        started = await payments.start(settings, provider, order=dict(order),
+        started = await payments.start(settings, provider, actor=ctx.actor, order=dict(order),
                                        success_url=f"{base}?paid={order['public_code']}",
                                        cancel_url=f"{base}?cancelled={order['public_code']}")
         payment = await db.fetch_one(
@@ -193,8 +193,8 @@ async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUI
 async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
     from vendii.core.platform_settings import test_payments_allowed
 
-    if not await test_payments_allowed(settings.is_prod):
-        raise Forbidden("test payments are switched off in production")
+    if not await test_payments_allowed(settings.is_prod, ctx.actor):
+        raise payments.payments_unavailable()
     async with db.transaction(ctx) as conn:
         o = await db.fetch_one(conn, "SELECT o.*, p.provider FROM ads.orders o LEFT JOIN payment.payments p ON p.id = o.payment_id "
                                      "WHERE o.id = :id FOR UPDATE OF o", {"id": order_id})
@@ -207,41 +207,88 @@ async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID)
 
 
 async def handle_stripe_webhook(settings: Settings, payload: bytes, signature_header: str) -> dict[str, str]:
+    """Paid checkouts switch the purchase on; refunds and lost disputes take it back. Each event is handled once."""
+    from vendii.modules.promotions import settlement
+
     payments.verify_stripe_signature(payload, signature_header, settings.stripe_webhook_secret.get_secret_value())
     event = json.loads(payload)
+    etype = str(event.get("type") or "")
     obj = event.get("data", {}).get("object", {})
-    if event.get("type") != "checkout.session.completed" or obj.get("payment_status") != "paid":
+    if etype in {"charge.refunded", "charge.dispute.closed", "charge.dispute.created"}:
+        return await _stripe_reversal(settings, event, obj)
+    if etype not in {"checkout.session.completed", "checkout.session.async_payment_succeeded"} \
+            or obj.get("payment_status") != "paid":
         return {"status": "ignored"}
-    order_id = uuid.UUID(str(obj.get("metadata", {}).get("order_id") or obj.get("client_reference_id")))
-    if obj.get("metadata", {}).get("kind") == "marketing":
-        from vendii.modules.marketing.service import capture_stripe as capture_marketing
-
-        async with db.engine().begin() as conn:
-            return {"status": await capture_marketing(conn, settings, order_id, obj)}
-    if obj.get("metadata", {}).get("kind") == "subscription":
-        from vendii.modules.billing.service import capture_stripe
-
-        async with db.engine().begin() as conn:
-            return {"status": await capture_stripe(conn, order_id, obj)}
+    meta = obj.get("metadata", {}) or {}
+    try:
+        order_id = uuid.UUID(str(meta.get("order_id") or obj.get("client_reference_id")))
+    except ValueError:
+        return {"status": "unknown_order"}
+    kind = settlement.kind_of(meta.get("kind"))
     async with db.engine().begin() as conn:
-        o = await db.fetch_one(conn, "SELECT id, total, currency FROM ads.orders WHERE id = :id FOR UPDATE", {"id": order_id})
+        if not await _first_time(conn, "stripe", str(event.get("id") or obj.get("id"))):
+            return {"status": "duplicate"}
+        o = await db.fetch_one(conn, f"SELECT id, {'amount' if kind == 'subscription' else 'total'} AS total, currency "
+                                     f"FROM {settlement.TABLES[kind]} WHERE id = :id FOR UPDATE", {"id": order_id})
         if o is None:
             return {"status": "unknown_order"}
         if int(obj.get("amount_total") or 0) != int(o["total"]) or str(obj.get("currency", "")).upper() != o["currency"]:
             raise ValidationFailed("amount mismatch", code="amount_mismatch")
-        await _capture(conn, order_id, provider_ref=str(obj.get("id")))
-    return {"status": "captured"}
+        status = await settlement.settle_paid(conn, settings, kind, order_id, provider_ref=str(obj.get("id")))
+        if obj.get("payment_intent"):  # refunds and disputes arrive by payment intent
+            await db.execute(conn, f"UPDATE payment.payments SET metadata = metadata || CAST(:m AS jsonb) WHERE id = "
+                                   f"(SELECT payment_id FROM {settlement.TABLES[kind]} WHERE id = :id)",
+                             {"id": order_id, "m": db.jsonb({"payment_intent": str(obj["payment_intent"])})})
+    return {"status": status}
+
+
+async def _first_time(conn: AsyncConnection, provider: str, event_id: str) -> bool:
+    return bool(await db.fetch_val(conn, "INSERT INTO integrations.inbound_events (provider, event_id) VALUES (:p, :e) "
+                                         "ON CONFLICT DO NOTHING RETURNING 1", {"p": provider, "e": event_id}))
+
+
+async def _stripe_reversal(settings: Settings, event: dict[str, Any], obj: dict[str, Any]) -> dict[str, str]:
+    """A refund or a lost dispute on a Stripe charge takes the purchase back. The charge and the dispute both name the
+    payment intent, which was stored on our payment when the checkout completed."""
+    from vendii.core.logging import log
+    from vendii.modules.promotions import settlement
+
+    etype = str(event.get("type"))
+    if etype == "charge.dispute.created" or (etype == "charge.dispute.closed" and obj.get("status") != "lost"):
+        log.warning("stripe_dispute", kind=etype, charge=obj.get("charge"), status=obj.get("status"))
+        return {"status": "noted"}
+    if etype == "charge.refunded" and not obj.get("refunded"):  # partial refund: the purchase keeps running
+        log.warning("stripe_partial_refund", charge=obj.get("id"), amount=obj.get("amount_refunded"))
+        return {"status": "partial_refund_noted"}
+    intent = str(obj.get("payment_intent") or "")
+    if not intent:
+        return {"status": "unknown_order"}
+    async with db.engine().begin() as conn:
+        if not await _first_time(conn, "stripe", str(event.get("id"))):
+            return {"status": "duplicate"}
+        pay = await db.fetch_one(conn, "SELECT id, ref_type, ref_id FROM payment.payments WHERE provider = 'stripe' "
+                                       "AND metadata->>'payment_intent' = :pi FOR UPDATE", {"pi": intent})
+        if pay is None:
+            return {"status": "unknown_order"}
+        kind = settlement.kind_of({"ad_order": "promotion", "marketing_order": "marketing"}.get(pay["ref_type"],
+                                                                                              pay["ref_type"]))
+        await db.execute(conn, "UPDATE payment.payments SET status = 'refunded', metadata = metadata || CAST(:m AS jsonb) "
+                               "WHERE id = :p", {"p": pay["id"], "m": db.jsonb({"reversal": etype})})
+        await settlement.reverse(conn, kind, pay["ref_id"], reason=etype)
+    return {"status": "reversed"}
 
 
 async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
     """2Checkout IPN: signature checked, each notification handled once, the amount re-checked against our order,
     then the order is confirmed (promotion → boosts start, banner/service → marketing desk, plan → subscription).
-    Refunds and chargebacks are recorded on the payment. Returns the read receipt 2Checkout expects."""
+    A full refund or a lost chargeback takes the purchase back; money for a closed checkout is flagged for refund.
+    Returns the read receipt 2Checkout expects."""
     from decimal import Decimal, InvalidOperation
     from urllib.parse import parse_qsl
 
     from vendii.core.logging import log
     from vendii.core.money import minor_units
+    from vendii.modules.promotions import settlement
 
     secret = settings.twocheckout_secret_key.get_secret_value()
     items = parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True)
@@ -258,7 +305,9 @@ async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
     refno = first("REFNO") or first("ORDERNO")
     meta = payments.tco_parse_ref(first("REFNOEXT") or first("MERCHANT_ORDER_ID"))
     kind, oid = meta.get("k", "promotion"), meta.get("o")
-    if not oid:
+    try:
+        order_uuid = uuid.UUID(oid or "")
+    except ValueError:
         return receipt
     event_id = f"{refno}:{status}:{chargeback}:{first('TOTAL_REFUNDABLE_AMOUNT')}"
     async with db.engine().begin() as conn:
@@ -269,18 +318,21 @@ async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
         table = {"promotion": "ads.orders", "marketing": "ads.marketing_orders"}.get(kind, "payment.subscriptions")
         total_col = "amount" if table == "payment.subscriptions" else "total"
         order = await db.fetch_one(conn, f"SELECT id, {total_col} AS total, currency, payment_id FROM {table} WHERE id = :id",
-                                   {"id": uuid.UUID(oid)})
+                                   {"id": order_uuid})
         if order is None:
             return receipt
         if chargeback in {"OPEN", "LOST", "ACCEPTED"} or status == "REFUND":
-            new = "refunded" if (status == "REFUND" and first("REFUND_TYPE").upper() != "PARTIAL") or chargeback == "LOST" \
-                else "partially_refunded" if status == "REFUND" else None
+            full = (status == "REFUND" and first("REFUND_TYPE").upper() != "PARTIAL") or chargeback in {"LOST", "ACCEPTED"}
+            new = "refunded" if full else "partially_refunded" if status == "REFUND" else None
             if new and order["payment_id"]:
                 await db.execute(conn, "UPDATE payment.payments SET status = :s, metadata = metadata || CAST(:m AS jsonb) "
                                        "WHERE id = :p", {"s": new, "p": order["payment_id"],
                                                          "m": db.jsonb({"refno": refno, "chargeback": chargeback})})
             await emit(conn, None, event_type="payment.refunded" if status == "REFUND" else "payment.chargeback",
                        aggregate_type=kind, aggregate_id=order["id"], payload={"refno": refno, "chargeback": chargeback})
+            if full:  # the money went back: so does what it bought (an open dispute only holds it)
+                await settlement.reverse(conn, settlement.kind_of(kind), order["id"],
+                                         reason="refund" if status == "REFUND" else f"chargeback_{chargeback.lower()}")
             return receipt
         if status != "COMPLETE":
             return receipt  # authorised, pending, cancelled before payment: nothing to start
@@ -292,16 +344,7 @@ async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
         if paid != int(order["total"]) or first("CURRENCY").upper() != order["currency"]:
             log.error("tco_amount_mismatch", order=oid, paid=paid, expected=order["total"])
             raise ValidationFailed("amount mismatch", code="amount_mismatch")
-        if kind == "marketing":
-            from vendii.modules.marketing.service import capture as capture_marketing
-
-            await capture_marketing(conn, settings, order["id"], provider_ref=refno)
-        elif kind == "subscription":
-            from vendii.modules.billing.service import capture as capture_plan
-
-            await capture_plan(conn, order["id"], provider_ref=refno)
-        else:
-            await _capture(conn, order["id"], provider_ref=refno)
+        await settlement.settle_paid(conn, settings, settlement.kind_of(kind), order["id"], provider_ref=refno)
     return receipt
 
 

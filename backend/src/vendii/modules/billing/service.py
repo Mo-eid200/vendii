@@ -121,7 +121,7 @@ async def subscribe(settings: Settings, ctx: RequestContext, plan_key: str, loca
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/plan"
         started = await payments.start(
-            settings, provider,
+            settings, provider, actor=ctx.actor,
             order={"id": sub["id"], "currency": plan["currency"], "total": plan["price_amount"], "public_code": sub["public_code"],
                    "kind": "subscription", "label": f"VENDII {_loc(plan['name_i18n'], 'en')} — 1 month"},
             success_url=f"{base}?paid={sub['public_code']}", cancel_url=f"{base}?cancelled={sub['public_code']}")
@@ -143,28 +143,18 @@ async def subscribe(settings: Settings, ctx: RequestContext, plan_key: str, loca
 async def pay_test(settings: Settings, ctx: RequestContext, subscription_id: uuid.UUID) -> dict[str, Any]:
     from vendii.core.platform_settings import test_payments_allowed
 
-    if not await test_payments_allowed(settings.is_prod):
-        raise Forbidden("test payments are switched off in production")
+    if not await test_payments_allowed(settings.is_prod, ctx.actor):
+        raise payments.payments_unavailable()
     async with db.transaction(ctx) as conn:
         s = await db.fetch_one(conn, "SELECT s.*, p.provider FROM payment.subscriptions s LEFT JOIN payment.payments p "
                                      "ON p.id = s.payment_id WHERE s.id = :id FOR UPDATE OF s", {"id": subscription_id})
         if s is None or s["account_id"] != ctx.actor.account_id:
             raise NotFound("subscription not found")
+        await _account(conn, ctx, manage=True)  # only the owner or an admin buys the business plan
         if s["provider"] != "test":
             raise Conflict("this plan is paid by card", code="not_test_order")
         await capture(conn, subscription_id, provider_ref=f"test-{s['public_code']}")
     return {"subscription_id": subscription_id, "status": "active"}
-
-
-async def capture_stripe(conn: AsyncConnection, subscription_id: uuid.UUID, obj: dict[str, Any]) -> str:
-    s = await db.fetch_one(conn, "SELECT amount, currency FROM payment.subscriptions WHERE id = :id FOR UPDATE",
-                           {"id": subscription_id})
-    if s is None:
-        return "unknown_order"
-    if int(obj.get("amount_total") or 0) != int(s["amount"]) or str(obj.get("currency", "")).upper() != s["currency"]:
-        raise ValidationFailed("amount mismatch", code="amount_mismatch")
-    await capture(conn, subscription_id, provider_ref=str(obj.get("id")))
-    return "captured"
 
 
 async def capture(conn: AsyncConnection, subscription_id: uuid.UUID, *, provider_ref: str | None) -> None:

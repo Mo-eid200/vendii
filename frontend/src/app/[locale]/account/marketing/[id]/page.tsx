@@ -16,6 +16,7 @@ export default function MarketingOrderPage() {
 
 function Order() {
   const t = useTranslations("marketing");
+  const te = useTranslations("errors");
   const locale = useLocale();
   const f = useFormatter();
   const qc = useQueryClient();
@@ -32,7 +33,8 @@ function Order() {
       await api(`/v1/marketing/orders/${id}/pay-test`, { method: "POST", body: {} });
       await qc.invalidateQueries({ queryKey: ["mk-order", id] });
     } catch (e) {
-      setError(e instanceof ApiError ? e.problem.title : String(e));
+      const code = e instanceof ApiError ? (e.problem.code ?? "") : "";
+      setError(code && te.has(code) ? te(code) : e instanceof ApiError ? e.problem.title : String(e));
     } finally {
       setBusy(false);
     }

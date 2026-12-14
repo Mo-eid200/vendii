@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import json
+import time
 import uuid
 
 import pytest
+from pydantic import SecretStr
 
 from tests.harness import pgsession
 
@@ -16,7 +21,7 @@ pgsession.install_stubs()
 from vendii.config import Settings  # noqa: E402
 from vendii.core import redis as vredis  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Forbidden, ValidationFailed  # noqa: E402
+from vendii.core.errors import Forbidden, NotAvailable, ValidationFailed  # noqa: E402
 from vendii.modules.adslots import service as adslots  # noqa: E402
 from vendii.modules.promotions import service  # noqa: E402
 from vendii.modules.promotions.service_sql import PROMO_JSON_SQL  # noqa: E402
@@ -102,7 +107,7 @@ def test_buy_pay_boost_and_expire(s) -> None:
     assert [r["key"] for r in promo["ribbons"]] == ["urgent_sale"]
     assert promo["flash"]["price_amount"] == 10_000_000 and promo["flash"]["original_amount"] == 12_000_000
     events = s.query("SELECT event_type FROM core.outbox_events WHERE event_type IN "
-                     "('promotion.paid', 'listing.promotion_changed', 'listing.halo_started') ORDER BY occurred_at", None)
+                     "('promotion.paid', 'listing.promotion_changed', 'listing.halo_started') ORDER BY occurred_at, id", None)
     assert [e["event_type"] for e in events] == ["promotion.paid", "listing.promotion_changed", "listing.halo_started"]
 
     # renewal extends the running window instead of overlapping it
@@ -141,15 +146,30 @@ def test_test_payments_are_refused_in_production(s) -> None:
     me = ctx(SELLER, SELLER_ACC)
     out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
     s.run("UPDATE admin.settings SET value = 'false' WHERE key = 'payments.allow_test_in_production'")
-    with pytest.raises(Forbidden):
+    with pytest.raises(NotAvailable) as e:
         run(service.pay_test(Settings.model_construct(env="prod"), me, out["order_id"]))
+    assert e.value.code == "payments_unavailable"
 
 
-def test_the_owner_can_open_test_payments_in_production(s) -> None:
+def test_production_test_payments_stay_closed_to_customers(s) -> None:
+    """Even with the owner's switch on, a customer can't mark their own order paid in production."""
     me = ctx(SELLER, SELLER_ACC)
     out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
     s.run("UPDATE admin.settings SET value = 'true' WHERE key = 'payments.allow_test_in_production'")
-    assert run(service.pay_test(Settings.model_construct(env="prod"), me, out["order_id"]))["status"] == "paid"
+    with pytest.raises(NotAvailable):
+        run(service.pay_test(Settings.model_construct(env="prod"), me, out["order_id"]))
+    with pytest.raises(NotAvailable):
+        run(service.checkout(Settings.model_construct(env="prod"), me, LID,
+                             [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+
+
+def test_the_owner_can_open_test_payments_in_production_for_staff(s) -> None:
+    me = ctx(SELLER, SELLER_ACC)
+    out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    s.run("UPDATE admin.settings SET value = 'true' WHERE key = 'payments.allow_test_in_production'")
+    staff = RequestContext(actor=Actor(kind="staff", user_id=SELLER, account_id=SELLER_ACC, locale="ar",
+                                       staff_permissions=frozenset({"*"})), trace_id="t", country="AL")
+    assert run(service.pay_test(Settings.model_construct(env="prod"), staff, out["order_id"]))["status"] == "paid"
 
 
 def test_ad_slots_return_localized_house_banners(s) -> None:
@@ -161,3 +181,74 @@ def test_ad_slots_return_localized_house_banners(s) -> None:
     s.run("UPDATE ads.house_banners SET is_active = false WHERE placement_key = 'search.inline'")
     search = run(adslots.slots(ctx(SELLER, SELLER_ACC), "search", "real_estate"))
     assert search[0]["banners"] == [] and search[0]["google"] == {"client": "ca-pub-1234567890123456", "slot": "1234567890"}
+
+
+# ---------------------------------------------------------------- card payments: confirm once, take back on refund
+
+STRIPE = Settings.model_construct(env="prod", stripe_secret_key=SecretStr("sk_test"),
+                                  stripe_webhook_secret=SecretStr("whsec_test"), public_web_url="https://vendii.test")
+
+
+def _stripe_order(s) -> dict:
+    """A promotion checkout as Stripe would leave it: an order waiting for its card payment."""
+    out = run(service.checkout(SETTINGS, ctx(SELLER, SELLER_ACC), LID,
+                               [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    s.run(f"UPDATE payment.payments SET provider = 'stripe' WHERE ref_id = '{out['order_id']}'")
+    return out
+
+
+def _signed(event: dict) -> tuple[bytes, str]:
+    body = json.dumps(event).encode()
+    ts = int(time.time())
+    sig = hmac.new(b"whsec_test", f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+    return body, f"t={ts},v1={sig}"
+
+
+def _paid_event(out: dict, event_id: str = "evt_1") -> dict:
+    return {"id": event_id, "type": "checkout.session.completed", "data": {"object": {
+        "id": "cs_1", "payment_status": "paid", "amount_total": out["total"], "currency": out["currency"].lower(),
+        "payment_intent": "pi_1", "metadata": {"order_id": str(out["order_id"]), "kind": "promotion"}}}}
+
+
+def test_stripe_webhooks_are_refused_without_a_secret(s) -> None:
+    body, header = _signed({"id": "evt_x", "type": "checkout.session.completed"})
+    with pytest.raises(NotAvailable) as e:
+        run(service.handle_stripe_webhook(Settings.model_construct(env="prod"), body, header))
+    assert e.value.code == "provider_unavailable"
+
+
+def test_a_stripe_payment_is_confirmed_once_and_a_refund_takes_it_back(s) -> None:
+    out = _stripe_order(s)
+    body, header = _signed(_paid_event(out))
+    assert run(service.handle_stripe_webhook(STRIPE, body, header)) == {"status": "captured"}
+    assert run(service.handle_stripe_webhook(STRIPE, body, header)) == {"status": "duplicate"}
+    assert s.query(f"SELECT count(*) AS n FROM ads.boosts WHERE listing_id = '{LID}' AND status = 'active'",
+                   None)[0]["n"] == 1
+    refund, rh = _signed({"id": "evt_2", "type": "charge.refunded",
+                          "data": {"object": {"id": "ch_1", "refunded": True, "payment_intent": "pi_1"}}})
+    assert run(service.handle_stripe_webhook(STRIPE, refund, rh)) == {"status": "reversed"}
+    assert s.query(f"SELECT status FROM ads.orders WHERE id = '{out['order_id']}'", None)[0]["status"] == "refunded"
+    assert s.query(f"SELECT count(*) AS n FROM ads.boosts WHERE listing_id = '{LID}' AND status = 'active'",
+                   None)[0]["n"] == 0
+    assert s.query(f"SELECT status FROM payment.payments WHERE ref_id = '{out['order_id']}'", None)[0]["status"] == "refunded"
+
+
+def test_a_stripe_payment_with_the_wrong_amount_is_refused(s) -> None:
+    out = _stripe_order(s)
+    event = _paid_event(out)
+    event["data"]["object"]["amount_total"] = 1
+    body, header = _signed(event)
+    with pytest.raises(ValidationFailed):
+        run(service.handle_stripe_webhook(STRIPE, body, header))
+    assert s.query(f"SELECT status FROM ads.orders WHERE id = '{out['order_id']}'", None)[0]["status"] == "pending_payment"
+
+
+def test_money_for_a_closed_order_is_held_for_a_refund(s) -> None:
+    out = _stripe_order(s)
+    s.run(f"UPDATE ads.orders SET status = 'expired' WHERE id = '{out['order_id']}'")
+    body, header = _signed(_paid_event(out))
+    assert run(service.handle_stripe_webhook(STRIPE, body, header)) == {"status": "needs_refund"}
+    pay = s.query(f"SELECT status, metadata->>'needs_refund' AS nr FROM payment.payments WHERE ref_id = '{out['order_id']}'",
+                  None)[0]
+    assert pay == {"status": "captured", "nr": "true"}
+    assert s.query(f"SELECT count(*) AS n FROM ads.boosts WHERE listing_id = '{LID}'", None)[0]["n"] == 0

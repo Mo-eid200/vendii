@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from vendii.core import db
+from vendii.core.context import Actor
 
 
 async def setting(conn: AsyncConnection, key: str, default: Any) -> Any:
@@ -35,11 +36,14 @@ async def launch_discount(conn: AsyncConnection, area: str) -> dict[str, Any]:
     return {"pct": pct, "until": str(until) if until else None}
 
 
-async def test_payments_allowed(is_prod: bool) -> bool:
-    """Test payments (no money moves) run everywhere except production, unless the owner opened them there
-    (Settings → payments.allow_test_in_production) to try the paid flows before a real gateway is live."""
+async def test_payments_allowed(is_prod: bool, actor: Actor | None) -> bool:
+    """Test payments (no money moves) run everywhere except production. On the live site the owner can open them
+    (Settings → payments.allow_test_in_production) so the team can try the paid flows before a real gateway is
+    live, but only for staff: a customer never gets a paid feature without paying."""
     if not is_prod:
         return True
+    if actor is None or not actor.is_staff:
+        return False
     from vendii.core import db
 
     async with db.read_only() as conn:

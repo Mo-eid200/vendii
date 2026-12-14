@@ -106,11 +106,13 @@ export function QuotaNotice({ error }: { error: ApiError }) {
 
 /** An error from an action: the upgrade notice for a used-up allowance, otherwise the message. */
 export function ProblemNote({ error, fallback }: { error: unknown; fallback: string }) {
+  const te = useTranslations("errors");
   if (!error) return null;
   if (isQuota(error)) return <QuotaNotice error={error} />;
+  const code = error instanceof ApiError ? (error.problem.code ?? "") : "";
   return (
     <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">
-      {error instanceof ApiError ? error.problem.title : fallback}
+      {code && te.has(code) ? te(code) : error instanceof ApiError ? error.problem.title : fallback}
     </p>
   );
 }

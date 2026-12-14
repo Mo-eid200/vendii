@@ -22,6 +22,7 @@ export default function AdvertisePage() {
 
 function Advertise() {
   const t = useTranslations("marketing");
+  const te = useTranslations("errors");
   const locale = useLocale();
   const router = useRouter();
   const { session } = useAuth();
@@ -51,7 +52,8 @@ function Advertise() {
       if (r.redirect_url) window.location.href = r.redirect_url;
       else router.push(`/account/marketing/${r.order_id}`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.problem.title : String(e));
+      const code = e instanceof ApiError ? (e.problem.code ?? "") : "";
+      setError(code && te.has(code) ? te(code) : e instanceof ApiError ? e.problem.title : String(e));
     } finally {
       setBusy(null);
     }

@@ -558,7 +558,8 @@
     "not_an_option": "Zgjidh një nga opsionet",
     "too_small": "Shumë e vogël",
     "too_large": "Shumë e madhe",
-    "bad_format": "Kontrollo formatin"
+    "bad_format": "Kontrollo formatin",
+    "payments_unavailable": "Pagesat online nuk janë ende të disponueshme. Nuk u tarifua asgjë dhe mund të riktheheni së shpejti."
   },
   "notify": {
     "marketing_paid": "Pagesa u mor për {code}",

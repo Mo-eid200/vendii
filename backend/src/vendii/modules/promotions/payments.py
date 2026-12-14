@@ -1,6 +1,7 @@
 """Payment providers for promotion orders.
 
-* test   — no money moves; the seller presses "Pay (test)". Refused when VENDII_ENV=prod.
+* test   — no money moves; the seller presses "Pay (test)". On the live site only staff may use it, and only while
+  the owner keeps payments.allow_test_in_production on; everyone else is told payments are not available yet.
 * stripe — Stripe Checkout (hosted page). Needs VENDII_STRIPE_SECRET_KEY and the webhook secret.
 * 2checkout — 2Checkout (Verifone) ConvertPlus hosted checkout with a signed buy-link; paid orders are confirmed by
   the IPN at /v1/payments/2checkout/ipn (signature checked, amount re-checked) — the same setup as OpenQCore.
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from vendii.config import Settings
+from vendii.core.context import Actor
 from vendii.core.errors import NotAvailable, UpstreamFailed, ValidationFailed
 
 STRIPE_API = "https://api.stripe.com/v1"
@@ -29,27 +31,35 @@ class Started:
     redirect_url: str | None     # None → the page shows the test-payment button
 
 
+PAYMENTS_UNAVAILABLE = "payments_unavailable"
+
+
+def payments_unavailable() -> NotAvailable:
+    return NotAvailable("online payments are not available yet — please try again soon", code=PAYMENTS_UNAVAILABLE)
+
+
 async def start(settings: Settings, provider: str, *, order: dict[str, Any], success_url: str,
-                cancel_url: str) -> Started:
+                cancel_url: str, actor: Actor | None = None) -> Started:
+    """Fails closed: with no working gateway the checkout is refused before anything is sold."""
     if provider == "test":
         from vendii.core.platform_settings import test_payments_allowed
 
-        if not await test_payments_allowed(settings.is_prod):
-            raise NotAvailable("test payments are switched off in production", code="test_payments_off")
+        if not await test_payments_allowed(settings.is_prod, actor):
+            raise payments_unavailable()
         return Started("test", None, None)
     if provider == "stripe":
         return await _stripe_checkout(settings, order, success_url, cancel_url)
     if provider == "2checkout":
         return two_checkout_link(settings, order, success_url)
-    raise NotAvailable(f"payment provider {provider!r} is not set up", code="provider_unavailable")
+    raise payments_unavailable()
 
 
 async def _stripe_checkout(settings: Settings, order: dict[str, Any], success_url: str, cancel_url: str) -> Started:
     import httpx
 
     key = settings.stripe_secret_key.get_secret_value()
-    if not key:
-        raise NotAvailable("card payments are not configured yet", code="provider_unavailable")
+    if not key or not settings.stripe_webhook_secret.get_secret_value():
+        raise payments_unavailable()  # a payment we could never confirm must not be taken
     form = {
         "mode": "payment",
         "success_url": success_url,
@@ -57,6 +67,9 @@ async def _stripe_checkout(settings: Settings, order: dict[str, Any], success_ur
         "client_reference_id": str(order["id"]),
         "metadata[order_id]": str(order["id"]),
         "metadata[kind]": str(order.get("kind") or "promotion"),
+        # Copied onto the charge so refunds and disputes can find the order again.
+        "payment_intent_data[metadata][order_id]": str(order["id"]),
+        "payment_intent_data[metadata][kind]": str(order.get("kind") or "promotion"),
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": order["currency"].lower(),
         "line_items[0][price_data][unit_amount]": str(order["total"]),
@@ -72,7 +85,10 @@ async def _stripe_checkout(settings: Settings, order: dict[str, Any], success_ur
 
 
 def verify_stripe_signature(payload: bytes, header: str, secret: str, *, now: float | None = None) -> None:
-    """Stripe-Signature: t=<unix>,v1=<hex hmac-sha256 of "t.payload">. Raises if invalid or stale."""
+    """Stripe-Signature: t=<unix>,v1=<hex hmac-sha256 of "t.payload">. Raises if invalid or stale.
+    With no secret configured every webhook is refused: an empty key would let anyone sign one."""
+    if not secret:
+        raise NotAvailable("Stripe is not configured", code="provider_unavailable")
     parts: dict[str, list[str]] = {}
     for item in header.split(","):
         k, _, v = item.strip().partition("=")
@@ -123,8 +139,8 @@ def two_checkout_link(settings: Settings, order: dict[str, Any], success_url: st
 
     merchant = settings.twocheckout_merchant_code
     secret = settings.twocheckout_buy_link_secret.get_secret_value()
-    if not merchant or not secret:
-        raise NotAvailable("card payments are not configured yet", code="provider_unavailable")
+    if not merchant or not secret or not settings.twocheckout_secret_key.get_secret_value():
+        raise payments_unavailable()  # without the IPN key a paid order could never be confirmed
     currency = str(order["currency"]).upper()
     exp = minor_units(currency)
     price = f"{int(order['total']) / (10 ** exp):.{exp}f}"

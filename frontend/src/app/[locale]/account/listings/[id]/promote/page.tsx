@@ -20,6 +20,7 @@ export default function PromotePage() {
  */
 function Promote() {
   const t = useTranslations("promote");
+  const te = useTranslations("errors");
   const { id } = useParams<{ id: string }>();
   const sp = useSearchParams();
   const paidCode = sp.get("paid");
@@ -49,7 +50,7 @@ function Promote() {
     const h = setTimeout(() => {
       api<PromoteQuote>(`/v1/listings/${id}/promote/quote`, { method: "POST", body: { items } })
         .then((q) => { setQuote(q); setQuoteError(null); })
-        .catch((e) => { setQuote(null); setQuoteError(e instanceof ApiError ? errorText(t, e) : t("errors.generic")); });
+        .catch((e) => { setQuote(null); setQuoteError(e instanceof ApiError ? errorText(t, e, te) : t("errors.generic")); });
     }, 350);
     return () => clearTimeout(h);
   }, [items, id, t]);
@@ -64,7 +65,7 @@ function Promote() {
       else if (r.redirect_url) window.location.href = r.redirect_url;
       else setPending({ order_id: r.order_id, code: r.code });
     } catch (e) {
-      setQuoteError(e instanceof ApiError ? errorText(t, e) : t("errors.generic"));
+      setQuoteError(e instanceof ApiError ? errorText(t, e, te) : t("errors.generic"));
     } finally {
       setBusy(false);
     }
@@ -138,7 +139,8 @@ function Promote() {
   );
 }
 
-function errorText(t: ReturnType<typeof useTranslations>, e: ApiError): string {
+function errorText(t: ReturnType<typeof useTranslations>, e: ApiError, te?: ReturnType<typeof useTranslations>): string {
   const code = e.problem.code ?? "";
-  return t.has(`errors.${code}`) ? t(`errors.${code}`) : e.problem.title;
+  if (t.has(`errors.${code}`)) return t(`errors.${code}`);
+  return code && te?.has(code) ? te(code) : e.problem.title;
 }
