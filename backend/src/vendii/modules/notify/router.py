@@ -56,15 +56,21 @@ async def push_config(ctx: Ctx, settings: SettingsDep) -> dict[str, Any]:
 @router.post("/v1/me/push-subscriptions", status_code=204, dependencies=[limit("push_sub", per_ip=30, window_s=3600)])
 async def push_subscribe(body: PushIn, ctx: UserCtx, request: Request) -> None:
     """Register this browser (or phone) for push. Re-subscribing the same device moves it to this person."""
-    if body.platform == "web" and not (body.endpoint.startswith("https://") and body.p256dh and body.auth):
+    from vendii.modules.notify.push import is_push_service
+
+    if body.platform == "web" and not (is_push_service(body.endpoint) and body.p256dh and body.auth):
         from vendii.core.errors import ValidationFailed
 
         raise ValidationFailed("incomplete push subscription", code="push_invalid")
     async with db.transaction(ctx) as conn:
+        # A browser that re-subscribes sends the same endpoint with the same keys, so a signed-in switch on one
+        # device moves it. Different keys for a known web endpoint come from somewhere else: leave the row alone.
         await db.execute(
             conn, "INSERT INTO notify.push_subscriptions (user_id, platform, endpoint, p256dh, auth, user_agent) "
                   "VALUES (:u, :pl, :e, :k, :a, :ua) ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, "
-                  "p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, failures = 0",
+                  "failures = 0 WHERE notify.push_subscriptions.platform = EXCLUDED.platform "
+                  "AND notify.push_subscriptions.p256dh IS NOT DISTINCT FROM EXCLUDED.p256dh "
+                  "AND notify.push_subscriptions.auth IS NOT DISTINCT FROM EXCLUDED.auth",
             {"u": ctx.actor.require_user(), "pl": body.platform, "e": body.endpoint, "k": body.p256dh, "a": body.auth,
              "ua": (request.headers.get("user-agent") or "")[:300]})
 

@@ -16,6 +16,23 @@ from vendii.core.logging import log
 
 EXPO_URL = "https://exp.host/--/api/v2/push/send"
 MAX_FAILURES = 5
+# The browsers' own push services (Chrome/Edge/Opera, Firefox, Safari, legacy Edge). The server POSTs to the
+# endpoint a browser gives it, so any other host would let a caller point our sender at an address of its choosing.
+PUSH_SERVICE_HOSTS = ("fcm.googleapis.com", "android.googleapis.com", "push.services.mozilla.com",
+                      "push.apple.com", "notify.windows.com")
+
+
+def is_push_service(endpoint: str) -> bool:
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(endpoint)
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError:
+        return False
+    return (parts.scheme == "https" and port in (None, 443) and not parts.username and not parts.password
+            and any(host == h or host.endswith("." + h) for h in PUSH_SERVICE_HOSTS))
 
 # The people behind an account: the person, or an organisation's owners, admins and managers.
 RECIPIENTS_SQL = (
@@ -61,6 +78,8 @@ async def _deliver(settings: Any, sub: dict[str, Any], payload: dict[str, Any]) 
     if sub["platform"] == "web":
         if not enabled(settings):
             return False, False
+        if not is_push_service(sub["endpoint"]):
+            return False, True  # stored before the host check existed: forget it
         return await asyncio.to_thread(_web_push, settings, sub, payload)
     if sub["platform"] == "expo":
         return await _expo_push(sub, payload)

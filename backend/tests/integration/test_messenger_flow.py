@@ -225,3 +225,25 @@ def test_only_the_other_side_of_a_chat_can_report_its_messages(s) -> None:
     with pytest.raises(Conflict):
         run(trust.report(ctx(BUYER, B_ACC), "account", B_ACC, "scam", None))
     assert run(trust.report(ctx(SELLER, S_ACC), "message", mid, "offensive", None)) == {"status": "received"}
+
+
+def test_a_push_endpoint_moves_only_with_its_own_keys(s) -> None:
+    from types import SimpleNamespace
+
+    from vendii.core.errors import ValidationFailed
+    from vendii.modules.notify import router as notify_router
+
+    req = SimpleNamespace(headers={"user-agent": "test"})
+    ep = "https://fcm.googleapis.com/fcm/send/device-1"
+    body = notify_router.PushIn(endpoint=ep, p256dh="key-a", auth="auth-a")
+    run(notify_router.push_subscribe(body, ctx(SELLER, S_ACC), req))
+    owner = f"SELECT user_id FROM notify.push_subscriptions WHERE endpoint = '{ep}'"
+    assert s.run(owner) == str(SELLER)
+    run(notify_router.push_subscribe(notify_router.PushIn(endpoint=ep, p256dh="key-b", auth="auth-b"),
+                                     ctx(BUYER, B_ACC), req))
+    assert s.run(owner) == str(SELLER)           # someone else's keys don't take the device
+    run(notify_router.push_subscribe(body, ctx(BUYER, B_ACC), req))
+    assert s.run(owner) == str(BUYER)            # the same browser, signed in as someone else, moves it
+    with pytest.raises(ValidationFailed):
+        run(notify_router.push_subscribe(notify_router.PushIn(endpoint="https://10.0.0.5/hook", p256dh="k", auth="a"),
+                                         ctx(BUYER, B_ACC), req))

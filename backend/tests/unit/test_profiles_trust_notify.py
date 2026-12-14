@@ -177,3 +177,21 @@ def test_profile_patch_validation() -> None:
                 {"opening_hours": {"mon": [["18:00", "09:00"]]}}, {"social_links": {"myspace": "https://x.y"}}):
         with pytest.raises(ValidationError):
             ps.ProfilePatch(**bad)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("url", "ok"), [
+    ("https://fcm.googleapis.com/fcm/send/abc", True),
+    ("https://updates.push.services.mozilla.com/wpush/v2/abc", True),
+    ("https://web.push.apple.com/QH-abc", True),
+    ("https://wns2-db5p.notify.windows.com/w/?token=abc", True),
+    ("http://fcm.googleapis.com/fcm/send/abc", False),
+    ("https://fcm.googleapis.com:8443/x", False),
+    ("https://user@fcm.googleapis.com/x", False),
+    ("https://evilfcm.googleapis.com.attacker.test/x", False),
+    ("https://169.254.169.254/latest/meta-data", False),
+    ("https://internal.vendii.test/admin", False),
+])
+def test_web_push_goes_only_to_the_browsers_push_services(url: str, ok: bool) -> None:
+    from vendii.modules.notify.push import is_push_service
+
+    assert is_push_service(url) is ok
