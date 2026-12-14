@@ -205,3 +205,23 @@ def test_price_insight_on_a_draft_is_for_its_owner_only(s) -> None:
     with pytest.raises(NotFound):
         run(tools.price_insight(ctx(BUYER, B_ACC), LID))
     run(tools.price_insight(ctx(SELLER, S_ACC), LID))
+
+
+def test_only_the_other_side_of_a_chat_can_report_its_messages(s) -> None:
+    from vendii.core.errors import NotFound
+    from vendii.modules.trust import service as trust
+
+    cid = open_chat("you will regret this")
+    mid = uuid.UUID(s.run(f"SELECT id FROM messaging.messages WHERE conversation_id = '{cid}' "
+                          f"AND sender_account_id = '{B_ACC}' LIMIT 1"))
+    stranger, s_acc = uuid.uuid4(), uuid.uuid4()
+    s.run(f"INSERT INTO identity.users (id, email) VALUES ('{stranger}', 'x@m.test'); "
+          f"INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) "
+          f"VALUES ('{s_acc}', 'individual', '{stranger}', 'X', 'AL')")
+    with pytest.raises(NotFound):
+        run(trust.report(ctx(stranger, s_acc), "message", mid, "offensive", None))
+    with pytest.raises(Conflict):
+        run(trust.report(ctx(BUYER, B_ACC), "message", mid, "offensive", None))
+    with pytest.raises(Conflict):
+        run(trust.report(ctx(BUYER, B_ACC), "account", B_ACC, "scam", None))
+    assert run(trust.report(ctx(SELLER, S_ACC), "message", mid, "offensive", None)) == {"status": "received"}

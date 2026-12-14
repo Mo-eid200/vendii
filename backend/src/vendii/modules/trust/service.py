@@ -131,6 +131,19 @@ async def report(ctx: RequestContext, subject_type: str, subject_id: uuid.UUID, 
         if subject_type == "listing" and await db.fetch_val(
                 conn, "SELECT 1 FROM listing.listings WHERE id = :id AND account_id = :a", {"id": subject_id, "a": reporter}):
             raise Conflict("you cannot report your own listing", code="own_subject")
+        if subject_type == "account" and str(subject_id) == str(reporter):
+            raise Conflict("you cannot report yourself", code="own_subject")
+        if subject_type == "message":
+            # Only a message someone else sent into a conversation you are (or were) part of. A report puts the
+            # message in front of moderators, so a stranger holding an id must not be able to surface it.
+            seen = await db.fetch_one(
+                conn, "SELECT m.sender_account_id = :a AS mine FROM messaging.messages m JOIN messaging.participants p "
+                      "ON p.conversation_id = m.conversation_id AND p.account_id = :a WHERE m.id = :id",
+                {"id": subject_id, "a": reporter})
+            if seen is None:
+                raise NotFound("not found")
+            if seen["mine"]:
+                raise Conflict("you cannot report your own message", code="own_subject")
         inserted = await db.fetch_val(
             conn, "INSERT INTO trust.reports (reporter_account_id, subject_type, subject_id, reason, details) "
                   "VALUES (:r, :t, :s, :reason, :d) ON CONFLICT DO NOTHING RETURNING id",
