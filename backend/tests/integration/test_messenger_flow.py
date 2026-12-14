@@ -247,3 +247,24 @@ def test_a_push_endpoint_moves_only_with_its_own_keys(s) -> None:
     with pytest.raises(ValidationFailed):
         run(notify_router.push_subscribe(notify_router.PushIn(endpoint="https://10.0.0.5/hook", p256dh="k", auth="a"),
                                          ctx(BUYER, B_ACC), req))
+
+
+def test_a_removed_message_keeps_no_translation_and_leavers_see_no_assistant_notes(s) -> None:
+    from vendii.core.errors import NotFound
+
+    cid = open_chat("Ciao, è ancora disponibile?")
+    mid = s.run(f"SELECT id FROM messaging.messages WHERE conversation_id = '{cid}' AND sender_account_id = '{B_ACC}' LIMIT 1")
+    s.run(f"UPDATE messaging.participants SET auto_translate = true, preferred_locale = 'en' "
+          f"WHERE conversation_id = '{cid}' AND account_id = '{S_ACC}'; "
+          f"INSERT INTO messaging.message_translations (message_id, locale, text, model_key) "
+          f"VALUES ('{mid}', 'en', 'Hi, is it still available?', 'test')")
+    seen = {str(m["id"]): m for m in run(service.history(ctx(SELLER, S_ACC), cid, None, 50))["items"]}
+    assert seen[mid]["translation"] == "Hi, is it still available?"
+    s.run(f"UPDATE messaging.messages SET deleted_at = now() WHERE id = '{mid}'")
+    seen = {str(m["id"]): m for m in run(service.history(ctx(SELLER, S_ACC), cid, None, 50))["items"]}
+    assert seen[mid]["deleted"] and seen[mid]["body"] is None and seen[mid]["translation"] is None
+
+    run(agent.sessions(ctx(BUYER, B_ACC), cid))
+    s.run(f"UPDATE messaging.participants SET left_at = now() WHERE conversation_id = '{cid}' AND account_id = '{B_ACC}'")
+    with pytest.raises(NotFound):
+        run(agent.sessions(ctx(BUYER, B_ACC), cid))

@@ -47,7 +47,7 @@ async def on_message(settings: Settings, conversation_id: uuid.UUID, message_id:
         return {}
     async with db.engine().begin() as conn:
         msg = await db.fetch_one(conn, "SELECT id, sender_account_id, kind, body, body_locale FROM messaging.messages "
-                                       "WHERE id = :m", {"m": message_id})
+                                       "WHERE id = :m AND deleted_at IS NULL", {"m": message_id})
         if msg is None or msg["kind"] != "text" or not (msg["body"] or "").strip():
             return {}
         readers = await db.fetch_all(

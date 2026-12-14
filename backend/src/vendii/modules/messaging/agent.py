@@ -605,8 +605,8 @@ async def run_session(settings: Settings, session_id: uuid.UUID, pace_s: float =
 async def sessions(ctx: RequestContext, conversation_id: uuid.UUID) -> list[dict[str, Any]]:
     acc = ctx.actor.require_account()
     async with db.read_only() as conn:
-        if not await db.fetch_val(conn, "SELECT 1 FROM messaging.participants WHERE conversation_id = :c AND account_id = :a",
-                                  {"c": conversation_id, "a": acc}):
+        if not await db.fetch_val(conn, "SELECT 1 FROM messaging.participants WHERE conversation_id = :c AND account_id = :a "
+                                        "AND left_at IS NULL", {"c": conversation_id, "a": acc}):
             raise NotFound("conversation not found")
         return await db.fetch_all(conn, "SELECT id, started_by_account_id, goal, questions, status, summary, created_at, finished_at "
                                         "FROM messaging.agent_sessions WHERE conversation_id = :c ORDER BY created_at DESC LIMIT 20",

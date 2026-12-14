@@ -355,7 +355,8 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
 
         pics = await picture_urls(conn, [p["picture"] for p in peers])
         files = await _attachments(conn, get_settings(),
-                                   [r["id"] for r in rows[:limit] if r["kind"] in {"image", "voice", "document"}])
+                                   [r["id"] for r in rows[:limit]
+                                    if r["kind"] in {"image", "voice", "document"} and not r["deleted_at"]])
         listing = await db.fetch_one(
             conn,
             "SELECT l.id, l.public_code, l.title, l.status, l.price_amount, l.price_currency, l.price_period, "
@@ -364,7 +365,7 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
     share = receipts.get(str(account), True) and all(receipts.get(str(p["account_id"]), True) for p in peers)
     read_ids = [str(p["last_read_message_id"]) for p in peers if p["last_read_message_id"]]
     delivered_ids = [str(p["last_delivered_message_id"]) for p in peers if p["last_delivered_message_id"]]
-    items = [{**_msg_out(r), "translation": r["translation"] if me["auto_translate"] else None,
+    items = [{**_msg_out(r), "translation": r["translation"] if me["auto_translate"] and not r["deleted_at"] else None,
               "attachments": files.get(str(r["id"]), [])} for r in rows[:limit]]
     return {"items": items, "next_before": str(rows[limit - 1]["id"]) if len(rows) > limit else None,
             # Ticks: a message of yours is "seen" if its id <= peer_read_id, "delivered" if <= peer_delivered_id.
