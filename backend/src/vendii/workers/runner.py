@@ -35,6 +35,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("plans", 300, "vendii.modules.billing.service:tick"),
     ("marketing", 60, "vendii.modules.marketing.service:tick"),  # campaigns start and end
     ("listing_lifetime", 300, "vendii.modules.listing.lifetime:tick"),  # remind, expire, remove
+    ("presence_sweep", 20, "vendii.modules.messaging.presence:sweep"),  # tabs that vanished go offline for others
 ]
 
 

@@ -73,7 +73,9 @@ export function usePresenceFor(ids: string[]) {
   useQuery({
     queryKey: ["presence", key],
     enabled: key.length > 0,
-    staleTime: 60_000,
+    staleTime: 30_000,
+    // People you talk to arrive live on the socket; anyone else (a seller on a listing page) is re-read every 30 s.
+    refetchInterval: 30_000,
     queryFn: async () => {
       const out = await api<Record<string, Presence>>("/v1/presence", { query: { ids: key.split(",") } });
       Object.entries(out).forEach(([id, p]) => presenceStore.set(id, p));
@@ -200,6 +202,11 @@ export function LiveProvider({ children }: { children: ReactNode }) {
               status_text: (ev.status_text as string | null) ?? null, status_emoji: (ev.status_emoji as string | null) ?? null,
               last_seen_at: ev.status === "offline" ? new Date().toISOString() : prev?.last_seen_at });
           }
+          break;
+        case "my_presence":
+          // This person's own status changed (another tab, idle → away, back → online): move the dot at once.
+          qc.setQueryData<MyPresence>(["me-presence"], (old) => old ? { ...old, status: ev.status as Status,
+            status_text: (ev.status_text as string | null) ?? null, status_emoji: (ev.status_emoji as string | null) ?? null } : old);
           break;
         case "notification":
           void qc.invalidateQueries({ queryKey: ["notifications"] });

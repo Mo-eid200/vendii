@@ -32,6 +32,7 @@ from vendii.core.context import RequestContext
 Status = Literal["online", "away", "busy", "offline"]
 Mode = Literal["auto", "away", "busy", "invisible"]
 CONN_TTL_S = 75
+LIVE_SET = "presence:live"   # accounts last announced as live: the sweeper checks them for silent departures
 
 
 class RedisLike(Protocol):
@@ -135,8 +136,8 @@ async def update_mine(ctx: RequestContext, body: PresenceIn) -> dict[str, Any]:
             await db.execute(conn, "UPDATE messaging.presence SET " + ", ".join(f"{k} = :{k}" for k in sets)
                              + " WHERE account_id = :a", {**sets, "a": acc})
         mine = (await prefs(conn, [acc]))[str(acc)]
-    await broadcast(acc)
-    return mine
+    status = await broadcast(acc)
+    return {**mine, "status": status}  # the picker shows the new dot at once
 
 
 async def mine(ctx: RequestContext) -> dict[str, Any]:
@@ -197,4 +198,30 @@ async def broadcast(account_id: uuid.UUID | str, *, went_offline: bool = False) 
              "status_text": p["status_text"], "status_emoji": p["status_emoji"]}
     for other in people:
         await push_realtime(other, event)
+    # Their own tabs and devices: the dot on their avatar follows too (idle → away, back → online).
+    await push_realtime(str(account_id), {**event, "type": "my_presence"})
+    try:  # bookkeeping for the sweeper; a Redis hiccup must not fail a status change
+        r = _r()
+        if live:
+            await r.sadd(LIVE_SET, str(account_id))
+        else:
+            await r.srem(LIVE_SET, str(account_id))
+    except Exception:  # noqa: S110
+        pass
     return status
+
+
+async def sweep(_conn: AsyncConnection | None = None) -> int:
+    """A tab that vanished without saying goodbye (closed laptop, lost network, crashed browser) stops pinging;
+    75 s later its connection expires. Nobody would announce that, so every 20 s this tells the contacts of
+    everyone whose last connection expired that they are now offline."""
+    r = _r()
+    gone = 0
+    members = await r.smembers(LIVE_SET)
+    for m in members:
+        account = m.decode() if isinstance(m, bytes) else str(m)
+        live, _ = await live_state(account, r)
+        if not live:
+            await broadcast(account, went_offline=True)
+            gone += 1
+    return gone
