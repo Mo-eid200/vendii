@@ -21,24 +21,17 @@ async def staff_ctx(ctx: UserCtx) -> RequestContext:
     from dataclasses import replace
 
     from vendii.core import db
-    from vendii.core.platform_settings import setting
+    from vendii.core.staff import load_staff
 
     async with db.read_only() as conn:
-        rows = await db.fetch_all(
-            conn, "SELECT r.permissions, m.country_scope FROM admin.staff_members m "
-                  "JOIN admin.staff_roles r ON r.key = m.role_key WHERE m.user_id = :u", {"u": ctx.actor.user_id})
-        require_mfa = bool(await setting(conn, "admin.require_mfa", True))
-        has_factor = bool(await db.fetch_val(conn, "SELECT 1 FROM identity.mfa_factors WHERE user_id = :u "
-                                                   "AND kind = 'totp' AND verified_at IS NOT NULL", {"u": ctx.actor.user_id}))
-    if not rows:
+        grant = await load_staff(conn, ctx.actor.user_id)  # type: ignore[arg-type]
+    if grant is None:
         raise Forbidden("staff only", code="staff_only")
-    perms = frozenset(p for r in rows for p in r["permissions"])
-    scopes = [r["country_scope"] for r in rows]
-    countries = None if any(s is None for s in scopes) else frozenset(c.strip() for s in scopes for c in s)
-    if require_mfa and not ctx.actor.mfa:
+    if grant.require_mfa and not ctx.actor.mfa:
         raise Forbidden("sign in with your authenticator code to open the dashboard",
-                        code="mfa_setup_required" if not has_factor else "mfa_required")
-    return replace(ctx, actor=replace(ctx.actor, kind="staff", staff_permissions=perms, staff_countries=countries))
+                        code="mfa_setup_required" if not grant.has_factor else "mfa_required")
+    return replace(ctx, actor=replace(ctx.actor, kind="staff", staff_permissions=grant.permissions,
+                                      staff_countries=grant.countries))
 
 
 Staff = Annotated[RequestContext, Depends(staff_ctx)]

@@ -167,6 +167,36 @@ def test_moderator_cannot_make_owners(s):
         run(service.create_row(admin_like, "staff_members", {"user_id": str(SELLER_ID), "role_key": "owner"}))
 
 
+def test_country_limited_staff_cannot_manage_the_team(s):
+    scoped = RequestContext(actor=Actor(kind="staff", user_id=MOD_ID, staff_permissions=frozenset({"staff.write"}),
+                                        staff_countries=frozenset({"AL"})), trace_id="test")
+    with pytest.raises(Forbidden) as exc:
+        run(service.create_row(scoped, "staff_members", {"user_id": str(SELLER_ID), "role_key": "moderator"}))
+    assert exc.value.code == "out_of_scope"
+
+
+def test_staff_cannot_widen_their_own_access(s):
+    s.run(f"INSERT INTO admin.staff_members (user_id, role_key, country_scope) VALUES ('{MOD_ID}', 'admin', '{{AL}}')")
+    admin_like = ctx(MOD_ID, {"staff.write"})
+    with pytest.raises(Forbidden) as exc:
+        run(service.update_row(admin_like, "staff_members", encode_key([MOD_ID, "admin"]), {"country_scope": None}))
+    assert exc.value.code == "own_access"
+    with pytest.raises(Forbidden) as exc:
+        run(service.update_row(admin_like, "staff_roles", encode_key(["admin"]), {"permissions": ["users.write"]}))
+    assert exc.value.code == "own_access"
+
+
+def test_staff_rights_come_from_the_database(s):
+    from vendii.core.staff import load_staff
+
+    assert run(load_staff(s, SELLER_ID)) is None  # a staff claim on its own grants nothing
+    owner = run(load_staff(s, OWNER_ID))
+    assert owner is not None and "*" in owner.permissions and owner.countries is None
+    s.run(f"INSERT INTO admin.staff_members (user_id, role_key, country_scope) VALUES ('{MOD_ID}', 'moderator', '{{XK}}')")
+    mod = run(load_staff(s, MOD_ID))
+    assert mod is not None and mod.countries == frozenset({"XK"}) and not mod.has_factor
+
+
 # --- listings moderation -----------------------------------------------------------------------------------
 
 def _pending_listing(s: pgsession.Session) -> str:

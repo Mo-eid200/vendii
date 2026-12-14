@@ -183,7 +183,8 @@ async def lookup(ctx: RequestContext, key: str, q: str | None, ids: list[str] | 
     _require(ctx, res.read_perm)
     if len(res.pk) != 1:
         raise ValidationFailed("this section cannot be picked", code="no_lookup")
-    sql, params = sqlgen.build_lookup(res, q, ids)
+    scope = sorted(ctx.actor.staff_countries) if ctx.actor.staff_countries is not None else None
+    sql, params = sqlgen.build_lookup(res, q, ids, scope=scope)
     async with db.read_only() as conn:
         return await db.fetch_all(conn, sql, params)
 

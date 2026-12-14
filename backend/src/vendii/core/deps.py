@@ -73,11 +73,24 @@ async def _actor_from_request(
             raise Forbidden("you cannot act for that account", code="acting_forbidden")
         account_id = wanted
 
+    # The token's staff claim only means "look this user up": live permissions come from the database, and
+    # they count only in a session that passed the second factor where the dashboard requires one.
+    staff_permissions: frozenset[str] = frozenset()
+    staff_countries: frozenset[str] | None = None
+    if claims.staff:
+        from vendii.core.staff import load_staff
+
+        async with db.read_only() as conn:
+            grant = await load_staff(conn, claims.user_id)
+        if grant is not None and (claims.mfa or not grant.require_mfa):
+            staff_permissions, staff_countries = grant.permissions, grant.countries
+
     return Actor(
-        kind="staff" if claims.staff else "user",
+        kind="staff" if staff_permissions else "user",
         user_id=claims.user_id,
         account_id=account_id,
-        staff_permissions=frozenset(claims.staff),
+        staff_permissions=staff_permissions,
+        staff_countries=staff_countries,
         mfa=claims.mfa,
         locale=locale,
     )

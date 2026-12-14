@@ -263,6 +263,13 @@ async def _owners_left(conn: AsyncConnection, excluding: tuple[Any, str] | None)
 
 @before("staff_members")
 async def _staff_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
+    # A country-limited staff member cannot hand out staff access or widen anyone's scope (their own included),
+    # and only an owner edits their own membership: that is how a limit would be lifted from the inside.
+    if ctx.actor.staff_countries is not None:
+        raise Forbidden("only staff without a country limit can manage the team", code="out_of_scope")
+    if prev is not None and str(prev["user_id"]) == str(ctx.actor.user_id) and op != "delete" \
+            and not ctx.actor.has_staff("*"):
+        raise Forbidden("ask another admin to change your own access", code="own_access")
     if op == "delete" and prev and await _owners_left(conn, (prev["user_id"], prev["role_key"])) == 0:
         raise Conflict("this is the last owner — add another owner first", code="last_owner")
     if op == "create":
@@ -275,6 +282,12 @@ async def _staff_before(conn: AsyncConnection, ctx: RequestContext, op: str, dat
 
 @before("staff_roles")
 async def _roles_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
+    if ctx.actor.staff_countries is not None:
+        raise Forbidden("only staff without a country limit can manage the team", code="out_of_scope")
+    if prev is not None and not ctx.actor.has_staff("*") and await db.fetch_val(
+            conn, "SELECT 1 FROM admin.staff_members WHERE user_id = :u AND role_key = :r",
+            {"u": ctx.actor.user_id, "r": prev["key"]}):
+        raise Forbidden("ask an owner to change a role you hold", code="own_access")
     if prev and prev["key"] == "owner" and (op == "delete" or ("permissions" in data and "*" not in data["permissions"])):
         raise Conflict("the owner role always keeps full access", code="owner_role_protected")
     if "*" in (data.get("permissions") or []) and not ctx.actor.has_staff("*"):

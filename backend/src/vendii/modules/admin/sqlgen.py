@@ -218,7 +218,8 @@ def build_delete(res: Resource, key: Sequence[Any]) -> tuple[str, dict[str, Any]
     return f"DELETE FROM {table(res)} t WHERE {where} RETURNING {_returning(res)}", params
 
 
-def build_lookup(res: Resource, text: str | None, ids: Sequence[Any] | None, limit: int = 20) -> tuple[str, dict[str, Any]]:
+def build_lookup(res: Resource, text: str | None, ids: Sequence[Any] | None, limit: int = 20,
+                 scope: Sequence[str] | None = None) -> tuple[str, dict[str, Any]]:
     if len(res.pk) != 1:
         raise ValueError("lookup needs a single-column key")
     pk = res.field(res.pk[0])
@@ -227,6 +228,10 @@ def build_lookup(res: Resource, text: str | None, ids: Sequence[Any] | None, lim
     where = ["true"]
     if res.hide_deleted:
         where.append(f"t.{q(res.hide_deleted)} IS NULL")
+    if scope is not None and res.country_column:
+        params["scope"] = list(scope)
+        col = f"t.{q(res.country_column)}"
+        where.append(f"({col} IS NULL OR {col}::text = ANY(CAST(:scope AS text[])))")
     if ids:
         params["ids"] = [str(i) for i in ids][:200]
         where.append(f"t.{q(pk.name)}::text = ANY(CAST(:ids AS text[]))")
