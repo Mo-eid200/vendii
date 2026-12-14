@@ -62,3 +62,12 @@ def test_receipt_format() -> None:
     r = payments.tco_receipt(items, "key", date="20261209120001")
     digest = hmac.new(b"key", _lp(["7", "Top", "20261209120000", "20261209120001"]).encode(), hashlib.sha256).hexdigest()
     assert r == f'<sig algo="sha256" date="20261209120001">{digest}</sig>'
+
+
+def test_payments_open_only_when_a_payment_can_go_through() -> None:
+    import asyncio
+
+    assert asyncio.run(payments.payments_open(_settings(), "2checkout", None)) is True
+    assert asyncio.run(payments.payments_open(Settings(), "2checkout", None)) is False   # keys missing
+    assert asyncio.run(payments.payments_open(Settings(), "stripe", None)) is False
+    assert asyncio.run(payments.payments_open(_settings(), "paypal", None)) is False     # unknown provider

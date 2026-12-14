@@ -38,6 +38,21 @@ def payments_unavailable() -> NotAvailable:
     return NotAvailable("online payments are not available yet — please try again soon", code=PAYMENTS_UNAVAILABLE)
 
 
+async def payments_open(settings: Settings, provider: str, actor: Actor | None) -> bool:
+    """Can this person pay right now? The same answer start() would give, without starting anything, so pages
+    show the paid options only when a payment can really go through."""
+    if provider == "test":
+        from vendii.core.platform_settings import test_payments_allowed
+
+        return await test_payments_allowed(settings.is_prod, actor)
+    if provider == "stripe":
+        return bool(settings.stripe_secret_key.get_secret_value() and settings.stripe_webhook_secret.get_secret_value())
+    if provider == "2checkout":
+        return bool(settings.twocheckout_merchant_code and settings.twocheckout_buy_link_secret.get_secret_value()
+                    and settings.twocheckout_secret_key.get_secret_value())
+    return False
+
+
 async def start(settings: Settings, provider: str, *, order: dict[str, Any], success_url: str,
                 cancel_url: str, actor: Actor | None = None) -> Started:
     """Fails closed: with no working gateway the checkout is refused before anything is sold."""

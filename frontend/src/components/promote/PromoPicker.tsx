@@ -24,7 +24,7 @@ export const EMPTY_SELECTION: PromoSelection = {
   tier: null, tierDur: "7d", ribbons: {}, flashOn: false, flashDur: "3d", flashPrice: "", social: null, socialDur: "7d",
 };
 
-export type PromoOffer = Pick<PromoteCatalog, "currency" | "durations" | "products" | "rules" | "launch"> & {
+export type PromoOffer = Pick<PromoteCatalog, "currency" | "durations" | "products" | "rules" | "launch" | "payments_open"> & {
   active?: PromoteCatalog["active"];
 };
 

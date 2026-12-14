@@ -378,7 +378,8 @@
       "calc": "Llogaritësi",
       "nothing": "Asnjë zgjedhje: njoftimi publikohet si i zakonshëm, falas.",
       "when": "Paguhet sapo njoftimi publikohet. Nëse pret një kontroll të shkurtër, paguan pasi miratohet.",
-      "clear": "Hiq zgjedhjet"
+      "clear": "Hiq zgjedhjet",
+      "soon": "Së shpejti: pagesat me kartë hapen shumë shpejt. Tani njoftimi publikohet falas, dhe mund ta vendosni në krye më vonë nga Njoftimet e mia."
     },
     "needsPlan": "Një biznes e ofron tashmë. Me një plan biznesi mund ta ofroni edhe ju: shfaqet si një njoftim me “shitës të tjerë”, dhe njoftimi juaj ruhet si draft.",
     "seePlans": "Shiko planet"

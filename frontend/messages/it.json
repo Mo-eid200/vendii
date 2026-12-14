@@ -653,7 +653,10 @@
       "addChoice": "Domanda a scelta"
     },
     "needsPlan": "Un'azienda offre già questo annuncio. Con un piano business puoi offrirlo anche tu: appare come un solo annuncio con “altri venditori”, e il tuo è salvato come bozza.",
-    "seePlans": "Vedi i piani"
+    "seePlans": "Vedi i piani",
+    "upfront": {
+      "soon": "In arrivo: i pagamenti con carta aprono a breve. Per ora l'annuncio è pubblicato gratis; potrai metterlo in evidenza dopo da I miei annunci."
+    }
   },
   "period": {
     "once": "",

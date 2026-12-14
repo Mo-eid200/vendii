@@ -155,7 +155,10 @@ function SellPage() {
     staleTime: 5 * 60_000,
   });
   const listingPriceObj = useMemo(() => ({ amount: priceMinor, currency }), [priceMinor, currency]);
-  const promoItems = useMemo(() => selectionItems(promo, offer.data, listingPriceObj), [promo, offer.data, listingPriceObj]);
+  const payOpen = offer.data?.payments_open !== false;
+  // While no payment can go through (no card gateway yet), nothing is picked and nothing is charged.
+  const promoItems = useMemo(() => (payOpen ? selectionItems(promo, offer.data, listingPriceObj) : []),
+                             [payOpen, promo, offer.data, listingPriceObj]);
   // Priced right here with every pick (same rules as the server, which checks again at payment).
   const promoQuote = useMemo(() => (offer.data && promoItems.length ? localQuote(promo, offer.data, listingPriceObj) : null),
                              [offer.data, promo, promoItems.length, listingPriceObj]);
@@ -512,7 +515,16 @@ function SellPage() {
                 <h2 className="text-xl font-bold">{t("contact.title")}</h2>
                 <ContactChoice value={contact} onChange={setContact} />
               </section>
-              {!listingId && sector && (
+              {!listingId && sector && offer.data && !payOpen && (
+                <section aria-labelledby="upfront-soon" className="flex items-center gap-4 rounded-[var(--radius-card)] border-2 border-dashed border-line p-5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink/10 text-ink-soft"><Rocket size={22} /></span>
+                  <span className="min-w-0">
+                    <span id="upfront-soon" className="block font-bold">{t("upfront.title")}</span>
+                    <span className="block text-sm text-ink-soft">{t("upfront.soon")}</span>
+                  </span>
+                </section>
+              )}
+              {!listingId && sector && payOpen && (
                 <section aria-labelledby="upfront" className={`overflow-hidden rounded-[var(--radius-card)] border-2 transition ${promoOpen ? "border-cobalt" : "border-line"}`}>
                   <button type="button" aria-expanded={promoOpen} aria-controls="upfront-body" onClick={() => setPromoOpen((v) => !v)}
                           className="flex w-full items-center gap-4 bg-gradient-to-r from-cobalt/10 via-signal/10 to-transparent p-5 text-start">

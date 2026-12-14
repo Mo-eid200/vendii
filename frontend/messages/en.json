@@ -378,7 +378,8 @@
       "calc": "Calculator",
       "nothing": "Nothing picked: your listing goes up as a normal listing, free.",
       "when": "Charged right after your listing goes live. If it waits for a quick check, you pay once it's approved.",
-      "clear": "Clear picks"
+      "clear": "Clear picks",
+      "soon": "Coming soon: card payments open shortly. For now your listing is published free, and you can put it up front later from My listings."
     },
     "needsPlan": "A business already offers this one. With a business plan you can offer it too: it shows as one listing with “more sellers”, and your listing is saved as a draft.",
     "seePlans": "See plans"

@@ -97,6 +97,7 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
         # The listing's own search card, so the page can preview it with the options the seller picks.
         card = await db.fetch_val(conn, "SELECT card FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
     return {
+        "payments_open": await _payments_open(ctx),
         "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
                     "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
         **offer,
@@ -111,7 +112,15 @@ async def offer_for_sector(ctx: RequestContext, sector: str) -> dict[str, Any]:
         if not await db.fetch_val(conn, "SELECT 1 FROM catalog.sectors WHERE key = :k", {"k": sector}):
             raise NotFound("unknown sector")
         offer = await _offer(conn, ctx.actor.locale, ctx.country, sector)
-    return {"listing": None, **offer, "active": [], "card": None}
+    return {"payments_open": await _payments_open(ctx), "listing": None, **offer, "active": [], "card": None}
+
+
+async def _payments_open(ctx: RequestContext) -> bool:
+    from vendii.config import get_settings
+
+    async with db.read_only() as conn:
+        provider = str(await setting(conn, "payments.provider", "test"))
+    return await payments.payments_open(get_settings(), provider, ctx.actor)
 
 
 async def quote_for_sector(ctx: RequestContext, sector: str, price_amount: int | None, price_currency: str | None,

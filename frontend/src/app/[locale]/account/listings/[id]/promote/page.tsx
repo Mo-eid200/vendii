@@ -127,9 +127,14 @@ function Promote() {
               </button>
             </div>
           ) : (
-            <button className="btn-primary w-full" disabled={!items.length || Boolean(quoteError) || busy} onClick={() => void pay()}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t("pay")}
-            </button>
+            <>
+              {c.payments_open === false && (
+                <p className="rounded-lg bg-signal-tint px-3 py-2 text-sm" role="status">{te("payments_unavailable")}</p>
+              )}
+              <button className="btn-primary w-full" disabled={c.payments_open === false || !items.length || Boolean(quoteError) || busy} onClick={() => void pay()}>
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} />} {t("pay")}
+              </button>
+            </>
           )}
           <p className="text-xs text-ink-soft">{t("terms")}</p>
           {isNew && <Link href={`/l/${c.listing.code}`} className="btn-ghost w-full">{t("skip")}</Link>}

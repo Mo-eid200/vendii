@@ -407,6 +407,7 @@ export interface Promo {
 }
 
 export interface PromoteCatalog {
+  payments_open?: boolean;   // false → no payment can go through for this person yet (no card gateway)
   listing: { id: string; code: string; title: string; price_amount: number | null; price_currency: string | null };
   currency: string | null;
   durations: { key: string; hours: number; label: string }[];
