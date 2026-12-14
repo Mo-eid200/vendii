@@ -138,3 +138,18 @@ def test_renaming_a_verified_business_needs_a_new_check(s) -> None:
     assert out["verified"] is True  # same name sent again
     out = run(business.update_business(biz, business.BusinessPatch(trade_name="Another Bank")))
     assert out["verified"] is False and out["display_name"] == "Another Bank"
+
+
+def test_a_live_channel_for_a_business_ends_when_the_member_leaves_the_team(s) -> None:
+    from vendii.modules.messaging.router import _socket_refusal
+
+    biz = _open(s)
+    acc = biz.actor.account_id
+    assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) == "cannot act for that account"
+    run(business.add_member(biz, business.MemberIn(email="colleague@biz.test", role="agent")))
+    assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) is None
+    assert run(_socket_refusal(COLLEAGUE, C_ACC, C_ACC)) is None
+    run(business.remove_member(biz, COLLEAGUE))
+    assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) == "cannot act for that account"
+    s.run(f"UPDATE identity.users SET status = 'suspended' WHERE id = '{COLLEAGUE}'")
+    assert run(_socket_refusal(COLLEAGUE, C_ACC, C_ACC)) == "account not active"

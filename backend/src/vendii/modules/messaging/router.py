@@ -16,6 +16,7 @@ from vendii.config import get_settings
 from vendii.core import db
 from vendii.core.deps import SettingsDep, UserCtx, limit
 from vendii.core.redis import REALTIME_CHANNEL, redis
+from vendii.core.revocation import is_revoked
 from vendii.core.security import decode_access_token
 from vendii.modules.messaging import agent, presence, service
 from vendii.modules.messaging.service import SendIn, StartIn
@@ -149,29 +150,18 @@ async def realtime(ws: WebSocket) -> None:
         return
     account = claims.account_id
     acting = first.get("acting") if isinstance(first, dict) else None
-    async with db.engine().begin() as conn:
-        if acting and str(acting) != str(account):
-            # Acting for a business (same rule as the X-Acting-Account header): must be an active member.
-            try:
-                wanted = uuid.UUID(str(acting))
-            except ValueError:
-                wanted = None
-            ok = wanted is not None and await db.fetch_val(
-                conn,
-                "SELECT 1 FROM identity.accounts a JOIN identity.organization_members m ON m.organization_id = a.organization_id "
-                "WHERE a.id = :acc AND a.status = 'active' AND m.user_id = :uid AND m.removed_at IS NULL "
-                "AND m.role IN ('owner','admin','manager','agent')",
-                {"acc": wanted, "uid": claims.user_id},
-            )
-            if not ok or wanted is None:
-                await ws.close(code=4403, reason="cannot act for that account")
-                return
-            account = wanted
-        active = await db.fetch_val(conn, "SELECT u.status = 'active' AND a.status = 'active' FROM identity.users u "
-                                          "JOIN identity.accounts a ON a.id = :a WHERE u.id = :u",
-                                    {"a": account, "u": claims.user_id})
-    if not active:
-        await ws.close(code=4403, reason="account not active")
+    if acting and str(acting) != str(account):
+        try:
+            account = uuid.UUID(str(acting))
+        except ValueError:
+            await ws.close(code=4403, reason="cannot act for that account")
+            return
+    if await is_revoked(claims.user_id, claims.expires_at, settings.access_token_ttl_s):
+        await ws.close(code=4401, reason="signed out")
+        return
+    refusal = await _socket_refusal(claims.user_id, claims.account_id, account)
+    if refusal:
+        await ws.close(code=4403, reason=refusal)
         return
     conn_id = uuid.uuid4().hex
     pubsub = redis().pubsub()
@@ -203,7 +193,17 @@ async def realtime(ws: WebSocket) -> None:
                 return
 
     async def expire() -> None:
-        await asyncio.sleep(max(claims.expires_at - time.time(), 0))
+        # The token is checked once at connect; a long-lived socket re-checks it so a suspension, a password
+        # reset or removal from a business team ends it within a minute, not when the token runs out.
+        while (left := claims.expires_at - time.time()) > 0:
+            await asyncio.sleep(min(left, RECHECK_S))
+            if await is_revoked(claims.user_id, claims.expires_at, settings.access_token_ttl_s):
+                await ws.close(code=4401, reason="signed out")
+                return
+            refusal = await _socket_refusal(claims.user_id, claims.account_id, account)
+            if refusal:
+                await ws.close(code=4403, reason=refusal)
+                return
         await ws.close(code=4401, reason="token expired")
 
     async def inbound() -> None:
@@ -257,6 +257,29 @@ async def realtime(ws: WebSocket) -> None:
             await presence.drop(account, conn_id)
             live, _ = await presence.live_state(account)
             await presence.broadcast(account, went_offline=not live)
+
+
+RECHECK_S = 60
+
+
+async def _socket_refusal(user_id: uuid.UUID, own_account: uuid.UUID, account: uuid.UUID) -> str | None:
+    """Why this user may not hold a live channel for `account` right now, or None. Acting for a business follows
+    the same rule as the X-Acting-Account header: an active member with a working role."""
+    async with db.engine().begin() as conn:
+        if str(account) != str(own_account):
+            ok = await db.fetch_val(
+                conn,
+                "SELECT 1 FROM identity.accounts a JOIN identity.organization_members m ON m.organization_id = a.organization_id "
+                "WHERE a.id = :acc AND a.status = 'active' AND m.user_id = :uid AND m.removed_at IS NULL "
+                "AND m.role IN ('owner','admin','manager','agent')",
+                {"acc": account, "uid": user_id},
+            )
+            if not ok:
+                return "cannot act for that account"
+        active = await db.fetch_val(conn, "SELECT u.status = 'active' AND a.status = 'active' FROM identity.users u "
+                                          "JOIN identity.accounts a ON a.id = :a WHERE u.id = :u",
+                                    {"a": account, "u": user_id})
+    return None if active else "account not active"
 
 
 async def _to_others(conversation_id: str, account: uuid.UUID, event: dict[str, Any]) -> None:
