@@ -8,8 +8,9 @@ Policy (see docs/ARCHITECTURE.md → "Listing import"):
 
 Security: the fetcher is SSRF-hardened — http(s) only, default ports only, every hop's DNS answer must
 be a public address, redirects are followed by hand (max 3, each re-checked), body capped, short
-timeouts. In production also route egress through `IMPORT_PROXY_URL` (a proxy that refuses private
-ranges) to close DNS-rebinding races.
+timeouts. The address that passed the check is the one the socket connects to (no second DNS lookup,
+so a rebinding DNS answer can't swap in a private address); TLS still checks the site's own name.
+`IMPORT_PROXY_URL` (a proxy that refuses private ranges) can add a second wall.
 
 `extract()` and `mine_text()` are pure and unit-tested.
 """
@@ -71,11 +72,43 @@ def is_public_ip(ip: str) -> bool:
     return addr.is_global and not addr.is_multicast
 
 
-async def _resolve_public(host: str, port: int) -> None:
+async def _resolve_public(host: str, port: int) -> str:
+    """Resolve once and return the address to connect to; every answer must be public."""
     infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    ips = {str(i[4][0]) for i in infos}
+    ips = [str(i[4][0]) for i in infos]
     if not ips or not all(is_public_ip(ip) for ip in ips):
         raise ImportBlocked("that address is not reachable from the public internet", code="import_private_address")
+    return ips[0]
+
+
+def _pinned_transport() -> Any:
+    """An httpx transport whose sockets only ever open to an address that was checked just before. httpcore
+    still sends the site's name for TLS (SNI and certificate check), so only the TCP target changes."""
+    import httpcore
+    import httpx
+
+    class PublicOnly(httpcore.AsyncNetworkBackend):
+        def __init__(self) -> None:
+            self._inner = httpcore.AnyIOBackend()
+
+        async def connect_tcp(self, host: str, port: int, timeout: float | None = None,  # noqa: ASYNC109
+                              local_address: str | None = None, socket_options: Any = None) -> Any:
+            ip = await _resolve_public(host, port)
+            return await self._inner.connect_tcp(ip, port, timeout=timeout, local_address=local_address,
+                                                 socket_options=socket_options)
+
+        async def connect_unix_socket(self, path: str, timeout: float | None = None,  # noqa: ASYNC109
+                                      socket_options: Any = None) -> Any:
+            raise ImportBlocked("private address", code="import_private_address")
+
+        async def sleep(self, seconds: float) -> None:
+            await self._inner.sleep(seconds)
+
+    transport = httpx.AsyncHTTPTransport(trust_env=False)
+    # httpx has no public hook for the network backend, so the pool is swapped for one that uses ours.
+    transport._pool = httpcore.AsyncConnectionPool(
+        ssl_context=httpx.create_ssl_context(trust_env=False), max_connections=4, network_backend=PublicOnly())
+    return transport
 
 
 async def safe_get(url: str, *, max_bytes: int, accept: str, proxy: str | None = None,
@@ -87,7 +120,8 @@ async def safe_get(url: str, *, max_bytes: int, accept: str, proxy: str | None =
     async with httpx.AsyncClient(follow_redirects=False, timeout=httpx.Timeout(timeout_s, connect=4.0),
                                  headers={"User-Agent": USER_AGENT, "Accept": accept,
                                           "Accept-Language": "sq,en;q=0.8,it;q=0.6"},
-                                 proxy=proxy or None, trust_env=False) as client:
+                                 proxy=proxy or None, trust_env=False,
+                                 transport=None if proxy else _pinned_transport()) as client:
         for _ in range(MAX_REDIRECTS + 1):
             host, port = check_url(current)
             await _resolve_public(host, port)

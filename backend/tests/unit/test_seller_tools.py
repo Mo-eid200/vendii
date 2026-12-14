@@ -112,6 +112,44 @@ UI = {"groups": [
     ]}]}
 
 
+def test_importer_connects_only_to_the_address_it_checked(monkeypatch) -> None:
+    """DNS rebinding: the first answer is public, a later one private. The socket goes to the address checked at
+    connect time, so a private answer is refused there and never reached."""
+    import asyncio
+    import http.server
+    import socket
+    import threading
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), type("H", (http.server.BaseHTTPRequestHandler,), {
+        "do_GET": lambda self: (self.send_response(200), self.send_header("Content-Type", "text/html"),
+                                self.send_header("Content-Length", "2"), self.end_headers(), self.wfile.write(b"ok")),
+        "log_message": lambda *a: None}))
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    answers: list[str] = []
+
+    async def fake_getaddrinfo(self, host, p, **kw):  # type: ignore[no-untyped-def]
+        assert host == "shop.test"
+        ip = "127.0.0.1"
+        answers.append(ip)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, p))]
+
+    monkeypatch.setattr(asyncio.BaseEventLoop, "getaddrinfo", fake_getaddrinfo)
+    monkeypatch.setattr(importer, "check_url", lambda url: ("shop.test", port))
+    try:
+        # 127.0.0.1 is private: refused at the connect step itself, not just at the pre-check.
+        monkeypatch.setattr(importer, "is_public_ip", lambda ip: len(answers) < 2)
+        with pytest.raises(importer.ImportBlocked):
+            asyncio.run(importer.safe_get(f"http://shop.test:{port}/", max_bytes=100, accept="text/html"))
+        # once the address is acceptable the page is read from exactly that address
+        answers.clear()
+        monkeypatch.setattr(importer, "is_public_ip", lambda ip: True)
+        _, ctype, body = asyncio.run(importer.safe_get(f"http://shop.test:{port}/", max_bytes=100, accept="text/html"))
+        assert (ctype, body) == ("text/html", b"ok") and answers == ["127.0.0.1", "127.0.0.1"]
+    finally:
+        srv.shutdown()
+
+
 def test_fit_to_schema_keeps_valid_values_and_lists_gaps() -> None:
     f = assistant.fit_to_schema({"area_m2": "95", "bedrooms": 2, "furnishing": "I mobiluar plotësisht",
                                  "has_elevator": "po", "rooms": 3, "condition": "like new-ish"},
