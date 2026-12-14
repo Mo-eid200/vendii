@@ -256,6 +256,15 @@ async def update_business(ctx: RequestContext, patch: BusinessPatch) -> dict[str
                     not domain_matches(row.get("email_domain") or "", website_domain(fields["website"])):
                 await db.execute(conn, "UPDATE identity.organizations SET domain_verified_at = NULL WHERE id = :id",
                                  {"id": row["id"]})
+            # Staff verified this business under its name, number and kind: changing any of them needs a new check,
+            # or a verified badge could be carried over to a different (or impersonated) name.
+            identity_changed = [k for k in ("legal_name", "trade_name", "registration_number", "kind")
+                                if k in fields and fields[k] != row.get(k)]
+            if identity_changed and row.get("verified_at"):
+                await db.execute(conn, "UPDATE identity.organizations SET verified_at = NULL WHERE id = :id",
+                                 {"id": row["id"]})
+                await audit(conn, ctx, action="organization.verification_reset", target_type="organization",
+                            target_id=row["id"], after={"changed": identity_changed})
             if "trade_name" in fields or "legal_name" in fields:
                 name = fields.get("trade_name") or row["trade_name"] or fields.get("legal_name") or row["legal_name"]
                 await db.execute(conn, "UPDATE identity.accounts SET display_name = :n WHERE id = :a",

@@ -126,3 +126,15 @@ def test_a_business_needs_its_logo(s) -> None:
     with pytest.raises(ValidationFailed) as err:
         run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(legal_name="No Logo Shpk")))
     assert err.value.code == "logo_required"
+
+
+def test_renaming_a_verified_business_needs_a_new_check(s) -> None:
+    biz = _open(s)
+    s.run(f"UPDATE identity.organizations SET verified_at = now() WHERE id = "
+          f"(SELECT organization_id FROM identity.accounts WHERE id = '{biz.actor.account_id}')")
+    out = run(business.update_business(biz, business.BusinessPatch(phone="+355691234567")))
+    assert out["verified"] is True  # contact details don't touch the verification
+    out = run(business.update_business(biz, business.BusinessPatch(trade_name="Acme Homes")))
+    assert out["verified"] is True  # same name sent again
+    out = run(business.update_business(biz, business.BusinessPatch(trade_name="Another Bank")))
+    assert out["verified"] is False and out["display_name"] == "Another Bank"
