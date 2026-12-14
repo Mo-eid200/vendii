@@ -194,3 +194,14 @@ def test_chat_files_are_signed_links_and_must_be_finished_uploads(s, monkeypatch
     assert by_kind["image"]["url"] is None
     assert by_kind["image"]["variants"] == {"card_640": f"signed:private/message/{photo}/card_640.webp"}
     assert by_kind["audio"]["url"] == f"signed:private/message/{voice}/original"
+
+
+def test_price_insight_on_a_draft_is_for_its_owner_only(s) -> None:
+    from vendii.core.errors import NotFound
+    from vendii.modules.listing import tools
+
+    run(tools.price_insight(ctx(BUYER, B_ACC), LID))   # a live listing is open to anyone
+    s.run(f"UPDATE listing.listings SET status = 'draft', published_at = NULL WHERE id = '{LID}'")
+    with pytest.raises(NotFound):
+        run(tools.price_insight(ctx(BUYER, B_ACC), LID))
+    run(tools.price_insight(ctx(SELLER, S_ACC), LID))

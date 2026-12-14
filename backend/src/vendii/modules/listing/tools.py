@@ -359,8 +359,9 @@ async def price_insight(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str,
             conn, "SELECT l.id, l.country_code, l.transaction_type, l.attributes, l.price_eur_minor, l.sector_key, "
                   "c.path::text AS cat, loc.path::text AS loc FROM listing.listings l JOIN catalog.categories c "
                   "ON c.id = l.category_id LEFT JOIN geo.locations loc ON loc.id = l.location_id "
-                  "WHERE l.id = :id AND l.deleted_at IS NULL AND l.status IN ('active','reserved','under_offer','draft','paused')",
-            {"id": listing_id})
+                  "WHERE l.id = :id AND l.deleted_at IS NULL AND (l.status IN ('active','reserved','under_offer') "
+                  "OR (l.status IN ('draft','paused') AND l.account_id = :me))",
+            {"id": listing_id, "me": ctx.actor.account_id})
         if r is None:
             raise NotFound("listing not found")
         return await price_insight_for(conn, country=r["country_code"], category_path=r["cat"], tx=r["transaction_type"],
