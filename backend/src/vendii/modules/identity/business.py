@@ -364,6 +364,8 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
 
 async def add_member(ctx: RequestContext, body: MemberIn) -> list[dict[str, Any]]:
     email = body.email.strip().lower()
+    # The answer says whether an e-mail has an account, so cap how many addresses one manager can try.
+    await rate_limit(f"biz_member:user:{ctx.actor.user_id}", limit=20, window_s=24 * 3600)
     async with db.transaction(ctx) as conn:
         row = await _org_of(conn, ctx, manage=True)
         user_id = await db.fetch_val(conn, "SELECT id FROM identity.users WHERE email = :e AND deleted_at IS NULL",
