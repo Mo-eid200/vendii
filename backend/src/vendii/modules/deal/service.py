@@ -129,3 +129,66 @@ async def view(ctx: RequestContext, deal_id: uuid.UUID) -> dict[str, Any]:
                                            "WHERE deal_id = :d ORDER BY created_at", {"d": deal_id})
     return {**deal, "role": role, "available_events": wf.available(deal["state"], role), "history": history,
             "states": sorted(wf.states)}
+
+
+async def confirm_outcome(ctx: RequestContext, deal_id: uuid.UUID, *, done: bool) -> dict[str, Any]:
+    """The marketplace way to close a deal: each side says whether it happened.
+
+    Most deals finish offline (keys handed over, car paid in cash), so the formal workflow is not the only way to
+    complete one. When both the buyer and the seller say "done", the deal completes, the listing is marked sold or
+    rented and reviews open. Either side saying "it fell through" cancels it and puts the listing back up.
+    """
+    from vendii.core.errors import Conflict
+    from vendii.modules.notify.service import notify
+
+    async with db.transaction(ctx) as conn:
+        deal = await db.fetch_one(conn, "SELECT * FROM deal.deals WHERE id = :id FOR UPDATE", {"id": deal_id})
+        if deal is None:
+            raise NotFound("deal not found")
+        role = _role(deal, ctx)
+        if role not in ("buyer", "seller"):
+            raise Forbidden("only the buyer or the seller can confirm the outcome")
+        if deal["outcome"] is not None:
+            raise Conflict("this deal is already closed", code="deal_closed")
+        other = deal["seller_account_id"] if role == "buyer" else deal["buyer_account_id"]
+        link = f"/account/deals/{deal['negotiation_id']}" if deal["negotiation_id"] else "/account/deals"
+        if not done:
+            await db.execute(conn, "UPDATE deal.deals SET state = 'cancelled', outcome = 'cancelled', cancelled_at = now(), "
+                                   "cancelled_by_side = :r, cancel_reason = 'fell_through' WHERE id = :id",
+                             {"r": role, "id": deal_id})
+            await db.execute(conn, "UPDATE listing.listings SET status = 'active' WHERE id = :l "
+                                   "AND status IN ('under_offer','reserved')", {"l": deal["listing_id"]})
+            await _history(conn, ctx, deal, "cancelled", "fell_through")
+            await notify(conn, account_id=other, kind="deal_fell_through", title_key="notify.deal_fell_through",
+                         params={"code": deal["code"]}, link=link)
+            return {"deal_id": deal_id, "outcome": "cancelled", "done_by": []}
+        done_by = sorted({*((deal["terms"] or {}).get("done_by") or []), role})
+        both = {"buyer", "seller"} <= set(done_by)
+        await db.execute(conn, "UPDATE deal.deals SET terms = jsonb_set(terms, '{done_by}', CAST(:d AS jsonb)) WHERE id = :id",
+                         {"d": db.jsonb(done_by), "id": deal_id})
+        if both:
+            await db.execute(conn, "UPDATE deal.deals SET state = 'completed', outcome = 'completed', completed_at = now() "
+                                   "WHERE id = :id", {"id": deal_id})
+            status = "sold" if deal["transaction_type"] == "sale" else "rented"
+            await db.execute(conn, "UPDATE listing.listings SET status = :s WHERE id = :l "
+                                   "AND status IN ('active','under_offer','reserved')", {"s": status, "l": deal["listing_id"]})
+            await _history(conn, ctx, deal, "completed", "both_confirmed_done")
+            for acc in (deal["buyer_account_id"], deal["seller_account_id"]):
+                await notify(conn, account_id=acc, kind="review_invite", title_key="notify.review_invite",
+                             params={"code": deal["code"]}, link=link)
+        else:
+            await audit(conn, ctx, action="deal.confirm_done", target_type="deal", target_id=deal_id, after={"side": role})
+            await notify(conn, account_id=other, kind="deal_confirm_done", title_key="notify.deal_confirm_done",
+                         params={"code": deal["code"]}, link=link, dedupe_window_s=86400)
+    return {"deal_id": deal_id, "outcome": "completed" if both else None, "done_by": done_by}
+
+
+async def _history(conn: AsyncConnection, ctx: RequestContext, deal: dict[str, Any], to_state: str, event: str) -> None:
+    await db.execute(conn, "INSERT INTO deal.state_history (deal_id, from_state, to_state, event, actor_account_id, actor_kind) "
+                           "VALUES (:d, :f, :t, :e, :a, :k)",
+                     {"d": deal["id"], "f": deal["state"], "t": to_state, "e": event, "a": ctx.actor.account_id,
+                      "k": ctx.actor.kind})
+    await audit(conn, ctx, action=f"deal.{event}", target_type="deal", target_id=deal["id"],
+                before={"state": deal["state"]}, after={"state": to_state})
+    await emit(conn, ctx, event_type="deal.state_changed", aggregate_type="deal", aggregate_id=deal["id"],
+               payload={"from": deal["state"], "to": to_state, "event": event})

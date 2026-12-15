@@ -346,7 +346,12 @@
     "plan_ending": "Il tuo piano scade a breve — aggiungi un mese per mantenerlo",
     "plan_ended": "Il tuo piano è scaduto; sei sul piano gratuito",
     "listing_published": "Grazie: “{title}” è online per {days} giorni",
-    "listing_in_review": "“{title}” attende un breve controllo prima di andare online"
+    "listing_in_review": "“{title}” attende un breve controllo prima di andare online",
+    "review_received": "Hai ricevuto una recensione per l'affare {code}. Scrivi la tua per vederla",
+    "review_published": "Una nuova recensione sul tuo profilo ({code})",
+    "review_invite": "L'affare {code} è concluso. Lascia una recensione",
+    "deal_confirm_done": "L'altra parte dice che l'affare {code} è concluso. Conferma",
+    "deal_fell_through": "L'affare {code} è stato segnato come non concluso"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1054,5 +1059,53 @@
       "complained": "Segnalazione spam",
       "manual": "Manuale"
     }
+  },
+  "reviews": {
+    "error": "Qualcosa è andato storto. Riprova.",
+    "happenedTitle": "L'affare è andato in porto?",
+    "happenedBody": "Quando confermate entrambi, l'affare si chiude, l'annuncio viene segnato come venduto o affittato e potete recensirvi.",
+    "theySaidDone": "{name} dice che l'affare è concluso. Conferma per chiuderlo e lasciarvi una recensione.",
+    "waitingConfirm": "Hai confermato. In attesa di {name}.",
+    "yesDone": "Sì, è concluso",
+    "fellThrough": "Non è andato in porto",
+    "fellThroughConfirm": "Segnare l'affare come non concluso? L'annuncio torna visibile agli altri.",
+    "closedNoReview": "Questo affare non è andato in porto, quindi non c'è nulla da recensire.",
+    "completedTitle": "Affare concluso",
+    "completedBody": "Avete {days} giorni per recensirvi. Le recensioni restano nascoste finché non le scrivete entrambi, così nessuno copia l'altro.",
+    "windowClosed": "Il periodo per recensire questo affare è terminato.",
+    "rateTitle": "Com'è andata con {name}?",
+    "blindNote": "Non vedranno la tua recensione finché non scrivono la loro (o finché non scade il periodo).",
+    "theyReviewed": "{name} ti ha già recensito. Scrivi la tua e saranno pubblicate entrambe.",
+    "overall": "Valutazione complessiva",
+    "bodyHint": "Cosa è andato bene, cosa si poteva fare meglio (facoltativo)",
+    "send": "Pubblica recensione",
+    "yourReviewOf": "La tua recensione di {name}",
+    "pendingNote": "Nascosta finché {name} non ti recensisce, o fino al {date}.",
+    "publishedNote": "Pubblicata sul suo profilo.",
+    "theirReview": "La sua recensione su di te",
+    "yourReply": "La tua risposta",
+    "reply": "Rispondi pubblicamente",
+    "postReply": "Pubblica risposta",
+    "role": {
+      "buyer": "l'acquirente",
+      "seller": "il venditore",
+      "broker": "l'agente"
+    },
+    "publicTitle": "Recensioni",
+    "count": "{count, plural, one {# recensione} other {# recensioni}}",
+    "onlyDeals": "Solo chi ha concluso un affare con {name} può recensirlo.",
+    "starsLabel": "{n} su 5",
+    "someone": "Un cliente",
+    "asRole": {
+      "seller": "come venditore",
+      "buyer": "come acquirente",
+      "broker": "come agente",
+      "host": "come host",
+      "guest": "come ospite",
+      "provider": "come fornitore"
+    },
+    "replyFrom": "Risposta di {name}",
+    "waitingTitle": "{count, plural, one {Un affare concluso attende la tua recensione} other {# affari conclusi attendono la tua recensione}}",
+    "rateNow": "Recensisci"
   }
 }

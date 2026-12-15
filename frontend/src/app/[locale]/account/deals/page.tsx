@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Bot, CheckCircle2, CircleDot, Handshake, Radar } from "lucide-react";
+import { Bot, CheckCircle2, CircleDot, Handshake, Radar, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Segmented } from "@/components/motion/Segmented";
@@ -24,6 +24,9 @@ export default function DealsPage() {
     refetchInterval: 20_000,
   });
   const hunts = useQuery({ queryKey: ["hunts"], queryFn: () => api<Hunt[]>("/v1/me/hunts") });
+  const toReview = useQuery({ queryKey: ["reviews-to-write"],
+    queryFn: () => api<{ items: { id: string; code: string; negotiation_id: string | null; title: string | null }[] }>("/v1/me/reviews/to-write") });
+  const tr = useTranslations("reviews");
   const rows = list.data ?? [];
   const waiting = rows.filter((r) => r.needs_me);
   const open = rows.filter((r) => r.status === "open" && !r.needs_me);
@@ -40,6 +43,21 @@ export default function DealsPage() {
         <Segmented<Role> value={role} onChange={setRole} label={t("title")}
                    options={(["all", "buying", "selling"] as const).map((r) => ({ value: r, label: t(`role.${r}`) }))} />
       </header>
+
+      {(toReview.data?.items.length ?? 0) > 0 && (
+        <section className="appear panel space-y-2 p-5 ring-2 ring-signal/50">
+          <p className="flex items-center gap-2 font-bold"><Star size={18} className="fill-signal text-signal" /> {tr("waitingTitle", { count: toReview.data!.items.length })}</p>
+          <ul className="flex flex-wrap gap-2">
+            {toReview.data!.items.map((d) => (
+              <li key={d.id}>
+                <Link href={d.negotiation_id ? `/account/deals/${d.negotiation_id}` : "/account/deals"} className="chip h-9">
+                  {d.title ?? d.code} · {tr("rateNow")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {waiting.length > 0 && (
         <section aria-labelledby="waiting" className="space-y-3">

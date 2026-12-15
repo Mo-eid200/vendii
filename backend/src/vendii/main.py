@@ -35,6 +35,7 @@ from vendii.modules.negotiation.router import router as negotiation_router
 from vendii.modules.notify.router import router as notify_router
 from vendii.modules.profiles.router import router as profiles_router
 from vendii.modules.promotions.router import router as promotions_router
+from vendii.modules.reputation.router import router as reputation_router
 from vendii.modules.search.router import router as search_router
 from vendii.modules.site.router import router as site_router
 from vendii.modules.trust.router import router as trust_router
@@ -87,7 +88,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware, hsts=settings.is_prod)
 
     for r in (identity_router, geo_router, catalog_router, media_router, listing_router, search_router,
-              messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, promotions_router, adslots_router, billing_router,
+              messaging_router, negotiation_router, notify_router, site_router, trust_router, profiles_router, reputation_router, promotions_router, adslots_router, billing_router,
               integrations_router, jobs_router, marketing_router, pricing_router, inbox_router, admin_router):
         app.include_router(r)
 

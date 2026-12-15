@@ -7,6 +7,7 @@ import { cardSpan } from "@/lib/promo";
 import { MapView } from "@/components/MapView";
 import { RevealContact } from "@/components/listing/ListingExtras";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
+import { ProfileReviews } from "@/components/profile/ProfileReviews";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import type { ListingCard as Card, Profile } from "@/lib/types";
@@ -81,6 +82,9 @@ export default async function ProfilePage({ params, searchParams }: {
           ) : (
             <p className="panel p-8 text-center text-ink-soft">{t("noListings")}</p>
           )}
+          <div className="mt-10">
+            <ProfileReviews handle={p.handle ?? p.id} locale={locale} name={p.name} />
+          </div>
         </section>
 
         <aside className="space-y-4">

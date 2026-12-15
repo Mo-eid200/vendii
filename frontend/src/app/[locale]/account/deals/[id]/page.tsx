@@ -6,6 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { ProblemNote } from "@/components/billing/bits";
+import { DealReviews } from "@/components/deals/DealReviews";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
@@ -83,6 +84,8 @@ export default function NegotiationRoom() {
               <p className="text-sm text-ink-soft">{t("agreedBody")}</p>
             </div>
           )}
+
+          {n.deal_id && <DealReviews dealId={n.deal_id} counterpartName={n.counterpart_name} />}
 
           {n.status === "open" && pending && (
             <ConfirmCard n={n} pending={pending} me={me} money={money}

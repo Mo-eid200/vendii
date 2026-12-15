@@ -108,6 +108,16 @@ async def deal(deal_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
     return await deals.view(ctx, deal_id)
 
 
+class DealOutcome(BaseModel):
+    done: bool
+
+
+@router.post("/v1/deals/{deal_id}/outcome")
+async def deal_outcome(deal_id: uuid.UUID, body: DealOutcome, ctx: UserCtx) -> dict[str, Any]:
+    """Each side says whether the deal happened; both saying yes completes it and opens reviews."""
+    return await deals.confirm_outcome(ctx, deal_id, done=body.done)
+
+
 @router.post("/v1/deals/{deal_id}/events")
 async def deal_event(deal_id: uuid.UUID, body: DealEvent, ctx: UserCtx) -> dict[str, Any]:
     return await deals.fire(ctx, deal_id, body.event)

@@ -594,7 +594,12 @@
     "plan_ending": "Plani juaj mbaron së shpejti — shtoni një muaj për ta mbajtur",
     "plan_ended": "Plani juaj mbaroi; jeni në planin falas",
     "listing_published": "Faleminderit: “{title}” është publik për {days} ditë",
-    "listing_in_review": "“{title}” pret një kontroll të shkurtër para publikimit"
+    "listing_in_review": "“{title}” pret një kontroll të shkurtër para publikimit",
+    "review_received": "Morët një vlerësim për marrëveshjen {code}. Shkruani tuajin për ta parë",
+    "review_published": "Një vlerësim i ri në profilin tuaj ({code})",
+    "review_invite": "Marrëveshja {code} u krye. Lini një vlerësim",
+    "deal_confirm_done": "Pala tjetër thotë se marrëveshja {code} u krye. Konfirmojeni",
+    "deal_fell_through": "Marrëveshja {code} u shënua si e parealizuar"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -2163,5 +2168,53 @@
       "complained": "Ankesë spam",
       "manual": "Manuale"
     }
+  },
+  "reviews": {
+    "error": "Diçka shkoi keq. Provoni sërish.",
+    "happenedTitle": "A u realizua marrëveshja?",
+    "happenedBody": "Kur të dy e konfirmoni, marrëveshja mbyllet, njoftimi shënohet i shitur ose i dhënë me qira dhe mund të vlerësoni njëri-tjetrin.",
+    "theySaidDone": "{name} thotë se marrëveshja u krye. Konfirmojeni për ta mbyllur dhe për të lënë vlerësime.",
+    "waitingConfirm": "E konfirmuat. Në pritje të {name}.",
+    "yesDone": "Po, u krye",
+    "fellThrough": "Nuk u realizua",
+    "fellThroughConfirm": "Ta shënojmë si të parealizuar? Njoftimi rikthehet për të tjerët.",
+    "closedNoReview": "Kjo marrëveshje nuk u realizua, ndaj nuk ka çfarë të vlerësohet.",
+    "completedTitle": "Marrëveshja u krye",
+    "completedBody": "Keni {days} ditë për të vlerësuar njëri-tjetrin. Vlerësimet fshihen derisa të shkruani të dy, që askush të mos kopjojë tjetrin.",
+    "windowClosed": "Afati i vlerësimit për këtë marrëveshje ka mbaruar.",
+    "rateTitle": "Si ishte {name}?",
+    "blindNote": "Nuk do ta shohin vlerësimin tuaj derisa të shkruajnë të tyrin (ose të mbarojë afati).",
+    "theyReviewed": "{name} ju ka vlerësuar tashmë. Shkruani tuajin dhe të dy publikohen.",
+    "overall": "Vlerësimi i përgjithshëm",
+    "bodyHint": "Çfarë shkoi mirë, çfarë mund të ishte më mirë (opsionale)",
+    "send": "Publiko vlerësimin",
+    "yourReviewOf": "Vlerësimi juaj për {name}",
+    "pendingNote": "I fshehur derisa {name} t'ju vlerësojë, ose më {date}.",
+    "publishedNote": "U publikua në profilin e tyre.",
+    "theirReview": "Vlerësimi i tyre për ju",
+    "yourReply": "Përgjigja juaj",
+    "reply": "Përgjigju publikisht",
+    "postReply": "Publiko përgjigjen",
+    "role": {
+      "buyer": "blerësi",
+      "seller": "shitësi",
+      "broker": "agjenti"
+    },
+    "publicTitle": "Vlerësimet",
+    "count": "{count, plural, one {# vlerësim} other {# vlerësime}}",
+    "onlyDeals": "Vetëm ata që kryen një marrëveshje me {name} mund ta vlerësojnë.",
+    "starsLabel": "{n} nga 5",
+    "someone": "Një klient",
+    "asRole": {
+      "seller": "si shitës",
+      "buyer": "si blerës",
+      "broker": "si agjent",
+      "host": "si mikpritës",
+      "guest": "si mysafir",
+      "provider": "si ofrues"
+    },
+    "replyFrom": "Përgjigje nga {name}",
+    "waitingTitle": "{count, plural, one {Një marrëveshje e kryer pret vlerësimin tuaj} other {# marrëveshje të kryera presin vlerësimin tuaj}}",
+    "rateNow": "Vlerëso"
   }
 }

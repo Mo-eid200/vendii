@@ -594,7 +594,12 @@
     "plan_ending": "باقتك تنتهي قريبًا — أضف شهرًا للاحتفاظ بها",
     "plan_ended": "انتهت باقتك وعدت إلى الباقة المجانية",
     "listing_published": "شكرًا لإعلانك معنا: «{title}» منشور لمدة {days} يوم",
-    "listing_in_review": "«{title}» بانتظار مراجعة سريعة قبل النشر"
+    "listing_in_review": "«{title}» بانتظار مراجعة سريعة قبل النشر",
+    "review_received": "وصلك تقييم على الصفقة {code}. اكتب تقييمك لتراه",
+    "review_published": "تقييم جديد على ملفك ({code})",
+    "review_invite": "تمت الصفقة {code}. اترك تقييمًا",
+    "deal_confirm_done": "الطرف الآخر يقول إن الصفقة {code} تمت. أكّدها",
+    "deal_fell_through": "تم تعليم الصفقة {code} بأنها لم تتم"
   },
   "sectors": {
     "real_estate": "عقارات",
@@ -2297,5 +2302,53 @@
       "complained": "بلاغ سبام",
       "manual": "يدوي"
     }
+  },
+  "reviews": {
+    "error": "حدث خطأ. حاول مرة أخرى.",
+    "happenedTitle": "هل تمت الصفقة؟",
+    "happenedBody": "عندما تؤكدان أنتما الاثنان، تُغلق الصفقة ويُعلَّم الإعلان كمُباع أو مؤجَّر، ويمكنكما تقييم بعضكما.",
+    "theySaidDone": "{name} يقول إن الصفقة تمت. أكّد لإغلاق الصفقة وترك تقييم متبادل.",
+    "waitingConfirm": "أكّدتَ. بانتظار {name}.",
+    "yesDone": "نعم، تمت",
+    "fellThrough": "لم تتم",
+    "fellThroughConfirm": "تعليم الصفقة بأنها لم تتم؟ سيعود الإعلان متاحًا للآخرين.",
+    "closedNoReview": "هذه الصفقة لم تتم، فلا يوجد ما يُقيَّم.",
+    "completedTitle": "تمت الصفقة",
+    "completedBody": "أمامكما {days} يومًا لتقييم بعضكما. التقييمات تبقى مخفية حتى يكتب الطرفان، حتى لا ينسخ أحد الآخر.",
+    "windowClosed": "انتهت مدة التقييم لهذه الصفقة.",
+    "rateTitle": "كيف كانت تجربتك مع {name}؟",
+    "blindNote": "لن يرى تقييمك حتى يكتب تقييمه (أو تنتهي المدة).",
+    "theyReviewed": "{name} قيّمك بالفعل. اكتب تقييمك ويُنشر الاثنان.",
+    "overall": "التقييم العام",
+    "bodyHint": "ما الذي سار جيدًا وما الذي يمكن تحسينه (اختياري)",
+    "send": "نشر التقييم",
+    "yourReviewOf": "تقييمك لـ {name}",
+    "pendingNote": "مخفي حتى يقيّمك {name}، أو حتى {date}.",
+    "publishedNote": "نُشر على ملفه.",
+    "theirReview": "تقييمه لك",
+    "yourReply": "ردّك",
+    "reply": "رد علني",
+    "postReply": "نشر الرد",
+    "role": {
+      "buyer": "المشتري",
+      "seller": "البائع",
+      "broker": "الوسيط"
+    },
+    "publicTitle": "التقييمات",
+    "count": "{count, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييمًا} other {# تقييم}}",
+    "onlyDeals": "فقط من أتمّ صفقة مع {name} يمكنه تقييمه.",
+    "starsLabel": "{n} من 5",
+    "someone": "عميل",
+    "asRole": {
+      "seller": "كبائع",
+      "buyer": "كمشترٍ",
+      "broker": "كوسيط",
+      "host": "كمضيف",
+      "guest": "كضيف",
+      "provider": "كمقدّم خدمة"
+    },
+    "replyFrom": "رد {name}",
+    "waitingTitle": "{count, plural, one {صفقة مكتملة بانتظار تقييمك} other {# صفقات مكتملة بانتظار تقييمك}}",
+    "rateNow": "قيّم"
   }
 }

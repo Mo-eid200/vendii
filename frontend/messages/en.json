@@ -594,7 +594,12 @@
     "plan_ending": "Your plan ends soon — add a month to keep it",
     "plan_ended": "Your plan ended; you are on the free plan",
     "listing_published": "Thanks for listing with us: “{title}” is live for {days} days",
-    "listing_in_review": "“{title}” is waiting for a quick check before it goes live"
+    "listing_in_review": "“{title}” is waiting for a quick check before it goes live",
+    "review_received": "You got a review on deal {code}. Write yours to see it",
+    "review_published": "A new review is on your profile ({code})",
+    "review_invite": "Deal {code} is complete. Leave a review",
+    "deal_confirm_done": "The other side says deal {code} is done. Confirm it",
+    "deal_fell_through": "Deal {code} was marked as fallen through"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -2297,5 +2302,53 @@
       "complained": "Spam complaint",
       "manual": "Manual"
     }
+  },
+  "reviews": {
+    "error": "Something went wrong. Try again.",
+    "happenedTitle": "Did the deal happen?",
+    "happenedBody": "Once you both confirm, the deal closes, the listing is marked sold or rented, and you can review each other.",
+    "theySaidDone": "{name} says the deal is done. Confirm it to close the deal and leave each other a review.",
+    "waitingConfirm": "You confirmed. Waiting for {name}.",
+    "yesDone": "Yes, it's done",
+    "fellThrough": "It fell through",
+    "fellThroughConfirm": "Mark this deal as fallen through? The listing goes back up for others.",
+    "closedNoReview": "This deal didn't go ahead, so there is nothing to review.",
+    "completedTitle": "Deal completed",
+    "completedBody": "You have {days} days to review each other. Reviews stay hidden until you both write one, so nobody copies the other.",
+    "windowClosed": "The review window for this deal has closed.",
+    "rateTitle": "How was {name}?",
+    "blindNote": "They won't see your review until they write theirs (or the window closes).",
+    "theyReviewed": "{name} already reviewed you. Write yours and both go public.",
+    "overall": "Overall rating",
+    "bodyHint": "What went well, what could be better (optional)",
+    "send": "Publish review",
+    "yourReviewOf": "Your review of {name}",
+    "pendingNote": "Hidden until {name} reviews you, or on {date}.",
+    "publishedNote": "Published on their profile.",
+    "theirReview": "Their review of you",
+    "yourReply": "Your reply",
+    "reply": "Reply publicly",
+    "postReply": "Post reply",
+    "role": {
+      "buyer": "the buyer",
+      "seller": "the seller",
+      "broker": "the agent"
+    },
+    "publicTitle": "Reviews",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "onlyDeals": "Only people who completed a deal with {name} can review them.",
+    "starsLabel": "{n} out of 5",
+    "someone": "A customer",
+    "asRole": {
+      "seller": "as seller",
+      "buyer": "as buyer",
+      "broker": "as agent",
+      "host": "as host",
+      "guest": "as guest",
+      "provider": "as provider"
+    },
+    "replyFrom": "Reply from {name}",
+    "waitingTitle": "{count, plural, one {A completed deal is waiting for your review} other {# completed deals are waiting for your review}}",
+    "rateNow": "Rate"
   }
 }
