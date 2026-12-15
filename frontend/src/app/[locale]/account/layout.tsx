@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -21,6 +21,7 @@ const PERSONAL: NavItem[] = [
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
   { href: "/account/plan", key: "plan", icon: CreditCard },
+  { href: "/account/invoices", key: "invoices", icon: ReceiptText },
   { href: "/account/profile", key: "profile", icon: UserRound },
   { href: "/account/verification", key: "verification", icon: BadgeCheck },
   { href: "/account/security", key: "security", icon: ShieldCheck },
@@ -40,6 +41,7 @@ const BUSINESS: NavItem[] = [
   { href: "/account/workspace", key: "workspace", icon: Briefcase },
   { href: "/account/marketing", key: "marketing", icon: Megaphone },
   { href: "/account/plan", key: "businessPlan", icon: CreditCard, manage: true },
+  { href: "/account/invoices", key: "invoices", icon: ReceiptText, manage: true },
 ];
 
 /** Dashboard: one sign-in, two modes (personal / business), and the platform console for staff. */

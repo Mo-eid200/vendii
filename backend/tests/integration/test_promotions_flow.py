@@ -252,3 +252,54 @@ def test_money_for_a_closed_order_is_held_for_a_refund(s) -> None:
                   None)[0]
     assert pay == {"status": "captured", "nr": "true"}
     assert s.query(f"SELECT count(*) AS n FROM ads.boosts WHERE listing_id = '{LID}'", None)[0]["n"] == 0
+
+
+def _paid_order(s, provider: str = "2checkout") -> dict:
+    me = ctx(SELLER, SELLER_ACC)
+    out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    run(service.pay_test(SETTINGS, me, out["order_id"]))
+    s.run(f"UPDATE payment.payments SET provider = '{provider}' WHERE ref_id = '{out['order_id']}'")
+    return out
+
+
+def _one(s, sql: str) -> dict:
+    row = s.query(sql, None)[0]
+    return {k: (json.loads(v) if k in {"seller", "buyer", "lines"} and isinstance(v, str) else v) for k, v in row.items()}
+
+
+async def _tick():
+    from vendii.core import db
+    from vendii.modules.billing import invoices
+
+    async with db.engine().begin() as conn:
+        return await invoices.tick(conn)
+
+
+def test_a_paid_order_gets_one_numbered_invoice_that_adds_up(s, monkeypatch) -> None:
+    from vendii.modules.billing import invoices
+
+    monkeypatch.setattr(invoices, "email_new", lambda *a, **k: asyncio.sleep(0))
+    out = _paid_order(s)
+    assert run(_tick()) == 1 and run(_tick()) == 0          # once
+    inv = _one(s, f"SELECT * FROM payment.invoices WHERE ref_id = '{out['order_id']}'")
+    assert inv["number"].startswith("VND-") and inv["number"].endswith("-000001") and inv["kind"] == "invoice"
+    assert inv["subtotal"] - inv["discount"] == inv["total"] and inv["net"] + inv["vat_amount"] == inv["total"]
+    assert float(inv["vat_pct"]) == 20 and inv["vat_amount"] == inv["total"] - round(inv["total"] * 100 / 120)
+    assert inv["seller"]["name"] and inv["buyer"]["name"]
+
+
+def test_a_refund_gets_a_credit_note_and_test_payments_stay_out_of_the_series(s, monkeypatch) -> None:
+    from vendii.modules.billing import invoices
+
+    monkeypatch.setattr(invoices, "email_new", lambda *a, **k: asyncio.sleep(0))
+    out = _paid_order(s)
+    run(_tick())
+    s.run(f"UPDATE payment.payments SET status = 'refunded' WHERE ref_id = '{out['order_id']}'")
+    run(_tick())
+    cn = _one(s, f"SELECT * FROM payment.invoices WHERE ref_id = '{out['order_id']}' AND kind = 'credit_note'")
+    inv = _one(s, f"SELECT * FROM payment.invoices WHERE ref_id = '{out['order_id']}' AND kind = 'invoice'")
+    assert cn["number"].startswith("VCN-") and cn["total"] == -inv["total"] and cn["credit_for"] == inv["id"]
+    test_out = _paid_order(s, provider="test")
+    run(_tick())
+    t = _one(s, f"SELECT number, test FROM payment.invoices WHERE ref_id = '{test_out['order_id']}'")
+    assert t["test"] and t["number"].startswith("TEST-")

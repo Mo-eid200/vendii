@@ -720,7 +720,9 @@
       "marketing": "Porositë e banerave dhe rrjeteve sociale",
       "catalog": "Seksionet, kategoritë dhe fushat",
       "countries": "Ku është i hapur VENDII",
-      "data": "Çdo tabelë e platformës, për ndryshime të avancuara"
+      "data": "Çdo tabelë e platformës, për ndryshime të avancuara",
+      "invoices": "Të gjitha faturat dhe notat e kreditit, totalet mujore",
+      "email": "Çfarë dërguam dhe nëse arriti"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -734,7 +736,9 @@
       "howToFix": "Puna në sfond është fikur në server: vendosni VENDII_EMBEDDED_WORKER=true në Cloud Run (dhe në .env lokal).",
       "reindex": "Rifresko kërkimin",
       "reindexed": "Kërkimi u rifreskua: {n} njoftime publike."
-    }
+    },
+    "invoicesNav": "Faturat",
+    "emailNav": "Email"
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -951,7 +955,8 @@
       "company": "Biznesi",
       "team": "Ekipi",
       "companyProfile": "Faqja e biznesit",
-      "businessPlan": "Plani i biznesit"
+      "businessPlan": "Plani i biznesit",
+      "invoices": "Faturat"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -2076,5 +2081,86 @@
     "another": "Posto një tjetër",
     "myListings": "Njoftimet e mia",
     "testPaid": "Pagesë provë: nuk u tërhoq asnjë para."
+  },
+  "invoices": {
+    "title": "Faturat",
+    "subtitle": "Për çdo pagesë lëshohet automatikisht një faturë, dhe për çdo rimbursim një notë krediti.",
+    "adminTitle": "Faturat",
+    "adminSubtitle": "Numërim pa boshllëqe; pagesat test mbahen në serinë e tyre TEST.",
+    "invoice": "Faturë",
+    "creditNote": "Notë krediti",
+    "test": "Test",
+    "testDoc": "Pagesë test — nuk është dokument tatimor",
+    "empty": "Ende nuk ka fatura. Shfaqen këtu sapo kalon një pagesë.",
+    "emptyAdmin": "Asnjë faturë nuk përputhet.",
+    "loadFailed": "Faturat nuk u ngarkuan.",
+    "saveFailed": "Të dhënat nuk u ruajtën.",
+    "back": "Të gjitha faturat",
+    "print": "Printo / ruaj PDF",
+    "issued": "Lëshuar",
+    "order": "Porosia",
+    "billedTo": "Faturuar për",
+    "vatNo": "NIPT / TVSH",
+    "description": "Përshkrimi",
+    "qty": "Sasia",
+    "amount": "Shuma",
+    "subtotal": "Nëntotali",
+    "discount": "Zbritje",
+    "net": "Neto (pa TVSH)",
+    "vat": "TVSH {pct}%",
+    "vatShort": "TVSH",
+    "total": "Totali",
+    "paidFooter": "Paguar plotësisht. Faleminderit që përdorni VENDII.",
+    "creditFooter": "Kjo notë krediti anulon shumën e rimbursuar në faturën origjinale.",
+    "vatIncluded": "Çmimet përfshijnë TVSH-në.",
+    "details": "Të dhënat e faturimit",
+    "detailsHint": "Shtypen në faturat e ardhshme. Lëreni bosh për të përdorur emrin e profilit.",
+    "detailsNote": "Faturat e lëshuara ruajnë të dhënat me të cilat u lëshuan.",
+    "save": "Ruaj",
+    "saved": "U ruajt",
+    "field": {
+      "legal_name": "Emri ose kompania",
+      "vat_number": "Numri NIPT",
+      "address": "Adresa",
+      "city": "Qyteti",
+      "country_code": "Kodi i shtetit (p.sh. AL)",
+      "email": "Email për faturat"
+    },
+    "thisMonth": "Këtë muaj",
+    "monthLine": "TVSH {vat} · {invoices} fatura · {credits} nota krediti",
+    "searchHint": "Numri, emri, emaili ose kodi i porosisë",
+    "showTest": "Shfaq pagesat test",
+    "number": "Numri"
+  },
+  "emailLog": {
+    "title": "Email",
+    "subtitle": "Çdo email që dërgoi platforma dhe çfarë tha serveri marrës. Përditësohet çdo 30 sekonda.",
+    "last7": "7 ditët e fundit",
+    "searchHint": "Adresa, subjekti ose lloji",
+    "loadFailed": "Regjistri i emailit nuk u ngarkua.",
+    "empty": "Ende asgjë.",
+    "to": "Për",
+    "subject": "Subjekti",
+    "statusCol": "Gjendja",
+    "when": "Përditësuar",
+    "status": {
+      "sent": "Dërguar",
+      "delivered": "Dorëzuar",
+      "delayed": "Vonuar",
+      "bounced": "Kthyer",
+      "complained": "Shënuar spam",
+      "failed": "Dështoi",
+      "suppressed": "Nuk u dërgua"
+    },
+    "suppressedTitle": "Adresat ku ndalëm së shkruari",
+    "suppressedHint": "Pas një kthimi të përhershëm ose ankese spam ndalojmë dërgimin, përveç kodeve të hyrjes. Hiqeni një adresë vetëm nëse personi e kërkon.",
+    "noneSuppressed": "Asnjë.",
+    "unsuppress": "Lejo sërish",
+    "unsuppressConfirm": "Të fillojmë sërish dërgimin te {email}?",
+    "reason": {
+      "bounced": "Kthyer",
+      "complained": "Ankesë spam",
+      "manual": "Manuale"
+    }
   }
 }

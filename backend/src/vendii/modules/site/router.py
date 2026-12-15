@@ -108,3 +108,24 @@ async def homepage(request: Request, ctx: Ctx, settings: SettingsDep, response: 
             out.append(block)
     response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
     return {"sections": out}
+
+
+@router.get("/v1/site/sitemap", include_in_schema=False)
+async def sitemap(response: Response) -> dict[str, Any]:
+    """What search engines should find: every live listing (grouped items once), sellers with live listings,
+    and the sectors. The website turns it into sitemap.xml with every language."""
+    async with db.read_only() as conn:
+        listings = await db.fetch_all(conn, """
+            SELECT l.public_code AS code, greatest(l.updated_at, l.published_at) AS updated_at
+              FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id
+             WHERE d.status = 'active' AND d.group_lead
+             ORDER BY l.published_at DESC NULLS LAST LIMIT 40000""")
+        sellers = await db.fetch_all(conn, """
+            SELECT coalesce(a.handle, a.id::text) AS handle, max(l.updated_at) AS updated_at
+              FROM identity.accounts a JOIN listing.listings l ON l.account_id = a.id
+             WHERE l.status = 'active' AND l.deleted_at IS NULL AND a.status <> 'closed'
+             GROUP BY a.id ORDER BY max(l.updated_at) DESC LIMIT 5000""")
+        sectors = await db.fetch_all(conn, "SELECT key FROM catalog.sectors WHERE is_active ORDER BY sort_order")
+    response.headers["Cache-Control"] = "public, max-age=900"
+    return {"listings": [dict(r) for r in listings], "sellers": [dict(r) for r in sellers],
+            "sectors": [r["key"] for r in sectors]}

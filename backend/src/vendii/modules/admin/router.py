@@ -52,6 +52,40 @@ async def dashboard(ctx: Staff) -> dict[str, Any]:
     return await service.dashboard(ctx)
 
 
+@router.get("/invoices")
+async def admin_invoices(ctx: Staff, q: str | None = None, test: bool = False) -> dict[str, Any]:
+    """Every invoice and credit note, newest first, with this month's totals (test payments left out)."""
+    from vendii.modules.billing import invoices
+
+    service._require(ctx, "finance.read")
+    return await invoices.staff_list(ctx, q=q, include_test=test)
+
+
+@router.get("/invoices/{invoice_id}")
+async def admin_invoice(invoice_id: uuid.UUID, ctx: Staff) -> dict[str, Any]:
+    from vendii.modules.billing import invoices
+
+    service._require(ctx, "finance.read")
+    return await invoices.one(ctx, invoice_id, staff=True)
+
+
+@router.get("/email-log")
+async def admin_email_log(ctx: Staff, q: str | None = None, status: str | None = None) -> dict[str, Any]:
+    """Every email the platform sent and what became of it; addresses we stopped writing to."""
+    from vendii.modules.notify import email_log
+
+    service._require(ctx, "system.read")
+    return await email_log.staff_view(q=q, status=status)
+
+
+@router.delete("/email-suppressions/{email}")
+async def admin_unsuppress(email: str, ctx: Staff) -> dict[str, Any]:
+    from vendii.modules.notify import email_log
+
+    service._require(ctx, "settings.write")
+    return await email_log.unsuppress(ctx, email)
+
+
 @router.post("/system/reindex")
 async def system_reindex(ctx: Staff) -> dict[str, Any]:
     """Rebuild every live listing's search card (home rows, sections, search) in one go."""

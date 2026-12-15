@@ -821,7 +821,9 @@
       "marketing": "Banner and social media orders",
       "catalog": "Sections, categories and their fields",
       "countries": "Where VENDII is open",
-      "data": "Every table behind the platform, for advanced edits"
+      "data": "Every table behind the platform, for advanced edits",
+      "invoices": "Every invoice and credit note, monthly totals",
+      "email": "What we sent and whether it arrived"
     },
     "system": {
       "ok": "Everything is running",
@@ -835,7 +837,9 @@
       "howToFix": "The worker is off on the server: set VENDII_EMBEDDED_WORKER=true on Cloud Run (and in your local .env).",
       "reindex": "Refresh search now",
       "reindexed": "Search refreshed: {n} live listings."
-    }
+    },
+    "invoicesNav": "Invoices",
+    "emailNav": "Email"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -1052,7 +1056,8 @@
       "company": "Company",
       "team": "Team",
       "companyProfile": "Company profile",
-      "businessPlan": "Business plan"
+      "businessPlan": "Business plan",
+      "invoices": "Invoices"
     },
     "kpi": {
       "active": "Live listings",
@@ -2210,5 +2215,86 @@
     "another": "Post another",
     "myListings": "My listings",
     "testPaid": "Test payment: no money was charged."
+  },
+  "invoices": {
+    "title": "Invoices",
+    "subtitle": "An invoice is issued automatically for every payment, and a credit note for every refund.",
+    "adminTitle": "Invoices",
+    "adminSubtitle": "Numbered without gaps; test payments are kept in their own TEST series.",
+    "invoice": "Invoice",
+    "creditNote": "Credit note",
+    "test": "Test",
+    "testDoc": "Test payment — not a tax document",
+    "empty": "No invoices yet. They appear here as soon as a payment goes through.",
+    "emptyAdmin": "No invoices match.",
+    "loadFailed": "Could not load invoices.",
+    "saveFailed": "Could not save the details.",
+    "back": "All invoices",
+    "print": "Print / save PDF",
+    "issued": "Issued",
+    "order": "Order",
+    "billedTo": "Billed to",
+    "vatNo": "VAT / NIPT",
+    "description": "Description",
+    "qty": "Qty",
+    "amount": "Amount",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "net": "Net (excl. VAT)",
+    "vat": "VAT {pct}%",
+    "vatShort": "VAT",
+    "total": "Total",
+    "paidFooter": "Paid in full. Thank you for using VENDII.",
+    "creditFooter": "This credit note cancels the amount refunded on the original invoice.",
+    "vatIncluded": "Prices include VAT.",
+    "details": "Billing details",
+    "detailsHint": "Printed on your next invoices. Leave blank to use your profile name.",
+    "detailsNote": "Invoices already issued keep the details they were issued with.",
+    "save": "Save",
+    "saved": "Saved",
+    "field": {
+      "legal_name": "Name or company",
+      "vat_number": "VAT / NIPT number",
+      "address": "Address",
+      "city": "City",
+      "country_code": "Country code (e.g. AL)",
+      "email": "Email for invoices"
+    },
+    "thisMonth": "This month",
+    "monthLine": "VAT {vat} · {invoices} invoices · {credits} credit notes",
+    "searchHint": "Number, name, email or order code",
+    "showTest": "Show test payments",
+    "number": "Number"
+  },
+  "emailLog": {
+    "title": "Email",
+    "subtitle": "Every email the platform sent and what the receiving server said. Updates every 30 seconds.",
+    "last7": "last 7 days",
+    "searchHint": "Address, subject or type",
+    "loadFailed": "Could not load the email log.",
+    "empty": "Nothing here yet.",
+    "to": "To",
+    "subject": "Subject",
+    "statusCol": "Status",
+    "when": "Updated",
+    "status": {
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "delayed": "Delayed",
+      "bounced": "Bounced",
+      "complained": "Marked spam",
+      "failed": "Failed",
+      "suppressed": "Not sent"
+    },
+    "suppressedTitle": "Addresses we stopped writing to",
+    "suppressedHint": "After a permanent bounce or a spam complaint we stop sending, except sign-in codes. Remove an address only if the person asks.",
+    "noneSuppressed": "None.",
+    "unsuppress": "Allow again",
+    "unsuppressConfirm": "Start sending to {email} again?",
+    "reason": {
+      "bounced": "Bounced",
+      "complained": "Spam complaint",
+      "manual": "Manual"
+    }
   }
 }

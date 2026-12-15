@@ -88,7 +88,14 @@ async def send_whatsapp_otp(settings: Settings, *, phone: str, code: str, locale
 
 async def send_email(settings: Settings, *, to: str, subject: str, html: str, text: str,
                      tags: dict[str, str] | None = None, idempotency_key: str | None = None) -> None:
+    from vendii.modules.notify import email_log
+
+    kind = (tags or {}).get("kind")
     key = settings.resend_api_key.get_secret_value()
+    if key and await email_log.suppressed(to, kind):
+        # This address bounced for good or reported us as spam: writing again only hurts the domain's reputation.
+        await email_log.record(to, subject, kind, provider_id=None, status="suppressed")
+        return
     if key:
         payload: dict[str, Any] = {"from": settings.mail_from, "to": [to], "subject": subject, "html": html, "text": text}
         if settings.mail_reply_to:
@@ -102,7 +109,13 @@ async def send_email(settings: Settings, *, to: str, subject: str, html: str, te
             res = await client.post(RESEND_URL, json=payload, headers=headers)
         if res.status_code >= 300:
             log.error("resend_failed", status=res.status_code, body=res.text[:300])
+            await email_log.record(to, subject, kind, provider_id=None, status="failed", error=res.text[:300])
             raise ChannelUnavailable("could not send the email")
+        try:
+            provider_id = str(res.json().get("id") or "") or None
+        except ValueError:
+            provider_id = None
+        await email_log.record(to, subject, kind, provider_id=provider_id, status="sent")
         return
     if settings.env not in {"dev", "test"}:
         raise ChannelUnavailable("email is not configured")

@@ -35,8 +35,18 @@ async def inbound(request: Request, settings: SettingsDep) -> dict[str, str]:
         from fastapi import HTTPException
 
         raise HTTPException(status_code=401, detail=str(e)) from e
+    event = json.loads(body or b"{}")
     try:
-        tid = await service.ingest(settings, json.loads(body or b"{}"))
+        # The same webhook carries delivery news about what we sent (delivered, bounced, complained…).
+        from vendii.modules.notify.email_log import delivery_event
+
+        if await delivery_event(event):
+            return {"status": "tracked"}
+    except Exception as e:
+        log.error("email_delivery_event_failed", reason=str(e)[:300])
+        return {"status": "error"}
+    try:
+        tid = await service.ingest(settings, event)
     except Exception as e:  # never make Resend retry forever on our bug: log it
         log.error("inbox_ingest_failed", reason=str(e)[:300])
         return {"status": "error"}

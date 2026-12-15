@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgePercent, ChevronDown, Database, ExternalLink, FolderTree, Globe2, Inbox, KeyRound, LayoutDashboard, Megaphone, Menu, ShieldCheck, X } from "lucide-react";
+import { BadgePercent, ChevronDown, Database, ExternalLink, FolderTree, Globe2, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, ReceiptText, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
@@ -67,10 +67,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { key: "money", items: [
       { href: "/admin/pricing", label: t("pricingNav"), hint: t("hint.pricing"), icon: <BadgePercent size={17} />, show: can("ads.read") },
       { href: "/admin/marketing", label: t("marketingDesk"), hint: t("hint.marketing"), icon: <Megaphone size={17} />, show: can("ads.read") },
+      { href: "/admin/invoices", label: t("invoicesNav"), hint: t("hint.invoices"), icon: <ReceiptText size={17} />, show: can("finance.read") },
     ] },
     { key: "setup", items: [
       { href: "/admin/catalog", label: t("catalogTree"), hint: t("hint.catalog"), icon: <FolderTree size={17} />, show: can("catalog.read") },
       { href: "/admin/countries", label: t("countriesLaunch"), hint: t("hint.countries"), icon: <Globe2 size={17} />, show: can("geo.read") },
+      { href: "/admin/email", label: t("emailNav"), hint: t("hint.email"), icon: <Mail size={17} />, show: can("system.read") },
     ] },
   ];
 

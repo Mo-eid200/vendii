@@ -291,7 +291,8 @@
       "company": "Azienda",
       "team": "Team",
       "companyProfile": "Pagina aziendale",
-      "businessPlan": "Piano aziendale"
+      "businessPlan": "Piano aziendale",
+      "invoices": "Fatture"
     },
     "mode": {
       "label": "Account",
@@ -484,7 +485,13 @@
     "marketingDesk": "Desk marketing",
     "uploadImage": "Carica immagine",
     "uploading": "Caricamento…",
-    "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px)."
+    "uploadFailed": "Caricamento non riuscito. Prova un'altra immagine (JPG, PNG, WebP, HEIC; almeno 200 px).",
+    "invoicesNav": "Fatture",
+    "hint": {
+      "invoices": "Tutte le fatture e note di credito, totali mensili",
+      "email": "Cosa abbiamo inviato e se è arrivato"
+    },
+    "emailNav": "Email"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -965,5 +972,86 @@
   },
   "sellDone": {
     "testPaid": "Pagamento di prova: nessun addebito."
+  },
+  "invoices": {
+    "title": "Fatture",
+    "subtitle": "Per ogni pagamento viene emessa automaticamente una fattura, e per ogni rimborso una nota di credito.",
+    "adminTitle": "Fatture",
+    "adminSubtitle": "Numerazione senza salti; i pagamenti di prova hanno la loro serie TEST.",
+    "invoice": "Fattura",
+    "creditNote": "Nota di credito",
+    "test": "Prova",
+    "testDoc": "Pagamento di prova — non è un documento fiscale",
+    "empty": "Ancora nessuna fattura. Compaiono qui appena un pagamento va a buon fine.",
+    "emptyAdmin": "Nessuna fattura corrisponde.",
+    "loadFailed": "Impossibile caricare le fatture.",
+    "saveFailed": "Impossibile salvare i dati.",
+    "back": "Tutte le fatture",
+    "print": "Stampa / salva PDF",
+    "issued": "Emessa",
+    "order": "Ordine",
+    "billedTo": "Intestata a",
+    "vatNo": "P. IVA / NIPT",
+    "description": "Descrizione",
+    "qty": "Q.tà",
+    "amount": "Importo",
+    "subtotal": "Subtotale",
+    "discount": "Sconto",
+    "net": "Imponibile",
+    "vat": "IVA {pct}%",
+    "vatShort": "IVA",
+    "total": "Totale",
+    "paidFooter": "Pagata per intero. Grazie per usare VENDII.",
+    "creditFooter": "Questa nota di credito storna l'importo rimborsato sulla fattura originale.",
+    "vatIncluded": "I prezzi includono l'IVA.",
+    "details": "Dati di fatturazione",
+    "detailsHint": "Stampati sulle prossime fatture. Lascia vuoto per usare il nome del profilo.",
+    "detailsNote": "Le fatture già emesse mantengono i dati con cui sono state emesse.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "field": {
+      "legal_name": "Nome o azienda",
+      "vat_number": "Partita IVA / NIPT",
+      "address": "Indirizzo",
+      "city": "Città",
+      "country_code": "Codice paese (es. AL)",
+      "email": "Email per le fatture"
+    },
+    "thisMonth": "Questo mese",
+    "monthLine": "IVA {vat} · {invoices} fatture · {credits} note di credito",
+    "searchHint": "Numero, nome, email o codice ordine",
+    "showTest": "Mostra pagamenti di prova",
+    "number": "Numero"
+  },
+  "emailLog": {
+    "title": "Email",
+    "subtitle": "Ogni email inviata dalla piattaforma e cosa ha risposto il server ricevente. Si aggiorna ogni 30 secondi.",
+    "last7": "ultimi 7 giorni",
+    "searchHint": "Indirizzo, oggetto o tipo",
+    "loadFailed": "Impossibile caricare il registro email.",
+    "empty": "Ancora niente.",
+    "to": "A",
+    "subject": "Oggetto",
+    "statusCol": "Stato",
+    "when": "Aggiornato",
+    "status": {
+      "sent": "Inviata",
+      "delivered": "Consegnata",
+      "delayed": "In ritardo",
+      "bounced": "Respinta",
+      "complained": "Segnata come spam",
+      "failed": "Fallita",
+      "suppressed": "Non inviata"
+    },
+    "suppressedTitle": "Indirizzi a cui non scriviamo più",
+    "suppressedHint": "Dopo un rifiuto permanente o una segnalazione spam smettiamo di inviare, tranne i codici di accesso. Rimuovi un indirizzo solo se la persona lo chiede.",
+    "noneSuppressed": "Nessuno.",
+    "unsuppress": "Consenti di nuovo",
+    "unsuppressConfirm": "Riprendere l'invio a {email}?",
+    "reason": {
+      "bounced": "Respinta",
+      "complained": "Segnalazione spam",
+      "manual": "Manuale"
+    }
   }
 }
