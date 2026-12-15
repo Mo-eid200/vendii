@@ -424,7 +424,8 @@
       "cancelled": "Sostituito"
     },
     "photos": "{n} foto per annuncio",
-    "photosUnlimited": "Foto illimitate per annuncio"
+    "photosUnlimited": "Foto illimitate per annuncio",
+    "inclVat": "Prezzo IVA inclusa"
   },
   "pricing": {
     "title": "Comprare e vendere è gratis. Paghi solo il lavoro dell'agente.",
@@ -974,7 +975,8 @@
       "note": "Messaggio al cliente",
       "deliver": "Consegna",
       "open": "Apri ordine"
-    }
+    },
+    "pricesInclVat": "Tutti i prezzi includono l'IVA ({pct}%)."
   },
   "sellDone": {
     "testPaid": "Pagamento di prova: nessun addebito."
@@ -1107,5 +1109,8 @@
     "replyFrom": "Risposta di {name}",
     "waitingTitle": "{count, plural, one {Un affare concluso attende la tua recensione} other {# affari conclusi attendono la tua recensione}}",
     "rateNow": "Recensisci"
+  },
+  "promote": {
+    "vatIncluded": "IVA {pct}% inclusa: {amount}"
   }
 }

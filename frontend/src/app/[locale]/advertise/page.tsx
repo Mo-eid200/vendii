@@ -14,7 +14,7 @@ interface Size { w: number; h: number }
 interface Plan { key: string; days: number; price: number; currency: string }
 interface Placement { key: string; page: string; format: string; sizes: { desktop: Size; mobile: Size }; name: string; rotation: number; plans: Plan[] }
 interface Service { key: string; kind: "design" | "social"; name: string; description: string; includes: string[]; channels: string[]; price: number; currency: string; delivery_hours: number; durations: { days: number; price: number; currency: string }[] }
-interface Catalog { placements: Placement[]; services: Service[]; design_hours: number; can_order: boolean; launch: { pct: number; until: string | null } }
+interface Catalog { placements: Placement[]; services: Service[]; design_hours: number; can_order: boolean; launch: { pct: number; until: string | null }; vat?: { pct: number } }
 
 export default function AdvertisePage() {
   return <Suspense fallback={<div className="container-page py-16"><div className="skeleton h-64" /></div>}><Advertise /></Suspense>;
@@ -83,6 +83,7 @@ function Advertise() {
             <Sparkles size={15} /> {t("launchBanner", { pct, date: c?.launch.until ? new Date(c.launch.until).toLocaleDateString(locale) : "" })}
           </p>
         )}
+        {c?.vat && c.vat.pct > 0 ? <p className="mt-3 text-sm text-ink-soft">{t("pricesInclVat", { pct: c.vat.pct })}</p> : null}
         {error && <p className="mt-4 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
       </header>
 

@@ -1558,7 +1558,8 @@
       "ribbons": "Ribbons",
       "flash": "Flash deal",
       "social": "Social media"
-    }
+    },
+    "vatIncluded": "incl. VAT {pct}%: {amount}"
   },
   "legal": {
     "contents": "Contents",
@@ -1880,7 +1881,8 @@
       "cancelled": "Replaced"
     },
     "photos": "{n} photos per listing",
-    "photosUnlimited": "Unlimited photos per listing"
+    "photosUnlimited": "Unlimited photos per listing",
+    "inclVat": "Price includes VAT"
   },
   "pricing": {
     "title": "Free to buy and sell. Pay only for the agent's work.",
@@ -2203,7 +2205,8 @@
       "note": "Message to the customer",
       "deliver": "Deliver",
       "open": "Open order"
-    }
+    },
+    "pricesInclVat": "All prices include VAT ({pct}%)."
   },
   "sellDone": {
     "liveTitle": "Your listing is live",

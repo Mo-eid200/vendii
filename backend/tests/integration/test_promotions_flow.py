@@ -52,6 +52,7 @@ def s(monkeypatch):
     sess = pgsession.Session()
     pgsession.patch_db(sess)
     sess.begin()
+    sess.run("UPDATE admin.settings SET value = '0' WHERE key = 'billing.vat_pct'")  # amounts below are net; VAT has its own tests
     sess.run(f"""
       INSERT INTO identity.users (id, email) VALUES ('{SELLER}', 'seller@p.test'), ('{OTHER}', 'other@p.test');
       INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) VALUES
@@ -279,13 +280,29 @@ def test_a_paid_order_gets_one_numbered_invoice_that_adds_up(s, monkeypatch) -> 
     from vendii.modules.billing import invoices
 
     monkeypatch.setattr(invoices, "email_new", lambda *a, **k: asyncio.sleep(0))
+    s.run("UPDATE admin.settings SET value = '20' WHERE key = 'billing.vat_pct'")
     out = _paid_order(s)
     assert run(_tick()) == 1 and run(_tick()) == 0          # once
     inv = _one(s, f"SELECT * FROM payment.invoices WHERE ref_id = '{out['order_id']}'")
     assert inv["number"].startswith("VND-") and inv["number"].endswith("-000001") and inv["kind"] == "invoice"
-    assert inv["subtotal"] - inv["discount"] == inv["total"] and inv["net"] + inv["vat_amount"] == inv["total"]
-    assert float(inv["vat_pct"]) == 20 and inv["vat_amount"] == inv["total"] - round(inv["total"] * 100 / 120)
+    # Net prices, VAT added on top: lines − discount = net; net + VAT = what was paid.
+    assert inv["subtotal"] - inv["discount"] == inv["net"] and inv["net"] + inv["vat_amount"] == inv["total"]
+    assert float(inv["vat_pct"]) == 20 and inv["vat_amount"] == round(inv["net"] * 20 / 100)
     assert inv["seller"]["name"] and inv["buyer"]["name"]
+
+
+def test_vat_is_added_on_top_of_net_prices_and_shown_in_customer_prices(s) -> None:
+    s.run("UPDATE admin.settings SET value = '20' WHERE key = 'billing.vat_pct'")
+    me = ctx(SELLER, SELLER_ACC)
+    cat = run(service.catalog(me, LID))
+    featured = next(p for p in cat["products"] if p["key"] == "featured")
+    net = int(s.query("SELECT amount FROM ads.product_prices WHERE product_key = 'featured' AND duration_key = '1d' "
+                      "AND sector_key IS NULL AND country_code = 'AL' LIMIT 1", None)[0]["amount"])
+    assert featured["prices"]["1d"] == net + round(net * 0.2) and cat["vat"]["pct"] == 20
+    out = run(service.checkout(SETTINGS, me, LID, [{"product_key": "featured", "duration_key": "1d"}], "ar"))
+    pay = s.query(f"SELECT amount, tax_amount FROM payment.payments WHERE ref_id = '{out['order_id']}'", None)[0]
+    order = s.query(f"SELECT total FROM ads.orders WHERE id = '{out['order_id']}'", None)[0]
+    assert pay["amount"] == order["total"] + pay["tax_amount"] == out["total"] and pay["tax_amount"] == round(order["total"] * 0.2)
 
 
 def test_a_refund_gets_a_credit_note_and_test_payments_stay_out_of_the_series(s, monkeypatch) -> None:

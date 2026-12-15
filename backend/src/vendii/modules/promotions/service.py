@@ -11,6 +11,7 @@ from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from vendii.core.outbox import emit
 from vendii.core.platform_settings import launch_discount, setting, setting_int
+from vendii.modules.billing import vat
 from vendii.modules.promotions import payments, pricing
 from vendii.modules.promotions.service_sql import PROMO_JSON_SQL
 
@@ -61,6 +62,7 @@ async def _offer(conn: AsyncConnection, loc: str, country: str, sector: str) -> 
     max_ribbons = await setting_int(conn, "promotions.max_ribbons", 2)
     flash_pct = await setting_int(conn, "promotions.flash_min_discount_pct", 5)
     launch = await launch_discount(conn, "promotions")
+    terms = await vat.terms(conn)   # prices are stored net; customers see them with VAT (consumer law)
     items = []
     currency = None
     for r in prows:
@@ -68,7 +70,7 @@ async def _offer(conn: AsyncConnection, loc: str, country: str, sector: str) -> 
         for d in drows:
             pr = pricing.best_price(prices, r["key"], d["key"], sector)
             if pr and (not r["allowed_durations"] or d["key"] in r["allowed_durations"]):
-                row_prices[d["key"]] = pr.amount
+                row_prices[d["key"]] = vat.charge(pr.amount, terms).gross
                 currency = currency or pr.currency
         if not row_prices:
             continue
@@ -82,6 +84,7 @@ async def _offer(conn: AsyncConnection, loc: str, country: str, sector: str) -> 
         "products": items,
         "rules": {"max_ribbons": max_ribbons, "flash_min_discount_pct": flash_pct, "bundle_discount_pct": 10},
         "launch": launch,
+        "vat": {"pct": terms.pct, "prices_include_vat": True},
     }
 
 
@@ -148,8 +151,11 @@ def _loc_list(v: dict[str, list[str]] | None, locale: str) -> list[str]:
     return v.get(locale) or v.get("en") or next(iter(v.values()), [])
 
 
-def _quote_out(q: pricing.Quote) -> dict[str, Any]:
+def _quote_out(q: pricing.Quote, v: vat.Vat | None = None) -> dict[str, Any]:
+    """Net amounts (as priced) plus what the customer pays with VAT."""
+    c = vat.charge(q.total, v or vat.Vat(0, False))
     return {"currency": q.currency, "subtotal": q.subtotal, "discount": q.discount, "total": q.total,
+            "net": c.net, "vat_pct": v.pct if v else 0, "vat": c.vat, "to_pay": c.gross,
             "lines": [{"product_key": ln.product_key, "kind": ln.kind, "duration_key": ln.duration_key,
                        "hours": ln.hours, "amount": ln.amount} for ln in q.lines]}
 
@@ -157,7 +163,7 @@ def _quote_out(q: pricing.Quote) -> dict[str, Any]:
 async def quote(ctx: RequestContext, listing_id: uuid.UUID, items: list[dict[str, Any]]) -> dict[str, Any]:
     async with db.transaction(ctx) as conn:
         listing = await _owned_listing(conn, ctx, listing_id)
-        return _quote_out(await _quote(conn, listing, items))
+        return _quote_out(await _quote(conn, listing, items), await vat.terms(conn))
 
 
 async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, items: list[dict[str, Any]],
@@ -181,22 +187,25 @@ async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUI
         if q.total == 0:  # fully discounted or free campaign
             await _capture(conn, order["id"], provider_ref=None)
             return {"order_id": order["id"], "code": order["public_code"], "status": "paid", "redirect_url": None}
+        terms = await vat.terms(conn)
+        c = vat.charge(q.total, terms)
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/listings/{listing_id}/promote"
-        started = await payments.start(settings, provider, actor=ctx.actor, order=dict(order),
+        started = await payments.start(settings, provider, actor=ctx.actor, order={**dict(order), "total": c.gross},
                                        success_url=f"{base}?paid={order['public_code']}",
                                        cancel_url=f"{base}?cancelled={order['public_code']}")
         payment = await db.fetch_one(
             conn, "INSERT INTO payment.payments (purpose, ref_type, ref_id, payer_account_id, amount, currency, provider, "
-                  "provider_ref, status, idempotency_key, metadata) VALUES ('promotion', 'ad_order', :o, :a, :t, :cur, :p, "
-                  ":ref, 'pending', :idem, CAST(:meta AS jsonb)) RETURNING id",
-            {"o": order["id"], "a": listing["account_id"], "t": q.total, "cur": q.currency, "p": started.provider,
-             "ref": started.provider_ref, "idem": f"ad-order-{order['id']}",
-             "meta": json.dumps({"order_code": order["public_code"]})})
+                  "provider_ref, status, idempotency_key, metadata, tax_amount) VALUES ('promotion', 'ad_order', :o, :a, :t, "
+                  ":cur, :p, :ref, 'pending', :idem, CAST(:meta AS jsonb), :tax) RETURNING id",
+            {"o": order["id"], "a": listing["account_id"], "t": c.gross, "cur": q.currency, "p": started.provider,
+             "ref": started.provider_ref, "idem": f"ad-order-{order['id']}", "tax": c.vat,
+             "meta": json.dumps({"order_code": order["public_code"], **c.meta(terms)})})
         assert payment is not None
         await db.execute(conn, "UPDATE ads.orders SET payment_id = :p WHERE id = :o", {"p": payment["id"], "o": order["id"]})
-    return {"order_id": order["id"], "code": order["public_code"], "status": "pending_payment", "total": q.total,
-            "currency": q.currency, "provider": started.provider, "redirect_url": started.redirect_url}
+    return {"order_id": order["id"], "code": order["public_code"], "status": "pending_payment", "total": c.gross,
+            "net": c.net, "vat": c.vat, "vat_pct": terms.pct, "currency": q.currency, "provider": started.provider,
+            "redirect_url": started.redirect_url}
 
 
 async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
@@ -237,8 +246,9 @@ async def handle_stripe_webhook(settings: Settings, payload: bytes, signature_he
     async with db.engine().begin() as conn:
         if not await _first_time(conn, "stripe", str(event.get("id") or obj.get("id"))):
             return {"status": "duplicate"}
-        o = await db.fetch_one(conn, f"SELECT id, {'amount' if kind == 'subscription' else 'total'} AS total, currency "
-                                     f"FROM {settlement.TABLES[kind]} WHERE id = :id FOR UPDATE", {"id": order_id})
+        o = await db.fetch_one(conn, f"SELECT t.id, coalesce((SELECT p.amount FROM payment.payments p WHERE p.id = t.payment_id), "
+                                     f"t.{'amount' if kind == 'subscription' else 'total'}) AS total, t.currency "
+                                     f"FROM {settlement.TABLES[kind]} t WHERE t.id = :id FOR UPDATE", {"id": order_id})
         if o is None:
             return {"status": "unknown_order"}
         if int(obj.get("amount_total") or 0) != int(o["total"]) or str(obj.get("currency", "")).upper() != o["currency"]:
@@ -326,8 +336,9 @@ async def handle_2checkout_ipn(settings: Settings, body: bytes) -> str:
             return receipt
         table = {"promotion": "ads.orders", "marketing": "ads.marketing_orders"}.get(kind, "payment.subscriptions")
         total_col = "amount" if table == "payment.subscriptions" else "total"
-        order = await db.fetch_one(conn, f"SELECT id, {total_col} AS total, currency, payment_id FROM {table} WHERE id = :id",
-                                   {"id": order_uuid})
+        order = await db.fetch_one(conn, f"SELECT t.id, coalesce((SELECT p.amount FROM payment.payments p "
+                                         f"WHERE p.id = t.payment_id), t.{total_col}) AS total, t.currency, t.payment_id "
+                                         f"FROM {table} t WHERE t.id = :id", {"id": order_uuid})
         if order is None:
             return receipt
         if chargeback in {"OPEN", "LOST", "ACCEPTED"} or status == "REFUND":

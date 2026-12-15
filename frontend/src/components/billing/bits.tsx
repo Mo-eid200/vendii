@@ -29,6 +29,7 @@ export function PlanCard({ plan, current, action }: { plan: Plan; current?: bool
           <span className="text-[32px] font-bold leading-none tabular">{price ?? t("free")}</span>
           {price && <span className="text-sm text-ink-soft">{t("perMonth")}</span>}
         </p>
+        {price && plan.vat ? <p className="mt-1 text-xs text-ink-faint">{t("inclVat")}</p> : null}
         {plan.description && <p className="mt-2 text-sm text-ink-soft">{plan.description}</p>}
       </header>
       <ul className="space-y-2 text-sm">

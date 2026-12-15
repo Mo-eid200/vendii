@@ -1424,7 +1424,8 @@
       "ribbons": "Shiritat",
       "flash": "Oferta flash",
       "social": "Rrjetet sociale"
-    }
+    },
+    "vatIncluded": "përfshirë TVSH {pct}%: {amount}"
   },
   "legal": {
     "contents": "Përmbajtja",
@@ -1746,7 +1747,8 @@
       "cancelled": "Zëvendësuar"
     },
     "photos": "{n} foto për njoftim",
-    "photosUnlimited": "Foto të pakufizuara për njoftim"
+    "photosUnlimited": "Foto të pakufizuara për njoftim",
+    "inclVat": "Çmimi përfshin TVSH-në"
   },
   "pricing": {
     "title": "Blerja dhe shitja janë falas. Paguani vetëm punën e agjentit.",
@@ -2069,7 +2071,8 @@
       "note": "Mesazh për klientin",
       "deliver": "Dorëzo",
       "open": "Hap porosinë"
-    }
+    },
+    "pricesInclVat": "Të gjitha çmimet përfshijnë TVSH-në ({pct}%)."
   },
   "sellDone": {
     "liveTitle": "Njoftimi yt është publik",

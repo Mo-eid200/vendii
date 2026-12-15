@@ -137,15 +137,23 @@ async def issue_for_payment(conn: AsyncConnection, payment_id: uuid.UUID) -> uui
         return None
     lines, discount, ref_code = await _lines(conn, p["ref_type"], p["ref_id"])
     total = int(p["amount"])
+    meta = p["metadata"] or {}
+    if "vat" in meta:            # VAT worked out at checkout (added on top of net prices, or taken out of them)
+        vat, vat_pct = int(meta["vat"]), float(meta.get("vat_pct") or 0)
+        net = total - vat
+        lines_are_net = not meta.get("vat_included")
+    else:                        # older payments: prices were final, VAT is inside what was paid
+        vat_pct = float(await setting(conn, "billing.vat_pct", 0) or 0)
+        net, vat, _gross = split_vat(total, vat_pct, included=True)
+        lines_are_net = False
+    goal = net if lines_are_net else total       # what the lines minus the discount must come to
     if not lines:
-        lines = [{"description": p["purpose"].replace("_", " ").capitalize(), "quantity": 1, "amount": total + discount}]
+        lines = [{"description": p["purpose"].replace("_", " ").capitalize(), "quantity": 1, "amount": goal + discount}]
     subtotal = sum(int(ln["amount"]) for ln in lines)
-    if subtotal - discount != total:          # a stale order line never makes an invoice that doesn't add up
-        discount = max(0, subtotal - total)
-        if subtotal - discount != total:
-            lines, subtotal, discount = [{"description": lines[0]["description"], "quantity": 1, "amount": total}], total, 0
-    vat_pct = float(await setting(conn, "billing.vat_pct", 0) or 0)
-    net, vat, _gross = split_vat(total, vat_pct, included=True)  # prices are final: VAT is inside what was paid
+    if subtotal - discount != goal:           # a stale order line never makes an invoice that doesn't add up
+        discount = max(0, subtotal - goal)
+        if subtotal - discount != goal:
+            lines, subtotal, discount = [{"description": lines[0]["description"], "quantity": 1, "amount": goal}], goal, 0
     seller, buyer = await _parties(conn, p["payer_account_id"])
     test = p["provider"] == "test"
     series = str(await setting(conn, "billing.invoice_series", "VND"))

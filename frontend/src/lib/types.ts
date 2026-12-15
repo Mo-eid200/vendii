@@ -417,6 +417,8 @@ export interface PromoteCatalog {
   active: { product_key: string; kind: string; until: string }[];
   rules: { max_ribbons: number; flash_min_discount_pct: number; bundle_discount_pct: number };
   launch?: { pct: number; until: string | null };
+  /** Prices above already include VAT at this rate (they are stored net in the dashboard). */
+  vat?: { pct: number; prices_include_vat: boolean };
   /** The listing's search card, previewed with the options being picked. */
   card?: ListingCard | null;
 }
@@ -509,7 +511,9 @@ export interface Plan {
   name: string;
   description: string;
   audience: "individual" | "organization";
-  price_amount: number;
+  price_amount: number;        // with VAT
+  price_net?: number;
+  vat?: number;
   currency: string;
   interval: "month" | "year";
   is_default: boolean;

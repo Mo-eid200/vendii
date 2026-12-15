@@ -53,6 +53,7 @@ def s(monkeypatch):
     sess = pgsession.Session()
     pgsession.patch_db(sess)
     sess.begin()
+    sess.run("UPDATE admin.settings SET value = '0' WHERE key = 'billing.vat_pct'")  # amounts below are net; VAT has its own tests
     sess.run(f"""
       INSERT INTO identity.users (id, email) VALUES ('{USER}', 'biz@m.test'), ('{PERSON_USER}', 'p@m.test'), ('{STAFF}', 'desk@m.test');
       INSERT INTO identity.organizations (id, kind, legal_name, country_code) VALUES ('{ORG}', 'real_estate_agency', 'Acme Homes', 'AL');

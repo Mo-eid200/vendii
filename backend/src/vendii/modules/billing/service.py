@@ -30,10 +30,14 @@ def _loc(v: dict[str, str] | None, locale: str) -> str:
     return v.get(locale) or v.get("en") or next(iter(v.values()), "")
 
 
-def _plan_out(p: dict[str, Any], locale: str) -> dict[str, Any]:
+def _plan_out(p: dict[str, Any], locale: str, terms: Any = None) -> dict[str, Any]:
+    """A plan as customers see it: the price with VAT (stored net), and the VAT inside it."""
+    from vendii.modules.billing import vat
+
     e = {**quota.FALLBACK, **(p["entitlements"] or {})}
+    c = vat.charge(int(p["price_amount"] or 0), terms or vat.Vat(0, False))
     return {"key": p["key"], "name": _loc(p["name_i18n"], locale), "description": _loc(p.get("description_i18n"), locale),
-            "audience": p["audience"], "price_amount": p["price_amount"], "currency": p["currency"],
+            "audience": p["audience"], "price_amount": c.gross, "price_net": c.net, "vat": c.vat, "currency": p["currency"],
             "interval": p["interval"], "is_default": p["is_default"],
             "agent_negotiations": quota.limit_of({"entitlements": e}, "agent_negotiations"),
             "ai_credits": quota.limit_of({"entitlements": e}, "ai_credits"),
@@ -55,7 +59,10 @@ async def plans(locale: str, audience: str | None = None) -> list[dict[str, Any]
     async with db.read_only() as conn:
         rows = await db.fetch_all(conn, "SELECT * FROM payment.plans WHERE is_active AND (CAST(:a AS text) IS NULL "
                                         "OR audience = :a) ORDER BY sort, price_amount", {"a": audience})
-    return [_plan_out(dict(r), locale) for r in rows]
+        from vendii.modules.billing import vat
+
+        terms = await vat.terms(conn)
+    return [_plan_out(dict(r), locale, terms) for r in rows]
 
 
 async def _account(conn: AsyncConnection, ctx: RequestContext, *, manage: bool) -> dict[str, Any]:
@@ -79,6 +86,9 @@ async def mine(ctx: RequestContext) -> dict[str, Any]:
         u = await quota.usage(conn, acc["id"])
         options = await db.fetch_all(conn, "SELECT * FROM payment.plans WHERE is_active AND audience = :a ORDER BY sort, "
                                            "price_amount", {"a": quota.audience_of(acc["kind"])})
+        from vendii.modules.billing import vat
+
+        terms = await vat.terms(conn)
         history = await db.fetch_all(
             conn, "SELECT s.id, s.public_code, s.plan_key, s.status, s.amount, s.currency, s.current_period_start, "
                   "s.current_period_end, s.cancel_at_period_end, s.created_at, p.provider FROM payment.subscriptions s "
@@ -87,12 +97,12 @@ async def mine(ctx: RequestContext) -> dict[str, Any]:
     plan = u["plan"]
     return {
         "account": {"id": acc["id"], "kind": acc["kind"], "name": acc["display_name"]},
-        "plan": {**_plan_out({**plan, "description_i18n": None, "interval": "month"}, ctx.actor.locale),
+        "plan": {**_plan_out({**plan, "description_i18n": None, "interval": "month"}, ctx.actor.locale, terms),
                  "subscription_id": plan.get("subscription_id"), "status": plan.get("subscription_status"),
                  "renews": False, "ends_at": plan.get("current_period_end"),
                  "cancel_at_period_end": plan.get("cancel_at_period_end")} if plan.get("key") else None,
         "meters": u["meters"], "resets_at": u["resets_at"],
-        "options": [_plan_out(dict(r), ctx.actor.locale) for r in options],
+        "options": [_plan_out(dict(r), ctx.actor.locale, terms) for r in options],
         "history": history,
     }
 
@@ -118,25 +128,30 @@ async def subscribe(settings: Settings, ctx: RequestContext, plan_key: str, loca
                   ":amt, :cur) RETURNING *",
             {"a": acc["id"], "u": ctx.actor.user_id, "p": plan_key, "amt": plan["price_amount"], "cur": plan["currency"]})
         assert sub is not None
+        from vendii.modules.billing import vat
+
+        terms = await vat.terms(conn)
+        c = vat.charge(int(plan["price_amount"]), terms)
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/plan"
         started = await payments.start(
             settings, provider, actor=ctx.actor,
-            order={"id": sub["id"], "currency": plan["currency"], "total": plan["price_amount"], "public_code": sub["public_code"],
+            order={"id": sub["id"], "currency": plan["currency"], "total": c.gross, "public_code": sub["public_code"],
                    "kind": "subscription", "label": f"VENDII {_loc(plan['name_i18n'], 'en')} — 1 month"},
             success_url=f"{base}?paid={sub['public_code']}", cancel_url=f"{base}?cancelled={sub['public_code']}")
         pay_id = await db.fetch_val(
             conn, "INSERT INTO payment.payments (purpose, ref_type, ref_id, payer_account_id, amount, currency, provider, "
-                  "provider_ref, status, idempotency_key, metadata) VALUES ('subscription', 'subscription', :s, :a, :t, :cur, "
-                  ":p, :ref, 'pending', :idem, CAST(:meta AS jsonb)) RETURNING id",
-            {"s": sub["id"], "a": acc["id"], "t": plan["price_amount"], "cur": plan["currency"], "p": started.provider,
-             "ref": started.provider_ref, "idem": f"subscription-{sub['id']}",
-             "meta": db.jsonb({"code": sub["public_code"], "plan": plan_key})})
+                  "provider_ref, status, idempotency_key, metadata, tax_amount) VALUES ('subscription', 'subscription', :s, :a, "
+                  ":t, :cur, :p, :ref, 'pending', :idem, CAST(:meta AS jsonb), :tax) RETURNING id",
+            {"s": sub["id"], "a": acc["id"], "t": c.gross, "cur": plan["currency"], "p": started.provider,
+             "ref": started.provider_ref, "idem": f"subscription-{sub['id']}", "tax": c.vat,
+             "meta": db.jsonb({"code": sub["public_code"], "plan": plan_key, **c.meta(terms)})})
         await db.execute(conn, "UPDATE payment.subscriptions SET payment_id = :p WHERE id = :s", {"p": pay_id, "s": sub["id"]})
         await audit(conn, ctx, action="subscription.checkout", target_type="account", target_id=acc["id"],
                     after={"plan": plan_key, "code": sub["public_code"]})
     return {"subscription_id": sub["id"], "code": sub["public_code"], "status": "pending_payment",
-            "total": plan["price_amount"], "currency": plan["currency"], "provider": started.provider,
+            "total": c.gross, "net": c.net, "vat": c.vat, "vat_pct": terms.pct, "currency": plan["currency"],
+            "provider": started.provider,
             "redirect_url": started.redirect_url}
 
 

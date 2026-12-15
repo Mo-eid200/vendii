@@ -24,7 +24,7 @@ export const EMPTY_SELECTION: PromoSelection = {
   tier: null, tierDur: "7d", ribbons: {}, flashOn: false, flashDur: "3d", flashPrice: "", social: null, socialDur: "7d",
 };
 
-export type PromoOffer = Pick<PromoteCatalog, "currency" | "durations" | "products" | "rules" | "launch" | "payments_open"> & {
+export type PromoOffer = Pick<PromoteCatalog, "currency" | "durations" | "products" | "rules" | "launch" | "payments_open" | "vat"> & {
   active?: PromoteCatalog["active"];
 };
 
@@ -352,6 +352,11 @@ export function PromoSummary({ offer, selection, listingPrice, empty }: {
         <dt className="font-semibold">{t("total")}</dt>
         <dd className="display text-[28px] font-bold tabular">{money(q.total)}</dd>
       </div>
+      {offer.vat && offer.vat.pct > 0 && (
+        <p className="px-3 text-end text-xs text-ink-soft">
+          {t("vatIncluded", { pct: offer.vat.pct, amount: money(q.total - Math.round((q.total * 100) / (100 + offer.vat.pct))) })}
+        </p>
+      )}
     </dl>
   );
 }

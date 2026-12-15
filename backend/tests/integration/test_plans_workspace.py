@@ -72,6 +72,7 @@ def s(monkeypatch):
     sess.pushed = pushed  # type: ignore[attr-defined]
     pgsession.patch_db(sess)
     sess.begin()
+    sess.run("UPDATE admin.settings SET value = '0' WHERE key = 'billing.vat_pct'")  # amounts below are net; VAT has its own tests
     sess.run(f"""
       INSERT INTO identity.users (id, email, email_verified_at, locale) VALUES
         ('{OWNER}', 'owner@p.test', now(), 'sq'), ('{MEMBER}', 'member@p.test', now(), 'ar'),

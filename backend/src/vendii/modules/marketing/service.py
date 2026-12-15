@@ -54,13 +54,20 @@ async def catalog(ctx: RequestContext) -> dict[str, Any]:
         tiers = await db.fetch_all(conn, "SELECT service_key, days, price_amount, currency FROM ads.marketing_service_prices "
                                          "WHERE is_active ORDER BY service_key, days")
         launch = await launch_discount(conn, "marketing")
+        from vendii.modules.billing import vat
+
+        terms = await vat.terms(conn)
+
+    def g(amount: Any) -> int:    # stored net; customers see prices with VAT (consumer law)
+        return vat.charge(int(amount), terms).gross
+
     by_service: dict[str, list[dict[str, Any]]] = {}
     for t in tiers:
-        by_service.setdefault(t["service_key"], []).append({"days": t["days"], "price": t["price_amount"], "currency": t["currency"]})
+        by_service.setdefault(t["service_key"], []).append({"days": t["days"], "price": g(t["price_amount"]), "currency": t["currency"]})
     by_place: dict[str, list[dict[str, Any]]] = {}
     for p in plans:
         by_place.setdefault(p["placement_key"], []).append(
-            {"key": p["key"], "days": p["days"], "price": p["price_amount"], "currency": p["currency"]})
+            {"key": p["key"], "days": p["days"], "price": g(p["price_amount"]), "currency": p["currency"]})
     order = ["home.after_homes", "home.after_vehicles", "search.top", "search.inline", "listing.sidebar", "listing.below_details"]
     placements = sorted(
         ({"key": p["key"], "page": p["page"], "format": p["format"], "sizes": p["sizes"], "name": pick(p["name_i18n"], loc),
@@ -70,10 +77,11 @@ async def catalog(ctx: RequestContext) -> dict[str, Any]:
         "placements": placements,
         "services": [{"key": s["key"], "kind": s["kind"], "name": pick(s["name_i18n"], loc),
                       "description": pick(s["description_i18n"], loc), "includes": _pick_list(s["includes_i18n"], loc),
-                      "channels": s["channels"], "price": s["price_amount"], "currency": s["currency"],
+                      "channels": s["channels"], "price": g(s["price_amount"]), "currency": s["currency"],
                       "delivery_hours": s["delivery_hours"], "durations": by_service.get(s["key"], [])} for s in services],
         "design_hours": design_hours,
         "launch": launch,
+        "vat": {"pct": terms.pct, "prices_include_vat": True},
         "can_order": is_business,
     }
 
@@ -189,22 +197,27 @@ async def create_order(settings: Settings, ctx: RequestContext, body: dict[str, 
             await capture(conn, settings, order["id"], provider_ref=None)
             return {"order_id": order["id"], "code": order["public_code"], "status": "paid", "redirect_url": None}
 
+        from vendii.modules.billing import vat
+
+        terms = await vat.terms(conn)
+        c = vat.charge(total, terms)
         provider = str(await setting(conn, "payments.provider", "test"))
         base = f"{settings.public_web_url.rstrip('/')}/{locale}/account/marketing/{order['id']}"
         started = await payments.start(settings, provider, actor=ctx.actor,
-                                       order={**dict(order), "kind": "marketing", "label": label},
+                                       order={**dict(order), "total": c.gross, "kind": "marketing", "label": label},
                                        success_url=f"{base}?paid=1", cancel_url=f"{base}?cancelled=1")
         payment = await db.fetch_one(
             conn, "INSERT INTO payment.payments (purpose, ref_type, ref_id, payer_account_id, amount, currency, provider, "
-                  "provider_ref, status, idempotency_key, metadata) VALUES (:pur, 'marketing_order', :o, :a, :t, :cur, :p, "
-                  ":ref, 'pending', :idem, CAST(:meta AS jsonb)) RETURNING id",
-            {"pur": "ad_campaign" if kind == "banner" else "service", "o": order["id"], "a": acc["id"], "t": total,
+                  "provider_ref, status, idempotency_key, metadata, tax_amount) VALUES (:pur, 'marketing_order', :o, :a, :t, "
+                  ":cur, :p, :ref, 'pending', :idem, CAST(:meta AS jsonb), :tax) RETURNING id",
+            {"pur": "ad_campaign" if kind == "banner" else "service", "o": order["id"], "a": acc["id"], "t": c.gross,
              "cur": currency, "p": started.provider, "ref": started.provider_ref, "idem": f"mk-order-{order['id']}",
-             "meta": json.dumps({"order_code": order["public_code"]})})
+             "tax": c.vat, "meta": json.dumps({"order_code": order["public_code"], **c.meta(terms)})})
         assert payment is not None
         await db.execute(conn, "UPDATE ads.marketing_orders SET payment_id = :p WHERE id = :o", {"p": payment["id"], "o": order["id"]})
-    return {"order_id": order["id"], "code": order["public_code"], "status": "pending_payment", "total": total,
-            "currency": currency, "provider": started.provider, "redirect_url": started.redirect_url}
+    return {"order_id": order["id"], "code": order["public_code"], "status": "pending_payment", "total": c.gross,
+            "net": c.net, "vat": c.vat, "vat_pct": terms.pct, "currency": currency, "provider": started.provider,
+            "redirect_url": started.redirect_url}
 
 
 async def pay_test(settings: Settings, ctx: RequestContext, order_id: uuid.UUID) -> dict[str, Any]:
