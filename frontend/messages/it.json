@@ -102,7 +102,8 @@
     "type": "Tipo",
     "field": "Settore",
     "salary": "Stipendio",
-    "pickTypeForMore": "Scegli il tipo per vedere tutti i filtri (locali, piano, marca, alimentazione…)."
+    "pickTypeForMore": "Scegli un tipo per restringere ancora.",
+    "pickSectorForMore": "Scegli cosa cerchi per vedere i filtri."
   },
   "trust": {
     "level": {

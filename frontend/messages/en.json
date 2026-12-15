@@ -90,7 +90,8 @@
     "type": "Type",
     "field": "Field",
     "salary": "Salary",
-    "pickTypeForMore": "Pick a type to see all its filters (rooms, floor, make, fuel…)."
+    "pickTypeForMore": "Pick a type to narrow down further.",
+    "pickSectorForMore": "Pick what you're looking for to see its filters."
   },
   "tx": {
     "sale": "For sale",

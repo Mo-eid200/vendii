@@ -90,7 +90,8 @@
     "type": "Lloji",
     "field": "Fusha",
     "salary": "Paga",
-    "pickTypeForMore": "Zgjidh llojin për të parë të gjitha filtrat (dhoma, kati, marka, karburanti…)."
+    "pickTypeForMore": "Zgjidhni një lloj për ta ngushtuar më tej.",
+    "pickSectorForMore": "Zgjidhni çfarë kërkoni për të parë filtrat."
   },
   "tx": {
     "sale": "Në shitje",

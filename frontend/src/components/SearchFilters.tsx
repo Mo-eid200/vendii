@@ -1,22 +1,34 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
+import { SUPERSEDED } from "@/lib/attributes";
 import { pick } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
-import type { Category, CategorySchema, FilterField } from "@/lib/types";
+import type { Category, CategorySchema, FieldOption, FilterField, FormField } from "@/lib/types";
+
+/** Form widgets that make sense as a search filter, and the filter they become. */
+const AS_FILTER: Partial<Record<FormField["widget"], FilterField["widget"]>> = {
+  number: "range", measure: "range", year: "range", switch: "toggle", select: "multi_select", chips: "multi_select",
+};
+const MAX_SECTOR_SCHEMAS = 12;
+
+interface Group { key: string; filters: FilterField[] }
 
 /**
- * Filters are generated from the category's compiled ui_schema, so adding an attribute in the
- * Owner Dashboard adds its filter here with no frontend release.
+ * Filters mirror the listing form: the same fields, in the same groups and order, built from the category's
+ * compiled ui_schema (so a field added in the Owner Dashboard shows up here with no release). With only a
+ * sector picked, the fields most of its types share are offered (rooms, area, year, fuel…).
  */
 export function SearchFilters({ categories, current }: { categories: Category[]; current: Record<string, string> }) {
   const t = useTranslations("search");
   const tx = useTranslations("tx");
   const ts = useTranslations("sectors");
+  const tg = useTranslations("groups");
   const locale = useLocale();
   const router = useRouter();
   const [draft, setDraft] = useState<Record<string, string>>(current);
@@ -24,16 +36,69 @@ export function SearchFilters({ categories, current }: { categories: Category[];
 
   const selected = categories.find((c) => c.path === draft.category);
   const leaf = selected?.is_leaf ? selected : undefined;
-  const txType = draft.tx ?? leaf?.transaction_types[0];
-  const schema = useQuery({
-    queryKey: ["schema", leaf?.id, txType],
-    queryFn: () => api<CategorySchema>(`/v1/catalog/categories/${leaf!.id}/schema`, { query: { transaction_type: txType }, locale }),
-    enabled: Boolean(leaf && txType),
+  const sector = draft.sector ?? draft.category?.split(".")[0];
+  const typeChoices = categories.filter((c) => c.is_leaf && c.sector_key === sector);
+
+  // Which schemas to read: the chosen type, or (sector only) every type of the sector.
+  const sources = useMemo(() => {
+    const leaves = leaf ? [leaf] : typeChoices.slice(0, MAX_SECTOR_SCHEMAS);
+    return leaves
+      .map((c) => ({ id: c.id, tx: draft.tx && c.transaction_types.includes(draft.tx) ? draft.tx : c.transaction_types[0] }))
+      .filter((s): s is { id: string; tx: string } => Boolean(s.tx));
+  }, [leaf, typeChoices, draft.tx]);
+
+  const schemas = useQueries({
+    queries: sources.map((s) => ({
+      queryKey: ["schema", s.id, s.tx],
+      queryFn: () => api<CategorySchema>(`/v1/catalog/categories/${s.id}/schema`, { query: { transaction_type: s.tx }, locale }),
+      staleTime: 300_000,
+    })),
   });
-  const filters: FilterField[] = useMemo(
-    () => (txType ? schema.data?.ui_schema.by_transaction_type[txType]?.filters ?? [] : []),
-    [schema.data, txType],
-  );
+  const loaded = schemas.map((q, i) => (q.data ? q.data.ui_schema.by_transaction_type[sources[i]!.tx] : undefined));
+
+  const groups: Group[] = useMemo(() => {
+    const uis = loaded.filter((u): u is NonNullable<typeof u> => Boolean(u));
+    if (uis.length === 0) return [];
+    const seen = new Map<string, { filter: FilterField; group: string; count: number; options: Map<string, FieldOption> }>();
+    const order: string[] = [];
+    for (const ui of uis) {
+      const explicit = new Map(ui.filters.map((f) => [f.key, f]));
+      const keys = new Set(ui.groups.flatMap((g) => g.fields.map((f) => f.key)));
+      for (const g of ui.groups) {
+        for (const f of g.fields) {
+          const widget = explicit.get(f.key)?.widget ?? AS_FILTER[f.widget];
+          if (!widget || widget === "text" || f.pii) continue;
+          if (SUPERSEDED[f.key] && keys.has(SUPERSEDED[f.key]!)) continue;
+          const prev = seen.get(f.key);
+          if (prev) {
+            prev.count += 1;
+            for (const o of f.options ?? []) if (!prev.options.has(o.value)) prev.options.set(o.value, o);
+            continue;
+          }
+          seen.set(f.key, {
+            filter: { key: f.key, widget, label: f.label, data_type: f.widget, depends_on: f.depends_on, unit: f.unit },
+            group: g.key === "legacy" ? "more" : g.key,
+            count: 1,
+            options: new Map((f.options ?? []).map((o) => [o.value, o])),
+          });
+          order.push(f.key);
+        }
+      }
+    }
+    // Sector view: keep what at least half the types share, so the list stays relevant.
+    const need = uis.length > 1 ? Math.ceil(uis.length / 2) : 1;
+    const out: Group[] = [];
+    for (const key of order) {
+      const s = seen.get(key)!;
+      if (s.count < need) continue;
+      const filter = s.options.size ? { ...s.filter, options: [...s.options.values()] } : s.filter;
+      const g = out.find((x) => x.key === s.group) ?? out[out.push({ key: s.group, filters: [] }) - 1]!;
+      g.filters.push(filter);
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemas.map((q) => q.dataUpdatedAt).join(",")]);
+  const loading = schemas.some((q) => q.isLoading);
 
   const set = (k: string, v: string | undefined) =>
     setDraft((d) => {
@@ -43,13 +108,13 @@ export function SearchFilters({ categories, current }: { categories: Category[];
       return next;
     });
   const apply = () => {
-    const { cursor: _c, ...q } = draft;
+    const q = { ...draft };
+    delete q.cursor;
+    delete q.page;
     router.push({ pathname: "/search", query: q });
   };
 
-  const sector = draft.sector ?? draft.category?.split(".")[0];
-  const typeChoices = categories.filter((c) => c.is_leaf && c.sector_key === sector);
-  const deals = (sector === "jobs" ? [] : sector === "vehicles" ? ["sale", "rent_long", "rent_short"] : ["sale", "rent_long", "rent_short"])
+  const deals = (sector === "jobs" ? [] : ["sale", "rent_long", "rent_short"])
     .filter((k) => k !== "rent_short" || sector === "vehicles" || flag("short_term_booking"))
     .filter((k) => !leaf || leaf.transaction_types.includes(k));
   const pickSector = (k: string) => setDraft((): Record<string, string> => (sector === k ? {} : { sector: k }));
@@ -59,10 +124,12 @@ export function SearchFilters({ categories, current }: { categories: Category[];
     if (sector) next.sector = sector;
     return next;
   });
+  const active = (g: Group) => g.filters.filter((f) => draft[`a.${f.key}`]).length;
+  const groupLabel = (k: string) => (tg.has(k) ? tg(k) : tg("legacy"));
 
   return (
     <form
-      className="card sticky top-20 space-y-5 p-5"
+      className="card sticky top-20 max-h-[calc(100dvh-6rem)] space-y-5 overflow-y-auto p-5"
       onSubmit={(e) => {
         e.preventDefault();
         apply();
@@ -117,14 +184,30 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         </div>
       </fieldset>
 
-      {!leaf && sector && <p className="text-sm text-ink-soft">{t("pickTypeForMore")}</p>}
+      {!sector && <p className="text-sm text-ink-soft">{t("pickSectorForMore")}</p>}
+      {sector && !leaf && groups.length > 0 && <p className="text-xs text-ink-soft">{t("pickTypeForMore")}</p>}
+      {loading && groups.length === 0 && sector ? <div className="skeleton h-24" /> : null}
 
-      {filters.map((f) => (
-        <DynamicFilter key={f.key} field={f} locale={locale} value={draft[`a.${f.key}`]} parentValue={f.depends_on ? draft[`a.${f.depends_on}`] : undefined}
-                       onChange={(v) => set(`a.${f.key}`, v)} />
-      ))}
+      {groups.map((g, gi) => {
+        const n = active(g);
+        return (
+          <details key={g.key} open={gi === 0 || n > 0} className="group border-t border-line pt-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              <span>{groupLabel(g.key)}{n > 0 ? <span className="ms-1.5 rounded-full bg-ink px-1.5 text-[11px] text-on-ink">{n}</span> : null}</span>
+              <ChevronDown size={16} className="text-ink-soft transition group-open:rotate-180" />
+            </summary>
+            <div className="mt-3 space-y-4">
+              {g.filters.map((f) => (
+                <DynamicFilter key={f.key} field={f} locale={locale} value={draft[`a.${f.key}`]}
+                               parentValue={f.depends_on ? draft[`a.${f.depends_on}`] : undefined}
+                               onChange={(v) => set(`a.${f.key}`, v)} />
+              ))}
+            </div>
+          </details>
+        );
+      })}
 
-      <div className="flex gap-2 pt-2">
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface p-4">
         <button type="submit" className="btn-primary flex-1">{t("apply")}</button>
         <button type="button" className="btn-ghost" onClick={() => { setDraft({}); router.push("/search"); }}>{t("clear")}</button>
       </div>
@@ -135,6 +218,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
 function DynamicFilter({ field, value, parentValue, onChange, locale }: {
   field: FilterField; value?: string; parentValue?: string; onChange(v: string | undefined): void; locale: string;
 }) {
+  const t = useTranslations("search");
   const label = pick(field.label, locale);
   if (field.widget === "range") {
     const [lo = "", hi = ""] = (value ?? "").split("..");
@@ -143,8 +227,8 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
       <fieldset>
         <legend className="label">{label}{field.unit ? ` (${field.unit === "m2" ? "m²" : field.unit})` : ""}</legend>
         <div className="grid grid-cols-2 gap-2">
-          <input className="field" inputMode="numeric" value={lo} placeholder="min" aria-label={`${label} min`} onChange={(e) => update(e.target.value, hi)} />
-          <input className="field" inputMode="numeric" value={hi} placeholder="max" aria-label={`${label} max`} onChange={(e) => update(lo, e.target.value)} />
+          <input className="field" inputMode="numeric" value={lo} placeholder={t("min")} aria-label={`${label} ${t("min")}`} onChange={(e) => update(e.target.value, hi)} />
+          <input className="field" inputMode="numeric" value={hi} placeholder={t("max")} aria-label={`${label} ${t("max")}`} onChange={(e) => update(lo, e.target.value)} />
         </div>
       </fieldset>
     );
@@ -158,8 +242,9 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
       </label>
     );
   }
-  const options = (field.options ?? []).filter((o) => !field.depends_on || !parentValue || parentValue.split(",").includes(o.parent ?? ""));
   if (field.depends_on && !parentValue) return null; // e.g. pick a make before models appear
+  const options = (field.options ?? []).filter((o) => !field.depends_on || parentValue!.split(",").includes(o.parent ?? ""));
+  if (options.length === 0) return null;
   const picked = new Set((value ?? "").split(",").filter(Boolean));
   if (options.length > 12) {
     // Long lists (makes, models) read better as a list than as a wall of chips.
@@ -167,7 +252,7 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
       <label className="block">
         <span className="label">{label}</span>
         <select className="field" value={[...picked][0] ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">—</option>
+          <option value="">{t("any")}</option>
           {options.map((o) => <option key={o.value} value={o.value}>{pick(o.label, locale)}</option>)}
         </select>
       </label>
@@ -175,7 +260,7 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
   }
   const toggle = (v: string) => {
     if (field.widget === "select") return onChange(picked.has(v) ? undefined : v);
-    picked.has(v) ? picked.delete(v) : picked.add(v);
+    if (picked.has(v)) picked.delete(v); else picked.add(v);
     onChange(picked.size ? [...picked].join(",") : undefined);
   };
   return (
