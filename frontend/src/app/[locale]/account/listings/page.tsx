@@ -23,7 +23,7 @@ interface Row {
   expires_at: string | null; removes_at: string | null; sector_key?: string; applications?: number;
 }
 
-const TABS = [undefined, "active", "draft", "pending_review", "paused", "rejected", "sold", "rented"] as const;
+const TABS = [undefined, "active", "draft", "pending_review", "paused", "expired", "rejected", "sold", "rented"] as const;
 const STATUS_STYLE: Record<string, string> = {
   active: "bg-trust-tint text-trust", draft: "bg-canvas text-ink-soft", pending_review: "bg-signal-tint text-ink",
   paused: "bg-canvas text-ink-soft", expired: "bg-danger-tint text-danger", rejected: "bg-danger-tint text-danger",

@@ -332,7 +332,8 @@ async def reveal_phone(ctx: RequestContext, handle_or_id: str, channel: str) -> 
 
 async def _managed_account(conn: AsyncConnection, ctx: RequestContext) -> dict[str, Any]:
     account_id = ctx.actor.require_account()
-    a = await db.fetch_one(conn, "SELECT a.*, o.kind AS org_kind, o.trade_name AS org_trade_name, o.verified_at AS org_verified_at "
+    a = await db.fetch_one(conn, "SELECT a.*, o.kind AS org_kind, o.trade_name AS org_trade_name, o.verified_at AS org_verified_at, "
+                                 "o.domain_verified_at AS org_domain_verified_at, o.email_domain AS org_email_domain "
                                  "FROM identity.accounts a LEFT JOIN identity.organizations o "
                                  "ON o.id = a.organization_id WHERE a.id = :a FOR UPDATE OF a", {"a": account_id})
     if a is None:
@@ -451,6 +452,13 @@ async def update_my_profile(settings: Settings, ctx: RequestContext, body: s.Pro
                 cols = ", ".join(f"{k} = :{k}" for k in org_sets)
                 await db.execute(conn, f"UPDATE identity.organizations SET {cols} WHERE id = :oid",
                                  {**org_sets, "oid": a["organization_id"]})
+            # A website on another domain voids an earlier domain check, the same as on the business settings page.
+            if "website" in org_sets and a["org_domain_verified_at"] is not None:
+                from vendii.modules.identity.business import domain_matches, website_domain
+
+                if not domain_matches(a["org_email_domain"] or "", website_domain(org_sets["website"])):
+                    await db.execute(conn, "UPDATE identity.organizations SET domain_verified_at = NULL WHERE id = :o",
+                                     {"o": a["organization_id"]})
             # Staff verified the business under its name: a new public name needs a new check, the same rule as
             # the business settings page, or the verified badge would follow the business to any name it picks.
             renamed = [k for k, old in (("trade_name", a["org_trade_name"]), ("display_name", a["display_name"]))

@@ -153,6 +153,20 @@ def test_renaming_a_verified_business_from_its_public_profile_needs_a_new_check_
     run(profiles.update_my_profile(SETTINGS, biz, ps.ProfilePatch(display_name="Another Bank")))
     assert s.run(f"SELECT verified_at IS NOT NULL FROM identity.organizations WHERE id = {org}") == "f"
 
+
+def test_moving_the_website_to_another_domain_from_the_profile_voids_the_domain_check(s) -> None:
+    from vendii.modules.profiles import schemas as ps
+    from vendii.modules.profiles import service as profiles
+
+    biz = _open(s)
+    org = f"(SELECT organization_id FROM identity.accounts WHERE id = '{biz.actor.account_id}')"
+    s.run(f"UPDATE identity.organizations SET email_domain = 'acme.al', domain_verified_at = now() WHERE id = {org}")
+    run(profiles.update_my_profile(SETTINGS, biz, ps.ProfilePatch(website="https://www.acme.al/about")))
+    assert s.run(f"SELECT domain_verified_at IS NOT NULL FROM identity.organizations WHERE id = {org}") == "t"
+    run(profiles.update_my_profile(SETTINGS, biz, ps.ProfilePatch(website="https://bigbank.example")))
+    assert s.run(f"SELECT domain_verified_at IS NOT NULL FROM identity.organizations WHERE id = {org}") == "f"
+
+
 def test_a_live_channel_for_a_business_ends_when_the_member_leaves_the_team(s) -> None:
     from vendii.modules.messaging.router import _socket_refusal
 
