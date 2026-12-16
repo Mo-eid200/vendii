@@ -1,6 +1,7 @@
 """How long a listing stays up, and what happens as it runs out.
 
 Free listings run 30 days, listings from accounts with a paid plan run 6 months (both platform settings).
+A listing marked sold or rented is removed on its own after 15 days (a platform setting too).
 A few days before the end the owner gets a notification and an email with a one-click renew link;
 at the end the listing leaves search, and after a short grace period it is removed for good (archived),
 unless the owner renewed it.
@@ -71,5 +72,17 @@ async def tick(conn: AsyncConnection) -> int:
     for r in removed:
         await emit(conn, None, event_type="listing.archived", aggregate_type="listing", aggregate_id=r["id"],
                    payload={"reason": "expired_removed"})
-    return len(due) + len(expired) + len(removed)
+
+    # Sold or rented: the owner keeps it in their list for a while (to see it went, to answer last messages),
+    # then it leaves the site on its own.
+    sold_days = await setting_int(conn, "listing.sold_purge_days", 15, lo=1, hi=365)
+    closed = await db.fetch_all(
+        conn, "UPDATE listing.listings l SET status = 'archived', status_reason = 'sold_removed' "
+              "WHERE l.status IN ('sold','rented') AND coalesce((SELECT max(h.changed_at) FROM listing.status_history h "
+              "WHERE h.listing_id = l.id AND h.to_status IN ('sold','rented')), l.updated_at) "
+              "<= now() - make_interval(days => :d) RETURNING l.id", {"d": sold_days})
+    for r in closed:
+        await emit(conn, None, event_type="listing.archived", aggregate_type="listing", aggregate_id=r["id"],
+                   payload={"reason": "sold_removed"})
+    return len(due) + len(expired) + len(removed) + len(closed)
 

@@ -65,3 +65,26 @@ def test_connecting_an_identity_owned_by_someone_else_is_refused(s) -> None:
     run(oauth.link_or_create(None, CTX, prof(sub="g-3", email="bob@vendii.test"), "en"))
     with pytest.raises(Conflict):
         run(oauth.attach(None, CTX, prof(sub="g-3"), ANA))
+
+
+def test_linking_an_unverified_signup_clears_what_someone_else_set_up(s) -> None:
+    """Pre-registration: someone signed up with Ana's address before her, with their own password, phone and
+    authenticator. When Google confirms the address is Ana's, none of that keeps working."""
+    s.run(f"""UPDATE identity.users SET password_hash = 'attacker', phone_e164 = '+355690000001',
+                   phone_verified_at = now(), mfa_enabled = true WHERE id = '{ANA}';
+              INSERT INTO identity.auth_identities (user_id, provider, provider_subject, email)
+                VALUES ('{ANA}', 'microsoft', 'm-attacker', 'other@x.test');
+              INSERT INTO identity.refresh_tokens (user_id, token_hash, family_id, expires_at)
+                VALUES ('{ANA}', 'h-attacker', gen_random_uuid(), now() + interval '30 days');""")
+    assert run(oauth.link_or_create(None, CTX, prof(), "en")) == ANA
+    row = s.run(f"SELECT concat_ws('|', coalesce(password_hash, '-'), coalesce(phone_e164, '-'), mfa_enabled, "
+                f"email_verified_at IS NOT NULL) FROM identity.users WHERE id = '{ANA}'")
+    assert row == "-|-|f|t"
+    assert s.run(f"SELECT string_agg(provider, ',') FROM identity.auth_identities WHERE user_id = '{ANA}'") == "google"
+    assert s.run(f"SELECT count(*) FROM identity.refresh_tokens WHERE user_id = '{ANA}' AND revoked_at IS NULL") == "0"
+
+
+def test_a_verified_account_keeps_its_password_when_google_is_linked(s) -> None:
+    s.run(f"UPDATE identity.users SET password_hash = 'mine', email_verified_at = now() WHERE id = '{ANA}';")
+    assert run(oauth.link_or_create(None, CTX, prof(sub="g-9"), "en")) == ANA
+    assert s.run(f"SELECT password_hash FROM identity.users WHERE id = '{ANA}'") == "mine"

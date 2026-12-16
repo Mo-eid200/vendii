@@ -383,7 +383,10 @@
       "soon": "Coming soon: card payments open shortly. For now your listing is published free, and you can put it up front later from My listings."
     },
     "needsPlan": "A business already offers this one. With a business plan you can offer it too: it shows as one listing with “more sellers”, and your listing is saved as a draft.",
-    "seePlans": "See plans"
+    "seePlans": "See plans",
+    "editTitle": "Edit listing",
+    "editFailed": "We couldn't open this listing for editing. It may have been deleted, or it belongs to another account.",
+    "editBack": "Back to my listings"
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -429,7 +432,25 @@
     },
     "signingIn": "Signing you in…",
     "tryAgain": "Try again",
-    "consent": "By continuing you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>."
+    "consent": "By continuing you accept the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>.",
+    "forgotPassword": "Forgot your password?",
+    "whatsappUnavailable": "WhatsApp codes aren't available right now. Sign in with your email instead.",
+    "codeNotSent": "We couldn't send the code just now. Please try again in a minute.",
+    "reset": {
+      "title": "Reset your password",
+      "intro": "Enter your account's email. We'll send you a 6-digit code.",
+      "codeSent": "We sent a code to {dest}. It may take a minute to arrive.",
+      "newPassword": "New password",
+      "passwordHint": "At least 10 characters.",
+      "send": "Send code",
+      "save": "Save and sign in",
+      "resend": "Send a new code",
+      "resent": "New code sent",
+      "otherEmail": "Use another email",
+      "back": "Back to sign in",
+      "noAccount": "There's no account with this email.",
+      "suspended": "This account is suspended. Contact support."
+    }
   },
   "inbox": {
     "title": "Messages",
@@ -1063,7 +1084,8 @@
       "team": "Team",
       "companyProfile": "Company profile",
       "businessPlan": "Business plan",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "notifications": "Emails"
     },
     "kpi": {
       "active": "Live listings",
@@ -1142,7 +1164,25 @@
       "body": "Publish under your company name, add your team and verify your company e-mail.",
       "another": "Open another business"
     },
-    "applicants": "{n, plural, =0 {Applicants} one {# applicant} other {# applicants}}"
+    "applicants": "{n, plural, =0 {Applicants} one {# applicant} other {# applicants}}",
+    "actions": {
+      "more": "More actions",
+      "edit": "Edit",
+      "pause": "Pause",
+      "resume": "Resume",
+      "markSold": "Mark as sold",
+      "markRented": "Mark as rented",
+      "stats": "Statistics",
+      "hideStats": "Hide statistics",
+      "delete": "Delete",
+      "deleteConfirm": "Delete “{title}”? It leaves the site and your list, and can't be brought back.",
+      "fix": "Fix and resubmit",
+      "rejectedBecause": "Not approved: {reason}",
+      "removesIn": "Leaves the site in {days, plural, =0 {less than a day} one {# day} other {# days}}",
+      "errIncomplete": "This listing has no location yet. Edit it and add one first.",
+      "errForbidden": "You don't have permission to change this listing.",
+      "errGeneric": "That didn't work. Please try again."
+    }
   },
   "assist": {
     "title": "Listing coach",
@@ -2353,5 +2393,32 @@
     "replyFrom": "Reply from {name}",
     "waitingTitle": "{count, plural, one {A completed deal is waiting for your review} other {# completed deals are waiting for your review}}",
     "rateNow": "Rate"
+  },
+  "emailPrefs": {
+    "title": "Emails",
+    "intro": "Choose which emails you get from VENDII.",
+    "all": "Emails about my activity",
+    "allHint": "Turn off to stop every email below at once.",
+    "kinds": {
+      "new_message": "New messages",
+      "team_message": "Messages from my team",
+      "offer_received": "Offers on my listings",
+      "confirm_needed": "Prices waiting for my confirmation",
+      "deal_agreed": "Deals agreed",
+      "saved_search_match": "New matches for my saved searches",
+      "listing_expiring": "My listing is about to end",
+      "listing_expired": "My listing has ended",
+      "listing_published": "My listing is live",
+      "listing_in_review": "My listing is being checked"
+    },
+    "alwaysSent": "Sign-in codes, security alerts and receipts are always sent.",
+    "saveFailed": "We couldn't save that. Please try again.",
+    "loadFailed": "We couldn't load your email settings.",
+    "offKind": "You won't get these emails any more",
+    "offAll": "You won't get any more emails about your activity",
+    "stopAll": "Stop all these emails",
+    "manage": "Email settings",
+    "badLink": "This link doesn't work",
+    "badLinkBody": "It may be incomplete. Sign in to choose your emails from your account."
   }
 }

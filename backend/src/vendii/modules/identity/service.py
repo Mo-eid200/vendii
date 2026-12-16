@@ -7,12 +7,22 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import httpx
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from vendii.config import Settings
 from vendii.core import db, security
 from vendii.core.context import RequestContext
-from vendii.core.errors import Conflict, Forbidden, NotFound, RateLimited, Unauthenticated, ValidationFailed
+from vendii.core.errors import (
+    Conflict,
+    Forbidden,
+    NotAvailable,
+    NotFound,
+    RateLimited,
+    Unauthenticated,
+    UpstreamFailed,
+    ValidationFailed,
+)
 from vendii.core.ids import uuid7
 from vendii.core.outbox import audit, emit
 from vendii.core.phone import normalize_phone
@@ -181,6 +191,37 @@ async def _create_user(conn: AsyncConnection, ctx: RequestContext, *, email: str
     return user_id
 
 
+async def claim_unverified_email(conn: AsyncConnection, ctx: RequestContext, user_id: uuid.UUID | str) -> bool:
+    """The first person to prove they hold an address that was never verified on an account gets that account clean.
+
+    Anyone can sign up with someone else's email before its owner does. When the owner then proves the address
+    (a code to it, Google/Apple/Microsoft saying it is theirs, a reset link), whatever was set up on the account
+    before stops working: the password, a phone, an authenticator, other social sign-ins and every open session.
+    Returns True when there was something to clear."""
+    from vendii.config import get_settings
+    from vendii.core.revocation import revoke_user
+
+    unverified = await db.fetch_val(
+        conn, "SELECT email_verified_at IS NULL FROM identity.users WHERE id = :u FOR UPDATE", {"u": user_id})
+    if not unverified:
+        return False
+    await db.execute(conn, "UPDATE identity.users SET password_hash = NULL, phone_e164 = NULL, phone_verified_at = NULL, "
+                           "mfa_enabled = false, email_verified_at = now() WHERE id = :u", {"u": user_id})
+    await db.execute(conn, "DELETE FROM identity.mfa_factors WHERE user_id = :u", {"u": user_id})
+    await db.execute(conn, "DELETE FROM identity.auth_identities WHERE user_id = :u", {"u": user_id})
+    await db.execute(conn, "UPDATE identity.refresh_tokens SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL",
+                     {"u": user_id})
+    accounts = [str(r["id"]) for r in await db.fetch_all(conn, "SELECT id FROM identity.accounts WHERE user_id = :u",
+                                                         {"u": user_id})]
+    try:
+        ttl = get_settings().access_token_ttl_s
+    except Exception:  # settings unreadable: a generous window still covers any live token
+        ttl = 3600
+    await revoke_user(user_id, accounts, ttl, keep_new=True)
+    await audit(conn, ctx, action="user.email_claimed", target_type="user", target_id=uuid.UUID(str(user_id)))
+    return True
+
+
 async def register(settings: Settings, ctx: RequestContext, body: s.RegisterIn) -> IssuedSession:
     await rate_limit(f"register:{ctx.ip_hash}", limit=10, window_s=3600)
     if body.phone:
@@ -240,6 +281,9 @@ async def request_otp(settings: Settings, ctx: RequestContext, body: s.OtpReques
     await rate_limit(f"otp:ip:{ctx.ip_hash}", limit=20, window_s=3600)
     if body.purpose in {"verify_phone", "verify_email"} and ctx.actor.user_id is None:
         raise Unauthenticated("sign in to verify a contact")
+    if body.channel != "email" and not channels.whatsapp_ready(settings):
+        # Not set up on this deployment yet: say so plainly instead of failing after the code is stored.
+        raise NotAvailable("codes by WhatsApp aren't available yet; use your email instead", code="whatsapp_unavailable")
     code = security.new_otp()
     challenge_id = uuid7()
     expires = datetime.now(UTC) + OTP_TTL
@@ -256,8 +300,15 @@ async def request_otp(settings: Settings, ctx: RequestContext, body: s.OtpReques
             {"id": challenge_id, "c": body.channel, "d": body.destination, "p": body.purpose,
              "h": security.otp_hash(settings.otp_hmac_key.get_secret_value(), challenge_id, code), "e": expires},
         )
-    await channels.send_otp(settings, channel=body.channel, destination=body.destination, code=code,
-                            locale=ctx.actor.locale, country=ctx.country)
+    try:
+        await channels.send_otp(settings, channel=body.channel, destination=body.destination, code=code,
+                                locale=ctx.actor.locale, country=ctx.country)
+    except (channels.ChannelUnavailable, httpx.HTTPError) as exc:
+        # The code never left: drop it so asking again works at once, and tell the person what to do.
+        async with db.transaction(ctx) as conn:
+            await db.execute(conn, "DELETE FROM identity.otp_challenges WHERE id = :id", {"id": challenge_id})
+        raise UpstreamFailed("we couldn't send the code just now; try again in a minute",
+                             code="code_not_sent", details={"channel": body.channel}) from exc
     return s.OtpChallengeOut(challenge_id=challenge_id, expires_at=expires, channel=body.channel)
 
 
@@ -311,8 +362,7 @@ async def verify_otp(settings: Settings, ctx: RequestContext, body: s.OtpVerifyI
                     raise Forbidden("this account is suspended", code="account_suspended")
                 user_id = user["id"]
                 if ch["channel"] == "email":
-                    await db.execute(conn, "UPDATE identity.users SET email_verified_at = coalesce(email_verified_at, now()) "
-                                           "WHERE id = :u", {"u": user_id})
+                    await claim_unverified_email(conn, ctx, user_id)
             return await _session_or_challenge(conn, settings, user_id)
 
         if purpose == "reset_password":
@@ -329,6 +379,8 @@ async def verify_otp(settings: Settings, ctx: RequestContext, body: s.OtpVerifyI
             if user["status"] in {"suspended", "deleted"}:
                 raise Forbidden("this account is suspended", code="account_suspended")
             user_id = user["id"]
+            if ch["channel"] == "email":
+                await claim_unverified_email(conn, ctx, user_id)
             await db.execute(conn, "UPDATE identity.users SET password_hash = :h WHERE id = :u",
                              {"h": security.hash_password(body.new_password), "u": user_id})
             # Every other session ends now: refresh tokens, live access tokens and open sockets.

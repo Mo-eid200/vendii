@@ -169,3 +169,40 @@ def test_sign_in_start_sets_the_browser_cookie_on_the_api_host(monkeypatch) -> N
     cookie = second.headers["set-cookie"]
     assert cookie.startswith(f"{oauth.BROWSER_COOKIE}=") and "HttpOnly" in cookie and "Secure" in cookie
     assert "SameSite=none" in cookie and "Path=/v1/auth/oauth" in cookie
+
+
+def test_whatsapp_codes_are_offered_only_when_the_cloud_api_is_set_up() -> None:
+    from pydantic import SecretStr
+
+    from vendii.config import Settings
+    from vendii.modules.notify.channels import whatsapp_ready
+
+    assert whatsapp_ready(Settings(env="prod")) is False
+    assert whatsapp_ready(Settings(env="prod", whatsapp_token=SecretStr("t"), whatsapp_phone_number_id="1")) is True
+    assert whatsapp_ready(Settings(env="dev")) is True  # dev prints the code instead of sending it
+
+
+def test_asking_for_a_whatsapp_code_when_it_is_not_set_up_is_a_clear_answer_not_a_crash(monkeypatch) -> None:
+    import asyncio
+
+    import pytest
+
+    from vendii.config import Settings
+    from vendii.core.context import Actor, RequestContext
+    from vendii.core.errors import NotAvailable
+    from vendii.modules.identity import schemas as s
+    from vendii.modules.identity import service
+
+    async def no_limit(*a, **k):
+        return None
+
+    async def same(ctx, phone):
+        return "+355691234567"
+
+    monkeypatch.setattr(service, "rate_limit", no_limit)
+    monkeypatch.setattr(service, "normalize_for", same)
+    ctx = RequestContext(actor=Actor(kind="user"), trace_id="t", country="AL")
+    body = s.OtpRequestIn(channel="whatsapp", destination="0691234567", purpose="login")
+    with pytest.raises(NotAvailable) as exc:
+        asyncio.run(service.request_otp(Settings(env="prod"), ctx, body))
+    assert exc.value.code == "whatsapp_unavailable"

@@ -203,8 +203,20 @@ async def _create_account_for(conn: AsyncConnection, ctx: RequestContext, row: R
                payload={"by": str(ctx.actor.user_id)})
 
 
+async def _guard_staff_target(conn: AsyncConnection, ctx: RequestContext, user_id: Any) -> None:
+    """Only an owner changes how another staff member signs in (email, phone, status, authenticator, sessions).
+    Otherwise an administrator could point the owner's email at their own inbox, reset the owner's authenticator
+    and sign in as the owner."""
+    if str(user_id) == str(ctx.actor.user_id) or ctx.actor.has_staff("*"):
+        return
+    if await db.fetch_val(conn, "SELECT 1 FROM admin.staff_members WHERE user_id = :u LIMIT 1", {"u": user_id}):
+        raise Forbidden("only an owner can change another team member's account", code="owner_only")
+
+
 @before("users")
 async def _users_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
+    if prev is not None:
+        await _guard_staff_target(conn, ctx, prev["id"])
     if op == "create":
         if not data.get("email") and not data.get("phone_e164"):
             raise ValidationFailed("give an email or a phone number", code="contact_required")
@@ -376,7 +388,9 @@ async def _listing_status(conn: AsyncConnection, ctx: RequestContext, row: Row, 
         from vendii.modules.notify.service import notify
 
         await notify(conn, account_id=row["account_id"], kind=notify_key, title_key=f"notify.{notify_key}",
-                     params={"title": row["title"], "reason": reason}, link=f"/l/{row['public_code']}")
+                     params={"title": row["title"], "reason": reason},
+                     # A listing that is no longer public opens where its owner can fix it, not on a missing page.
+                     link=f"/l/{row['public_code']}" if to == "active" else f"/account/listings?open={row['id']}")
     return to
 
 
@@ -412,6 +426,7 @@ async def _reindex(conn: AsyncConnection, ctx: RequestContext, row: Row, reason:
 
 @action("users", "suspend")
 async def _suspend(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    await _guard_staff_target(conn, ctx, row["id"])
     if row["id"] == ctx.actor.user_id:
         raise Forbidden("you cannot suspend yourself", code="self_lockout")
     await db.execute(conn, "UPDATE identity.users SET status = 'suspended' WHERE id = :id", {"id": row["id"]})
@@ -421,6 +436,7 @@ async def _suspend(conn: AsyncConnection, ctx: RequestContext, row: Row, reason:
 
 @action("users", "restore")
 async def _unsuspend(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    await _guard_staff_target(conn, ctx, row["id"])
     await db.execute(conn, "UPDATE identity.users SET status = 'active', deleted_at = NULL WHERE id = :id", {"id": row["id"]})
     await db.execute(conn, "UPDATE identity.accounts SET status = 'active' WHERE user_id = :u AND status = 'suspended'",
                      {"u": row["id"]})
@@ -429,11 +445,13 @@ async def _unsuspend(conn: AsyncConnection, ctx: RequestContext, row: Row, reaso
 
 @action("users", "revoke_sessions")
 async def _revoke(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    await _guard_staff_target(conn, ctx, row["id"])
     return f"revoked {await _revoke_sessions(conn, row['id'])} sessions"
 
 
 @action("users", "reset_mfa")
 async def _reset_mfa(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    await _guard_staff_target(conn, ctx, row["id"])
     if row["id"] == ctx.actor.user_id:
         raise Forbidden("ask another owner to reset your authenticator", code="self_lockout")
     await db.execute(conn, "DELETE FROM identity.mfa_factors WHERE user_id = :u", {"u": row["id"]})

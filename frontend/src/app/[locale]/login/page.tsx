@@ -1,8 +1,9 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -29,6 +30,16 @@ function Login() {
   const next = params.get("next");
   const oauthError = params.get("oauth_error");
   const [mode, setMode] = useState<Mode>("phone");
+  // Sign-in by WhatsApp code shows only when the API can actually send WhatsApp messages.
+  const channels = useQuery({
+    queryKey: ["oauth-providers"],
+    queryFn: () => api<{ providers: unknown[]; otp_channels?: string[] }>("/v1/auth/oauth/providers"),
+    staleTime: 5 * 60_000,
+  });
+  const whatsappOn = channels.data ? (channels.data.otp_channels ?? ["whatsapp"]).includes("whatsapp") : true;
+  useEffect(() => {
+    if (!whatsappOn && mode === "phone") setMode("email");
+  }, [whatsappOn, mode]);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,7 +67,12 @@ function Login() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof ApiError ? e.problem.title : te("generic"));
+      if (e instanceof ApiError && e.problem.code === "whatsapp_unavailable") {
+        setMode("email"); setChallenge(null);
+        setError(t("whatsappUnavailable"));
+      } else if (e instanceof ApiError && e.problem.code === "code_not_sent") {
+        setError(t("codeNotSent"));
+      } else setError(e instanceof ApiError ? e.problem.title : te("generic"));
     } finally {
       setBusy(false);
     }
@@ -102,8 +118,10 @@ function Login() {
           </p>
         )}
         <SocialSignIn next={next} />
-        <Segmented value={mode === "register" ? "email" : mode} onChange={(m) => { setMode(m); setChallenge(null); }}
-                   options={[{ value: "phone", label: t("withPhone") }, { value: "email", label: t("withEmail") }] as const} />
+        {whatsappOn && (
+          <Segmented value={mode === "register" ? "email" : mode} onChange={(m) => { setMode(m); setChallenge(null); }}
+                     options={[{ value: "phone", label: t("withPhone") }, { value: "email", label: t("withEmail") }] as const} />
+        )}
 
         {mode === "phone" && (
           <>
@@ -145,6 +163,12 @@ function Login() {
               <label className="label" htmlFor="pw">{t("password")}</label>
               <input id="pw" className="field" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"}
                      minLength={mode === "register" ? 10 : 1} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              {mode === "email" && (
+                <Link href={{ pathname: "/login/reset", query: { ...(email ? { email } : {}), ...(next ? { next } : {}) } }}
+                      className="mt-1.5 inline-block text-sm font-semibold text-cobalt">
+                  {t("forgotPassword")}
+                </Link>
+              )}
             </div>
           </>
         )}

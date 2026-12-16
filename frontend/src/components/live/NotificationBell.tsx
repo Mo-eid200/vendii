@@ -54,6 +54,18 @@ export function NotificationBell() {
     await api("/v1/notifications/read", { method: "POST" }).catch(() => undefined);
     await qc.invalidateQueries({ queryKey: ["notifications"] });
   }
+  /** Opening a notification marks it read at once (on screen first, then on the server). */
+  function openNotice(n: Notice) {
+    setOpen(false);
+    if (n.read_at) return;
+    qc.setQueryData<{ items: Notice[]; unread: number }>(["notifications"], (d) => d && {
+      unread: Math.max(0, d.unread - 1),
+      items: d.items.map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)),
+    });
+    void api("/v1/notifications/read", { method: "POST", body: { ids: [n.id] } })
+      .catch(() => undefined)
+      .finally(() => void qc.invalidateQueries({ queryKey: ["notifications"] }));
+  }
   const label = (n: Notice) => {
     const key = n.title_key.replace(/^notify\./, "");
     return t.has(key) ? t(key, n.params as Record<string, string>) : th("notificationGeneric");
@@ -88,7 +100,7 @@ export function NotificationBell() {
             )}
             {q.data?.items.map((n) => (
               <li key={n.id}>
-                <Link href={n.link ?? "/account"} onClick={() => setOpen(false)}
+                <Link href={n.link ?? "/account"} onClick={() => openNotice(n)}
                       className={`flex gap-3 px-4 py-3 transition-colors hover:bg-canvas ${n.read_at ? "" : "bg-cobalt-tint/40"}`}>
                   <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${n.read_at ? "bg-canvas text-ink-soft" : "bg-cobalt text-on-cobalt"}`}>
                     {ICON[n.kind] ?? <Bell size={17} />}

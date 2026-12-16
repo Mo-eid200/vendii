@@ -192,7 +192,25 @@
       "apple": "Apple",
       "microsoft": "Microsoft (Outlook)"
     },
-    "consent": "Continuando accetti i <terms>Termini d'uso</terms> e l'<privacy>Informativa privacy</privacy>."
+    "consent": "Continuando accetti i <terms>Termini d'uso</terms> e l'<privacy>Informativa privacy</privacy>.",
+    "forgotPassword": "Password dimenticata?",
+    "whatsappUnavailable": "I codici WhatsApp non sono disponibili ora. Accedi con la tua email.",
+    "codeNotSent": "Non siamo riusciti a inviare il codice. Riprova tra un minuto.",
+    "reset": {
+      "title": "Reimposta la password",
+      "intro": "Inserisci l'email del tuo account. Ti invieremo un codice di 6 cifre.",
+      "codeSent": "Abbiamo inviato un codice a {dest}. Può volerci un minuto.",
+      "newPassword": "Nuova password",
+      "passwordHint": "Almeno 10 caratteri.",
+      "send": "Invia codice",
+      "save": "Salva e accedi",
+      "resend": "Invia un nuovo codice",
+      "resent": "Nuovo codice inviato",
+      "otherEmail": "Usa un'altra email",
+      "back": "Torna all'accesso",
+      "noAccount": "Non esiste un account con questa email.",
+      "suspended": "Questo account è sospeso. Contatta l'assistenza."
+    }
   },
   "legal": {
     "contents": "Indice",
@@ -293,7 +311,8 @@
       "team": "Team",
       "companyProfile": "Pagina aziendale",
       "businessPlan": "Piano aziendale",
-      "invoices": "Fatture"
+      "invoices": "Fatture",
+      "notifications": "Email"
     },
     "mode": {
       "label": "Account",
@@ -316,7 +335,25 @@
       "body": "Pubblica a nome della tua azienda, aggiungi il team e verifica l'e-mail aziendale.",
       "another": "Apri un'altra azienda"
     },
-    "applicants": "Candidati ({n})"
+    "applicants": "Candidati ({n})",
+    "actions": {
+      "more": "Altre azioni",
+      "edit": "Modifica",
+      "pause": "Metti in pausa",
+      "resume": "Riattiva",
+      "markSold": "Segna come venduto",
+      "markRented": "Segna come affittato",
+      "stats": "Statistiche",
+      "hideStats": "Nascondi statistiche",
+      "delete": "Elimina",
+      "deleteConfirm": "Eliminare “{title}”? Sparisce dal sito e dalla tua lista e non può essere recuperato.",
+      "fix": "Correggi e reinvia",
+      "rejectedBecause": "Non approvato: {reason}",
+      "removesIn": "Lascia il sito tra {days, plural, =0 {meno di un giorno} one {# giorno} other {# giorni}}",
+      "errIncomplete": "Questo annuncio non ha ancora una posizione. Modificalo e aggiungila prima.",
+      "errForbidden": "Non hai il permesso di modificare questo annuncio.",
+      "errGeneric": "Non ha funzionato. Riprova."
+    }
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
@@ -670,7 +707,10 @@
     "seePlans": "Vedi i piani",
     "upfront": {
       "soon": "In arrivo: i pagamenti con carta aprono a breve. Per ora l'annuncio è pubblicato gratis; potrai metterlo in evidenza dopo da I miei annunci."
-    }
+    },
+    "editTitle": "Modifica annuncio",
+    "editFailed": "Non siamo riusciti ad aprire questo annuncio. Potrebbe essere stato eliminato o appartenere a un altro account.",
+    "editBack": "Torna ai miei annunci"
   },
   "period": {
     "once": "",
@@ -1112,5 +1152,32 @@
   },
   "promote": {
     "vatIncluded": "IVA {pct}% inclusa: {amount}"
+  },
+  "emailPrefs": {
+    "title": "Email",
+    "intro": "Scegli quali email ricevere da VENDII.",
+    "all": "Email sulla mia attività",
+    "allHint": "Disattiva per fermare tutte le email qui sotto in una volta.",
+    "kinds": {
+      "new_message": "Nuovi messaggi",
+      "team_message": "Messaggi dal mio team",
+      "offer_received": "Offerte sui miei annunci",
+      "confirm_needed": "Prezzi in attesa della mia conferma",
+      "deal_agreed": "Accordi raggiunti",
+      "saved_search_match": "Nuovi risultati per le ricerche salvate",
+      "listing_expiring": "Il mio annuncio sta per scadere",
+      "listing_expired": "Il mio annuncio è scaduto",
+      "listing_published": "Il mio annuncio è online",
+      "listing_in_review": "Il mio annuncio è in verifica"
+    },
+    "alwaysSent": "Codici di accesso, avvisi di sicurezza e ricevute vengono sempre inviati.",
+    "saveFailed": "Non siamo riusciti a salvare. Riprova.",
+    "loadFailed": "Non siamo riusciti a caricare le impostazioni email.",
+    "offKind": "Non riceverai più queste email",
+    "offAll": "Non riceverai più email sulla tua attività",
+    "stopAll": "Ferma tutte queste email",
+    "manage": "Impostazioni email",
+    "badLink": "Questo link non funziona",
+    "badLinkBody": "Potrebbe essere incompleto. Accedi per scegliere le tue email dal tuo account."
   }
 }

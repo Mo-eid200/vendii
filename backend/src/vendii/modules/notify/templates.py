@@ -197,8 +197,12 @@ def _fmt(text: str, params: dict[str, Any]) -> str:
         return text
 
 
+UNSUBSCRIBE = {"en": "Don't want these emails? Turn them off", "ar": "لا تريد هذه الرسائل؟ أوقفها من هنا",
+               "sq": "Nuk i doni këto email-e? Çaktivizojini", "it": "Non vuoi queste email? Disattivale"}
+
+
 def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str | None = None,
-           overrides: dict[str, str] | None = None) -> RenderedEmail:
+           overrides: dict[str, str] | None = None, unsubscribe_url: str | None = None) -> RenderedEmail:
     lang = locale if locale in COPY[template] else "en"
     copy = {**COPY[template]["en"], **COPY[template][lang], **(overrides or {})}
     subject = _fmt(copy["subject"], params)
@@ -215,6 +219,10 @@ def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str |
                   f'{escape(copy["cta"])}</a></p>')
     code_block = (f'<p style="font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:8px;margin:24px 0;'
                   f'color:#182033;direction:ltr;text-align:{align}">{escape(str(code))}</p>') if code else ""
+    unsub_html = ""
+    if unsubscribe_url and unsubscribe_url.startswith(("https://", "http://localhost")):
+        unsub_html = (f'<p style="font-size:12px;color:#8A93A8;margin:20px 0 0"><a href="{escape(unsubscribe_url, quote=True)}" '
+                      f'style="color:#8A93A8">{escape(UNSUBSCRIBE.get(lang, UNSUBSCRIBE["en"]))}</a></p>')
     html = f"""<!doctype html><html lang="{lang}" dir="{direction}"><body style="margin:0;background:#F3F5F8;padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;
@@ -225,6 +233,9 @@ def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str |
 <p style="font-size:16px;line-height:1.6;margin:0;color:#46506A">{escape(body)}</p>
 {code_block}{button}
 {f'<p style="font-size:13px;color:#8A93A8;margin:28px 0 0">{escape(foot)}</p>' if foot else ''}
+{unsub_html}
 </td></tr></table></td></tr></table></body></html>"""
-    text = "\n\n".join(x for x in (title, body, str(code) if code else "", cta_url or "", foot) if x)
+    text = "\n\n".join(x for x in (title, body, str(code) if code else "", cta_url or "", foot,
+                                    f"{UNSUBSCRIBE.get(lang, UNSUBSCRIBE['en'])}: {unsubscribe_url}" if unsub_html else "")
+                        if x)
     return RenderedEmail(subject=subject, html=html, text=text)

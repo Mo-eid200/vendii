@@ -383,7 +383,10 @@
       "soon": "Së shpejti: pagesat me kartë hapen shumë shpejt. Tani njoftimi publikohet falas, dhe mund ta vendosni në krye më vonë nga Njoftimet e mia."
     },
     "needsPlan": "Një biznes e ofron tashmë. Me një plan biznesi mund ta ofroni edhe ju: shfaqet si një njoftim me “shitës të tjerë”, dhe njoftimi juaj ruhet si draft.",
-    "seePlans": "Shiko planet"
+    "seePlans": "Shiko planet",
+    "editTitle": "Ndrysho njoftimin",
+    "editFailed": "Nuk mundëm ta hapim këtë njoftim për ndryshim. Mund të jetë fshirë ose i përket një llogarie tjetër.",
+    "editBack": "Kthehu te njoftimet e mia"
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -429,7 +432,25 @@
     },
     "signingIn": "Po ju identifikojmë…",
     "tryAgain": "Provo sërish",
-    "consent": "Duke vazhduar, pranoni <terms>Kushtet e Përdorimit</terms> dhe <privacy>Politikën e Privatësisë</privacy>."
+    "consent": "Duke vazhduar, pranoni <terms>Kushtet e Përdorimit</terms> dhe <privacy>Politikën e Privatësisë</privacy>.",
+    "forgotPassword": "Harrove fjalëkalimin?",
+    "whatsappUnavailable": "Kodet në WhatsApp nuk janë të disponueshme tani. Hyr me email-in tënd.",
+    "codeNotSent": "Nuk mundëm ta dërgojmë kodin tani. Provo përsëri pas një minute.",
+    "reset": {
+      "title": "Rivendos fjalëkalimin",
+      "intro": "Shkruaj email-in e llogarisë. Do të të dërgojmë një kod me 6 shifra.",
+      "codeSent": "Dërguam një kod te {dest}. Mund të vonojë një minutë.",
+      "newPassword": "Fjalëkalimi i ri",
+      "passwordHint": "Të paktën 10 karaktere.",
+      "send": "Dërgo kodin",
+      "save": "Ruaj dhe hyr",
+      "resend": "Dërgo një kod të ri",
+      "resent": "Kodi i ri u dërgua",
+      "otherEmail": "Përdor një email tjetër",
+      "back": "Kthehu te hyrja",
+      "noAccount": "Nuk ka llogari me këtë email.",
+      "suspended": "Kjo llogari është pezulluar. Kontakto mbështetjen."
+    }
   },
   "inbox": {
     "title": "Mesazhet",
@@ -962,7 +983,8 @@
       "team": "Ekipi",
       "companyProfile": "Faqja e biznesit",
       "businessPlan": "Plani i biznesit",
-      "invoices": "Faturat"
+      "invoices": "Faturat",
+      "notifications": "Email-et"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -1041,7 +1063,25 @@
       "body": "Publiko me emrin e biznesit, shto ekipin dhe verifiko email-in e kompanisë.",
       "another": "Hap një biznes tjetër"
     },
-    "applicants": "Kandidatët ({n})"
+    "applicants": "Kandidatët ({n})",
+    "actions": {
+      "more": "Më shumë veprime",
+      "edit": "Ndrysho",
+      "pause": "Pezullo",
+      "resume": "Rifillo",
+      "markSold": "Shëno si shitur",
+      "markRented": "Shëno si dhënë me qira",
+      "stats": "Statistikat",
+      "hideStats": "Fshih statistikat",
+      "delete": "Fshi",
+      "deleteConfirm": "Të fshihet “{title}”? Del nga faqja dhe nga lista jote dhe nuk mund të rikthehet.",
+      "fix": "Rregullo dhe dërgo sërish",
+      "rejectedBecause": "Nuk u miratua: {reason}",
+      "removesIn": "Del nga faqja pas {days, plural, =0 {më pak se një dite} one {# dite} other {# ditësh}}",
+      "errIncomplete": "Ky njoftim nuk ka ende vendndodhje. Ndryshoje dhe shto një fillimisht.",
+      "errForbidden": "Nuk ke leje ta ndryshosh këtë njoftim.",
+      "errGeneric": "Nuk funksionoi. Provo përsëri."
+    }
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -2219,5 +2259,32 @@
     "replyFrom": "Përgjigje nga {name}",
     "waitingTitle": "{count, plural, one {Një marrëveshje e kryer pret vlerësimin tuaj} other {# marrëveshje të kryera presin vlerësimin tuaj}}",
     "rateNow": "Vlerëso"
+  },
+  "emailPrefs": {
+    "title": "Email-et",
+    "intro": "Zgjidh cilat email-e merr nga VENDII.",
+    "all": "Email-e për aktivitetin tim",
+    "allHint": "Fike për të ndaluar njëherësh të gjitha email-et më poshtë.",
+    "kinds": {
+      "new_message": "Mesazhe të reja",
+      "team_message": "Mesazhe nga ekipi im",
+      "offer_received": "Oferta për njoftimet e mia",
+      "confirm_needed": "Çmime që presin konfirmimin tim",
+      "deal_agreed": "Marrëveshje të arritura",
+      "saved_search_match": "Rezultate të reja për kërkimet e ruajtura",
+      "listing_expiring": "Njoftimi im po mbaron",
+      "listing_expired": "Njoftimi im mbaroi",
+      "listing_published": "Njoftimi im është online",
+      "listing_in_review": "Njoftimi im po kontrollohet"
+    },
+    "alwaysSent": "Kodet e hyrjes, njoftimet e sigurisë dhe faturat dërgohen gjithmonë.",
+    "saveFailed": "Nuk mundëm ta ruajmë. Provo përsëri.",
+    "loadFailed": "Nuk mundëm të ngarkojmë cilësimet e email-it.",
+    "offKind": "Nuk do t'i marrësh më këto email-e",
+    "offAll": "Nuk do të marrësh më email-e për aktivitetin tënd",
+    "stopAll": "Ndalo të gjitha këto email-e",
+    "manage": "Cilësimet e email-it",
+    "badLink": "Kjo lidhje nuk funksionon",
+    "badLinkBody": "Mund të jetë e paplotë. Hyr për të zgjedhur email-et nga llogaria jote."
   }
 }

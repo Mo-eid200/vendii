@@ -284,8 +284,10 @@ async def link_or_create(conn: AsyncConnection, ctx: RequestContext, prof: Profi
                 raise Conflict("an account with this email already exists; sign in with it first, then connect "
                                f"{prof.provider.title()} from Security", code="email_exists")
             user = owner
-            await db.execute(conn, "UPDATE identity.users SET email_verified_at = coalesce(email_verified_at, now()) "
-                                   "WHERE id = :u", {"u": owner["id"]})
+            # Someone may have signed up with this address before its owner: what they set up stops working.
+            from vendii.modules.identity.service import claim_unverified_email
+
+            await claim_unverified_email(conn, ctx, owner["id"])
     if user is None:
         email = prof.email if prof.email and not await db.fetch_val(
             conn, "SELECT 1 FROM identity.users WHERE email = :e", {"e": prof.email}) else None

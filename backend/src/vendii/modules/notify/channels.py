@@ -25,6 +25,12 @@ class ChannelUnavailable(RuntimeError):
     pass
 
 
+def whatsapp_ready(settings: Settings) -> bool:
+    """Codes can go out on WhatsApp: the Cloud API keys are set (dev and test print the code instead)."""
+    return bool(settings.whatsapp_token.get_secret_value() and settings.whatsapp_phone_number_id) \
+        or settings.env in {"dev", "test"}
+
+
 async def send_otp(settings: Settings, *, channel: str, destination: str, code: str, locale: str,
                    country: str | None = None) -> None:
     if channel == "email":
@@ -87,7 +93,8 @@ async def send_whatsapp_otp(settings: Settings, *, phone: str, code: str, locale
 
 
 async def send_email(settings: Settings, *, to: str, subject: str, html: str, text: str,
-                     tags: dict[str, str] | None = None, idempotency_key: str | None = None) -> None:
+                     tags: dict[str, str] | None = None, idempotency_key: str | None = None,
+                     unsubscribe_url: str | None = None) -> None:
     from vendii.modules.notify import email_log
 
     kind = (tags or {}).get("kind")
@@ -102,6 +109,10 @@ async def send_email(settings: Settings, *, to: str, subject: str, html: str, te
             payload["reply_to"] = settings.mail_reply_to
         if tags:
             payload["tags"] = [{"name": k, "value": v} for k, v in tags.items()]
+        if unsubscribe_url and unsubscribe_url.startswith("https://"):
+            # One-click unsubscribe in the mail app itself (Gmail and Yahoo ask this of anyone who sends in bulk).
+            payload["headers"] = {"List-Unsubscribe": f"<{unsubscribe_url}>",
+                                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
         headers = {"Authorization": f"Bearer {key}"}
         if idempotency_key:
             headers["Idempotency-Key"] = idempotency_key
