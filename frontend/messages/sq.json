@@ -631,7 +631,13 @@
     "review_published": "Një vlerësim i ri në profilin tuaj ({code})",
     "review_invite": "Marrëveshja {code} u krye. Lini një vlerësim",
     "deal_confirm_done": "Pala tjetër thotë se marrëveshja {code} u krye. Konfirmojeni",
-    "deal_fell_through": "Marrëveshja {code} u shënua si e parealizuar"
+    "deal_fell_through": "Marrëveshja {code} u shënua si e parealizuar",
+    "viewing_requested": "Kërkesë e re për vizitë për “{title}”",
+    "viewing_confirmed": "Vizita juaj për “{title}” u konfirmua",
+    "viewing_rescheduled": "U propozua një orë e re për vizitën e “{title}”",
+    "viewing_cancelled": "Vizita për “{title}” u anulua",
+    "viewing_declined": "Kërkesa juaj për vizitë për “{title}” u refuzua",
+    "viewing_reminder": "Kujtesë: vizita për “{title}” nesër"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -800,7 +806,9 @@
     "views": "{n} shikime",
     "also": "+# shitës të tjerë",
     "reduced": "Ulur {pct}%",
-    "perM2": "{v}/m²"
+    "perM2": "{v}/m²",
+    "tour": "Tur 3D",
+    "video": "Video"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -997,7 +1005,8 @@
       "companyProfile": "Faqja e biznesit",
       "businessPlan": "Plani i biznesit",
       "invoices": "Faturat",
-      "notifications": "Email-et"
+      "notifications": "Email-et",
+      "viewings": "Vizitat"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -1094,7 +1103,8 @@
       "errIncomplete": "Ky njoftim nuk ka ende vendndodhje. Ndryshoje dhe shto një fillimisht.",
       "errForbidden": "Nuk ke leje ta ndryshosh këtë njoftim.",
       "errGeneric": "Nuk funksionoi. Provo përsëri."
-    }
+    },
+    "showcase": "Tur dhe vizita"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -2338,5 +2348,142 @@
     "seeDeal": "Shiko të gjitha",
     "meta": "{count, plural, =0 {{title} në VENDII.} one {# njoftim: {title} në VENDII, me foto, çmime dhe hartë.} other {# njoftime: {title} në VENDII, me foto, çmime dhe hartë.}}",
     "metaWithPrice": "{count, plural, one {# njoftim} other {# njoftime}}: {title} në VENDII. Çmimi i zakonshëm {price}. Foto, çmime dhe hartë, të përditësuara."
+  },
+  "viewings": {
+    "manage": "Menaxho kërkesat për vizita",
+    "open": "Hap vizitën",
+    "state": {
+      "confirmed": "Vizita juaj u konfirmua",
+      "newTime": "Shitësi propozoi një orë të re",
+      "waiting": "Vizita u kërkua: në pritje të shitësit"
+    },
+    "noSlots": "Nuk ka orare të lira për vizita në dy javët e ardhshme.",
+    "pickTime": "Zgjidhni një orë",
+    "book": "Rezervo një vizitë",
+    "how": "Si dëshironi ta shihni?",
+    "kind": {
+      "viewing": "Personalisht",
+      "virtual_viewing": "Video-thirrje"
+    },
+    "day": "Dita",
+    "time": "Ora",
+    "timesIn": "Oraret janë sipas orës së {tz}.",
+    "note": "Shënim për shitësin (opsional)",
+    "notePlaceholder": "Kush vjen, pyetjet që keni…",
+    "send": "Dërgo kërkesën",
+    "how2": "Shitësi konfirmon ose sugjeron një orë tjetër. Adresa e saktë ndahet pasi vizita të konfirmohet.",
+    "title": "Vizitat",
+    "subtitle": "Kërkesat që keni dërguar dhe kërkesat për njoftimet tuaja të pronave.",
+    "role": {
+      "guest": "Vizitat e mia",
+      "host": "Në njoftimet e mia"
+    },
+    "scope": {
+      "upcoming": "Të ardhshme",
+      "past": "Të kaluara"
+    },
+    "noneGuest": "Nuk keni vizita këtu. Rezervoni një nga çdo njoftim prone.",
+    "noneHost": "Nuk ka kërkesa për vizita në njoftimet tuaja këtu.",
+    "yourTurn": "Në pritje të përgjigjes suaj",
+    "theirTurnGuest": "Në pritje të vizitorit",
+    "theirTurnHost": "Në pritje të shitësit",
+    "status": {
+      "proposed": "E kërkuar",
+      "rescheduled": "U propozua orë e re",
+      "confirmed": "E konfirmuar",
+      "cancelled": "E anuluar",
+      "completed": "E kryer",
+      "no_show": "Nuk erdhi"
+    },
+    "expired": "Askush nuk u përgjigj në kohë",
+    "cancelledByYou": "E anuluat ju",
+    "cancelledByThem": "U anulua nga pala tjetër",
+    "clash": "Një vizitë tjetër e konfirmuar e zë tashmë këtë orë.",
+    "newTime": "Ora e re",
+    "sendTime": "Sugjero këtë orë",
+    "back": "Kthehu",
+    "reason": "Arsyeja (opsionale)",
+    "confirmDecline": "Refuzo kërkesën",
+    "confirmCancel": "Anulo vizitën",
+    "confirm": "Konfirmo",
+    "propose": "Sugjero një orë tjetër",
+    "addToCalendar": "Shto në kalendar",
+    "came": "Erdhi",
+    "noShow": "Nuk erdhi",
+    "decline": "Refuzo",
+    "cancel": "Anulo",
+    "errors": {
+      "slot_taken": "Ajo orë sapo u zu. Ju lutemi zgjidhni një tjetër.",
+      "slot_not_offered": "Ajo orë nuk është më e lirë. Ju lutemi zgjidhni një tjetër.",
+      "viewing_exists": "Keni tashmë një vizitë për këtë pronë.",
+      "too_many_requests": "Keni shumë kërkesa të hapura. Prisni përgjigjet më parë.",
+      "own_listing": "Ky është njoftimi juaj.",
+      "virtual_off": "Kjo pronë pranon vetëm vizita personalisht.",
+      "viewings_unavailable": "Për këtë njoftim nuk mund të rezervohen vizita.",
+      "viewings_paused": "Shitësi ka pezulluar kërkesat për vizita.",
+      "note_too_long": "Shënimi është shumë i gjatë.",
+      "same_time": "Kjo është ora që është caktuar tashmë.",
+      "viewing_closed": "Kjo vizitë nuk mund të ndryshohet më.",
+      "not_your_turn": "Pala tjetër duhet të përgjigjet më parë.",
+      "time_passed": "Ajo orë ka kaluar.",
+      "bad_time": "Zgjidhni një orë të paktën një orë nga tani, brenda 60 ditëve.",
+      "failed": "Diçka shkoi keq. Ju lutemi provoni përsëri."
+    }
+  },
+  "showcase": {
+    "title": "Tur, video dhe planimetri",
+    "tour": "Tur 3D",
+    "video": "Video",
+    "plans": "Planimetritë",
+    "startTour": "Nis turin 3D",
+    "playVideo": "Luaj videon",
+    "loadsFrom": "Ngarkohet nga {provider}",
+    "openFull": "Hap turin në ekran të plotë",
+    "planN": "Planimetria {n}",
+    "close": "Mbyll",
+    "previous": "E mëparshme",
+    "next": "Tjetra"
+  },
+  "showcaseEdit": {
+    "notFound": "Ky njoftim nuk mund të ketë tur ose planimetri.",
+    "back": "Njoftimet e mia",
+    "title": "Tur dhe vizita",
+    "tour": "Lidhja e turit 3D",
+    "tourHint": "Matterport, Kuula, Klapty ose YouTube 360.",
+    "video": "Lidhja e videos",
+    "videoHint": "YouTube ose Vimeo.",
+    "plans": "Planimetritë",
+    "addPlans": "Shto planimetri",
+    "plansHint": "Shtoni planin e çdo kati. Blerësit shohin planet së pari.",
+    "labelPlaceholder": "Kati përdhes, kati i 2-të…",
+    "label": "Emri i planimetrisë",
+    "up": "Lëviz lart",
+    "down": "Lëviz poshtë",
+    "remove": "Hiq",
+    "viewings": "Prano kërkesa për vizita",
+    "viewingsHint": "Blerësit dhe qiramarrësit zgjedhin një orë nga oraret tuaja; ju konfirmoni secilën.",
+    "virtual": "Ofro edhe vizita me video",
+    "virtualHint": "Për ata që nuk mund të vijnë personalisht.",
+    "save": "Ruaj",
+    "saved": "U ruajt",
+    "tooMany": "Deri në {n} planimetri.",
+    "uploadFailed": "Një skedar nuk u ngarkua. Përdorni JPG, PNG ose WebP.",
+    "badLink": "Kjo lidhje nuk është faqe videoje ose turi e mbështetur.",
+    "badMedia": "Një planimetri mungon ose po ngarkohet ende. Hiqeni dhe shtojeni përsëri.",
+    "failed": "Nuk u ruajt. Ju lutemi provoni përsëri.",
+    "hours": "Oraret e vizitave",
+    "hoursHint": "Vizitorët zgjedhin intervale {minutes}-minutëshe brenda këtyre orareve (ora e {tz}).",
+    "closed": "Pa vizita",
+    "from": "Nga",
+    "to": "Deri",
+    "removeRange": "Hiq këto orare",
+    "addRange": "Shto orare",
+    "saveHours": "Ruaj oraret",
+    "noHours": "Shtoni orare të paktën për një ditë, ose çaktivizoni kërkesat për vizita më lart.",
+    "hoursErrors": {
+      "too_many_hours": "Shumë intervale kohore.",
+      "end_before_start": "Çdo interval duhet të mbarojë pasi fillon.",
+      "hours_overlap": "Dy intervale në të njëjtën ditë mbivendosen."
+    }
   }
 }

@@ -116,6 +116,13 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                                    AND ph.changed_at > l.published_at ORDER BY ph.changed_at DESC LIMIT 1) x
                          WHERE x.changed_at > now() - interval '30 days' AND x.old_amount > x.new_amount
                            AND x.new_amount = l.price_amount),
+         -- what the property shows beyond photos: a video tour, a 3D tour, floor plans (no key when nothing)
+         'showcase', (SELECT nullif(jsonb_strip_nulls(jsonb_build_object(
+                         'video', CASE WHEN sc.video_url IS NOT NULL THEN true END,
+                         'tour', CASE WHEN sc.tour_url IS NOT NULL THEN true END,
+                         'plans', (SELECT nullif(count(*), 0) FROM listing.floor_plans fp WHERE fp.listing_id = l.id))),
+                       '{}'::jsonb)
+                        FROM (SELECT 1) one LEFT JOIN listing.showcase sc ON sc.listing_id = l.id),
          'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id)
        ),
        now()

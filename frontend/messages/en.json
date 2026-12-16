@@ -631,7 +631,13 @@
     "review_published": "A new review is on your profile ({code})",
     "review_invite": "Deal {code} is complete. Leave a review",
     "deal_confirm_done": "The other side says deal {code} is done. Confirm it",
-    "deal_fell_through": "Deal {code} was marked as fallen through"
+    "deal_fell_through": "Deal {code} was marked as fallen through",
+    "viewing_requested": "New viewing request for “{title}”",
+    "viewing_confirmed": "Your viewing of “{title}” is confirmed",
+    "viewing_rescheduled": "A new time was proposed for viewing “{title}”",
+    "viewing_cancelled": "The viewing of “{title}” was cancelled",
+    "viewing_declined": "Your viewing request for “{title}” was declined",
+    "viewing_reminder": "Reminder: viewing “{title}” tomorrow"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -901,7 +907,9 @@
     "views": "{n} views",
     "also": "+# more sellers",
     "reduced": "Reduced {pct}%",
-    "perM2": "{v}/m²"
+    "perM2": "{v}/m²",
+    "tour": "3D tour",
+    "video": "Video"
   },
   "sellerType": {
     "private": "Private seller",
@@ -1098,7 +1106,8 @@
       "companyProfile": "Company profile",
       "businessPlan": "Business plan",
       "invoices": "Invoices",
-      "notifications": "Emails"
+      "notifications": "Emails",
+      "viewings": "Viewings"
     },
     "kpi": {
       "active": "Live listings",
@@ -1195,7 +1204,8 @@
       "errIncomplete": "This listing has no location yet. Edit it and add one first.",
       "errForbidden": "You don't have permission to change this listing.",
       "errGeneric": "That didn't work. Please try again."
-    }
+    },
+    "showcase": "Tour & viewings"
   },
   "assist": {
     "title": "Listing coach",
@@ -2472,5 +2482,142 @@
     "seeDeal": "See all",
     "meta": "{count, plural, =0 {{title} on VENDII.} one {# listing: {title} on VENDII, with photos, prices and a map.} other {# listings: {title} on VENDII, with photos, prices and a map.}}",
     "metaWithPrice": "{count, plural, one {# listing} other {# listings}}: {title} on VENDII. Usual price {price}. Photos, prices and a map, updated live."
+  },
+  "viewings": {
+    "manage": "Manage viewing requests",
+    "open": "Open the viewing",
+    "state": {
+      "confirmed": "Your viewing is confirmed",
+      "newTime": "The seller proposed a new time",
+      "waiting": "Viewing requested: waiting for the seller"
+    },
+    "noSlots": "No open viewing times in the next two weeks.",
+    "pickTime": "Pick a time",
+    "book": "Book a viewing",
+    "how": "How do you want to view it?",
+    "kind": {
+      "viewing": "In person",
+      "virtual_viewing": "Video call"
+    },
+    "day": "Day",
+    "time": "Time",
+    "timesIn": "Times are in {tz} time.",
+    "note": "Note for the seller (optional)",
+    "notePlaceholder": "Who is coming, questions you have…",
+    "send": "Send request",
+    "how2": "The seller confirms or suggests another time. The exact address is shared once the viewing is confirmed.",
+    "title": "Viewings",
+    "subtitle": "Requests you sent and requests on your property listings.",
+    "role": {
+      "guest": "My visits",
+      "host": "On my listings"
+    },
+    "scope": {
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "noneGuest": "You have no viewings here. Book one from any property listing.",
+    "noneHost": "No viewing requests on your listings here.",
+    "yourTurn": "Waiting for your answer",
+    "theirTurnGuest": "Waiting for the visitor",
+    "theirTurnHost": "Waiting for the seller",
+    "status": {
+      "proposed": "Requested",
+      "rescheduled": "New time proposed",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "completed": "Done",
+      "no_show": "No-show"
+    },
+    "expired": "Nobody answered in time",
+    "cancelledByYou": "You cancelled",
+    "cancelledByThem": "Cancelled by the other side",
+    "clash": "Another confirmed viewing already holds this time.",
+    "newTime": "New time",
+    "sendTime": "Suggest this time",
+    "back": "Back",
+    "reason": "Reason (optional)",
+    "confirmDecline": "Decline request",
+    "confirmCancel": "Cancel viewing",
+    "confirm": "Confirm",
+    "propose": "Suggest another time",
+    "addToCalendar": "Add to calendar",
+    "came": "They came",
+    "noShow": "They didn't come",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "errors": {
+      "slot_taken": "That time was just taken. Please pick another.",
+      "slot_not_offered": "That time isn't open any more. Please pick another.",
+      "viewing_exists": "You already have a viewing of this property.",
+      "too_many_requests": "You have too many open requests. Wait for answers first.",
+      "own_listing": "This is your own listing.",
+      "virtual_off": "This property takes in-person viewings only.",
+      "viewings_unavailable": "Viewings can't be booked for this listing.",
+      "viewings_paused": "The seller paused viewing requests.",
+      "note_too_long": "The note is too long.",
+      "same_time": "That's the time already set.",
+      "viewing_closed": "This viewing can't change any more.",
+      "not_your_turn": "The other side has to answer first.",
+      "time_passed": "That time has passed.",
+      "bad_time": "Pick a time at least an hour from now, within 60 days.",
+      "failed": "Something went wrong. Please try again."
+    }
+  },
+  "showcase": {
+    "title": "Tour, video and floor plans",
+    "tour": "3D tour",
+    "video": "Video",
+    "plans": "Floor plans",
+    "startTour": "Start the 3D tour",
+    "playVideo": "Play the video",
+    "loadsFrom": "Loads from {provider}",
+    "openFull": "Open the tour in full screen",
+    "planN": "Floor plan {n}",
+    "close": "Close",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "showcaseEdit": {
+    "notFound": "This listing can't have a tour or floor plans.",
+    "back": "My listings",
+    "title": "Tour & viewings",
+    "tour": "3D tour link",
+    "tourHint": "Matterport, Kuula, Klapty or YouTube 360.",
+    "video": "Video link",
+    "videoHint": "YouTube or Vimeo.",
+    "plans": "Floor plans",
+    "addPlans": "Add floor plans",
+    "plansHint": "Add a plan of each floor. Buyers look at plans first.",
+    "labelPlaceholder": "Ground floor, 2nd floor…",
+    "label": "Name of the floor plan",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Remove",
+    "viewings": "Take viewing requests",
+    "viewingsHint": "Buyers and tenants pick a time from your hours; you confirm each one.",
+    "virtual": "Also offer video viewings",
+    "virtualHint": "For people who can't come in person.",
+    "save": "Save",
+    "saved": "Saved",
+    "tooMany": "Up to {n} floor plans.",
+    "uploadFailed": "A file didn't upload. Use JPG, PNG or WebP.",
+    "badLink": "That link isn't a supported video or tour page.",
+    "badMedia": "A floor plan is missing or still uploading. Remove it and add it again.",
+    "failed": "Couldn't save. Please try again.",
+    "hours": "Viewing hours",
+    "hoursHint": "Visitors pick {minutes}-minute slots inside these hours ({tz} time).",
+    "closed": "No viewings",
+    "from": "From",
+    "to": "To",
+    "removeRange": "Remove these hours",
+    "addRange": "Add hours",
+    "saveHours": "Save hours",
+    "noHours": "Add hours on at least one day, or turn off viewing requests above.",
+    "hoursErrors": {
+      "too_many_hours": "Too many time ranges.",
+      "end_before_start": "Each range has to end after it starts.",
+      "hours_overlap": "Two ranges on the same day overlap."
+    }
   }
 }

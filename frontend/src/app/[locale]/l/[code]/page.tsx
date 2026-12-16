@@ -16,6 +16,8 @@ import { MortgageCalculator } from "@/components/listing/MortgageCalculator";
 import { PriceHistory } from "@/components/listing/PriceHistory";
 import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
+import { Showcase } from "@/components/listing/Showcase";
+import { ViewingRequest } from "@/components/listing/ViewingRequest";
 import { TrustBadges } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
@@ -214,6 +216,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </section>
           )}
 
+          {realEstate && <Showcase showcase={l.showcase} title={title} />}
+
           {l.location?.lat != null && l.location.lng != null && (
             <section aria-labelledby="where">
               <h2 id="where" className="mb-1 text-2xl font-bold">{vehicles ? t("inspectionLocation") : t("location")}</h2>
@@ -265,6 +269,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
             </div>
             <ListingActions listing={l} />
+            {realEstate && l.showcase?.viewings.enabled !== false && <ViewingRequest listingId={l.id} code={l.public_code} />}
             {!l.is_owner && (
               <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}
                              whatsapp={l.contact_options.whatsapp} next={`/l/${l.public_code}`} hint={l.phone_hint} />

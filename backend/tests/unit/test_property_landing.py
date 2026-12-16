@@ -219,3 +219,16 @@ def test_price_rise_is_not_a_drop():
         f"SELECT 'DROP:' || coalesce(card->>'price_drop', 'none') FROM search.listing_documents WHERE listing_id = '{LID}';",
     )
     assert "DROP:none" in out
+
+
+@pytest.mark.skipif(not pg_available, reason="needs the vanilla test database")
+def test_showcase_flags_reach_the_card_only_when_there_is_something():
+    out = run(
+        _render(UPSERT_VANILLA, {"id": LID}) + ";",
+        f"SELECT 'SC0:' || coalesce(card->>'showcase', 'none') FROM search.listing_documents WHERE listing_id = '{LID}';",
+        f"INSERT INTO listing.showcase (listing_id, video_url, tour_url) VALUES ('{LID}', "
+        "'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://my.matterport.com/show/?m=SxQL3iGyoDo');",
+        _render(UPSERT_VANILLA, {"id": LID}) + ";",
+        f"SELECT 'SC1:' || (card->'showcase')::text FROM search.listing_documents WHERE listing_id = '{LID}';",
+    )
+    assert "SC0:none" in out and 'SC1:{"tour": true, "video": true}' in out

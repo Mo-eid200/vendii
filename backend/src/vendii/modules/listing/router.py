@@ -61,6 +61,29 @@ async def media(listing_id: uuid.UUID, body: s.MediaAttach, ctx: UserCtx, settin
     return await service.attach_media(settings, ctx, listing_id, body)
 
 
+class ShowcasePlan(BaseModel):
+    asset_id: uuid.UUID
+    label: str | None = Field(default=None, max_length=60)
+
+
+class ShowcaseIn(BaseModel):
+    video_url: str | None = Field(default=None, max_length=500)
+    tour_url: str | None = Field(default=None, max_length=500)
+    viewings_enabled: bool = True
+    virtual_viewings: bool = True
+    floor_plans: list[ShowcasePlan] = Field(default_factory=list, max_length=10)
+
+
+@router.put("/v1/listings/{listing_id}/showcase")
+async def showcase(listing_id: uuid.UUID, body: ShowcaseIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Video tour, 3D tour and floor plans of a property listing, and whether it takes viewing requests."""
+    from vendii.modules.listing import showcase as sc
+
+    return await sc.update(settings, ctx, listing_id, video_url=body.video_url, tour_url=body.tour_url,
+                           viewings_enabled=body.viewings_enabled, virtual_viewings=body.virtual_viewings,
+                           floor_plans=[(p.asset_id, p.label) for p in body.floor_plans])
+
+
 @router.put("/v1/listings/{listing_id}/save", status_code=204)
 async def save(listing_id: uuid.UUID, ctx: UserCtx) -> None:
     await service.save(ctx, listing_id, True)

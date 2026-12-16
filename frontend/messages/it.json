@@ -85,7 +85,9 @@
     "views": "{n} visualizzazioni",
     "also": "+# altri venditori",
     "reduced": "Ribassato {pct}%",
-    "perM2": "{v}/m²"
+    "perM2": "{v}/m²",
+    "tour": "Tour 3D",
+    "video": "Video"
   },
   "sellerType": {
     "private": "Privato",
@@ -321,7 +323,8 @@
       "companyProfile": "Pagina aziendale",
       "businessPlan": "Piano aziendale",
       "invoices": "Fatture",
-      "notifications": "Email"
+      "notifications": "Email",
+      "viewings": "Visite"
     },
     "mode": {
       "label": "Account",
@@ -362,7 +365,8 @@
       "errIncomplete": "Questo annuncio non ha ancora una posizione. Modificalo e aggiungila prima.",
       "errForbidden": "Non hai il permesso di modificare questo annuncio.",
       "errGeneric": "Non ha funzionato. Riprova."
-    }
+    },
+    "showcase": "Tour e visite"
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
@@ -397,7 +401,13 @@
     "review_published": "Una nuova recensione sul tuo profilo ({code})",
     "review_invite": "L'affare {code} è concluso. Lascia una recensione",
     "deal_confirm_done": "L'altra parte dice che l'affare {code} è concluso. Conferma",
-    "deal_fell_through": "L'affare {code} è stato segnato come non concluso"
+    "deal_fell_through": "L'affare {code} è stato segnato come non concluso",
+    "viewing_requested": "Nuova richiesta di visita per “{title}”",
+    "viewing_confirmed": "La tua visita di “{title}” è confermata",
+    "viewing_rescheduled": "È stato proposto un nuovo orario per la visita di “{title}”",
+    "viewing_cancelled": "La visita di “{title}” è stata annullata",
+    "viewing_declined": "La tua richiesta di visita per “{title}” è stata rifiutata",
+    "viewing_reminder": "Promemoria: domani la visita di “{title}”"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1231,5 +1241,142 @@
     "seeDeal": "Vedi tutti",
     "meta": "{count, plural, =0 {{title} su VENDII.} one {# annuncio: {title} su VENDII, con foto, prezzi e mappa.} other {# annunci: {title} su VENDII, con foto, prezzi e mappa.}}",
     "metaWithPrice": "{count, plural, one {# annuncio} other {# annunci}}: {title} su VENDII. Prezzo tipico {price}. Foto, prezzi e mappa, sempre aggiornati."
+  },
+  "viewings": {
+    "manage": "Gestisci le richieste di visita",
+    "open": "Apri la visita",
+    "state": {
+      "confirmed": "La tua visita è confermata",
+      "newTime": "Il venditore ha proposto un nuovo orario",
+      "waiting": "Visita richiesta: in attesa del venditore"
+    },
+    "noSlots": "Nessun orario di visita libero nelle prossime due settimane.",
+    "pickTime": "Scegli un orario",
+    "book": "Prenota una visita",
+    "how": "Come vuoi visitarlo?",
+    "kind": {
+      "viewing": "Di persona",
+      "virtual_viewing": "Videochiamata"
+    },
+    "day": "Giorno",
+    "time": "Orario",
+    "timesIn": "Gli orari sono nel fuso di {tz}.",
+    "note": "Nota per il venditore (facoltativa)",
+    "notePlaceholder": "Chi viene, domande che hai…",
+    "send": "Invia richiesta",
+    "how2": "Il venditore conferma o propone un altro orario. L'indirizzo esatto viene condiviso a visita confermata.",
+    "title": "Visite",
+    "subtitle": "Le richieste che hai inviato e quelle sui tuoi annunci immobiliari.",
+    "role": {
+      "guest": "Le mie visite",
+      "host": "Sui miei annunci"
+    },
+    "scope": {
+      "upcoming": "Prossime",
+      "past": "Passate"
+    },
+    "noneGuest": "Non hai visite qui. Prenotane una da qualsiasi annuncio immobiliare.",
+    "noneHost": "Nessuna richiesta di visita sui tuoi annunci qui.",
+    "yourTurn": "In attesa della tua risposta",
+    "theirTurnGuest": "In attesa del visitatore",
+    "theirTurnHost": "In attesa del venditore",
+    "status": {
+      "proposed": "Richiesta",
+      "rescheduled": "Nuovo orario proposto",
+      "confirmed": "Confermata",
+      "cancelled": "Annullata",
+      "completed": "Fatta",
+      "no_show": "Non presentato"
+    },
+    "expired": "Nessuno ha risposto in tempo",
+    "cancelledByYou": "Annullata da te",
+    "cancelledByThem": "Annullata dall'altra parte",
+    "clash": "Un'altra visita confermata occupa già questo orario.",
+    "newTime": "Nuovo orario",
+    "sendTime": "Proponi questo orario",
+    "back": "Indietro",
+    "reason": "Motivo (facoltativo)",
+    "confirmDecline": "Rifiuta la richiesta",
+    "confirmCancel": "Annulla la visita",
+    "confirm": "Conferma",
+    "propose": "Proponi un altro orario",
+    "addToCalendar": "Aggiungi al calendario",
+    "came": "Si è presentato",
+    "noShow": "Non si è presentato",
+    "decline": "Rifiuta",
+    "cancel": "Annulla",
+    "errors": {
+      "slot_taken": "Quell'orario è appena stato preso. Scegline un altro.",
+      "slot_not_offered": "Quell'orario non è più libero. Scegline un altro.",
+      "viewing_exists": "Hai già una visita per questo immobile.",
+      "too_many_requests": "Hai troppe richieste aperte. Attendi prima le risposte.",
+      "own_listing": "Questo è il tuo annuncio.",
+      "virtual_off": "Questo immobile accetta solo visite di persona.",
+      "viewings_unavailable": "Per questo annuncio non si possono prenotare visite.",
+      "viewings_paused": "Il venditore ha sospeso le richieste di visita.",
+      "note_too_long": "La nota è troppo lunga.",
+      "same_time": "È già l'orario fissato.",
+      "viewing_closed": "Questa visita non può più cambiare.",
+      "not_your_turn": "Deve rispondere prima l'altra parte.",
+      "time_passed": "Quell'orario è passato.",
+      "bad_time": "Scegli un orario ad almeno un'ora da ora, entro 60 giorni.",
+      "failed": "Qualcosa è andato storto. Riprova."
+    }
+  },
+  "showcase": {
+    "title": "Tour, video e planimetrie",
+    "tour": "Tour 3D",
+    "video": "Video",
+    "plans": "Planimetrie",
+    "startTour": "Avvia il tour 3D",
+    "playVideo": "Guarda il video",
+    "loadsFrom": "Caricato da {provider}",
+    "openFull": "Apri il tour a schermo intero",
+    "planN": "Planimetria {n}",
+    "close": "Chiudi",
+    "previous": "Precedente",
+    "next": "Successiva"
+  },
+  "showcaseEdit": {
+    "notFound": "Questo annuncio non può avere un tour o planimetrie.",
+    "back": "I miei annunci",
+    "title": "Tour e visite",
+    "tour": "Link del tour 3D",
+    "tourHint": "Matterport, Kuula, Klapty o YouTube 360.",
+    "video": "Link del video",
+    "videoHint": "YouTube o Vimeo.",
+    "plans": "Planimetrie",
+    "addPlans": "Aggiungi planimetrie",
+    "plansHint": "Aggiungi la pianta di ogni piano. Chi compra guarda prima le piante.",
+    "labelPlaceholder": "Piano terra, 2° piano…",
+    "label": "Nome della planimetria",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "remove": "Rimuovi",
+    "viewings": "Accetta richieste di visita",
+    "viewingsHint": "Acquirenti e inquilini scelgono un orario tra i tuoi; tu confermi ognuno.",
+    "virtual": "Offri anche visite in video",
+    "virtualHint": "Per chi non può venire di persona.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "tooMany": "Fino a {n} planimetrie.",
+    "uploadFailed": "Un file non è stato caricato. Usa JPG, PNG o WebP.",
+    "badLink": "Quel link non è una pagina video o tour supportata.",
+    "badMedia": "Una planimetria manca o è ancora in caricamento. Rimuovila e aggiungila di nuovo.",
+    "failed": "Impossibile salvare. Riprova.",
+    "hours": "Orari di visita",
+    "hoursHint": "I visitatori scelgono fasce da {minutes} minuti in questi orari (fuso di {tz}).",
+    "closed": "Nessuna visita",
+    "from": "Dalle",
+    "to": "Alle",
+    "removeRange": "Rimuovi questi orari",
+    "addRange": "Aggiungi orari",
+    "saveHours": "Salva orari",
+    "noHours": "Aggiungi orari in almeno un giorno, o disattiva le richieste di visita sopra.",
+    "hoursErrors": {
+      "too_many_hours": "Troppe fasce orarie.",
+      "end_before_start": "Ogni fascia deve finire dopo l'inizio.",
+      "hours_overlap": "Due fasce dello stesso giorno si sovrappongono."
+    }
   }
 }
