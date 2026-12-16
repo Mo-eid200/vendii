@@ -1,6 +1,6 @@
 "use client";
 
-import { BedDouble, Box, Eye, Fuel, Gauge, Heart, Maximize2, PlayCircle, Settings2, TrendingDown, Zap } from "lucide-react";
+import { BadgeCheck, BedDouble, Box, Eye, Fuel, Gauge, Heart, Maximize2, PlayCircle, Settings2, TrendingDown, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
@@ -29,6 +29,7 @@ export interface CardLabels {
   perM2?: string;            // template: "{v}/m²"
   tour?: string;             // "3D tour"
   video?: string;            // "Video"
+  verifiedListing?: string;  // "Verified"
 }
 
 const ROTATE_MS = 3200;
@@ -133,15 +134,20 @@ export function ListingCard({ item, locale, labels, priority = false }: {
         {labels.tx[item.transaction_type]}
       </span>
 
-      {/* property extras: a 3D tour or a video to watch before visiting */}
-      {(item.showcase?.tour || item.showcase?.video) && (
+      {/* property extras: checked by our staff, a 3D tour or a video to watch before visiting */}
+      {(item.showcase?.tour || item.showcase?.video || item.verified) && (
         <div className="absolute end-3 top-11 flex flex-col items-end gap-1">
-          {item.showcase.tour && (
+          {item.verified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+              <BadgeCheck size={12} className="text-[#4ccaa2]" aria-hidden /> {labels.verifiedListing ?? "Verified"}
+            </span>
+          )}
+          {item.showcase?.tour && (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
               <Box size={12} aria-hidden /> {labels.tour ?? "3D"}
             </span>
           )}
-          {item.showcase.video && (
+          {item.showcase?.video && (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
               <PlayCircle size={12} aria-hidden /> {labels.video ?? "Video"}
             </span>

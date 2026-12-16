@@ -13,8 +13,9 @@ const ICONS: Record<string, ReactNode> = {
   established: <Trophy size={14} />,
   trusted_seller: <BadgeCheck size={14} />,
   original_photos: <BadgeCheck size={14} />,
+  verified_listing: <ShieldCheck size={14} />,
 };
-const ORDER = ["trusted_seller", "business_verified", "licensed_agent", "id_verified", "top_rated", "fast_responder",
+const ORDER = ["verified_listing", "trusted_seller", "business_verified", "licensed_agent", "id_verified", "top_rated", "fast_responder",
                "phone_verified", "established", "email_verified", "original_photos"];
 
 /** Trust badges explain themselves on hover/focus; green is used for nothing else on the site. */

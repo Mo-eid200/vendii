@@ -39,6 +39,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("invoices", 60, "vendii.modules.billing.invoices:tick"),
     ("reviews", 600, "vendii.modules.reputation.service:tick"),  # an invoice per payment, a credit note per refund
     ("viewings", 300, "vendii.modules.scheduling.service:tick"),  # day-before reminders, lapsed requests
+    ("listing_verifications", 3600, "vendii.modules.listing.verification:tick"),  # "Verified" badges that ran out
     ("email_log_cleanup", 86400, "vendii.modules.notify.email_log:cleanup"),  # tabs that vanished go offline for others
 ]
 

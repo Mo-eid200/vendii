@@ -97,7 +97,9 @@
     "mapArea": "Map area",
     "mapEmpty": "No listings with a location in this area. Move the map or zoom out.",
     "mapFailed": "The map could not load. The list still shows every result.",
-    "close": "Close"
+    "close": "Close",
+    "verifiedOnly": "Verified only",
+    "verifiedOnlyHint": "Properties whose papers our team checked"
   },
   "tx": {
     "sale": "For sale",
@@ -637,7 +639,10 @@
     "viewing_rescheduled": "A new time was proposed for viewing “{title}”",
     "viewing_cancelled": "The viewing of “{title}” was cancelled",
     "viewing_declined": "Your viewing request for “{title}” was declined",
-    "viewing_reminder": "Reminder: viewing “{title}” tomorrow"
+    "viewing_reminder": "Reminder: viewing “{title}” tomorrow",
+    "listing_verified": "Your listing “{title}” is verified",
+    "listing_verification_rejected": "Verification of “{title}” wasn't approved: {reason}",
+    "listing_verification_expired": "The Verified badge on “{title}” has ended"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -867,7 +872,8 @@
       "countries": "Where VENDII is open",
       "data": "Every table behind the platform, for advanced edits",
       "invoices": "Every invoice and credit note, monthly totals",
-      "email": "What we sent and whether it arrived"
+      "email": "What we sent and whether it arrived",
+      "verify": "Real estate papers waiting for a check"
     },
     "system": {
       "ok": "Everything is running",
@@ -883,7 +889,39 @@
       "reindexed": "Search refreshed: {n} live listings."
     },
     "invoicesNav": "Invoices",
-    "emailNav": "Email"
+    "emailNav": "Email",
+    "verify": {
+      "title": "Listing verification",
+      "intro": "Check owners' papers and give real estate listings a Verified badge for a year.",
+      "status": {
+        "pending": "Waiting",
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "expired": "Ended",
+        "withdrawn": "Withdrawn"
+      },
+      "search": "Search by title or owner",
+      "empty": "Nothing here right now.",
+      "method": {
+        "documents": "Papers",
+        "visit": "Visit"
+      },
+      "files": "{n, plural, one {# file} other {# files}}",
+      "owner": "Owner",
+      "askedBy": "Asked by",
+      "approved": "Listing verified",
+      "rejected": "Request rejected",
+      "openListing": "Open listing",
+      "papers": "Papers",
+      "linksExpire": "File links work for 5 minutes. Each view is logged.",
+      "visitHelp": "The owner asked for a visit. Contact them, visit, then approve or reject.",
+      "history": "Earlier requests",
+      "rejectTitle": "Reject this request?",
+      "rejectBody": "The owner sees your reason and can send new papers.",
+      "approveTitle": "Verify this listing?",
+      "approveBody": "The listing gets a Verified badge for a year. It ends early if the address, size or category changes."
+    },
+    "verifyNav": "Verification"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -909,7 +947,8 @@
     "reduced": "Reduced {pct}%",
     "perM2": "{v}/m²",
     "tour": "3D tour",
-    "video": "Video"
+    "video": "Video",
+    "verifiedListing": "Verified"
   },
   "sellerType": {
     "private": "Private seller",
@@ -966,7 +1005,8 @@
       "top_rated": "Top rated",
       "established": "Established",
       "trusted_seller": "Trusted seller",
-      "original_photos": "Original photos"
+      "original_photos": "Original photos",
+      "verified_listing": "Verified listing"
     },
     "why": {
       "phone_verified": "Confirmed the phone number with a code sent over WhatsApp.",
@@ -978,7 +1018,8 @@
       "top_rated": "Rated 4.5 or more by buyers after real deals.",
       "established": "Active on VENDII for over a year with completed deals.",
       "trusted_seller": "High trust score and no confirmed reports.",
-      "original_photos": "These photos were not found on anyone else's listings."
+      "original_photos": "These photos were not found on anyone else's listings.",
+      "verified_listing": "Our team checked papers showing this property is real and may be advertised."
     }
   },
   "insight": {
@@ -1205,7 +1246,8 @@
       "errForbidden": "You don't have permission to change this listing.",
       "errGeneric": "That didn't work. Please try again."
     },
-    "showcase": "Tour & viewings"
+    "showcase": "Tour & viewings",
+    "verify": "Verify"
   },
   "assist": {
     "title": "Listing coach",
@@ -2618,6 +2660,59 @@
       "too_many_hours": "Too many time ranges.",
       "end_before_start": "Each range has to end after it starts.",
       "hours_overlap": "Two ranges on the same day overlap."
+    }
+  },
+  "verifyListing": {
+    "notFound": "We couldn't find this listing.",
+    "back": "Back to my listings",
+    "title": "Get this property verified",
+    "howTitle": "How it works",
+    "how1": "Send papers that show the property is real and that you may advertise it, like a title deed, a lease, or an agency agreement.",
+    "how2": "Our team checks them, usually within two working days. Only our team sees your papers.",
+    "how3": "Once approved, the listing shows a Verified badge for a year, and buyers can filter for verified listings.",
+    "statusVerified": "Verified until {date}",
+    "statusPending": "We are checking your papers",
+    "statusPendingVisit": "We will contact you to arrange a visit",
+    "statusRejected": "Not approved",
+    "statusChanged": "The badge was removed because the address, size or category changed",
+    "statusExpired": "The verification has ended. You can ask again.",
+    "statusWithdrawn": "You withdrew the request",
+    "reason": "Reason: {reason}",
+    "sentOn": "Sent on {date}",
+    "files": "{n, plural, one {# file} other {# files}}",
+    "photo": "Photo",
+    "document": "Document",
+    "waitBeforeAsking": "You can ask again once this request is decided.",
+    "withdraw": "Withdraw request",
+    "error": "Something went wrong. Please try again.",
+    "tooMany": "You can add up to {n} files.",
+    "badType": "Use a photo (JPG, PNG, WebP) or a PDF.",
+    "uploadFailed": "A file didn't upload. Please try again.",
+    "askTitle": "Ask for verification",
+    "method": {
+      "documents": "Send papers",
+      "visit": "Ask for a visit"
+    },
+    "methodHint": {
+      "documents": "Fastest. Upload a title deed, lease or agency agreement.",
+      "visit": "A team member visits the property. Not available in every city."
+    },
+    "docsHelp": "Up to 5 files. Hide anything not needed, like ID numbers.",
+    "remove": "Remove",
+    "addFiles": "Add files",
+    "private": "Only our team sees these files. They never show on the listing.",
+    "note": "Note for our team (optional)",
+    "noteVisit": "Best times and how to reach you",
+    "noteVisitPlaceholder": "For example: weekdays after 5 PM, ask the doorman for flat 4B",
+    "send": "Send request",
+    "attemptsLeft": "{n, plural, one {# try left this month} other {# tries left this month}}",
+    "err": {
+      "verification_pending": "A request is already being checked.",
+      "already_verified": "This listing is already verified.",
+      "too_many_attempts": "Too many requests were declined this month. Please try again later.",
+      "listing_closed": "This listing isn't live, so it can't be verified.",
+      "bad_media": "One of the files can't be used. Please upload it again.",
+      "documents_required": "Add at least one file."
     }
   }
 }

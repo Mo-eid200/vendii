@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel, Field
@@ -82,6 +82,38 @@ async def showcase(listing_id: uuid.UUID, body: ShowcaseIn, ctx: UserCtx, settin
     return await sc.update(settings, ctx, listing_id, video_url=body.video_url, tour_url=body.tour_url,
                            viewings_enabled=body.viewings_enabled, virtual_viewings=body.virtual_viewings,
                            floor_plans=[(p.asset_id, p.label) for p in body.floor_plans])
+
+
+class VerificationIn(BaseModel):
+    method: Literal["documents", "visit"]
+    document_asset_ids: list[uuid.UUID] = Field(default_factory=list, max_length=5)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+@router.get("/v1/listings/{listing_id}/verification")
+async def verification(listing_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Where the listing's "Verified" check stands, for its owner or the broker who manages it."""
+    from vendii.modules.listing import verification as vf
+
+    return await vf.get(settings, ctx, listing_id)
+
+
+@router.post("/v1/listings/{listing_id}/verification", status_code=201,
+             dependencies=[limit("listing_verification", per_ip=30, window_s=3600, per_user=20)])
+async def request_verification(listing_id: uuid.UUID, body: VerificationIn, ctx: UserCtx,
+                               settings: SettingsDep) -> dict[str, Any]:
+    """Ask staff to check a property listing: ownership papers, or a visit."""
+    from vendii.modules.listing import verification as vf
+
+    return await vf.request(settings, ctx, listing_id, method=body.method,
+                            document_asset_ids=body.document_asset_ids, note=body.note)
+
+
+@router.delete("/v1/listings/{listing_id}/verification", status_code=204)
+async def withdraw_verification(listing_id: uuid.UUID, ctx: UserCtx) -> None:
+    from vendii.modules.listing import verification as vf
+
+    await vf.withdraw(ctx, listing_id)
 
 
 @router.put("/v1/listings/{listing_id}/save", status_code=204)

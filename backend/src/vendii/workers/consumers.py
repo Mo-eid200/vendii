@@ -75,6 +75,7 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
                 q = SearchQuery(country=p.get("country", doc["country_code"]), q=p.get("q"), sector=p.get("sector"),
                                 category_path=p.get("category"), transaction_type=p.get("tx"),
                                 location_path=p.get("location"), ranges=ranges, options=options, flags=flags,
+                                verified=str(p.get("verified", "")).lower() in {"true", "1"},
                                 only_listing_id=str(ev.aggregate_id), limit=1)
                 built = build(q, attrs)
             except Exception as exc:  # a stale saved search must not stop the others
