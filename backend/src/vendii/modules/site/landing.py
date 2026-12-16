@@ -49,6 +49,7 @@ class Cat:
     depth: int
     names: Mapping[str, str]
     txs: frozenset[str]          # transaction types this category (or any category under it) allows
+    leaf: bool = True            # a group such as "residential" is not a leaf
 
 
 @dataclass(frozen=True)
@@ -61,7 +62,7 @@ class Place:
 
 
 CATS_SQL = """
-SELECT c.path::text AS path, c.slug, c.depth, c.name_i18n,
+SELECT c.path::text AS path, c.slug, c.depth, c.name_i18n, c.is_leaf,
        coalesce((SELECT array_agg(DISTINCT t.transaction_type) FROM catalog.categories d
                    JOIN catalog.category_transaction_types t ON t.category_id = d.id
                   WHERE d.path <@ c.path AND d.is_active), '{}') AS txs
@@ -83,7 +84,7 @@ SELECT ch.path::text, ch.slug, ch.level, ch.name_i18n, p.path::text, ch.sort_ord
 
 
 async def reference(conn: AsyncConnection, country: str) -> tuple[list[Cat], list[Place]]:
-    cats = [Cat(r["path"], r["slug"], r["depth"], r["name_i18n"] or {}, frozenset(r["txs"] or ()))
+    cats = [Cat(r["path"], r["slug"], r["depth"], r["name_i18n"] or {}, frozenset(r["txs"] or ()), bool(r["is_leaf"]))
             for r in await db.fetch_all(conn, CATS_SQL, {"sector": SECTOR})]
     places = [Place(r["path"], r["slug"], r["level"], r["name_i18n"] or {}, r["city_path"])
               for r in await db.fetch_all(conn, PLACES_SQL, {"cc": country})]
@@ -256,7 +257,8 @@ async def landing(conn: AsyncConnection, *, country: str, locale: str, segments:
     place_links.sort(key=lambda x: (-x["count"], x["name"]))
 
     by_type = type_counts(await db.fetch_all(conn, TYPES_COUNT_SQL, base), cats)
-    type_links = [{"name": pick(c.names, locale), "slug": c.slug, "depth": c.depth, "count": by_type.get(c.path, 0),
+    type_links = [{"name": pick(c.names, locale), "slug": c.slug, "depth": c.depth, "leaf": c.leaf,
+                   "count": by_type.get(c.path, 0),
                    "path": build_path(r.deal, c, r.city, r.area), "current": r.cat is not None and c.path == r.cat.path}
                   for c in cats if r.tx in c.txs and by_type.get(c.path, 0) > 0]
 
@@ -270,7 +272,7 @@ async def landing(conn: AsyncConnection, *, country: str, locale: str, segments:
             return None
         out: dict[str, Any] = {"path": x.path, "slug": x.slug, "name": pick(x.names, locale)}
         if isinstance(x, Cat):
-            out["depth"] = x.depth
+            out.update(depth=x.depth, leaf=x.leaf)
         return out
 
     return {
@@ -292,7 +294,8 @@ def crumbs(r: Resolved, locale: str) -> list[dict[str, Any]]:
     """deal → type → city → area, each a landing page. The page itself is the last item."""
     out: list[dict[str, Any]] = [{"kind": "deal", "deal": r.deal, "path": build_path(r.deal, None, None, None)}]
     if r.cat:
-        out.append({"kind": "type", "name": pick(r.cat.names, locale), "path": build_path(r.deal, r.cat, None, None)})
+        out.append({"kind": "type", "name": pick(r.cat.names, locale), "leaf": r.cat.leaf,
+                    "path": build_path(r.deal, r.cat, None, None)})
     if r.city:
         out.append({"kind": "city", "name": pick(r.city.names, locale), "path": build_path(r.deal, r.cat, r.city, None)})
     if r.area:

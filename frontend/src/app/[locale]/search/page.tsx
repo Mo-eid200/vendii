@@ -4,7 +4,7 @@ import { List, Map as MapIcon, X } from "lucide-react";
 import { ListingCard } from "@/components/ListingCard";
 import { cardSpan } from "@/lib/promo";
 import { AdSlot, type Slot } from "@/components/AdSlot";
-import { MapView } from "@/components/MapView";
+import { SearchMap } from "@/components/SearchMap";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilters } from "@/components/SearchFilters";
 import { SmartSearch } from "@/components/SmartSearch";
@@ -53,6 +53,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     if (k === "tx") text = ttx(v);
     else if (k === "sector") text = labels.sectors[v] ?? v;
     else if (k === "category" || k === "location") text = v.split(".").at(-1)!.replace(/_/g, " ");
+    else if (k === "bbox") text = t("mapArea");
     else if (k === "price_min") text = tc("from", { v: Number(v).toLocaleString(locale) });
     else if (k === "price_max") text = tc("upTo", { v: Number(v).toLocaleString(locale) });
     else if (k.startsWith("a.")) {
@@ -63,7 +64,13 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     }
     return { k, text, href: { pathname: "/search", query: without } };
   });
-  const points = results.items.filter((i) => i.map).map((i) => ({ lat: i.map!.lat, lng: i.map!.lng, precision: "exact", label: i.title, href: `/${locale}/l/${i.code}` }));
+  const isMap = view === "map";
+  const tp = await getTranslations("period");
+  const mapLabels = {
+    searchArea: t("searchArea"), searchAsMove: t("searchAsMove"), mapEmpty: t("mapEmpty"), mapFailed: t("mapFailed"),
+    close: t("close"), priceOnRequest: labels.priceOnRequest,
+    period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, tp(p)])),
+  };
 
   return (
     <div className="container-page py-6">
@@ -78,20 +85,33 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           ))}
         </div>
       )}
-      <div className="mt-6 grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside>
-          <SearchFilters categories={categories} current={query} />
-        </aside>
-        <section>
+      <div className={`mt-6 grid gap-8 ${isMap ? "lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)] lg:gap-6" : "lg:grid-cols-[280px_1fr]"}`}>
+        {isMap ? (
+          <div className="order-first lg:order-last">
+            <SearchMap items={results.items} query={query} locale={locale} labels={mapLabels}
+                       className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
+          </div>
+        ) : (
+          <aside>
+            <SearchFilters categories={categories} current={query} />
+          </aside>
+        )}
+        <section className="min-w-0">
+          {isMap && (
+            <details className="panel mb-4 p-4">
+              <summary className="cursor-pointer font-semibold">{t("filters")}</summary>
+              <div className="mt-4"><SearchFilters categories={categories} current={query} /></div>
+            </details>
+          )}
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <p className="me-auto font-semibold">
               {total === "10000+" ? t("manyResults") : total != null ? t("results", { count: total }) : null}
             </p>
             <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-line">
-              <Link href={{ pathname: "/search", query: { ...query, view: "list" } }} aria-current={view !== "map" ? "true" : undefined}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view !== "map" ? "bg-ink text-on-ink" : ""}`}><List size={15} /> {t("list")}</Link>
-              <Link href={{ pathname: "/search", query: { ...query, view: "map" } }} aria-current={view === "map" ? "true" : undefined}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${view === "map" ? "bg-ink text-on-ink" : ""}`}><MapIcon size={15} /> {t("map")}</Link>
+              <Link href={{ pathname: "/search", query: { ...query, view: "list" } }} aria-current={!isMap ? "true" : undefined}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${!isMap ? "bg-ink text-on-ink" : ""}`}><List size={15} /> {t("list")}</Link>
+              <Link href={{ pathname: "/search", query: { ...query, view: "map" } }} aria-current={isMap ? "true" : undefined}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm ${isMap ? "bg-ink text-on-ink" : ""}`}><MapIcon size={15} /> {t("map")}</Link>
             </div>
             <nav className="flex flex-wrap gap-1.5" aria-label="sort">
               {sorts.map((s) => {
@@ -106,18 +126,19 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
               })}
             </nav>
           </div>
-          {top && <div className="mb-6"><AdSlot slot={top} /></div>}
-          {view === "map" && points.length > 0 && (
-            <MapView points={points} height={520} ariaLabel={t("map")} className="mb-6" />
-          )}
+          {top && !isMap && <div className="mb-6"><AdSlot slot={top} /></div>}
           {results.items.length === 0 ? (
             <div className="panel p-10 text-center text-ink-soft">{t("empty")}</div>
           ) : (
-            <div className="grid gap-5 [grid-auto-flow:dense] sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`grid gap-5 [grid-auto-flow:dense] sm:grid-cols-2 ${isMap ? "" : "xl:grid-cols-3"}`}>
               {results.items.flatMap((item, i) => {
-                const card = <div key={item.id} className={cardSpan(item)}><ListingCard item={item} locale={locale} labels={labels} /></div>;
+                const card = (
+                  <div key={item.id} data-map-id={item.id} className={isMap ? "" : cardSpan(item)}>
+                    <ListingCard item={item} locale={locale} labels={labels} />
+                  </div>
+                );
                 const every = inline?.every_n ?? 0;
-                return inline && every && (i + 1) % every === 0 && i + 1 < results.items.length
+                return !isMap && inline && every && (i + 1) % every === 0 && i + 1 < results.items.length
                   ? [card, <AdSlot key={`ad-${i}`} slot={inline} index={Math.floor(i / every)} />]
                   : [card];
               })}

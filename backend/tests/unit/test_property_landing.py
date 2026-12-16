@@ -29,7 +29,7 @@ from vendii.modules.site.landing import (
 
 ALL = frozenset({"sale", "rent_long", "rent_short"})
 CATS = [
-    Cat("real_estate.residential", "residential", 2, {"en": "Residential"}, ALL),
+    Cat("real_estate.residential", "residential", 2, {"en": "Residential"}, ALL, leaf=False),
     Cat("real_estate.land", "land", 2, {"en": "Land"}, frozenset({"sale", "rent_long"})),
     Cat("real_estate.residential.apartments", "apartments", 3, {"en": "Apartments"}, ALL),
     Cat("real_estate.residential.rooms", "rooms", 3, {"en": "Rooms"}, frozenset({"rent_long", "rent_short"})),

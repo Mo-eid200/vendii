@@ -91,7 +91,13 @@
     "field": "Field",
     "salary": "Salary",
     "pickTypeForMore": "Pick a type to narrow down further.",
-    "pickSectorForMore": "Pick what you're looking for to see its filters."
+    "pickSectorForMore": "Pick what you're looking for to see its filters.",
+    "searchArea": "Search this area",
+    "searchAsMove": "Search as I move the map",
+    "mapArea": "Map area",
+    "mapEmpty": "No listings with a location in this area. Move the map or zoom out.",
+    "mapFailed": "The map could not load. The list still shows every result.",
+    "close": "Close"
   },
   "tx": {
     "sale": "For sale",
@@ -176,7 +182,12 @@
       "gym": "Gym"
     },
     "appliedAlready": "Applied — open the chat",
-    "code": "Listing code"
+    "code": "Listing code",
+    "perM2": "{v} per m²",
+    "priceHistory": "Price history",
+    "priceChanged": "Price changed",
+    "listedAt": "Listed",
+    "daysOnSite": "{count, plural, =0 {Listed today} one {On VENDII for # day} other {On VENDII for # days}}"
   },
   "sell": {
     "draftsSaved": "You have {n} unfinished listings",
@@ -888,7 +899,9 @@
     "endsIn": "ends in",
     "halo": "VENDII Halo",
     "views": "{n} views",
-    "also": "+# more sellers"
+    "also": "+# more sellers",
+    "reduced": "Reduced {pct}%",
+    "perM2": "{v}/m²"
   },
   "sellerType": {
     "private": "Private seller",
@@ -1446,7 +1459,8 @@
     "builtBy": "A product of OpenQCore",
     "pricing": "Pricing",
     "business": "For businesses",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "property": "Property by city"
   },
   "pagination": {
     "label": "Pages",
@@ -2420,5 +2434,43 @@
     "manage": "Email settings",
     "badLink": "This link doesn't work",
     "badLinkBody": "It may be incomplete. Sign in to choose your emails from your account."
+  },
+  "landing": {
+    "deal": {
+      "for-sale": "for sale",
+      "for-rent": "for rent",
+      "short-stay": "for short stays"
+    },
+    "dealNav": {
+      "for-sale": "Buy",
+      "for-rent": "Rent",
+      "short-stay": "Short stays"
+    },
+    "dealCrumb": "Property {deal}",
+    "all": "Property",
+    "group": "{name} property",
+    "title": "{type} {deal} in {place}",
+    "titleCountry": "{type} {deal} in Albania",
+    "live": "{count, plural, =0 {Nothing live right now} one {# listing live now} other {# listings live now}}",
+    "median": "Usual price",
+    "range": "Most listings are between",
+    "perM2": "Usual price per m²",
+    "basedOn": "{count, plural, one {Based on # live listing with a price.} other {Based on # live listings with a price.}}",
+    "types": "By property type",
+    "deals": "Buy or rent",
+    "latest": "Listings",
+    "seeAll": "{count, plural, one {See # listing} other {See all # listings}}",
+    "onMap": "Map",
+    "cities": "By city",
+    "areasIn": "Areas in {place}",
+    "empty": "Nothing here right now. Save a search and we’ll tell you when something comes up.",
+    "home": "Home",
+    "hubCrumb": "Property",
+    "breadcrumb": "Breadcrumb",
+    "hubTitle": "Property in Albania",
+    "hubIntro": "Homes, offices and land to buy or rent, by city and area, with the usual prices from live listings.",
+    "seeDeal": "See all",
+    "meta": "{count, plural, =0 {{title} on VENDII.} one {# listing: {title} on VENDII, with photos, prices and a map.} other {# listings: {title} on VENDII, with photos, prices and a map.}}",
+    "metaWithPrice": "{count, plural, one {# listing} other {# listings}}: {title} on VENDII. Usual price {price}. Photos, prices and a map, updated live."
   }
 }

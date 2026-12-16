@@ -1,9 +1,10 @@
 "use client";
 
-import { BedDouble, Eye, Fuel, Gauge, Heart, Maximize2, Settings2, Zap } from "lucide-react";
+import { BedDouble, Eye, Fuel, Gauge, Heart, Maximize2, Settings2, TrendingDown, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
+import { perSquareMeter, recentDrop } from "@/lib/realEstate";
 import { mediaUrl } from "@/lib/media";
 import type { ListingCard as Card } from "@/lib/types";
 import { TONE_BG } from "@/lib/promo";
@@ -24,6 +25,8 @@ export interface CardLabels {
   halo?: string;             // "VENDII Halo"
   views?: string;            // template: "{n} views"
   also?: string;             // template: "+# more sellers"
+  reduced?: string;          // template: "Reduced {pct}%"
+  perM2?: string;            // template: "{v}/m²"
 }
 
 const ROTATE_MS = 3200;
@@ -85,6 +88,12 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     ? formatMoney({ amount: flash.price_amount, currency: flash.currency }, locale)
     : formatMoney(item.price, locale);
   const was = flash ? formatMoney({ amount: flash.original_amount, currency: flash.currency }, locale) : null;
+  // Rendered on the server and again in the browser: the 30-day window is judged from the listing's own date,
+  // so both agree; a card that crosses the line between renders simply loses its chip on the next visit.
+  const [now] = useState(() => Date.now());
+  const drop = flash ? null : recentDrop(item.price_drop, now, item.price.amount);
+  const perM2 = flash ? null : perSquareMeter(item.price, item.attributes, item.category_path ?? "", item.transaction_type);
+  const perM2Text = perM2 ? formatMoney({ amount: perM2, currency: item.price.currency }, locale) : null;
   const a = item.attributes;
   const facts: { icon: ReactNode; text: string }[] = [];
   if (typeof a.area_m2 === "number") facts.push({ icon: <Maximize2 size={14} />, text: formatMeasure(a.area_m2, "m2", locale) });
@@ -158,6 +167,16 @@ export function ListingCard({ item, locale, labels, priority = false }: {
         )}
         <Heart size={18} className="ms-auto text-ink-faint transition-colors group-hover:text-ink-soft" aria-hidden />
       </div>
+      {(drop || perM2Text) && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-soft">
+          {drop && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-trust-tint px-2 py-0.5 font-semibold text-trust">
+              <TrendingDown size={13} aria-hidden /> {labels.reduced?.replace("{pct}", String(drop)) ?? `-${drop}%`}
+            </span>
+          )}
+          {perM2Text && <span className="tabular">{labels.perM2?.replace("{v}", perM2Text) ?? `${perM2Text}/m²`}</span>}
+        </p>
+      )}
       <h3 className={`line-clamp-2 font-medium leading-snug ${halo ? "display text-[22px]" : "text-[15px]"}`}>{item.title}</h3>
       {item.summary && <p className="line-clamp-2 text-[13px] leading-snug text-ink-soft" dir="auto">{item.summary}</p>}
       {(item.location?.name || item.code || item.also) && (

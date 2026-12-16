@@ -91,7 +91,13 @@
     "field": "Fusha",
     "salary": "Paga",
     "pickTypeForMore": "Zgjidhni një lloj për ta ngushtuar më tej.",
-    "pickSectorForMore": "Zgjidhni çfarë kërkoni për të parë filtrat."
+    "pickSectorForMore": "Zgjidhni çfarë kërkoni për të parë filtrat.",
+    "searchArea": "Kërko në këtë zonë",
+    "searchAsMove": "Kërko kur lëviz hartën",
+    "mapArea": "Zona në hartë",
+    "mapEmpty": "Nuk ka njoftime me vendndodhje në këtë zonë. Lëviz hartën ose zvogëlo.",
+    "mapFailed": "Harta nuk u ngarkua. Lista tregon të gjitha rezultatet.",
+    "close": "Mbyll"
   },
   "tx": {
     "sale": "Në shitje",
@@ -176,7 +182,12 @@
       "gym": "Palestër"
     },
     "appliedAlready": "Ke aplikuar — hap chat-in",
-    "code": "Kodi i njoftimit"
+    "code": "Kodi i njoftimit",
+    "perM2": "{v} për m²",
+    "priceHistory": "Historia e çmimit",
+    "priceChanged": "Çmimi ndryshoi",
+    "listedAt": "Publikuar",
+    "daysOnSite": "{count, plural, =0 {Publikuar sot} one {Në VENDII prej # dite} other {Në VENDII prej # ditësh}}"
   },
   "sell": {
     "draftsSaved": "Keni {n} njoftime të papërfunduara",
@@ -787,7 +798,9 @@
     "endsIn": "mbaron pas",
     "halo": "VENDII Halo",
     "views": "{n} shikime",
-    "also": "+# shitës të tjerë"
+    "also": "+# shitës të tjerë",
+    "reduced": "Ulur {pct}%",
+    "perM2": "{v}/m²"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -1345,7 +1358,8 @@
     "builtBy": "Një produkt i OpenQCore",
     "pricing": "Çmimet",
     "business": "Për bizneset",
-    "jobs": "Punë"
+    "jobs": "Punë",
+    "property": "Prona sipas qytetit"
   },
   "pagination": {
     "label": "Faqet",
@@ -2286,5 +2300,43 @@
     "manage": "Cilësimet e email-it",
     "badLink": "Kjo lidhje nuk funksionon",
     "badLinkBody": "Mund të jetë e paplotë. Hyr për të zgjedhur email-et nga llogaria jote."
+  },
+  "landing": {
+    "deal": {
+      "for-sale": "në shitje",
+      "for-rent": "me qira",
+      "short-stay": "me qira ditore"
+    },
+    "dealNav": {
+      "for-sale": "Bli",
+      "for-rent": "Me qira",
+      "short-stay": "Qira ditore"
+    },
+    "dealCrumb": "Prona {deal}",
+    "all": "Prona",
+    "group": "{name}",
+    "title": "{type} {deal} në {place}",
+    "titleCountry": "{type} {deal} në Shqipëri",
+    "live": "{count, plural, =0 {Asgjë aktive tani} one {# njoftim aktiv tani} other {# njoftime aktive tani}}",
+    "median": "Çmimi i zakonshëm",
+    "range": "Shumica e njoftimeve janë midis",
+    "perM2": "Çmimi i zakonshëm për m²",
+    "basedOn": "{count, plural, one {Bazuar në # njoftim aktiv me çmim.} other {Bazuar në # njoftime aktive me çmim.}}",
+    "types": "Sipas llojit të pronës",
+    "deals": "Bli ose merr me qira",
+    "latest": "Njoftimet",
+    "seeAll": "{count, plural, one {Shiko # njoftim} other {Shiko të gjitha # njoftimet}}",
+    "onMap": "Harta",
+    "cities": "Sipas qytetit",
+    "areasIn": "Zonat në {place}",
+    "empty": "Asgjë këtu tani. Ruaj një kërkim dhe do të të njoftojmë kur të dalë diçka.",
+    "home": "Kreu",
+    "hubCrumb": "Prona",
+    "breadcrumb": "Navigimi",
+    "hubTitle": "Prona në Shqipëri",
+    "hubIntro": "Shtëpi, zyra dhe toka për të blerë ose me qira, sipas qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive.",
+    "seeDeal": "Shiko të gjitha",
+    "meta": "{count, plural, =0 {{title} në VENDII.} one {# njoftim: {title} në VENDII, me foto, çmime dhe hartë.} other {# njoftime: {title} në VENDII, me foto, çmime dhe hartë.}}",
+    "metaWithPrice": "{count, plural, one {# njoftim} other {# njoftime}}: {title} në VENDII. Çmimi i zakonshëm {price}. Foto, çmime dhe hartë, të përditësuara."
   }
 }

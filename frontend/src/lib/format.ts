@@ -1,6 +1,6 @@
 import type { I18nLabel, Money } from "./types";
 
-const MINOR: Record<string, number> = { EUR: 2, ALL: 2, USD: 2, GBP: 2, JPY: 0 };
+export const MINOR: Record<string, number> = { EUR: 2, ALL: 2, USD: 2, GBP: 2, JPY: 0 };
 
 /** Minor units → localized string. Whole amounts drop the decimals ("€150,000" not "€150,000.00"). */
 export function formatMoney(m: Pick<Money, "amount" | "currency">, locale: string): string | null {

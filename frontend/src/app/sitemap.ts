@@ -2,12 +2,19 @@ import type { MetadataRoute } from "next";
 import { api } from "@/lib/api";
 import { locales } from "@/i18n/routing";
 
-/** Every live listing, seller and section, in every language (with hreflang alternates). Rebuilt every 15 min. */
+/** Every live listing, seller, section and property landing page, in every language (with hreflang alternates).
+ * Rebuilt every 15 min. */
 export const revalidate = 900;
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://vendii.net").replace(/\/$/, "");
 
-type Map = { listings: { code: string; updated_at: string | null }[]; sellers: { handle: string; updated_at: string | null }[]; sectors: string[] };
+type Map = {
+  listings: { code: string; updated_at: string | null }[];
+  sellers: { handle: string; updated_at: string | null }[];
+  sectors: string[];
+  /** Property landing pages with enough live listings, e.g. "for-rent/apartments/tirana". */
+  landings?: { path: string; count: number; updated_at: string | null }[];
+};
 
 function entry(path: string, lastModified?: string | null, priority = 0.5, changeFrequency: "daily" | "weekly" | "hourly" = "daily"): MetadataRoute.Sitemap[number] {
   const languages = Object.fromEntries(locales.map((l) => [l, `${SITE}/${l}${path}`]));
@@ -22,6 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     entry("", null, 1, "hourly"),
     ...data.sectors.map((s) => entry(`/search?sector=${s}`, null, 0.8, "hourly")),
+    entry("/property", null, 0.8, "daily"),
+    ...(data.landings ?? []).map((p) => entry(`/property/${p.path}`, p.updated_at, p.path.split("/").length <= 2 ? 0.8 : 0.6)),
     entry("/pricing", null, 0.4, "weekly"),
     entry("/advertise", null, 0.4, "weekly"),
     ...data.listings.map((l) => entry(`/l/${l.code}`, l.updated_at, 0.7)),

@@ -83,7 +83,9 @@
     "endsIn": "termina tra",
     "halo": "VENDII Halo",
     "views": "{n} visualizzazioni",
-    "also": "+# altri venditori"
+    "also": "+# altri venditori",
+    "reduced": "Ribassato {pct}%",
+    "perM2": "{v}/m²"
   },
   "sellerType": {
     "private": "Privato",
@@ -103,7 +105,13 @@
     "field": "Settore",
     "salary": "Stipendio",
     "pickTypeForMore": "Scegli un tipo per restringere ancora.",
-    "pickSectorForMore": "Scegli cosa cerchi per vedere i filtri."
+    "pickSectorForMore": "Scegli cosa cerchi per vedere i filtri.",
+    "searchArea": "Cerca in questa zona",
+    "searchAsMove": "Cerca mentre sposto la mappa",
+    "mapArea": "Zona sulla mappa",
+    "mapEmpty": "Nessun annuncio con posizione in questa zona. Sposta la mappa o allarga la vista.",
+    "mapFailed": "Impossibile caricare la mappa. L'elenco mostra comunque tutti i risultati.",
+    "close": "Chiudi"
   },
   "trust": {
     "level": {
@@ -143,7 +151,8 @@
     "builtBy": "Un prodotto di OpenQCore",
     "pricing": "Prezzi",
     "business": "Per le aziende",
-    "jobs": "Lavoro"
+    "jobs": "Lavoro",
+    "property": "Immobili per città"
   },
   "pagination": {
     "label": "Pagine",
@@ -848,7 +857,12 @@
       "gym": "Palestra"
     },
     "appliedAlready": "Candidatura inviata — apri la chat",
-    "code": "Codice annuncio"
+    "code": "Codice annuncio",
+    "perM2": "{v} al m²",
+    "priceHistory": "Storico del prezzo",
+    "priceChanged": "Prezzo cambiato",
+    "listedAt": "Pubblicato",
+    "daysOnSite": "{count, plural, =0 {Pubblicato oggi} one {Su VENDII da # giorno} other {Su VENDII da # giorni}}"
   },
   "groups": {
     "payment": "Pagamento"
@@ -1179,5 +1193,43 @@
     "manage": "Impostazioni email",
     "badLink": "Questo link non funziona",
     "badLinkBody": "Potrebbe essere incompleto. Accedi per scegliere le tue email dal tuo account."
+  },
+  "landing": {
+    "deal": {
+      "for-sale": "in vendita",
+      "for-rent": "in affitto",
+      "short-stay": "per brevi soggiorni"
+    },
+    "dealNav": {
+      "for-sale": "Compra",
+      "for-rent": "Affitta",
+      "short-stay": "Brevi soggiorni"
+    },
+    "dealCrumb": "Immobili {deal}",
+    "all": "Immobili",
+    "group": "{name}",
+    "title": "{type} {deal} a {place}",
+    "titleCountry": "{type} {deal} in Albania",
+    "live": "{count, plural, =0 {Nessun annuncio al momento} one {# annuncio attivo} other {# annunci attivi}}",
+    "median": "Prezzo tipico",
+    "range": "La maggior parte degli annunci è tra",
+    "perM2": "Prezzo tipico al m²",
+    "basedOn": "{count, plural, one {Calcolato su # annuncio attivo con prezzo.} other {Calcolato su # annunci attivi con prezzo.}}",
+    "types": "Per tipo di immobile",
+    "deals": "Compra o affitta",
+    "latest": "Annunci",
+    "seeAll": "{count, plural, one {Vedi # annuncio} other {Vedi tutti i # annunci}}",
+    "onMap": "Mappa",
+    "cities": "Per città",
+    "areasIn": "Zone di {place}",
+    "empty": "Nessun annuncio al momento. Salva una ricerca e ti avviseremo quando arriva qualcosa.",
+    "home": "Home",
+    "hubCrumb": "Immobili",
+    "breadcrumb": "Percorso",
+    "hubTitle": "Immobili in Albania",
+    "hubIntro": "Case, uffici e terreni in vendita o in affitto, per città e zona, con i prezzi tipici degli annunci attivi.",
+    "seeDeal": "Vedi tutti",
+    "meta": "{count, plural, =0 {{title} su VENDII.} one {# annuncio: {title} su VENDII, con foto, prezzi e mappa.} other {# annunci: {title} su VENDII, con foto, prezzi e mappa.}}",
+    "metaWithPrice": "{count, plural, one {# annuncio} other {# annunci}}: {title} su VENDII. Prezzo tipico {price}. Foto, prezzi e mappa, sempre aggiornati."
   }
 }
