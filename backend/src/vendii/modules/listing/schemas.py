@@ -143,3 +143,4 @@ class ListingOut(BaseModel):
     promo: dict[str, Any] = {}       # active tier, ribbons and flash deal
     price_history: dict[str, Any] | None = None   # first published price and each change since (real estate)
     breadcrumbs: list[dict[str, Any]] = []        # the property landing pages this listing belongs to
+    showcase: dict[str, Any] | None = None        # video tour, 3D tour, floor plans, viewings (real estate)

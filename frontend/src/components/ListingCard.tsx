@@ -1,6 +1,6 @@
 "use client";
 
-import { BedDouble, Eye, Fuel, Gauge, Heart, Maximize2, Settings2, TrendingDown, Zap } from "lucide-react";
+import { BedDouble, Box, Eye, Fuel, Gauge, Heart, Maximize2, PlayCircle, Settings2, TrendingDown, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
@@ -27,6 +27,8 @@ export interface CardLabels {
   also?: string;             // template: "+# more sellers"
   reduced?: string;          // template: "Reduced {pct}%"
   perM2?: string;            // template: "{v}/m²"
+  tour?: string;             // "3D tour"
+  video?: string;            // "Video"
 }
 
 const ROTATE_MS = 3200;
@@ -130,6 +132,22 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       <span className="absolute end-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#182033]">
         {labels.tx[item.transaction_type]}
       </span>
+
+      {/* property extras: a 3D tour or a video to watch before visiting */}
+      {(item.showcase?.tour || item.showcase?.video) && (
+        <div className="absolute end-3 top-11 flex flex-col items-end gap-1">
+          {item.showcase.tour && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+              <Box size={12} aria-hidden /> {labels.tour ?? "3D"}
+            </span>
+          )}
+          {item.showcase.video && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+              <PlayCircle size={12} aria-hidden /> {labels.video ?? "Video"}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* add-on tags: glowing gradient labels above the photo dots */}
       {ribbons.length > 0 && (

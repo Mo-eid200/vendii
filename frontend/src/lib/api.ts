@@ -94,6 +94,8 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   query?: Record<string, string | number | boolean | undefined | null | readonly (string | number)[]>;
   /** Next.js fetch cache hints for server components. */
   revalidate?: number | false;
+  /** Return the body as text instead of parsing JSON (a calendar file, a CSV). Errors are still parsed. */
+  raw?: boolean;
 }
 
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
@@ -141,6 +143,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
+  if (opts.raw && res.ok) return text as T;
   const data: unknown = text ? JSON.parse(text) : null;
   // Removed from a business (or it was closed) while this tab still acted for it: fall back to the personal
   // account and repeat the request once.

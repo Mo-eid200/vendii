@@ -47,6 +47,8 @@ export interface ListingCard {
   views?: number | null;
   /** A price cut in the last 30 days that is still the price: the amount before it. */
   price_drop?: { from: number; at: string } | null;
+  /** Real estate: what the listing has beyond photos (a video, a 3D tour, how many floor plans). */
+  showcase?: { video?: boolean; tour?: boolean; plans?: number } | null;
 }
 
 export interface SearchResponse {
@@ -120,6 +122,56 @@ export interface Listing {
   price_history?: PriceHistory | null;
   /** Real estate: the property landing pages it belongs to (deal → type → city → area). */
   breadcrumbs?: Crumb[];
+  /** Real estate: video, 3D tour, floor plans and whether viewings can be booked. */
+  showcase?: Showcase | null;
+}
+
+export interface ShowcaseLink { provider: string; url: string; embed: string }
+
+export interface Showcase {
+  video: ShowcaseLink | null;
+  tour: ShowcaseLink | null;
+  floor_plans: { asset_id: string; label: string | null; status: string; urls: Record<string, string> }[];
+  viewings: { enabled: boolean; virtual: boolean };
+}
+
+export type ViewingKind = "viewing" | "virtual_viewing";
+export type ViewingStatus = "proposed" | "rescheduled" | "confirmed" | "cancelled" | "completed" | "no_show";
+
+export interface Viewing {
+  id: string;
+  kind: ViewingKind;
+  status: ViewingStatus;
+  side: "guest" | "host";
+  starts_at: string;
+  ends_at: string;
+  timezone: string;
+  note: string | null;
+  cancel_reason: string | null;
+  cancelled_by_me: boolean;
+  /** Whose answer the request waits on. */
+  awaiting: "you" | "them" | null;
+  can_confirm: boolean;
+  can_propose: boolean;
+  can_cancel: boolean;
+  can_record: boolean;
+  /** Host side: another confirmed viewing already holds this time. */
+  clash: boolean;
+  /** Street and building, once an in-person viewing is confirmed. */
+  address: string | null;
+  listing: { id: string; code: string; title: string; cover_key: string | null; area: string | null };
+  other: { id: string; name: string; handle: string | null } | null;
+  created_at: string;
+}
+
+export interface ViewingSlots {
+  available: boolean;
+  is_host: boolean;
+  timezone: string;
+  slot_minutes: number;
+  kinds: ViewingKind[];
+  days: { date: string; slots: { start: string; end: string; free: boolean }[] }[];
+  mine: Viewing | null;
 }
 
 export interface PriceHistory {

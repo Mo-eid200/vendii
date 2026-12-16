@@ -558,9 +558,12 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         elif row["location_precision"] == "exact":
             # The seller chose to show the exact place: the street address goes with it.
             location.update(address={k: v for k, v in (row["address"] or {}).items() if k in {"street", "building", "postal_code"}})
-    price_history = breadcrumbs = None
+    price_history = breadcrumbs = showcase = None
     if row["sector_key"] == "real_estate":
+        from vendii.modules.listing.showcase import read as read_showcase
         from vendii.modules.site.landing import listing_crumbs
+
+        showcase = await read_showcase(conn, settings, row["id"])
 
         if row["published_at"] is not None:
             changes = await db.fetch_all(conn, PRICE_HISTORY_SQL, {"id": row["id"], "since": row["published_at"]})
@@ -586,7 +589,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
         updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
         listing_badges=["original_photos"] if original_photos and media else [],
-        price_history=price_history, breadcrumbs=breadcrumbs or [],
+        price_history=price_history, breadcrumbs=breadcrumbs or [], showcase=showcase,
     )
 
 
