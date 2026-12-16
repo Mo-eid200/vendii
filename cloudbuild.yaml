@@ -1,0 +1,59 @@
+# Backend deploy on every push to main: build the image, run the database migrations with it, then put it live.
+#
+# The migrations run BEFORE the new code serves traffic, so a page never meets a table that is not there yet. If a
+# migration fails, the build stops and the site keeps running the previous version: nothing half-deployed.
+# Migrations here are forward-only and additive, so the version still serving keeps working while they run. A change
+# that drops or renames something the running code uses has to ship in two steps (stop using it, then remove it).
+#
+# The substitutions keep the names Cloud Run's "continuous deployment" trigger already sets, so pointing that trigger
+# at this file keeps its values. The defaults below are only used when a value is missing.
+substitutions:
+  _AR_HOSTNAME: europe-west3-docker.pkg.dev
+  _AR_REPOSITORY: cloud-run-source-deploy
+  _SERVICE_NAME: vendii-api
+  _DEPLOY_REGION: europe-west3
+  _MIGRATE_JOB: vendii-migrate
+  _TRIGGER_ID: manual
+
+options:
+  substitutionOption: ALLOW_LOOSE
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1800s
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "--no-cache", "-t", "${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}", "-f", "backend/Dockerfile", "backend"]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}"]
+
+  - id: migrate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        gcloud run jobs update "${_MIGRATE_JOB}" --region "${_DEPLOY_REGION}" --image "${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}" --quiet
+        gcloud run jobs execute "${_MIGRATE_JOB}" --region "${_DEPLOY_REGION}" --wait
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update
+      - ${_SERVICE_NAME}
+      - --platform=managed
+      - --region=${_DEPLOY_REGION}
+      - --image=${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}
+      - --update-labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=${COMMIT_SHA},gcb-build-id=${BUILD_ID},gcb-trigger-id=${_TRIGGER_ID}
+      - --quiet
+
+images:
+  - ${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}
