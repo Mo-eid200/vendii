@@ -45,6 +45,8 @@ export interface ListingCard {
   summary?: string | null;
   also?: number;             // other businesses offering the same item (shown once in search)
   views?: number | null;
+  /** A price cut in the last 30 days that is still the price: the amount before it. */
+  price_drop?: { from: number; at: string } | null;
 }
 
 export interface SearchResponse {
@@ -114,6 +116,59 @@ export interface Listing {
   published_at: string | null;
   is_owner: boolean;
   stats: Record<string, number> | null;
+  /** Real estate: the price it was listed at and every change since. */
+  price_history?: PriceHistory | null;
+  /** Real estate: the property landing pages it belongs to (deal → type → city → area). */
+  breadcrumbs?: Crumb[];
+}
+
+export interface PriceHistory {
+  currency: string;
+  listed: { amount: number | null; at: string };
+  changes: { from: number | null; to: number | null; at: string; change_pct: number | null }[];
+}
+
+export type DealSlug = "for-sale" | "for-rent" | "short-stay";
+
+export interface Crumb {
+  kind: "deal" | "type" | "city" | "area";
+  deal?: DealSlug;
+  name?: string;
+  /** For a type: false for a group such as "Residential". */
+  leaf?: boolean;
+  /** Landing page path under /property, e.g. "for-rent/apartments/tirana". */
+  path: string;
+}
+
+export interface LandingLink {
+  name?: string;
+  slug?: string;
+  deal?: DealSlug;
+  tx?: string;
+  depth?: number;
+  leaf?: boolean;
+  count: number;
+  path: string;
+  current: boolean;
+}
+
+export interface LandingPage {
+  path: string;
+  deal: DealSlug;
+  tx: "sale" | "rent_long" | "rent_short";
+  category: { path: string; slug: string; name: string; depth: number; leaf: boolean } | null;
+  city: { path: string; slug: string; name: string } | null;
+  area: { path: string; slug: string; name: string } | null;
+  /** Query for /v1/search and the /search page. */
+  search: Record<string, string>;
+  count: number;
+  indexable: boolean;
+  updated_at: string | null;
+  stats: { currency: string; unit: "minor"; period: "once" | "month" | "night"; count: number; p25: number; median: number; p75: number; per_m2_median?: number } | null;
+  places: LandingLink[];
+  types: LandingLink[];
+  deals: LandingLink[];
+  breadcrumbs: Crumb[];
 }
 
 export interface Category {

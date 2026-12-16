@@ -141,3 +141,5 @@ class ListingOut(BaseModel):
     views: int = 0
     listing_badges: list[str] = []
     promo: dict[str, Any] = {}       # active tier, ribbons and flash deal
+    price_history: dict[str, Any] | None = None   # first published price and each change since (real estate)
+    breadcrumbs: list[dict[str, Any]] = []        # the property landing pages this listing belongs to

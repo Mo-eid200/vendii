@@ -509,3 +509,22 @@ img.fade-img[data-loaded="true"] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .ad-frame, .ad-frame[data-on="true"], [dir="rtl"] .ad-frame { transform: none; transition: opacity .4s linear, visibility 0s; }
 }
+
+/* Search map: a price pill per listing, a count bubble for a group (SearchMap.tsx). */
+.vendii-pin {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: var(--color-surface); color: var(--color-ink); font: 700 12.5px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .18), 0 0 0 1px rgb(0 0 0 / .08);
+  transition: transform .12s ease, background-color .12s ease, color .12s ease;
+}
+.vendii-pin:hover, .vendii-pin.is-hot { transform: scale(1.08); z-index: 2; }
+.vendii-pin.is-hot, .vendii-pin.is-on { background: var(--color-ink); color: var(--color-on-ink); }
+.vendii-cluster {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 8px;
+  border-radius: 999px; background: var(--color-cobalt); color: var(--color-on-cobalt); font: 700 13px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-cobalt) 28%, transparent); cursor: pointer;
+}
+.vendii-cluster.is-hot { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-cobalt) 45%, transparent); }
+.map-hover { outline: 2px solid var(--color-cobalt); outline-offset: 3px; border-radius: var(--radius-card); }
+@media (prefers-reduced-motion: reduce) { .vendii-pin { transition: none; } .vendii-pin:hover, .vendii-pin.is-hot { transform: none; } }

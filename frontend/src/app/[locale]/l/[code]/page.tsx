@@ -13,11 +13,15 @@ import { Gallery } from "@/components/listing/Gallery";
 import { ReportButton, RevealContact, ShareButton, ViewBeacon } from "@/components/listing/ListingExtras";
 import { MapLinks, Nearby } from "@/components/listing/Nearby";
 import { MortgageCalculator } from "@/components/listing/MortgageCalculator";
+import { PriceHistory } from "@/components/listing/PriceHistory";
 import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
 import { TrustBadges } from "@/components/TrustBadges";
+import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
+import { crumbLabel } from "@/lib/landing";
+import { perSquareMeter } from "@/lib/realEstate";
 import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -73,7 +77,12 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const title = l.translated?.title ?? l.title;
   const description = l.translated?.description ?? l.description;
   const vehicles = l.sector_key === "vehicles";
+  const realEstate = l.sector_key === "real_estate";
   const url = `${SITE}/${locale}/l/${l.public_code}`;
+  const tl = await getTranslations("landing");
+  const crumbs = realEstate ? l.breadcrumbs ?? [] : [];
+  const perM2 = flash ? null : perSquareMeter(l.price, l.attributes, l.category_path, l.transaction_type);
+  const now = Date.now();
 
   const specGroups = groups
     .map((g) => ({
@@ -102,18 +111,53 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     .filter((m) => m.full);
 
   // Structured data for search engines (never exact coordinates).
+  const leaf = l.category_path.split(".").at(-1) ?? "";
+  const homeType: Record<string, string> = {
+    apartments: "Apartment", condos: "Apartment", studios: "Apartment", houses: "SingleFamilyResidence",
+    villas: "SingleFamilyResidence", rooms: "Room",
+  };
+  const n = (k: string) => (typeof l.attributes[k] === "number" ? (l.attributes[k] as number) : undefined);
+  const area = n("area_m2") ?? n("land_area_m2");
+  const city = crumbs.find((c) => c.kind === "city")?.name;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": vehicles ? "Car" : "Residence",
+    "@type": vehicles ? "Car" : realEstate ? homeType[leaf] ?? "Residence" : "Residence",
     name: l.title,
     description: l.description.slice(0, 500),
+    url,
     image: images.slice(0, 5).map((i) => i.full),
     offers: price ? { "@type": "Offer", price: (l.price.amount ?? 0) / 100, priceCurrency: l.price.currency, url } : undefined,
+    ...(realEstate ? {
+      floorSize: area ? { "@type": "QuantitativeValue", value: area, unitCode: "MTK" } : undefined,
+      numberOfRooms: n("rooms") ?? n("bedrooms"),
+      numberOfBedrooms: n("bedrooms"),
+      numberOfBathroomsTotal: n("bathrooms"),
+      address: { "@type": "PostalAddress", addressLocality: city ?? l.location?.name, addressCountry: "AL" },
+    } : {}),
   };
+  const breadcrumbLd = crumbs.length ? {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [
+      ...crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: crumbLabel(tl, c), item: `${SITE}/${locale}/property/${c.path}` })),
+      { "@type": "ListItem", position: crumbs.length + 1, name: title, item: url },
+    ],
+  } : null;
 
   return (
     <article className="container-page py-5 sm:py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd ? [jsonLd, breadcrumbLd] : jsonLd).replace(/</g, "\\u003c") }} />
+      {crumbs.length > 0 && (
+        <nav aria-label={tl("breadcrumb")} className="mb-4 text-sm text-ink-soft">
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            {crumbs.map((c, i) => (
+              <li key={c.path} className="inline-flex items-center gap-1.5">
+                {i > 0 && <span aria-hidden>›</span>}
+                <Link href={`/property/${c.path}`} className="hover:text-ink">{crumbLabel(tl, c)}</Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <ViewBeacon listingId={l.id} isOwner={l.is_owner} />
       <Gallery images={images} title={title} />
 
@@ -197,6 +241,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           </div>
           <div className="px-1"><ReportButton listingId={l.id} /></div>
           {sidebarAd && <div className="max-w-md"><AdSlot slot={sidebarAd} /></div>}
+          {realEstate && l.price_history && <PriceHistory history={l.price_history} locale={locale} now={now} />}
           <PriceInsight listingId={l.id} />
           {l.sector_key === "real_estate" && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
             <MortgageCalculator price={l.price.amount} currency={l.price.currency} />
@@ -216,6 +261,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               <p className={`display text-[34px] font-bold tabular ${flash ? "text-danger" : ""}`}>{flash ? formatMoney({ amount: flash.price_amount, currency: flash.currency }, locale) : price ?? t("priceOnRequest")}
                 {price && l.price.period && l.price.period !== "once" && <span className="text-lg font-medium text-ink-soft"> {tp(l.price.period)}</span>}
               </p>
+              {perM2 && <p className="text-sm text-ink-soft tabular">{t("perM2", { v: formatMoney({ amount: perM2, currency: l.price.currency }, locale) ?? "" })}</p>}
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
             </div>
             <ListingActions listing={l} />

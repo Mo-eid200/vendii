@@ -4,13 +4,14 @@ site config (languages, flags, public settings), homepage sections, and text ove
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep
 from vendii.core.i18n import pick
+from vendii.modules.site import landing as property_pages
 from vendii.modules.site.flags import enabled
 
 router = APIRouter(tags=["site"])
@@ -110,11 +111,26 @@ async def homepage(request: Request, ctx: Ctx, settings: SettingsDep, response: 
     return {"sections": out}
 
 
-@router.get("/v1/site/sitemap", include_in_schema=False)
-async def sitemap(response: Response) -> dict[str, Any]:
-    """What search engines should find: every live listing (grouped items once), sellers with live listings,
-    and the sectors. The website turns it into sitemap.xml with every language."""
+@router.get("/v1/site/landing")
+async def landing(ctx: Ctx, response: Response,
+                  path: Annotated[str, Query(max_length=200, pattern=r"^[a-z0-9-]+(/[a-z0-9-]+){0,3}$",
+                                             description="for-rent/apartments/tirana")]) -> dict[str, Any]:
+    """A property landing page: deal, type and place from the URL, how many live listings, the usual price and
+    price per m², and links to the neighbouring pages. 404 for combinations that do not exist."""
     async with db.read_only() as conn:
+        out = await property_pages.landing(conn, country=ctx.country, locale=ctx.actor.locale,
+                                           segments=path.split("/"))
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=900"
+    return out
+
+
+@router.get("/v1/site/sitemap", include_in_schema=False)
+async def sitemap(ctx: Ctx, response: Response) -> dict[str, Any]:
+    """What search engines should find: every live listing (grouped items once), sellers with live listings,
+    the sectors, and the property landing pages with enough listings. The website turns it into sitemap.xml
+    with every language."""
+    async with db.read_only() as conn:
+        landings = await property_pages.sitemap_landings(conn, ctx.country)
         listings = await db.fetch_all(conn, """
             SELECT l.public_code AS code, greatest(l.updated_at, l.published_at) AS updated_at
               FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id
@@ -128,4 +144,4 @@ async def sitemap(response: Response) -> dict[str, Any]:
         sectors = await db.fetch_all(conn, "SELECT key FROM catalog.sectors WHERE is_active ORDER BY sort_order")
     response.headers["Cache-Control"] = "public, max-age=900"
     return {"listings": [dict(r) for r in listings], "sellers": [dict(r) for r in sellers],
-            "sectors": [r["key"] for r in sectors]}
+            "sectors": [r["key"] for r in sectors], "landings": landings}

@@ -109,6 +109,13 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                                               'avatar_key', avatar_key) FROM seller),
          'promotion_level', l.promotion_level, 'published_at', l.published_at,
          'summary', nullif(l.summary, ''),
+         -- a price cut in the last 30 days since it went live, while that cut is still the price
+         'price_drop', (SELECT jsonb_build_object('from', x.old_amount, 'at', x.changed_at)
+                          FROM (SELECT ph.old_amount, ph.new_amount, ph.changed_at FROM listing.price_history ph
+                                 WHERE ph.listing_id = l.id AND ph.currency = l.price_currency
+                                   AND ph.changed_at > l.published_at ORDER BY ph.changed_at DESC LIMIT 1) x
+                         WHERE x.changed_at > now() - interval '30 days' AND x.old_amount > x.new_amount
+                           AND x.new_amount = l.price_amount),
          'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id)
        ),
        now()
