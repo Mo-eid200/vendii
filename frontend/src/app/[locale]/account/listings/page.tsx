@@ -1,28 +1,38 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, ChevronDown, Eye, Heart, MessageCircle, Plus, Sparkles, UsersRound } from "lucide-react";
+import {
+  BarChart3, Bot, CheckCircle2, Eye, Heart, KeyRound, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus,
+  RotateCcw, Sparkles, Trash2, UsersRound,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ViewsChart } from "@/components/account/ViewsChart";
 import { Collapse } from "@/components/motion/Collapse";
 import { Link } from "@/i18n/routing";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
+import { usePresence } from "@/lib/motion";
 import type { AssistResult } from "@/lib/types";
 
 interface Row {
-  id: string; public_code: string; status: string; title: string; price_amount: number | null; price_currency: string | null;
-  quality_score: number | null; views: number | null; saves: number | null; conversations: number | null; expires_at: string | null;
-  sector_key?: string; applications?: number;
+  id: string; public_code: string; status: string; status_reason: string | null; title: string;
+  price_amount: number | null; price_currency: string | null; transaction_type: string | null;
+  quality_score: number | null; views: number | null; saves: number | null; conversations: number | null;
+  expires_at: string | null; removes_at: string | null; sector_key?: string; applications?: number;
 }
 
-const TABS = [undefined, "active", "draft", "pending_review", "paused", "sold"] as const;
+const TABS = [undefined, "active", "draft", "pending_review", "paused", "rejected", "sold", "rented"] as const;
 const STATUS_STYLE: Record<string, string> = {
   active: "bg-trust-tint text-trust", draft: "bg-canvas text-ink-soft", pending_review: "bg-signal-tint text-ink",
   paused: "bg-canvas text-ink-soft", expired: "bg-danger-tint text-danger", rejected: "bg-danger-tint text-danger",
+  sold: "bg-canvas text-ink-soft", rented: "bg-canvas text-ink-soft",
 };
+// Mirrors the server's rules (listing/domain.py): what the owner may do from each status.
+const PUBLIC = ["active", "under_offer", "reserved"];
+const EDITABLE = ["draft", "rejected", "active", "paused", "expired"];
+const DELETABLE = ["draft", "paused", "expired", "sold", "rented", "rejected", "active"];
 
 export default function AccountListingsPage() {
   return <Suspense fallback={<div className="skeleton h-40" />}><AccountListings /></Suspense>;
@@ -30,7 +40,6 @@ export default function AccountListingsPage() {
 
 function AccountListings() {
   const t = useTranslations("account");
-  const tm = useTranslations("manage");
   const locale = useLocale();
   const qc = useQueryClient();
   const sp = useSearchParams();
@@ -41,20 +50,40 @@ function AccountListings() {
   const rows = useQuery({ queryKey: ["mine", tab], queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab } }) });
 
   const renewId = sp.get("renew");
-  const [renewing, setRenewing] = useState<string | null>(null);
-  const [renewError, setRenewError] = useState<string | null>(null);
-  async function renew(id: string) {
-    setRenewing(id); setRenewError(null);
-    await api(`/v1/listings/${id}/renew`, { method: "POST" })
-      .catch((e: { message?: string }) => setRenewError(e?.message ?? t("renewFailed")));
-    setRenewing(null);
-    await qc.invalidateQueries({ queryKey: ["mine"] });
-  }
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ id: string; text: string } | null>(null);
   const daysLeft = (iso: string | null) => (iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000) : null);
 
-  async function setStatus(id: string, status: string) {
-    await api(`/v1/listings/${id}/status`, { method: "POST", body: { status } }).catch(() => undefined);
-    await qc.invalidateQueries({ queryKey: ["mine"] });
+  function explain(e: unknown): string {
+    if (e instanceof ApiError) {
+      if (e.problem.code === "incomplete") return t("actions.errIncomplete");
+      if (e.status === 403) return t("actions.errForbidden");
+      return e.problem.title || t("actions.errGeneric");
+    }
+    return t("actions.errGeneric");
+  }
+
+  async function run(id: string, call: () => Promise<unknown>) {
+    setBusy(id); setError(null);
+    try {
+      await call();
+    } catch (e) {
+      setError({ id, text: explain(e) });
+    } finally {
+      setBusy(null);
+      await qc.invalidateQueries({ queryKey: ["mine"] });
+    }
+  }
+  const setStatus = (id: string, status: string) =>
+    run(id, () => api(`/v1/listings/${id}/status`, { method: "POST", body: { status } }));
+  const renew = (id: string) => run(id, () => api(`/v1/listings/${id}/renew`, { method: "POST" }));
+  function remove(r: Row) {
+    if (!window.confirm(t("actions.deleteConfirm", { title: r.title || t("untitled") }))) return;
+    void setStatus(r.id, "archived");
+  }
+  function toggleStats(id: string) {
+    setOpened((o) => new Set(o).add(id));
+    setOpen(open === id ? null : id);
   }
 
   return (
@@ -70,8 +99,8 @@ function AccountListings() {
           </button>
         ))}
       </div>
-      {renewError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{renewError}</p>}
       {rows.isLoading && <div className="skeleton h-24" />}
+      {rows.isError && <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{t("actions.errGeneric")}</p>}
       {rows.data?.length === 0 && (
         <div className="panel p-10 text-center">
           <p className="text-ink-soft">{t("noListings")}</p>
@@ -79,58 +108,140 @@ function AccountListings() {
         </div>
       )}
       <ul className="space-y-3">
-        {rows.data?.map((r) => (
-          <li key={r.id} className={`panel ${renewId === r.id ? "ring-2 ring-cobalt" : ""}`}>
-            <div className="flex flex-wrap items-center gap-4 p-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className={`badge h-6 px-2 text-xs ${STATUS_STYLE[r.status] ?? "bg-canvas text-ink-soft"}`}>{t(`status.${r.status}`)}</span>
-                  {r.quality_score != null && <span className="text-xs text-ink-soft">{t("quality", { q: r.quality_score })}</span>}
-                  {r.status === "active" && (daysLeft(r.expires_at) ?? 99) <= 14 && (
-                    <span className={`text-xs font-semibold ${(daysLeft(r.expires_at) ?? 99) <= 3 ? "text-danger" : "text-ink-soft"}`}>
-                      {t("endsIn", { days: Math.max(0, daysLeft(r.expires_at) ?? 0) })}
-                    </span>
-                  )}
+        {rows.data?.map((r) => {
+          const left = daysLeft(r.expires_at);
+          const removesIn = daysLeft(r.removes_at);
+          const isRent = r.transaction_type?.startsWith("rent") ?? false;
+          const canEdit = EDITABLE.includes(r.status);
+          // A listing that isn't public has no public page yet; its owner opens it where it can be changed.
+          const href = PUBLIC.includes(r.status) ? `/l/${r.public_code}` : canEdit ? `/sell?edit=${r.id}` : null;
+          return (
+            <li key={r.id} className={`panel ${renewId === r.id ? "ring-2 ring-cobalt" : ""}`}>
+              <div className="flex flex-wrap items-center gap-4 p-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`badge h-6 px-2 text-xs ${STATUS_STYLE[r.status] ?? "bg-canvas text-ink-soft"}`}>{t(`status.${r.status}`)}</span>
+                    {r.quality_score != null && <span className="text-xs text-ink-soft">{t("quality", { q: r.quality_score })}</span>}
+                    {r.status === "active" && (left ?? 99) <= 14 && (
+                      <span className={`text-xs font-semibold ${(left ?? 99) <= 3 ? "text-danger" : "text-ink-soft"}`}>
+                        {t("endsIn", { days: Math.max(0, left ?? 0) })}
+                      </span>
+                    )}
+                    {removesIn != null && (
+                      <span className="text-xs text-ink-soft">{t("actions.removesIn", { days: Math.max(0, removesIn) })}</span>
+                    )}
+                  </div>
+                  {href
+                    ? <Link href={href} className="mt-1 block truncate font-semibold hover:text-cobalt">{r.title || t("untitled")}</Link>
+                    : <p className="mt-1 truncate font-semibold">{r.title || t("untitled")}</p>}
+                  <p className="text-sm text-ink-soft tabular">{formatMoney({ amount: r.price_amount, currency: r.price_currency }, locale) ?? "—"}</p>
                 </div>
-                <Link href={`/l/${r.public_code}`} className="mt-1 block truncate font-semibold hover:text-cobalt">{r.title || t("untitled")}</Link>
-                <p className="text-sm text-ink-soft tabular">{formatMoney({ amount: r.price_amount, currency: r.price_currency }, locale) ?? "—"}</p>
+                <div className="flex gap-4 text-sm text-ink-soft tabular">
+                  <span className="inline-flex items-center gap-1" title={t("views")}><Eye size={15} />{r.views ?? 0}</span>
+                  <span className="inline-flex items-center gap-1" title={t("kpi.saves")}><Heart size={15} />{r.saves ?? 0}</span>
+                  <span className="inline-flex items-center gap-1" title={t("kpi.chats")}><MessageCircle size={15} />{r.conversations ?? 0}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {PUBLIC.includes(r.status) && (
+                    <Link href={`/account/listings/${r.id}/promote`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
+                      <Sparkles size={14} /> {t("promote")}
+                    </Link>
+                  )}
+                  {r.sector_key === "jobs" && (
+                    <Link href={`/account/listings/${r.id}/applicants`} className="chip border-transparent bg-trust-tint text-trust">
+                      <UsersRound size={14} /> {t("applicants", { n: r.applications ?? 0 })}
+                    </Link>
+                  )}
+                  {["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
+                    <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
+                  )}
+                  {(r.status === "expired" || (r.status === "active" && (left ?? 99) <= 14)) && (
+                    <button className="chip border-transparent bg-trust text-white hover:opacity-90" disabled={busy === r.id} onClick={() => void renew(r.id)}>
+                      {t("renew")}
+                    </button>
+                  )}
+                  {r.status === "rejected" && (
+                    <Link href={`/sell?edit=${r.id}`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
+                      <Pencil size={14} /> {t("actions.fix")}
+                    </Link>
+                  )}
+                  <ActionsMenu
+                    busy={busy === r.id}
+                    statsOpen={open === r.id}
+                    items={[
+                      canEdit && r.status !== "rejected" && { key: "edit", icon: <Pencil size={16} />, label: t("actions.edit"), href: `/sell?edit=${r.id}` },
+                      r.status === "active" && { key: "pause", icon: <Pause size={16} />, label: t("actions.pause"), onSelect: () => void setStatus(r.id, "paused") },
+                      r.status === "paused" && { key: "resume", icon: <Play size={16} />, label: t("actions.resume"), onSelect: () => void setStatus(r.id, "active") },
+                      PUBLIC.includes(r.status) && (isRent
+                        ? { key: "rented", icon: <KeyRound size={16} />, label: t("actions.markRented"), onSelect: () => void setStatus(r.id, "rented") }
+                        : { key: "sold", icon: <CheckCircle2 size={16} />, label: t("actions.markSold"), onSelect: () => void setStatus(r.id, "sold") }),
+                      r.status === "expired" && { key: "renew", icon: <RotateCcw size={16} />, label: t("renew"), onSelect: () => void renew(r.id) },
+                      { key: "stats", icon: <BarChart3 size={16} />, label: open === r.id ? t("actions.hideStats") : t("actions.stats"), onSelect: () => toggleStats(r.id) },
+                      DELETABLE.includes(r.status) && { key: "delete", icon: <Trash2 size={16} />, label: t("actions.delete"), danger: true, onSelect: () => remove(r) },
+                    ]}
+                  />
+                </div>
               </div>
-              <div className="flex gap-4 text-sm text-ink-soft tabular">
-                <span className="inline-flex items-center gap-1" title={t("views")}><Eye size={15} />{r.views ?? 0}</span>
-                <span className="inline-flex items-center gap-1" title={t("kpi.saves")}><Heart size={15} />{r.saves ?? 0}</span>
-                <span className="inline-flex items-center gap-1" title={t("kpi.chats")}><MessageCircle size={15} />{r.conversations ?? 0}</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {["active", "under_offer", "reserved"].includes(r.status) && (
-                  <Link href={`/account/listings/${r.id}/promote`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
-                    <Sparkles size={14} /> {t("promote")}
-                  </Link>
-                )}
-                {r.sector_key === "jobs" && (
-                  <Link href={`/account/listings/${r.id}/applicants`} className="chip border-transparent bg-trust-tint text-trust">
-                    <UsersRound size={14} /> {t("applicants", { n: r.applications ?? 0 })}
-                  </Link>
-                )}
-                {["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
-                  <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
-                )}
-                {r.status === "active" && <button className="chip" onClick={() => void setStatus(r.id, "paused")}>{tm("pause")}</button>}
-                {r.status === "paused" && <button className="chip" onClick={() => void setStatus(r.id, "active")}>{tm("activate")}</button>}
-                {(r.status === "expired" || (r.status === "active" && (daysLeft(r.expires_at) ?? 99) <= 14)) && (
-                  <button className="chip border-transparent bg-trust text-white hover:opacity-90" disabled={renewing === r.id} onClick={() => void renew(r.id)}>
-                    {t("renew")}
-                  </button>
-                )}
-                {["active", "under_offer", "reserved"].includes(r.status) && <button className="chip" onClick={() => void setStatus(r.id, "sold")}>{tm("sold")}</button>}
-                <button className="btn-icon" aria-expanded={open === r.id} aria-label={t("details")} onClick={() => { setOpened((o) => new Set(o).add(r.id)); setOpen(open === r.id ? null : r.id); }}>
-                  <ChevronDown size={18} className={`transition-transform ${open === r.id ? "rotate-180" : ""}`} />
-                </button>
-              </div>
-            </div>
-            <Collapse open={open === r.id}>{opened.has(r.id) && <ListingInsights id={r.id} />}</Collapse>
-          </li>
-        ))}
+              {r.status === "rejected" && r.status_reason && (
+                <p className="mx-4 mb-3 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{t("actions.rejectedBecause", { reason: r.status_reason })}</p>
+              )}
+              {error?.id === r.id && (
+                <p className="mx-4 mb-3 rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger" role="alert">{error.text}</p>
+              )}
+              <Collapse open={open === r.id}>{opened.has(r.id) && <ListingInsights id={r.id} />}</Collapse>
+            </li>
+          );
+        })}
       </ul>
+    </div>
+  );
+}
+
+interface MenuItem {
+  key: string; icon: ReactNode; label: string; danger?: boolean; href?: string; onSelect?: () => void;
+}
+
+/** The "⋯" button on each listing: every action the owner can take from its current status, nothing else. */
+function ActionsMenu({ items, busy, statsOpen }: { items: (MenuItem | false | null | undefined)[]; busy: boolean; statsOpen: boolean }) {
+  const t = useTranslations("account");
+  const [open, setOpen] = useState(false);
+  const pres = usePresence(open);
+  const box = useRef<HTMLDivElement>(null);
+  const shown = items.filter((i): i is MenuItem => Boolean(i));
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  const cls = (danger?: boolean) =>
+    `flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-start text-sm transition-colors hover:bg-ink/5 ${danger ? "text-danger" : ""}`;
+  return (
+    <div className="relative" ref={box}>
+      <button type="button" className={`btn-icon ${statsOpen ? "bg-ink/5" : ""}`} disabled={busy} aria-haspopup="menu" aria-expanded={open}
+              aria-label={t("actions.more")} onClick={() => setOpen((o) => !o)}>
+        <MoreHorizontal size={18} />
+      </button>
+      {pres.mounted && (
+        <div role="menu" data-state={pres.state}
+             className="motion-pop absolute end-0 top-11 z-40 w-56 rounded-[var(--radius-card)] bg-raised p-1.5 shadow-[var(--shadow-float)] ring-1 ring-line">
+          {shown.map((i) => i.href
+            ? <Link key={i.key} role="menuitem" href={i.href} className={cls(i.danger)} onClick={() => setOpen(false)}>{i.icon}{i.label}</Link>
+            : (
+              <button key={i.key} type="button" role="menuitem" className={cls(i.danger)} onClick={() => { setOpen(false); i.onSelect?.(); }}>
+                {i.icon}{i.label}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -409,9 +409,11 @@ async def renew(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) 
 async def change_status(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, body: s.StatusChange) -> s.ListingOut:
     if body.status == "active":
         async with db.read_only() as conn:
-            current = (await _load(conn, listing_id))["status"]
-        if current in {"draft", "expired"}:
-            # Going live (or renewing) re-runs every publish check.
+            row = await _load(conn, listing_id)
+        current, ends = row["status"], row["expires_at"]
+        # Going live (or renewing) re-runs every publish check; so does resuming a paused listing whose time ran
+        # out while it was paused, which starts a fresh run instead of expiring again a minute later.
+        if current in {"draft", "expired"} or (current == "paused" and (ends is None or ends <= datetime.now(UTC))):
             return await publish(settings, ctx, listing_id)
     async with db.transaction(ctx) as conn:
         cur = await _load(conn, listing_id, lock=True)
@@ -581,17 +583,24 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
 async def my_listings(ctx: RequestContext, status: str | None, limit: int, before: datetime | None) -> list[dict[str, Any]]:
     account = ctx.actor.require_account()
     async with db.read_only() as conn:
+        sold_days = await setting_int(conn, "listing.sold_purge_days", 15, lo=1, hi=365)
         return await db.fetch_all(
             conn,
-            "SELECT l.id, l.public_code, l.status, l.title, l.price_amount, l.price_currency, l.price_period, "
-            "l.quality_score, l.published_at, l.expires_at, l.updated_at, s.views, s.saves, s.conversations, l.sector_key, "
-            "(SELECT count(*) FROM listing.job_applications j WHERE j.listing_id = l.id) AS applications "
+            "SELECT l.id, l.public_code, l.status, l.status_reason, l.title, l.price_amount, l.price_currency, "
+            "l.price_period, l.transaction_type, l.quality_score, l.published_at, l.expires_at, l.updated_at, "
+            "s.views, s.saves, s.conversations, l.sector_key, "
+            "(SELECT count(*) FROM listing.job_applications j WHERE j.listing_id = l.id) AS applications, "
+            # When a sold or rented listing leaves the site on its own (see lifetime.tick).
+            "CASE WHEN l.status IN ('sold','rented') THEN coalesce((SELECT max(h.changed_at) "
+            "FROM listing.status_history h WHERE h.listing_id = l.id AND h.to_status IN ('sold','rented')), "
+            "l.updated_at) + make_interval(days => :sold_days) END AS removes_at "
             "FROM listing.listings l LEFT JOIN listing.stats s ON s.listing_id = l.id "
             "WHERE (l.account_id = :a OR l.managed_by_account_id = :a) AND l.deleted_at IS NULL "
-            "AND (CAST(:st AS text) IS NULL OR l.status = :st) "
+            # Deleted (archived) listings are gone from the list unless that tab is asked for by name.
+            "AND (CAST(:st AS text) IS NULL AND l.status <> 'archived' OR l.status = :st) "
             "AND (CAST(:before AS timestamptz) IS NULL OR l.updated_at < :before) "
             "ORDER BY l.updated_at DESC LIMIT :lim",
-            {"a": account, "st": status, "before": before, "lim": limit})
+            {"a": account, "st": status, "before": before, "lim": limit, "sold_days": sold_days})
 
 
 async def save(ctx: RequestContext, listing_id: uuid.UUID, saved: bool) -> None:

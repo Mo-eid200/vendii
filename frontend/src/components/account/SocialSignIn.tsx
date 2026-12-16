@@ -13,7 +13,7 @@ export function SocialSignIn({ next }: { next?: string | null }) {
   const locale = useLocale();
   const { data } = useQuery({
     queryKey: ["oauth-providers"],
-    queryFn: () => api<{ providers: Provider[] }>("/v1/auth/oauth/providers"),
+    queryFn: () => api<{ providers: Provider[]; otp_channels?: string[] }>("/v1/auth/oauth/providers"),
     staleTime: 10 * 60_000,
   });
   const providers = data?.providers ?? [];

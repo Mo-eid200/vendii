@@ -155,7 +155,11 @@ def _web(settings: Settings, locale: str, path: str, **q: str) -> str:
 
 @router.get("/v1/auth/oauth/providers")
 async def oauth_providers(settings: SettingsDep) -> dict[str, list[str]]:
-    return {"providers": list(oauth.enabled(settings))}
+    """Ways in that work on this deployment: social providers with keys, and where one-time codes can go."""
+    from vendii.modules.notify.channels import whatsapp_ready
+
+    return {"providers": list(oauth.enabled(settings)),
+            "otp_channels": ["email", *(["whatsapp"] if whatsapp_ready(settings) else [])]}
 
 
 @router.get("/v1/auth/oauth/{provider}/start", dependencies=[limit("oauth_start", per_ip=30, window_s=600)])

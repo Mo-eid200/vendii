@@ -102,3 +102,18 @@ def test_reminder_then_expiry_then_removal(s) -> None:
     s.run(f"UPDATE listing.listings SET expires_at = now() - interval '8 days' WHERE id = '{LID}';")
     run(tick())
     assert run(_status(s))[0] == "archived"
+
+
+def test_sold_listings_leave_the_site_after_15_days(s) -> None:
+    async def tick():
+        async with db.engine().begin() as conn:
+            return await lifetime.tick(conn)
+
+    s.run(f"UPDATE listing.listings SET status = 'sold' WHERE id = '{LID}';")
+    run(tick())
+    assert run(_status(s))[0] == "sold"  # still in the owner's list for now
+    s.run(f"UPDATE listing.status_history SET changed_at = now() - interval '16 days' "
+          f"WHERE listing_id = '{LID}' AND to_status = 'sold';")
+    run(tick())
+    assert run(_status(s))[0] == "archived"
+    assert s.run(f"SELECT status_reason FROM listing.listings WHERE id = '{LID}'") == "sold_removed"

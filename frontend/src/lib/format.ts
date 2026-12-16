@@ -16,6 +16,12 @@ export function formatMoney(m: Pick<Money, "amount" | "currency">, locale: strin
   }).format(major);
 }
 
+/** Minor units → the plain number a person types back into a price field ("150000", "99.5"). */
+export function fromMinor(amount: number, currency: string): string {
+  const digits = MINOR[currency] ?? 2;
+  return String(amount / 10 ** digits);
+}
+
 /** Human input in major units → minor units, without float drift. */
 export function toMinor(input: string, currency: string): number | null {
   const cleaned = input.replace(/[\s'_]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".");

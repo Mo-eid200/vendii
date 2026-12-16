@@ -62,19 +62,24 @@ async def email_account(conn: AsyncConnection, settings: Any, account_id: uuid.U
         "AND m.role IN ('owner','admin','manager') JOIN identity.users u ON u.id = m.user_id "
         "WHERE a.id = :a AND u.email IS NOT NULL AND u.status = 'active'", {"a": account_id})
     sent = False
+    from vendii.modules.notify import prefs
+
     for r in rows:
-        pref = await db.fetch_val(conn, "SELECT channels FROM notify.preferences WHERE user_id = :u AND kind = :k",
-                                  {"u": r["id"], "k": template})
-        if pref is not None and "email" not in pref:
+        if not await prefs.wants_email(conn, r["id"], template):
             continue
         overrides = {row["key"].split(".", 1)[1]: row["value"] for row in await db.fetch_all(
             conn, "SELECT key, value FROM i18n.ui_strings WHERE namespace = 'emails' AND locale = :l AND key LIKE :p "
                   "AND status = 'approved'", {"l": r["locale"], "p": f"{template}.%"})}
         url = f"{settings.public_web_url.rstrip('/')}/{r['locale']}{link_path}" if link_path else None
-        mail = render(template, r["locale"], params, cta_url=url, overrides=overrides)
+        unsubscribe = one_click = None
+        if template in prefs.OPTIONAL:
+            tok = prefs.token(settings, r["id"], template)
+            unsubscribe = f"{settings.public_web_url.rstrip('/')}/{r['locale']}/unsubscribe?t={tok}"
+            one_click = f"{settings.public_api_url.rstrip('/')}/v1/email/unsubscribe?t={tok}"
+        mail = render(template, r["locale"], params, cta_url=url, overrides=overrides, unsubscribe_url=unsubscribe)
         try:
             await send_email(settings, to=r["email"], subject=mail.subject, html=mail.html, text=mail.text,
-                             tags={"kind": template})
+                             tags={"kind": template}, unsubscribe_url=one_click)
             sent = True
         except ChannelUnavailable:
             continue

@@ -12,7 +12,7 @@ import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker"
 import { OtpVerify } from "@/components/account/OtpVerify";
 import { PriceRange } from "@/components/sell/PriceRange";
 import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/components/sell/ScreeningEditor";
-import { EMPTY_CHOICE, resolveDeal, TypePicker, type TypeChoice } from "@/components/sell/TypePicker";
+import { EMPTY_CHOICE, resolveDeal, TypePicker, type Period, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
 import { EMPTY_SELECTION, localQuote, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
@@ -20,7 +20,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
-import { formatMoney, pick, toMinor } from "@/lib/format";
+import { formatMoney, fromMinor, pick, toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, ListingCard, Location } from "@/lib/types";
 
@@ -89,9 +89,51 @@ function SellPage() {
   useEffect(() => {
     if (!storeKey || restored) return;
     setRestored(true);
-    if (sp.get("import")) return;
+    if (sp.get("import") || sp.get("edit")) return;
     setSaved(readDrafts(storeKey));
   }, [storeKey, restored, sp]);
+
+  // --- editing a listing that already exists (from "My listings": edit, or fix and resubmit) -----------
+  const editId = sp.get("edit");
+  const [editState, setEditState] = useState<"idle" | "loading" | "failed">(editId ? "loading" : "idle");
+  useEffect(() => {
+    if (!editId || !session) return;
+    let gone = false;
+    api<Listing>(`/v1/listings/${editId}`).then((l) => {
+      if (gone) return;
+      if (!l.is_owner) { setEditState("failed"); return; }
+      const tx = l.transaction_type as string;
+      const installments = Array.isArray(l.attributes.payment_options) && (l.attributes.payment_options as unknown[]).includes("installments");
+      setChoice({
+        ...EMPTY_CHOICE, sector: l.sector_key, categoryId: l.category_id,
+        deal: tx === "sale" ? (installments ? "installments" : "sale") : tx === "rent_long" || tx === "rent_short" ? "rent" : null,
+        period: tx === "rent_long" || tx === "rent_short" ? ((l.price.period ?? (tx === "rent_short" ? "day" : "month")) as Period) : null,
+      });
+      setTitle(l.title); setDescription(l.description); setSummary(l.summary ?? "");
+      if (l.price.currency) setCurrency(l.price.currency);
+      setPrice(l.price.amount != null && l.price.currency ? fromMinor(l.price.amount, l.price.currency) : "");
+      if (tx === "job" && l.price.period && (SALARY_PERIODS as readonly string[]).includes(l.price.period)) setSalaryPeriod(l.price.period as SalaryPeriod);
+      setAttrs(l.attributes);
+      if (l.location) {
+        setLocation({ id: l.location.location_id, path: l.location.path, name: l.location.name } as Location);
+        const lat = l.location.exact_lat ?? l.location.lat, lng = l.location.exact_lng ?? l.location.lng;
+        setPin({
+          point: lat != null && lng != null && l.location.precision !== "area" ? { lat, lng } : null,
+          precision: l.location.precision === "exact" ? "exact" : "approximate",
+          street: l.location.address?.street ?? "", building: l.location.address?.building ?? "",
+        });
+      }
+      setContact(l.contact_options);
+      if (l.screening) setScreening(l.screening.map((q) => ({ ...q, preferred: q.preferred ?? null })));
+      const ready = l.media.filter((m) => m.status === "ready");
+      setPhotos(ready.map((m) => ({ assetId: m.asset_id, previewUrl: m.urls.card_640 ?? m.urls.thumb_320 ?? Object.values(m.urls)[0] ?? "", status: "done" as const })));
+      setCover(ready.find((m) => m.is_cover)?.asset_id ?? ready[0]?.asset_id ?? null);
+      setListingId(l.id);
+      setStart("form"); setStep(2);
+      setEditState("idle");
+    }).catch(() => { if (!gone) setEditState("failed"); });
+    return () => { gone = true; };
+  }, [editId, session]);
   function dropDraft(key: string) {
     if (storeKey) removeDraft(storeKey, key);
     setSaved((list) => list.filter((d) => d.draft.draftKey !== key));
@@ -176,7 +218,14 @@ function SellPage() {
   // The type's ready-made answers (land kind, installments) go into the details.
   const presetSig = JSON.stringify([choice.categoryId, choice.presetKey, choice.deal]);
   useEffect(() => {
-    setAttrs((cur) => ({ ...cur, ...choice.preset, ...(deal?.extra ?? {}) }));
+    setAttrs((cur) => {
+      const next: Record<string, unknown> = { ...cur, ...choice.preset };
+      // A list answer the seller already has (e.g. payment options on a listing being edited) is added to, not replaced.
+      for (const [k, v] of Object.entries(deal?.extra ?? {})) {
+        next[k] = Array.isArray(v) && Array.isArray(cur[k]) ? [...new Set([...(cur[k] as unknown[]), ...v])] : v;
+      }
+      return next;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presetSig]);
 
@@ -219,8 +268,8 @@ function SellPage() {
   }
 
   useEffect(() => {
-    if (ready && !session) router.replace({ pathname: "/login", query: { next: "/sell" } });
-  }, [ready, session, router]);
+    if (ready && !session) router.replace({ pathname: "/login", query: { next: editId ? `/sell?edit=${editId}` : "/sell" } });
+  }, [ready, session, router, editId]);
 
   async function save(publish: boolean) {
     setBusy(true);
@@ -246,6 +295,11 @@ function SellPage() {
       if (id) {
         // Already live or waiting for review: no second publish, straight to where it stands.
         const current = await api<Listing>(`/v1/listings/${id}`).catch(() => null);
+        // A rejected listing goes back to draft first; the publish below then sends it for review again.
+        if (current && current.status === "rejected") {
+          await api(`/v1/listings/${id}/status`, { method: "POST", body: { status: "draft" } });
+          current.status = "draft";
+        }
         if (current && current.status === "pending_review") {
           clearDraft();
           return router.push({ pathname: "/sell/done", query: { id, status: current.status, code: current.public_code } });
@@ -341,6 +395,22 @@ function SellPage() {
     : true;
   const canPublish = Boolean(location) && readyPhotos.length > 0 && description.trim().length >= 20 && contactReady.ready;
 
+  if (editId && editState !== "idle") {
+    return (
+      <div className="container-page max-w-3xl py-8 sm:py-12">
+        <h1 className="text-[32px] font-bold sm:text-[40px]">{t("editTitle")}</h1>
+        {editState === "loading"
+          ? <div className="skeleton mt-6 h-64" />
+          : (
+            <div className="panel mt-6 p-6">
+              <p className="text-danger" role="alert">{t("editFailed")}</p>
+              <Link href="/account/listings" className="btn-outline mt-4">{t("editBack")}</Link>
+            </div>
+          )}
+      </div>
+    );
+  }
+
   if (start !== "form") {
     return (
       <div className="container-page max-w-3xl py-8 sm:py-12">
@@ -389,7 +459,7 @@ function SellPage() {
 
   return (
     <div className={`container-page py-8 ${step >= 2 && categoryId ? "max-w-6xl" : "max-w-4xl"}`}>
-      <h1 className="text-[32px] font-bold">{t("title")}</h1>
+      <h1 className="text-[32px] font-bold">{editId ? t("editTitle") : t("title")}</h1>
       <PublishingAs />
       <ol className="mt-5 grid grid-cols-4 gap-2" aria-label={t("step", { n: step, total: STEPS })}>
         {stepNames.map((name, i) => {
@@ -397,7 +467,7 @@ function SellPage() {
           const done = n < step;
           return (
             <li key={name}>
-              <button type="button" disabled={n > step} onClick={() => setStep(n)} className="w-full text-start disabled:cursor-default">
+              <button type="button" disabled={n > step || (Boolean(editId) && n === 1)} onClick={() => setStep(n)} className="w-full text-start disabled:cursor-default">
                 <span className={`block h-1.5 rounded-full transition-colors ${n <= step ? "bg-cobalt" : "bg-line"}`} />
                 <span className={`mt-2 flex items-center gap-1.5 text-[13px] font-semibold ${n === step ? "text-ink" : "text-ink-faint"}`}>
                   {done ? <Check size={14} className="text-cobalt" /> : <span className="tabular-nums">{n}.</span>} <span className="truncate">{name}</span>
@@ -586,7 +656,7 @@ function SellPage() {
           )}
 
           <div className="mt-8 flex flex-wrap items-center gap-2">
-            {step > 1 && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
+            {step > (editId ? 2 : 1) && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
             <span className="me-auto" />
             {step < STEPS ? (
               <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("next")}</button>

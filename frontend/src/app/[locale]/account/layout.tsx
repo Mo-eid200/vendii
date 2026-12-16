@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, Bookmark, Bot, Briefcase, Building2, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -25,6 +25,7 @@ const PERSONAL: NavItem[] = [
   { href: "/account/profile", key: "profile", icon: UserRound },
   { href: "/account/verification", key: "verification", icon: BadgeCheck },
   { href: "/account/security", key: "security", icon: ShieldCheck },
+  { href: "/account/notifications", key: "notifications", icon: Bell },
 ];
 
 /** What a business can do: everything a person can, published under the company, plus the company itself. */

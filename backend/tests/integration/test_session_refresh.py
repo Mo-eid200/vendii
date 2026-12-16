@@ -90,9 +90,21 @@ def test_a_password_reset_ends_every_other_session(s) -> None:
 
 
 def test_a_password_reset_still_asks_for_the_authenticator(s) -> None:
+    # Ana proved her email long ago: the authenticator she set up stays in the way of a reset.
+    s.run(f"UPDATE identity.users SET email_verified_at = now() - interval '30 days' WHERE id = '{ANA}'")
     s.run(f"INSERT INTO identity.mfa_factors (user_id, kind, verified_at) VALUES ('{ANA}', 'totp', now())")
     out = run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "email", "ana-rt@vendii.test")))
     assert isinstance(out, service.MfaChallenge)
+
+
+def test_a_reset_that_first_proves_the_email_clears_an_authenticator_someone_else_set_up(s) -> None:
+    # The email was never proven, so whoever signed up with it may not be its owner: the owner's first code
+    # to that address wins the account, without anything the earlier person set up still standing in the way.
+    s.run(f"INSERT INTO identity.mfa_factors (user_id, kind, verified_at) VALUES ('{ANA}', 'totp', now())")
+    out = run(service.verify_otp(SETTINGS, CTX, _reset_code(s, "email", "ana-rt@vendii.test")))
+    assert isinstance(out, service.IssuedSession)
+    assert s.run(f"SELECT count(*) FROM identity.mfa_factors WHERE user_id = '{ANA}'") == "0"
+    assert s.run(f"SELECT email_verified_at IS NOT NULL FROM identity.users WHERE id = '{ANA}'") == "t"
 
 
 def test_an_unverified_phone_cannot_reset_a_password(s) -> None:

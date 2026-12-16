@@ -138,6 +138,23 @@ def test_suspending_a_user_signs_them_out_and_freezes_accounts(s):
     assert restored["row"]["status"] == "active"
 
 
+
+def test_an_admin_cannot_take_over_the_owner_account(s):
+    """An administrator (users.write) runs users, but not the sign-in of another team member."""
+    admin = ctx(MOD_ID, {"users.write"})
+    for change in ({"email": "mine@evil.test"}, {"phone_e164": "+355690000009"}, {"status": "suspended"}):
+        with pytest.raises(Forbidden) as exc:
+            run(service.update_row(admin, "users", encode_key([OWNER_ID]), change))
+        assert exc.value.code == "owner_only"
+    for act in ("reset_mfa", "revoke_sessions", "suspend"):
+        with pytest.raises(Forbidden):
+            run(service.run_action(admin, "users", encode_key([OWNER_ID]), act, "x"))
+    assert s.query(f"SELECT email FROM identity.users WHERE id = '{OWNER_ID}'", None)[0]["email"] == "owner@t.v"
+    # Ordinary users stay theirs to run, and an owner can still help a team member.
+    run(service.update_row(admin, "users", encode_key([SELLER_ID]), {"timezone": "Europe/Rome"}))
+    s.run(f"INSERT INTO admin.staff_members (user_id, role_key) VALUES ('{MOD_ID}', 'moderator')")
+    run(service.run_action(OWNER, "users", encode_key([MOD_ID]), "revoke_sessions", None))
+
 def test_staff_cannot_lock_themselves_out(s):
     with pytest.raises(Forbidden):
         run(service.run_action(OWNER, "users", encode_key([OWNER_ID]), "suspend", "oops"))
