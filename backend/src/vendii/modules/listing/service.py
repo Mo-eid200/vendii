@@ -558,6 +558,15 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         elif row["location_precision"] == "exact":
             # The seller chose to show the exact place: the street address goes with it.
             location.update(address={k: v for k, v in (row["address"] or {}).items() if k in {"street", "building", "postal_code"}})
+    price_history = breadcrumbs = None
+    if row["sector_key"] == "real_estate":
+        from vendii.modules.site.landing import listing_crumbs
+
+        if row["published_at"] is not None:
+            changes = await db.fetch_all(conn, PRICE_HISTORY_SQL, {"id": row["id"], "since": row["published_at"]})
+            price_history = price_timeline(row["published_at"], row["price_amount"], row["price_currency"], changes)
+        breadcrumbs = await listing_crumbs(conn, country=row["country_code"], locale=locale, tx=row["transaction_type"],
+                                           category_path=row["category_path"], location_path=row["location_path"])
     return s.ListingOut(
         id=row["id"], public_code=row["public_code"], status=row["status"], account_id=row["account_id"],
         sector_key=row["sector_key"], category_id=row["category_id"], category_path=row["category_path"],
@@ -577,7 +586,31 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
         updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
         listing_badges=["original_photos"] if original_photos and media else [],
+        price_history=price_history, breadcrumbs=breadcrumbs or [],
     )
+
+
+# Price changes since the listing first went live (edits while it was a draft are not history).
+PRICE_HISTORY_SQL = """
+SELECT old_amount, new_amount, currency, changed_at FROM listing.price_history
+ WHERE listing_id = :id AND changed_at > :since
+ ORDER BY changed_at DESC LIMIT 12
+"""
+
+
+def price_timeline(published_at: datetime, amount: int | None, currency: str,
+                   changes: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Pure: the price it was listed at and every change since, oldest first. Only changes in the listing's
+    current currency count (a switch of currency is not a price cut); no price at all means no history."""
+    rows = sorted((c for c in changes if c["currency"] == currency), key=lambda c: c["changed_at"])
+    first = rows[0]["old_amount"] if rows else amount
+    if first is None and amount is None:
+        return None
+    steps = [{"from": c["old_amount"], "to": c["new_amount"], "at": c["changed_at"],
+              "change_pct": round(100 * (c["new_amount"] - c["old_amount"]) / c["old_amount"], 1)
+              if c["old_amount"] and c["new_amount"] is not None else None}
+             for c in rows if c["old_amount"] != c["new_amount"]]
+    return {"currency": currency, "listed": {"amount": first, "at": published_at}, "changes": steps}
 
 
 async def my_listings(ctx: RequestContext, status: str | None, limit: int, before: datetime | None) -> list[dict[str, Any]]:
