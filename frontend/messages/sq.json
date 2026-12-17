@@ -657,7 +657,16 @@
     "application_approved": "Kushtet e kontratës për “{title}” janë gati",
     "application_declined": "Aplikimi juaj për “{title}” nuk u pranua",
     "application_withdrawn": "Një aplikim për “{title}” u tërhoq",
-    "lease_agreed": "Kontrata për “{title}” u pranua"
+    "lease_agreed": "Kontrata për “{title}” u pranua",
+    "mediation_requested": "U kërkua ndërmjetësim për “{title}” (rasti {code})",
+    "mediation_accepted": "Ndërmjetësimi për “{title}” filloi",
+    "mediation_declined": "Ndërmjetësimi për “{title}” u refuzua",
+    "mediation_cancelled": "Ndërmjetësimi për “{title}” u mbyll",
+    "mediation_completed": "Ndërmjetësimi për “{title}” përfundoi",
+    "mediation_expired": "Kërkesa juaj për ndërmjetësim për “{title}” skadoi",
+    "mediation_message": "Mesazh i ri në ndërmjetësimin për “{title}”",
+    "mediation_stage": "Ndërmjetësimi për “{title}” kaloi në hapin tjetër",
+    "mediation_assigned": "Ju u caktua rasti i ndërmjetësimit {code}"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -787,7 +796,8 @@
       "data": "Çdo tabelë e platformës, për ndryshime të avancuara",
       "invoices": "Të gjitha faturat dhe notat e kreditit, totalet mujore",
       "email": "Çfarë dërguam dhe nëse arriti",
-      "verify": "Dokumente pronash që presin kontroll"
+      "verify": "Dokumente pronash që presin kontroll",
+      "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -835,7 +845,8 @@
       "approveTitle": "Ta verifikoni këtë njoftim?",
       "approveBody": "Njoftimi merr distinktivin I verifikuar për një vit. Mbaron më herët nëse ndryshon adresa, sipërfaqja ose kategoria."
     },
-    "verifyNav": "Verifikimi"
+    "verifyNav": "Verifikimi",
+    "mediationNav": "Ndërmjetësimi"
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -1077,7 +1088,8 @@
       "leads": "Klientët e mundshëm",
       "feeds": "Importimi i njoftimeve",
       "projects": "Projektet",
-      "rentals": "Qiratë"
+      "rentals": "Qiratë",
+      "mediation": "Ndërmjetësimi"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -3247,6 +3259,225 @@
       "dates_booked": "Një qëndrim i konfirmuar bie në disa nga këto ditë.",
       "dates_blocked": "Disa nga këto ditë janë bllokuar tashmë.",
       "dates_passed": "Zgjidhni ditë nga sot e tutje."
+    }
+  },
+  "mediation": {
+    "caseCode": "Rasti {code}",
+    "promise": "VENDII koordinon hapat dhe kontrollon dokumentet. Nuk mban dhe nuk dërgon kurrë paratë e pronës: ato paguhen mes dy palëve, siç thotë kontrata.",
+    "stepsLabel": "Hapat e rastit",
+    "kind": {
+      "sale": "Blerje",
+      "rent": "Qira vjetore"
+    },
+    "status": {
+      "requested": "Në pritje të përgjigjes",
+      "active": "Në vazhdim",
+      "completed": "Përfundoi",
+      "declined": "Refuzuar",
+      "cancelled": "Mbyllur",
+      "expired": "Pa përgjigje në kohë"
+    },
+    "stage": {
+      "intake": "Kërkesa",
+      "documents": "Dokumentet",
+      "terms": "Kushtet",
+      "contract": "Kontrata",
+      "handover": "Dorëzimi",
+      "done": "Përfunduar"
+    },
+    "party": {
+      "buyer": "Blerësi",
+      "tenant": "Qiramarrësi",
+      "seller": "Shitësi",
+      "landlord": "Pronari",
+      "broker": "Agjenti",
+      "mediator": "Ndërmjetësi i VENDII",
+      "notYet": "Ende pa caktuar"
+    },
+    "fee": {
+      "label": "Tarifa e ndërmjetësimit",
+      "paidBy": {
+        "buyer": "e paguan blerësi ose qiramarrësi",
+        "seller": "e paguan shitësi ose pronari",
+        "split": "ndahet përgjysmë"
+      },
+      "status": {
+        "due": "Tarifa për t'u paguar",
+        "paid": "Tarifa u pagua",
+        "waived": "Tarifa u fal"
+      },
+      "record": "Regjistro tarifën",
+      "receipt": "Numri i faturës",
+      "waiveReason": "Pse falet",
+      "save": "Ruaj tarifën"
+    },
+    "agreed": {
+      "label": "Çmimi i rënë dakord",
+      "bad": "Shkruani çmimin si numër.",
+      "input": "Çmimi i rënë dakord ({currency})",
+      "save": "Ruaj çmimin"
+    },
+    "respondBy": "Përgjigjja deri më",
+    "closedBy": {
+      "client": "E mbylli blerësi ose qiramarrësi",
+      "listing": "E mbylli pala shitëse",
+      "staff": "E mbylli VENDII",
+      "system": "Mbyllur"
+    },
+    "answer": {
+      "hint": "Një ndërmjetës i VENDII do të koordinojë dokumentet dhe hapat me ju të dy. VENDII nuk merr asnjë pjesë të çmimit të pronës.",
+      "accept": "Prano ndërmjetësimin",
+      "decline": "Refuzo",
+      "confirmDecline": "Refuzo kërkesën"
+    },
+    "cancel": {
+      "cta": "Mbyll rastin",
+      "reasonRequired": "Pse po e mbyllni? Pala tjetër dhe ndërmjetësi do ta shohin.",
+      "confirm": "Mbyll rastin"
+    },
+    "reasonOptional": "Arsyeja (opsionale)",
+    "back": "Kthehu",
+    "desk": {
+      "tools": "Mjetet e ndërmjetësit",
+      "assignTo": "Caktoje te",
+      "me": "Unë",
+      "assign": "Cakto",
+      "moveTo": "Kaloje rastin te",
+      "complete": "Përfundo rastin",
+      "close": "Mbyll rastin",
+      "closeReason": "Pse mbyllet rasti? Të dyja palët do ta shohin.",
+      "confirmClose": "Mbylle",
+      "title": "Ndërmjetësimi",
+      "intro": "Kërkesa nga blerës dhe qiramarrës që i kërkuan VENDII të ndërmjetësojë. Merrni rastin, mbani të informuara të dyja palët, kontrolloni dokumentet dhe çojeni hap pas hapi. Paratë e pronës nuk kalojnë kurrë nga VENDII.",
+      "count": {
+        "requested": "presin shitësin",
+        "active": "në vazhdim",
+        "unassigned": "pa caktuar",
+        "mine": "të miat",
+        "fee_due": "me tarifë për t'u paguar"
+      },
+      "tab": {
+        "requested": "Kërkesa",
+        "active": "Në vazhdim",
+        "closed": "Të mbyllura",
+        "all": "Të gjitha"
+      },
+      "who": {
+        "all": "Të gjithëve",
+        "mine": "Të miat",
+        "unassigned": "Pa caktuar"
+      },
+      "search": "Rasti, kodi ose titulli i njoftimit",
+      "empty": "Asnjë rast këtu.",
+      "pick": "Zgjidhni një rast për ta hapur."
+    },
+    "docs": {
+      "title": "Dokumentet e ndara",
+      "private": "Vetëm dy palët dhe ndërmjetësi mund t'i hapin. Fshihen pak kohë pasi mbyllet rasti.",
+      "none": "Ende asnjë dokument.",
+      "from": {
+        "client": "Nga blerësi ose qiramarrësi",
+        "listing": "Nga pala shitëse",
+        "staff": "Nga ndërmjetësi"
+      },
+      "remove": "Hiq {label}",
+      "label": "Çfarë është?",
+      "labelHint": "p.sh. Certifikata e pronësisë",
+      "file": "Skedari",
+      "add": "Ndaj",
+      "uploadFailed": "Skedari nuk u ngarkua. Provoni përsëri."
+    },
+    "chat": {
+      "title": "Biseda",
+      "write": "Shkruani një mesazh",
+      "send": "Dërgo",
+      "closed": "Rasti është mbyllur, biseda është vetëm për lexim.",
+      "side": {
+        "client": "{kind, select, sale {Blerësi} other {Qiramarrësi}}",
+        "listing": "{kind, select, sale {Pala shitëse} other {Pala e pronarit}}",
+        "staff": "Ndërmjetësi i VENDII"
+      }
+    },
+    "events": {
+      "requested": "U kërkua ndërmjetësim",
+      "accepted": "Pala shitëse pranoi. Rasti filloi.",
+      "declined": "Pala shitëse refuzoi",
+      "cancelled": "E mbylli {by, select, client {blerësi ose qiramarrësi} listing {pala shitëse} other {VENDII}}",
+      "expired": "Pa përgjigje në kohë, kërkesa skadoi",
+      "completed": "Rasti përfundoi",
+      "assigned": "Një ndërmjetës i VENDII mori rastin",
+      "stage": "Kaloi te: {to}",
+      "fee_paid": "Tarifa u regjistrua si e paguar",
+      "fee_waived": "Tarifa u fal",
+      "fee_due": "Tarifa u shënua për t'u paguar",
+      "agreed": "U regjistrua çmimi i rënë dakord: {amount}",
+      "document": "Dokument i ri nga {side, select, client {blerësi ose qiramarrësi} listing {pala shitëse} other {ndërmjetësi}}: “{label}”",
+      "document_removed": "“{label}” u hoq",
+      "unknown": "Përditësim"
+    },
+    "errors": {
+      "not_open": "Ky rast është mbyllur.",
+      "not_active": "Kjo funksionon pasi rasti fillon.",
+      "lapsed": "Koha për t'u përgjigjur kaloi.",
+      "reason_needed": "Shtoni një arsye.",
+      "fee_due": "Regjistroni tarifën si të paguar ose të falur para përfundimit.",
+      "reference_needed": "Shtoni numrin e faturës ose një arsye.",
+      "too_many_files": "Një rast mban deri në {max} skedarë.",
+      "already_shared": "Ky skedar është ndarë tashmë.",
+      "bad_media": "Ky skedar nuk mund të ndahet. Ngarkojeni përsëri.",
+      "not_yours": "Vetëm kush e ndau mund ta bëjë këtë.",
+      "not_mediator": "Ky person nuk merr raste ndërmjetësimi.",
+      "out_of_scope": "Ky person nuk mbulon këtë vend.",
+      "empty": "Shkruani fillimisht një mesazh.",
+      "failed": "Diçka shkoi keq. Provoni përsëri.",
+      "own_listing": "Ky është njoftimi juaj.",
+      "case_exists": "Keni kërkuar tashmë ndërmjetësim për këtë pronë.",
+      "too_many_cases": "Mund të keni deri në {max} raste të hapura njëkohësisht.",
+      "no_fee": "Ndërmjetësimi nuk ofrohet ende për këtë njoftim.",
+      "not_mediated": "Ndërmjetësimi është për prona në shitje ose me qira vjetore.",
+      "listing_closed": "Ky njoftim nuk është më i disponueshëm.",
+      "mediation_off": "Ndërmjetësimi nuk është i disponueshëm tani."
+    },
+    "panel": {
+      "ownerLink": "Kërkesat për ndërmjetësim për pronat tuaja",
+      "mine": {
+        "requested": "I kërkuat VENDII të ndërmjetësojë. Në pritje të palës shitëse.",
+        "active": "Ndërmjetësimi është në vazhdim.",
+        "completed": "Ndërmjetësimi përfundoi.",
+        "declined": "Kërkesa juaj u refuzua.",
+        "cancelled": "Rasti juaj u mbyll.",
+        "expired": "Kërkesa juaj skadoi."
+      },
+      "open": "Hap rastin",
+      "title": {
+        "sale": "Blini me një ndërmjetës të VENDII",
+        "rent": "Merrni me qira me një ndërmjetës të VENDII"
+      },
+      "what": {
+        "sale": "Një ndërmjetës i VENDII qëndron mes jush dhe shitësit ose agjentit: kontrollon dokumentet, koordinon kushtet dhe ndjek kontratën deri në dorëzim.",
+        "rent": "Një ndërmjetës i VENDII qëndron mes jush dhe pronarit ose agjentit: kontrollon dokumentet, koordinon kushtet dhe ndjek kontratën e qirasë deri në dorëzim."
+      },
+      "cta": "Kërko ndërmjetësim",
+      "message": "Diçka që duhet ta dijë ndërmjetësi? (opsionale)",
+      "messageHint": "p.sh. Dua që dokumentet të kontrollohen para se të angazhohem",
+      "after": "Pala shitëse ka {days, plural, one {# ditë} other {# ditë}} për të pranuar. Tarifa paguhet vetëm pasi pranon.",
+      "send": "Dërgo kërkesën · {fee}"
+    },
+    "page": {
+      "title": "Ndërmjetësimi",
+      "subtitle": "Pronat që blini ose merrni me qira me një ndërmjetës të VENDII, dhe kërkesat për pronat tuaja.",
+      "open": "Të hapura",
+      "past": "Të kaluara",
+      "emptyOpen": "Asnjë rast i hapur.",
+      "emptyPast": "Asnjë rast i kaluar.",
+      "howTo": "Te një pronë në shitje ose me qira vjetore, zgjidhni “Kërko ndërmjetësim”.",
+      "unread": "Mesazhe të reja",
+      "as": {
+        "client": "{kind, select, sale {Po blini} other {Po merrni me qira}}",
+        "listing": "{kind, select, sale {Prona juaj në shitje} other {Prona juaj me qira}}"
+      },
+      "back": "Të gjitha rastet",
+      "notFound": "Ky rast nuk ekziston ose nuk është i juaji."
     }
   }
 }

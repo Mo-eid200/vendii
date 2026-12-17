@@ -657,7 +657,16 @@
     "application_approved": "Lease terms for “{title}” are ready for you",
     "application_declined": "Your application for “{title}” wasn't accepted",
     "application_withdrawn": "An application for “{title}” was withdrawn",
-    "lease_agreed": "The lease for “{title}” was agreed"
+    "lease_agreed": "The lease for “{title}” was agreed",
+    "mediation_requested": "Mediation requested on “{title}” (case {code})",
+    "mediation_accepted": "Your mediation on “{title}” has started",
+    "mediation_declined": "Mediation on “{title}” was declined",
+    "mediation_cancelled": "The mediation on “{title}” was closed",
+    "mediation_completed": "The mediation on “{title}” is complete",
+    "mediation_expired": "Your mediation request on “{title}” lapsed",
+    "mediation_message": "New message in the mediation on “{title}”",
+    "mediation_stage": "The mediation on “{title}” moved to the next step",
+    "mediation_assigned": "You were assigned mediation case {code}"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -888,7 +897,8 @@
       "data": "Every table behind the platform, for advanced edits",
       "invoices": "Every invoice and credit note, monthly totals",
       "email": "What we sent and whether it arrived",
-      "verify": "Real estate papers waiting for a check"
+      "verify": "Real estate papers waiting for a check",
+      "mediation": "Buyers and tenants who asked VENDII to mediate"
     },
     "system": {
       "ok": "Everything is running",
@@ -936,7 +946,8 @@
       "approveTitle": "Verify this listing?",
       "approveBody": "The listing gets a Verified badge for a year. It ends early if the address, size or category changes."
     },
-    "verifyNav": "Verification"
+    "verifyNav": "Verification",
+    "mediationNav": "Mediation"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -1178,7 +1189,8 @@
       "leads": "Leads",
       "feeds": "Listing import",
       "projects": "Projects",
-      "rentals": "Rentals"
+      "rentals": "Rentals",
+      "mediation": "Mediation"
     },
     "kpi": {
       "active": "Live listings",
@@ -3381,6 +3393,225 @@
       "dates_booked": "A confirmed stay falls on some of these days.",
       "dates_blocked": "Some of these days are already blocked.",
       "dates_passed": "Pick days from today onwards."
+    }
+  },
+  "mediation": {
+    "caseCode": "Case {code}",
+    "promise": "VENDII coordinates the steps and checks the papers. It never holds or sends the money for the property: that is paid between the two sides, as the contract says.",
+    "stepsLabel": "Case steps",
+    "kind": {
+      "sale": "Purchase",
+      "rent": "Yearly rental"
+    },
+    "status": {
+      "requested": "Waiting for an answer",
+      "active": "Under way",
+      "completed": "Completed",
+      "declined": "Declined",
+      "cancelled": "Closed",
+      "expired": "No answer in time"
+    },
+    "stage": {
+      "intake": "Request",
+      "documents": "Papers",
+      "terms": "Terms",
+      "contract": "Contract",
+      "handover": "Handover",
+      "done": "Done"
+    },
+    "party": {
+      "buyer": "Buyer",
+      "tenant": "Tenant",
+      "seller": "Seller",
+      "landlord": "Landlord",
+      "broker": "Broker",
+      "mediator": "VENDII mediator",
+      "notYet": "Not assigned yet"
+    },
+    "fee": {
+      "label": "Mediation fee",
+      "paidBy": {
+        "buyer": "paid by the buyer or tenant",
+        "seller": "paid by the seller or landlord",
+        "split": "split half and half"
+      },
+      "status": {
+        "due": "Fee due",
+        "paid": "Fee paid",
+        "waived": "Fee waived"
+      },
+      "record": "Record the fee",
+      "receipt": "Receipt number",
+      "waiveReason": "Why it is waived",
+      "save": "Save fee"
+    },
+    "agreed": {
+      "label": "Agreed price",
+      "bad": "Enter the price as a number.",
+      "input": "Agreed price ({currency})",
+      "save": "Save price"
+    },
+    "respondBy": "Answer due by",
+    "closedBy": {
+      "client": "Closed by the buyer or tenant",
+      "listing": "Closed by the seller's side",
+      "staff": "Closed by VENDII",
+      "system": "Closed"
+    },
+    "answer": {
+      "hint": "A VENDII mediator will coordinate the papers and the steps with both of you. Nothing is paid to VENDII for the property.",
+      "accept": "Accept mediation",
+      "decline": "Decline",
+      "confirmDecline": "Decline the request"
+    },
+    "cancel": {
+      "cta": "Close the case",
+      "reasonRequired": "Why are you closing it? The other side and the mediator will see this.",
+      "confirm": "Close the case"
+    },
+    "reasonOptional": "Reason (optional)",
+    "back": "Back",
+    "desk": {
+      "tools": "Mediator tools",
+      "assignTo": "Assign to",
+      "me": "Me",
+      "assign": "Assign",
+      "moveTo": "Move the case to",
+      "complete": "Complete the case",
+      "close": "Close the case",
+      "closeReason": "Why is the case closing? Both sides will see this.",
+      "confirmClose": "Close it",
+      "title": "Mediation",
+      "intro": "Requests from buyers and tenants who asked VENDII to mediate. Take a case, keep both sides informed, check the papers and move it step by step. The property money never passes through VENDII.",
+      "count": {
+        "requested": "waiting for the seller",
+        "active": "under way",
+        "unassigned": "not assigned",
+        "mine": "mine",
+        "fee_due": "fee due"
+      },
+      "tab": {
+        "requested": "Requested",
+        "active": "Under way",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "who": {
+        "all": "Everyone's",
+        "mine": "Mine",
+        "unassigned": "Not assigned"
+      },
+      "search": "Case, listing code or title",
+      "empty": "No cases here.",
+      "pick": "Pick a case to open it."
+    },
+    "docs": {
+      "title": "Shared papers",
+      "private": "Only the two sides and the mediator can open these. They are deleted a while after the case closes.",
+      "none": "No papers shared yet.",
+      "from": {
+        "client": "From the buyer or tenant",
+        "listing": "From the seller's side",
+        "staff": "From the mediator"
+      },
+      "remove": "Remove {label}",
+      "label": "What is it?",
+      "labelHint": "e.g. Title deed",
+      "file": "File",
+      "add": "Share",
+      "uploadFailed": "The file didn't upload. Try again."
+    },
+    "chat": {
+      "title": "Conversation",
+      "write": "Write a message",
+      "send": "Send",
+      "closed": "This case is closed, so the conversation is read only.",
+      "side": {
+        "client": "{kind, select, sale {Buyer} other {Tenant}}",
+        "listing": "{kind, select, sale {Seller's side} other {Landlord's side}}",
+        "staff": "VENDII mediator"
+      }
+    },
+    "events": {
+      "requested": "Mediation requested",
+      "accepted": "The seller's side accepted. The case is under way.",
+      "declined": "The seller's side declined",
+      "cancelled": "Closed by {by, select, client {the buyer or tenant} listing {the seller's side} other {VENDII}}",
+      "expired": "No answer in time, so the request lapsed",
+      "completed": "Case completed",
+      "assigned": "A VENDII mediator took the case",
+      "stage": "Moved to: {to}",
+      "fee_paid": "Fee recorded as paid",
+      "fee_waived": "Fee waived",
+      "fee_due": "Fee marked as due",
+      "agreed": "Agreed price recorded: {amount}",
+      "document": "New paper from {side, select, client {the buyer or tenant} listing {the seller's side} other {the mediator}}: “{label}”",
+      "document_removed": "“{label}” was removed",
+      "unknown": "Update"
+    },
+    "errors": {
+      "not_open": "This case is closed.",
+      "not_active": "This works once the case is under way.",
+      "lapsed": "The time to answer has passed.",
+      "reason_needed": "Please add a reason.",
+      "fee_due": "Record the fee as paid or waived before completing.",
+      "reference_needed": "Add a receipt number or a reason.",
+      "too_many_files": "A case can hold up to {max} files.",
+      "already_shared": "This file is already shared.",
+      "bad_media": "That file can't be shared. Upload it again.",
+      "not_yours": "Only the person who shared it can do this.",
+      "not_mediator": "That person can't take mediation cases.",
+      "out_of_scope": "That person doesn't cover this country.",
+      "empty": "Write a message first.",
+      "failed": "Something went wrong. Try again.",
+      "own_listing": "This is your own listing.",
+      "case_exists": "You already asked for mediation on this home.",
+      "too_many_cases": "You can have up to {max} open cases at once.",
+      "no_fee": "Mediation isn't offered for this listing yet.",
+      "not_mediated": "Mediation is for homes for sale or yearly rent.",
+      "listing_closed": "This listing isn't available any more.",
+      "mediation_off": "Mediation isn't available right now."
+    },
+    "panel": {
+      "ownerLink": "Mediation requests for your homes",
+      "mine": {
+        "requested": "You asked VENDII to mediate. Waiting for the seller's side.",
+        "active": "Your mediation is under way.",
+        "completed": "Your mediation is complete.",
+        "declined": "Your request was declined.",
+        "cancelled": "Your case was closed.",
+        "expired": "Your request lapsed."
+      },
+      "open": "Open the case",
+      "title": {
+        "sale": "Buy with a VENDII mediator",
+        "rent": "Rent with a VENDII mediator"
+      },
+      "what": {
+        "sale": "A VENDII mediator stands between you and the seller or broker: checks the papers, coordinates the terms and follows the contract to the handover.",
+        "rent": "A VENDII mediator stands between you and the landlord or broker: checks the papers, coordinates the terms and follows the lease to the handover."
+      },
+      "cta": "Ask for mediation",
+      "message": "Anything the mediator should know? (optional)",
+      "messageHint": "e.g. I'd like the papers checked before I commit",
+      "after": "The seller's side has {days, plural, one {# day} other {# days}} to accept. The fee is due only once they do.",
+      "send": "Send request · {fee}"
+    },
+    "page": {
+      "title": "Mediation",
+      "subtitle": "Homes you buy or rent with a VENDII mediator, and requests for your own homes.",
+      "open": "Open",
+      "past": "Past",
+      "emptyOpen": "No open cases.",
+      "emptyPast": "No past cases.",
+      "howTo": "On a home for sale or yearly rent, choose “Ask for mediation”.",
+      "unread": "New messages",
+      "as": {
+        "client": "{kind, select, sale {You are buying} other {You are renting}}",
+        "listing": "{kind, select, sale {Your home for sale} other {Your home for rent}}"
+      },
+      "back": "All cases",
+      "notFound": "This case doesn't exist or isn't yours."
     }
   }
 }

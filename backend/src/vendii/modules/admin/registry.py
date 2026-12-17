@@ -1268,7 +1268,7 @@ SECTIONS: list[tuple[str, dict[str, str]]] = [
     ("system", T("System", "النظام", "Sistemi")),
 ]
 
-PERMISSION_AREAS = sorted({r.area for r in RESOURCES.values()} | {"deals"})
+PERMISSION_AREAS = sorted({r.area for r in RESOURCES.values()} | {"deals", "mediation"})
 
 
 def check_registry() -> list[str]:

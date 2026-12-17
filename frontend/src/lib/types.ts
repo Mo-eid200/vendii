@@ -834,3 +834,37 @@ export interface RentalInfo {
   viewed?: boolean;
   can_apply?: boolean;
 }
+
+// --- mediation (real estate): a VENDII mediator between the buyer or tenant and the seller's side ---------------
+export type MediationStatus = "requested" | "active" | "completed" | "declined" | "cancelled" | "expired";
+export type MediationStage = "intake" | "documents" | "terms" | "contract" | "handover" | "done";
+export type MediationSide = "client" | "listing" | "staff";
+export interface MediationFee {
+  amount: number; currency: string; paid_by: "buyer" | "seller" | "split"; note?: string | null;
+}
+export interface MediationQuote {
+  available: boolean; kind: "sale" | "rent" | null; fee: MediationFee | null; response_days: number;
+  is_listing_side: boolean; mine: { id: string; code: string; status: MediationStatus; stage: MediationStage } | null;
+}
+export interface MediationPerson { name: string | null; handle: string | null }
+export interface MediationMessage {
+  id: string; side: MediationSide | "system"; mine: boolean; author: string | null; body: string | null;
+  event: string | null; params: Record<string, unknown>; created_at: string;
+}
+export interface MediationDocument {
+  id: string; label: string; side: MediationSide; mine: boolean; kind: string; mime_type: string; url: string;
+  thumb: string | null; created_at: string;
+}
+export interface MediationCase {
+  id: string; code: string; kind: "sale" | "rent"; status: MediationStatus; stage: MediationStage; side: MediationSide;
+  listing: { id: string; code: string; title: string; cover_key: string | null; area: string | null };
+  client: MediationPerson; owner: MediationPerson; broker: MediationPerson | null; mediator: { name: string | null } | null;
+  price: { amount: number | null; currency: string | null }; agreed_amount: number | null;
+  fee: MediationFee & { status: "due" | "paid" | "waived"; reference: string | null };
+  message: string | null; respond_by: string; accepted_at: string | null; closed_at: string | null;
+  closed_by: "client" | "listing" | "staff" | "system" | null; close_reason: string | null; created_at: string;
+  last_message_at: string; unread: boolean;
+  can: { accept: boolean; decline: boolean; cancel: boolean; message: boolean; upload: boolean };
+  messages?: MediationMessage[]; documents?: MediationDocument[];
+  steps?: MediationStage[]; staff?: { user_id: string; name: string | null; me: boolean }[];
+}
