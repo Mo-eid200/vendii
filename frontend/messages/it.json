@@ -337,7 +337,8 @@
       "leads": "Contatti",
       "feeds": "Importazione annunci",
       "projects": "Progetti",
-      "rentals": "Affitti"
+      "rentals": "Affitti",
+      "mediation": "Mediazione"
     },
     "mode": {
       "label": "Account",
@@ -442,7 +443,16 @@
     "application_approved": "Le condizioni per “{title}” sono pronte",
     "application_declined": "La tua candidatura per “{title}” non è stata accolta",
     "application_withdrawn": "Una candidatura per “{title}” è stata ritirata",
-    "lease_agreed": "Il contratto per “{title}” è stato accettato"
+    "lease_agreed": "Il contratto per “{title}” è stato accettato",
+    "mediation_requested": "Mediazione richiesta per “{title}” (pratica {code})",
+    "mediation_accepted": "La mediazione per “{title}” è iniziata",
+    "mediation_declined": "La mediazione per “{title}” è stata rifiutata",
+    "mediation_cancelled": "La mediazione per “{title}” è stata chiusa",
+    "mediation_completed": "La mediazione per “{title}” è completata",
+    "mediation_expired": "La tua richiesta di mediazione per “{title}” è scaduta",
+    "mediation_message": "Nuovo messaggio nella mediazione per “{title}”",
+    "mediation_stage": "La mediazione per “{title}” è passata al passaggio successivo",
+    "mediation_assigned": "Ti è stata assegnata la pratica di mediazione {code}"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -588,7 +598,8 @@
     "hint": {
       "invoices": "Tutte le fatture e note di credito, totali mensili",
       "email": "Cosa abbiamo inviato e se è arrivato",
-      "verify": "Documenti immobiliari in attesa di controllo"
+      "verify": "Documenti immobiliari in attesa di controllo",
+      "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII"
     },
     "emailNav": "Email",
     "verify": {
@@ -622,7 +633,8 @@
       "approveTitle": "Verificare questo annuncio?",
       "approveBody": "L'annuncio riceve il badge Verificato per un anno. Termina prima se cambiano indirizzo, superficie o categoria."
     },
-    "verifyNav": "Verifica"
+    "verifyNav": "Verifica",
+    "mediationNav": "Mediazione"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -2144,6 +2156,225 @@
       "dates_booked": "Un soggiorno confermato cade in alcuni di questi giorni.",
       "dates_blocked": "Alcuni di questi giorni sono già bloccati.",
       "dates_passed": "Scegli giorni da oggi in poi."
+    }
+  },
+  "mediation": {
+    "caseCode": "Pratica {code}",
+    "promise": "VENDII coordina i passaggi e controlla i documenti. Non trattiene né invia mai il denaro dell'immobile: si paga tra le due parti, come dice il contratto.",
+    "stepsLabel": "Passaggi della pratica",
+    "kind": {
+      "sale": "Acquisto",
+      "rent": "Affitto annuale"
+    },
+    "status": {
+      "requested": "In attesa di risposta",
+      "active": "In corso",
+      "completed": "Completata",
+      "declined": "Rifiutata",
+      "cancelled": "Chiusa",
+      "expired": "Nessuna risposta in tempo"
+    },
+    "stage": {
+      "intake": "Richiesta",
+      "documents": "Documenti",
+      "terms": "Condizioni",
+      "contract": "Contratto",
+      "handover": "Consegna",
+      "done": "Conclusa"
+    },
+    "party": {
+      "buyer": "Acquirente",
+      "tenant": "Inquilino",
+      "seller": "Venditore",
+      "landlord": "Proprietario",
+      "broker": "Agenzia",
+      "mediator": "Mediatore VENDII",
+      "notYet": "Non ancora assegnato"
+    },
+    "fee": {
+      "label": "Compenso di mediazione",
+      "paidBy": {
+        "buyer": "a carico dell'acquirente o dell'inquilino",
+        "seller": "a carico del venditore o del proprietario",
+        "split": "diviso a metà"
+      },
+      "status": {
+        "due": "Compenso da pagare",
+        "paid": "Compenso pagato",
+        "waived": "Compenso condonato"
+      },
+      "record": "Registra il compenso",
+      "receipt": "Numero della ricevuta",
+      "waiveReason": "Perché viene condonato",
+      "save": "Salva compenso"
+    },
+    "agreed": {
+      "label": "Prezzo concordato",
+      "bad": "Inserisci il prezzo come numero.",
+      "input": "Prezzo concordato ({currency})",
+      "save": "Salva prezzo"
+    },
+    "respondBy": "Risposta entro",
+    "closedBy": {
+      "client": "Chiusa dall'acquirente o dall'inquilino",
+      "listing": "Chiusa dalla parte venditrice",
+      "staff": "Chiusa da VENDII",
+      "system": "Chiusa"
+    },
+    "answer": {
+      "hint": "Un mediatore VENDII coordinerà documenti e passaggi con entrambi. A VENDII non va nulla del prezzo dell'immobile.",
+      "accept": "Accetta la mediazione",
+      "decline": "Rifiuta",
+      "confirmDecline": "Rifiuta la richiesta"
+    },
+    "cancel": {
+      "cta": "Chiudi la pratica",
+      "reasonRequired": "Perché la chiudi? L'altra parte e il mediatore lo vedranno.",
+      "confirm": "Chiudi la pratica"
+    },
+    "reasonOptional": "Motivo (facoltativo)",
+    "back": "Indietro",
+    "desk": {
+      "tools": "Strumenti del mediatore",
+      "assignTo": "Assegna a",
+      "me": "Io",
+      "assign": "Assegna",
+      "moveTo": "Sposta la pratica a",
+      "complete": "Completa la pratica",
+      "close": "Chiudi la pratica",
+      "closeReason": "Perché si chiude la pratica? Entrambe le parti lo vedranno.",
+      "confirmClose": "Chiudi",
+      "title": "Mediazione",
+      "intro": "Richieste di acquirenti e inquilini che hanno chiesto la mediazione di VENDII. Prendi la pratica, tieni informate entrambe le parti, controlla i documenti e portala avanti passo dopo passo. Il denaro dell'immobile non passa mai da VENDII.",
+      "count": {
+        "requested": "in attesa del venditore",
+        "active": "in corso",
+        "unassigned": "non assegnate",
+        "mine": "mie",
+        "fee_due": "compenso da pagare"
+      },
+      "tab": {
+        "requested": "Richieste",
+        "active": "In corso",
+        "closed": "Chiuse",
+        "all": "Tutte"
+      },
+      "who": {
+        "all": "Di tutti",
+        "mine": "Mie",
+        "unassigned": "Non assegnate"
+      },
+      "search": "Pratica, codice o titolo dell'annuncio",
+      "empty": "Nessuna pratica qui.",
+      "pick": "Scegli una pratica per aprirla."
+    },
+    "docs": {
+      "title": "Documenti condivisi",
+      "private": "Solo le due parti e il mediatore possono aprirli. Vengono cancellati qualche tempo dopo la chiusura.",
+      "none": "Nessun documento condiviso.",
+      "from": {
+        "client": "Dall'acquirente o dall'inquilino",
+        "listing": "Dalla parte venditrice",
+        "staff": "Dal mediatore"
+      },
+      "remove": "Rimuovi {label}",
+      "label": "Che cos'è?",
+      "labelHint": "es. Atto di proprietà",
+      "file": "File",
+      "add": "Condividi",
+      "uploadFailed": "Il file non è stato caricato. Riprova."
+    },
+    "chat": {
+      "title": "Conversazione",
+      "write": "Scrivi un messaggio",
+      "send": "Invia",
+      "closed": "La pratica è chiusa, la conversazione è in sola lettura.",
+      "side": {
+        "client": "{kind, select, sale {Acquirente} other {Inquilino}}",
+        "listing": "{kind, select, sale {Parte venditrice} other {Parte del proprietario}}",
+        "staff": "Mediatore VENDII"
+      }
+    },
+    "events": {
+      "requested": "Mediazione richiesta",
+      "accepted": "La parte venditrice ha accettato. La pratica è in corso.",
+      "declined": "La parte venditrice ha rifiutato",
+      "cancelled": "Chiusa da {by, select, client {l'acquirente o l'inquilino} listing {la parte venditrice} other {VENDII}}",
+      "expired": "Nessuna risposta in tempo, la richiesta è scaduta",
+      "completed": "Pratica completata",
+      "assigned": "Un mediatore VENDII ha preso la pratica",
+      "stage": "Passata a: {to}",
+      "fee_paid": "Compenso registrato come pagato",
+      "fee_waived": "Compenso condonato",
+      "fee_due": "Compenso segnato come da pagare",
+      "agreed": "Prezzo concordato registrato: {amount}",
+      "document": "Nuovo documento da {side, select, client {l'acquirente o l'inquilino} listing {la parte venditrice} other {il mediatore}}: “{label}”",
+      "document_removed": "“{label}” è stato rimosso",
+      "unknown": "Aggiornamento"
+    },
+    "errors": {
+      "not_open": "Questa pratica è chiusa.",
+      "not_active": "Funziona quando la pratica è in corso.",
+      "lapsed": "Il tempo per rispondere è scaduto.",
+      "reason_needed": "Aggiungi un motivo.",
+      "fee_due": "Registra il compenso come pagato o condonato prima di completare.",
+      "reference_needed": "Aggiungi il numero della ricevuta o un motivo.",
+      "too_many_files": "Una pratica può contenere fino a {max} file.",
+      "already_shared": "Questo file è già condiviso.",
+      "bad_media": "Questo file non può essere condiviso. Caricalo di nuovo.",
+      "not_yours": "Solo chi l'ha condiviso può farlo.",
+      "not_mediator": "Questa persona non gestisce pratiche di mediazione.",
+      "out_of_scope": "Questa persona non copre questo paese.",
+      "empty": "Scrivi prima un messaggio.",
+      "failed": "Qualcosa è andato storto. Riprova.",
+      "own_listing": "Questo è il tuo annuncio.",
+      "case_exists": "Hai già chiesto la mediazione per questo immobile.",
+      "too_many_cases": "Puoi avere fino a {max} pratiche aperte alla volta.",
+      "no_fee": "La mediazione non è ancora disponibile per questo annuncio.",
+      "not_mediated": "La mediazione è per immobili in vendita o in affitto annuale.",
+      "listing_closed": "Questo annuncio non è più disponibile.",
+      "mediation_off": "La mediazione non è disponibile ora."
+    },
+    "panel": {
+      "ownerLink": "Richieste di mediazione per i tuoi immobili",
+      "mine": {
+        "requested": "Hai chiesto la mediazione di VENDII. In attesa della parte venditrice.",
+        "active": "La tua mediazione è in corso.",
+        "completed": "La tua mediazione è completata.",
+        "declined": "La tua richiesta è stata rifiutata.",
+        "cancelled": "La tua pratica è stata chiusa.",
+        "expired": "La tua richiesta è scaduta."
+      },
+      "open": "Apri la pratica",
+      "title": {
+        "sale": "Compra con un mediatore VENDII",
+        "rent": "Affitta con un mediatore VENDII"
+      },
+      "what": {
+        "sale": "Un mediatore VENDII sta tra te e il venditore o l'agenzia: controlla i documenti, coordina le condizioni e segue il contratto fino alla consegna.",
+        "rent": "Un mediatore VENDII sta tra te e il proprietario o l'agenzia: controlla i documenti, coordina le condizioni e segue il contratto d'affitto fino alla consegna."
+      },
+      "cta": "Chiedi la mediazione",
+      "message": "Qualcosa che il mediatore deve sapere? (facoltativo)",
+      "messageHint": "es. Vorrei che i documenti fossero controllati prima di impegnarmi",
+      "after": "La parte venditrice ha {days, plural, one {# giorno} other {# giorni}} per accettare. Il compenso è dovuto solo dopo che accetta.",
+      "send": "Invia la richiesta · {fee}"
+    },
+    "page": {
+      "title": "Mediazione",
+      "subtitle": "Gli immobili che compri o affitti con un mediatore VENDII, e le richieste per i tuoi immobili.",
+      "open": "Aperte",
+      "past": "Passate",
+      "emptyOpen": "Nessuna pratica aperta.",
+      "emptyPast": "Nessuna pratica passata.",
+      "howTo": "Su un immobile in vendita o in affitto annuale, scegli “Chiedi la mediazione”.",
+      "unread": "Nuovi messaggi",
+      "as": {
+        "client": "{kind, select, sale {Stai comprando} other {Stai affittando}}",
+        "listing": "{kind, select, sale {Il tuo immobile in vendita} other {Il tuo immobile in affitto}}"
+      },
+      "back": "Tutte le pratiche",
+      "notFound": "Questa pratica non esiste o non è tua."
     }
   }
 }

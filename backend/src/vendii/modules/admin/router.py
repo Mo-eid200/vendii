@@ -13,6 +13,7 @@ from vendii.core.context import RequestContext
 from vendii.core.deps import SettingsDep, UserCtx
 from vendii.core.errors import Forbidden
 from vendii.modules.admin import service
+from vendii.modules.listing import mediation as md
 
 
 async def staff_ctx(ctx: UserCtx) -> RequestContext:
@@ -139,6 +140,77 @@ async def reject_listing_verification(verification_id: uuid.UUID, body: Verifica
     from vendii.modules.listing import verification as vf
 
     return await vf.reject(ctx, verification_id, body.reason)
+
+
+# --- mediation desk: VENDII staff between the buyer or tenant and the seller's side ------------------------------
+
+class MediationReason(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.get("/mediation")
+async def mediation_desk(
+    ctx: Staff,
+    status: Literal["requested", "active", "closed", "all"] = "active",
+    who: Literal["all", "mine", "unassigned"] = "all",
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    limit_: Annotated[int, Query(alias="limit", ge=1, le=200)] = 100,
+) -> dict[str, Any]:
+    return await md.desk(ctx, status=status, who=who, q=q, limit=limit_)
+
+
+@router.get("/mediation/{case_id}")
+async def mediation_case(case_id: uuid.UUID, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.desk_get(settings, ctx, case_id)
+
+
+@router.post("/mediation/{case_id}/assign")
+async def mediation_assign(case_id: uuid.UUID, body: md.AssignIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.assign(settings, ctx, case_id, body)
+
+
+@router.post("/mediation/{case_id}/stage")
+async def mediation_stage(case_id: uuid.UUID, body: md.StageIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.set_stage(settings, ctx, case_id, body)
+
+
+@router.post("/mediation/{case_id}/fee")
+async def mediation_fee(case_id: uuid.UUID, body: md.FeeIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.set_fee(settings, ctx, case_id, body)
+
+
+@router.post("/mediation/{case_id}/agreed")
+async def mediation_agreed(case_id: uuid.UUID, body: md.AgreedIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.set_agreed(settings, ctx, case_id, body)
+
+
+@router.post("/mediation/{case_id}/complete")
+async def mediation_complete(case_id: uuid.UUID, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    return await md.complete(settings, ctx, case_id)
+
+
+@router.post("/mediation/{case_id}/close")
+async def mediation_close(case_id: uuid.UUID, body: MediationReason, ctx: Staff,
+                          settings: SettingsDep) -> dict[str, Any]:
+    return await md.close(settings, ctx, case_id, body.reason)
+
+
+@router.post("/mediation/{case_id}/messages")
+async def mediation_message(case_id: uuid.UUID, body: md.MessageIn, ctx: Staff,
+                            settings: SettingsDep) -> dict[str, Any]:
+    return await md.desk_message(settings, ctx, case_id, body)
+
+
+@router.post("/mediation/{case_id}/documents", status_code=201)
+async def mediation_document(case_id: uuid.UUID, body: md.DocumentIn, ctx: Staff,
+                             settings: SettingsDep) -> dict[str, Any]:
+    return await md.desk_add_document(settings, ctx, case_id, body)
+
+
+@router.delete("/mediation/{case_id}/documents/{document_id}")
+async def mediation_document_remove(case_id: uuid.UUID, document_id: uuid.UUID, ctx: Staff,
+                                    settings: SettingsDep) -> dict[str, Any]:
+    return await md.desk_remove_document(settings, ctx, case_id, document_id)
 
 
 @router.get("/catalog/tree")

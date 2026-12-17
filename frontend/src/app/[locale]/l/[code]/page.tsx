@@ -17,6 +17,7 @@ import { PriceHistory } from "@/components/listing/PriceHistory";
 import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
 import { Showcase } from "@/components/listing/Showcase";
+import { MediationPanel } from "@/components/listing/MediationPanel";
 import { RentalPanel } from "@/components/listing/RentalPanel";
 import { ViewingRequest } from "@/components/listing/ViewingRequest";
 import { TrustBadges } from "@/components/TrustBadges";
@@ -279,6 +280,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             <ListingActions listing={l} />
             {realEstate && l.transaction_type.startsWith("rent") && <RentalPanel listingId={l.id} code={l.public_code} />}
             {realEstate && l.showcase?.viewings.enabled !== false && <ViewingRequest listingId={l.id} code={l.public_code} />}
+            {realEstate && (l.transaction_type === "sale" || l.transaction_type === "rent_long") && <MediationPanel listingId={l.id} code={l.public_code} />}
             {!l.is_owner && (
               <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}
                              whatsapp={l.contact_options.whatsapp} next={`/l/${l.public_code}`} hint={l.phone_hint} />
