@@ -239,7 +239,7 @@ async def get_profile(settings: Settings, ctx: RequestContext, handle_or_id: str
 
 
 async def profile_listings(ctx: RequestContext, handle_or_id: str, *, sector: str | None, cursor: str | None,
-                           limit: int) -> dict[str, Any]:
+                           limit: int, agent: uuid.UUID | None = None) -> dict[str, Any]:
     off = _offset(cursor)
     async with db.transaction(ctx) as conn:
         account_id = await db.fetch_val(
@@ -250,8 +250,13 @@ async def profile_listings(ctx: RequestContext, handle_or_id: str, *, sector: st
         rows = await db.fetch_all(
             conn, "SELECT d.card FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id "
                   "WHERE l.account_id = :a AND (CAST(:sec AS text) IS NULL OR d.sector_key = :sec) "
+                  # An agent's listings, only for someone who chose to appear on the agency's page.
+                  "AND (CAST(:ag AS uuid) IS NULL OR (coalesce(l.agent_user_id, l.created_by_user_id) = CAST(:ag AS uuid) "
+                  "     AND EXISTS (SELECT 1 FROM identity.accounts oa JOIN identity.organization_members m "
+                  "                 ON m.organization_id = oa.organization_id WHERE oa.id = l.account_id "
+                  "                 AND m.user_id = CAST(:ag AS uuid) AND m.removed_at IS NULL AND m.show_on_profile))) "
                   "ORDER BY d.promotion_level DESC, d.published_at DESC NULLS LAST LIMIT :lim OFFSET :off",
-            {"a": account_id, "sec": sector, "lim": limit + 1, "off": off})
+            {"a": account_id, "sec": sector, "ag": agent, "lim": limit + 1, "off": off})
     items = [r["card"] for r in rows[:limit]]
     return {"items": items, "next_cursor": _cursor(off + limit) if len(rows) > limit else None}
 

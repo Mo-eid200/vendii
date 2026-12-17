@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.modules.listing import agency, feeds, service
 from vendii.modules.listing import schemas as s
-from vendii.modules.listing import service
 
 router = APIRouter(tags=["listings"])
 
@@ -248,3 +248,76 @@ async def my_photo_allowance(ctx: UserCtx) -> dict[str, object]:
     """How many photos a listing of the acting account may carry, for the uploader to show before upload."""
     async with db.read_only() as conn:
         return await service.photo_allowance(conn, ctx.actor.require_account())
+
+
+# --- agency tools: feeds, leads, team ---------------------------------------------------------------------------
+
+@router.get("/v1/business/feeds")
+async def feeds_list(ctx: UserCtx) -> dict[str, Any]:
+    return await feeds.list_feeds(ctx)
+
+
+@router.post("/v1/business/feeds", status_code=201, dependencies=[limit("feed_create", per_ip=30, window_s=3600, per_user=10)])
+async def feeds_create(body: feeds.FeedIn, ctx: UserCtx) -> dict[str, Any]:
+    return await feeds.create_feed(ctx, body)
+
+
+@router.patch("/v1/business/feeds/{feed_id}")
+async def feeds_update(feed_id: uuid.UUID, body: feeds.FeedPatch, ctx: UserCtx) -> dict[str, Any]:
+    return await feeds.update_feed(ctx, feed_id, body)
+
+
+@router.delete("/v1/business/feeds/{feed_id}", status_code=204)
+async def feeds_delete(feed_id: uuid.UUID, ctx: UserCtx) -> None:
+    await feeds.delete_feed(ctx, feed_id)
+
+
+@router.post("/v1/business/feeds/{feed_id}/run", dependencies=[limit("feed_run", per_ip=30, window_s=3600)])
+async def feeds_run(feed_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await feeds.request_run(ctx, feed_id)
+
+
+@router.get("/v1/business/feeds/{feed_id}/runs")
+async def feeds_runs(feed_id: uuid.UUID, ctx: UserCtx, limit: Annotated[int, Query(ge=1, le=50)] = 20) -> dict[str, Any]:
+    return {"items": await feeds.runs(ctx, feed_id, limit)}
+
+
+@router.get("/v1/business/feeds/{feed_id}/items")
+async def feeds_items(feed_id: uuid.UUID, ctx: UserCtx, problems: bool = False,
+                      limit: Annotated[int, Query(ge=1, le=500)] = 200) -> dict[str, Any]:
+    return {"items": await feeds.items(ctx, feed_id, problems_only=problems, limit=limit)}
+
+
+@router.get("/v1/business/leads")
+async def leads_list(ctx: UserCtx, stage: str | None = None, assignee: str | None = None,
+                     listing_id: uuid.UUID | None = None, source: str | None = None,
+                     limit: Annotated[int, Query(ge=1, le=500)] = 300) -> dict[str, Any]:
+    return await agency.leads(ctx, stage=stage, assignee=assignee, listing_id=listing_id, source=source, limit=limit)
+
+
+@router.get("/v1/business/leads.csv", dependencies=[limit("leads_csv", per_ip=30, window_s=3600)])
+async def leads_csv(ctx: UserCtx, stage: str | None = None, assignee: str | None = None) -> Response:
+    body = await agency.leads_csv(ctx, stage=stage, assignee=assignee)
+    return Response(content="\ufeff" + body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="vendii-leads.csv"', "Cache-Control": "no-store"})
+
+
+@router.patch("/v1/business/leads/{source}/{source_id}")
+async def leads_update(source: Literal["conversation", "viewing"], source_id: uuid.UUID, body: agency.LeadPatch,
+                       ctx: UserCtx) -> dict[str, Any]:
+    return await agency.update_lead(ctx, source, source_id, body)
+
+
+@router.put("/v1/business/team/me")
+async def team_card(body: agency.TeamMe, ctx: UserCtx) -> dict[str, Any]:
+    return await agency.set_my_team_card(ctx, body)
+
+
+@router.post("/v1/business/team/{user_id}/hide", status_code=204)
+async def team_hide(user_id: uuid.UUID, ctx: UserCtx) -> None:
+    await agency.hide_member(ctx, user_id)
+
+
+@router.put("/v1/listings/{listing_id}/agent")
+async def listing_agent(listing_id: uuid.UUID, body: agency.AgentIn, ctx: UserCtx) -> dict[str, Any]:
+    return await agency.set_listing_agent(ctx, listing_id, body)
