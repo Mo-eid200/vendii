@@ -319,7 +319,9 @@ async def _own_detail(conn: AsyncConnection, account_id: uuid.UUID, project_id: 
         {"p": project_id})
     updates = await _updates(conn, project_id, 50)
     photos = await _photo_sets(conn, list(p["photo_ids"]) + ([p["cover_media_id"]] if p["cover_media_id"] else []))
-    return {**{k: v for k, v in p.items() if k not in ("created_by_user_id",)},
+    location = await db.fetch_one(conn, "SELECT id, path::text AS path, name_i18n FROM geo.locations WHERE id = :l",
+                                  {"l": p["location_id"]}) if p["location_id"] else None
+    return {**{k: v for k, v in p.items() if k not in ("created_by_user_id",)}, "location": location,
             "units": units, "updates": updates, "photos": {str(k): v for k, v in photos.items()},
             "missing": missing_for_publish(p), "amenities_all": list(AMENITIES)}
 
@@ -491,7 +493,8 @@ async def _photo_sets(conn: AsyncConnection, ids: list[Any]) -> dict[uuid.UUID, 
              WHERE v.asset_id = ANY(:ids) AND a.status = 'ready' AND v.variant IN ('thumb_320', 'card_640', 'full_1600')""",
             {"ids": ids}):
         out.setdefault(r["asset_id"], {})[r["variant"]] = f"{base}/{r['storage_key']}"
-    return {k: {"thumb": v.get("thumb_320"), "card": v.get("card_640"), "full": v.get("full_1600")} for k, v in out.items()}
+    return {k: {"id": str(k), "thumb": v.get("thumb_320"), "card": v.get("card_640"), "full": v.get("full_1600")}
+            for k, v in out.items()}
 
 
 async def _updates(conn: AsyncConnection, project_id: uuid.UUID, n: int) -> list[dict[str, Any]]:
@@ -612,10 +615,17 @@ async def public_project(ctx: RequestContext, slug: str) -> dict[str, Any]:
         updates = await _updates(conn, row["id"], 30)
         others = await db.fetch_val(conn, "SELECT count(*) FROM listing.projects WHERE account_id = :a "
                                           "AND status = 'published' AND id <> :id", {"a": row["account_id"], "id": row["id"]})
+        contact = await db.fetch_one(conn, """
+            SELECT a.show_phone AND EXISTS (SELECT 1 FROM identity.contact_channels c WHERE c.account_id = a.id
+                     AND c.kind = 'phone' AND c.verified_at IS NOT NULL) AS phone,
+                   a.show_phone AND EXISTS (SELECT 1 FROM identity.contact_channels c WHERE c.account_id = a.id
+                     AND c.kind = 'whatsapp' AND c.verified_at IS NOT NULL) AS whatsapp
+              FROM identity.accounts a WHERE a.id = :a""", {"a": row["account_id"]})
     return {**card, **{k: v for k, v in full.items() if k not in ("video_url", "tour_url")},
             "video": link_out(full["video_url"], "video"), "tour": link_out(full["tour_url"], "tour"),
             "photos": [photos[i] for i in row["photo_ids"] if i in photos], "updates": updates,
-            "developer": {**card["developer"], "other_projects": others}}
+            "developer": {**card["developer"], "other_projects": others,
+                          "has_phone": bool(contact and contact["phone"]), "has_whatsapp": bool(contact and contact["whatsapp"])}}
 
 
 async def project_of_listing(code: str) -> dict[str, Any] | None:

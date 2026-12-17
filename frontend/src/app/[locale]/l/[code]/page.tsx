@@ -24,6 +24,8 @@ import { api, ApiError } from "@/lib/api";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
 import { crumbLabel } from "@/lib/landing";
 import { perSquareMeter } from "@/lib/realEstate";
+import type { ListingProject } from "@/lib/projects";
+import { ProjectBanner } from "@/components/projects/ProjectBanner";
 import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -60,7 +62,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const tg = await getTranslations("groups");
   const l = await load(code, locale);
   // All at once: one round trip to the API instead of two in a row.
-  const [schema, similar, labels, detailSlots] = await Promise.all([
+  const [schema, similar, labels, detailSlots, project] = await Promise.all([
     api<CategorySchema>(`/v1/catalog/categories/${l.category_id}/schema`, {
       query: { version: l.schema_version, transaction_type: l.transaction_type }, locale, revalidate: 3600,
     }).catch(() => null),
@@ -68,6 +70,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     getCardLabels(),
     api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "listing_detail", sector: l.sector_key }, locale, revalidate: 60 })
       .then((r) => r.slots).catch(() => [] as Slot[]),
+    l.sector_key === "real_estate"
+      ? api<{ project: ListingProject | null }>(`/v1/projects/by-listing/${l.public_code}`, { locale, revalidate: 300 })
+          .then((r) => r.project).catch(() => null)
+      : Promise.resolve(null),
   ]);
   const sidebarAd = detailSlots.find((x) => x.key === "listing.sidebar");
   const belowAd = detailSlots.find((x) => x.key === "listing.below_details");
@@ -184,6 +190,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               </p>
             </div>
             {l.translated && <p className="mt-2 text-xs text-ink-faint">{t("translated")}</p>}
+            {project && <ProjectBanner project={project} />}
           </header>
 
           {specGroups.length > 0 && (

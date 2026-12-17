@@ -8,9 +8,11 @@ import { MapView } from "@/components/MapView";
 import { RevealContact } from "@/components/listing/ListingExtras";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileReviews } from "@/components/profile/ProfileReviews";
+import { ProjectCard } from "@/components/projects/ProjectCard";
 import { Link } from "@/i18n/routing";
 import type { PublicTeamMember } from "@/lib/agency";
 import { api, ApiError } from "@/lib/api";
+import type { ProjectCard as ProjectSummary } from "@/lib/projects";
 import type { ListingCard as Card, Profile } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -43,6 +45,7 @@ export default async function ProfilePage({ params, searchParams }: {
   setRequestLocale(locale);
   const t = await getTranslations("profile");
   const tsec = await getTranslations("sectors");
+  const tp = await getTranslations("projects");
   const p = await load(handle, locale);
   const team = p.kind === "organization"
     ? await api<{ items: PublicTeamMember[] }>(`/v1/profiles/${encodeURIComponent(handle)}/team`, { locale, revalidate: 60 })
@@ -50,10 +53,14 @@ export default async function ProfilePage({ params, searchParams }: {
     : [];
   // Only someone who chose to appear on the page can filter it; anything else shows every listing.
   const agent = team.find((m) => m.user_id === agentParam) ?? null;
-  const [listings, labels] = await Promise.all([
+  const [listings, labels, projects] = await Promise.all([
     api<{ items: Card[]; next_cursor: string | null }>(`/v1/profiles/${encodeURIComponent(handle)}/listings`,
       { locale, query: { sector, agent: agent?.user_id, limit: 24 }, revalidate: 60 }).catch(() => ({ items: [], next_cursor: null })),
     getCardLabels(),
+    p.kind === "organization"
+      ? api<{ items: ProjectSummary[]; total: number }>("/v1/projects", { locale, query: { developer: p.handle ?? p.id, limit: 6 }, revalidate: 300 })
+          .catch(() => ({ items: [] as ProjectSummary[], total: 0 }))
+      : Promise.resolve({ items: [] as ProjectSummary[], total: 0 }),
   ]);
   const hours = DAYS.filter((d) => p.opening_hours[d]?.length);
   const jsonLd = {
@@ -97,6 +104,21 @@ export default async function ProfilePage({ params, searchParams }: {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {projects.items.length > 0 && (
+            <div className="mb-8">
+              <div className="mb-3 flex flex-wrap items-baseline gap-2">
+                <h2 className="me-auto text-2xl font-bold">{tp("ourProjects")}</h2>
+                {projects.total > projects.items.length && (
+                  <Link href={{ pathname: "/projects", query: { developer: p.handle ?? p.id } }} className="text-sm font-semibold text-cobalt hover:underline">
+                    {tp("seeAllProjects", { n: projects.total })}
+                  </Link>
+                )}
+              </div>
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {projects.items.map((item) => <ProjectCard key={item.slug} p={item} locale={locale} showDeveloper={false} />)}
+              </div>
             </div>
           )}
           <div className="mb-4 flex flex-wrap items-center gap-2">

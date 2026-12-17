@@ -389,7 +389,8 @@ async def projects_public(
     developer: Annotated[str | None, Query(max_length=80)] = None,
     limit: Annotated[int, Query(ge=1, le=60)] = 24, offset: Annotated[int, Query(ge=0, le=5000)] = 0,
 ) -> dict[str, Any]:
-    return await projects.public_projects(ctx, country=country, location=location, stage=stage,
+    # A developer's own page lists every project it has, wherever it builds.
+    return await projects.public_projects(ctx, country=country or (None if developer else ctx.country), location=location, stage=stage,
                                           handover_by=handover_by, developer=developer, limit=limit, offset=offset)
 
 

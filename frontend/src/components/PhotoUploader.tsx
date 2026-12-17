@@ -31,15 +31,17 @@ export function usePhotoAllowance() {
 }
 
 /** Browser → presigned PUT straight to object storage → tell the API it's there. The API never sees the bytes. */
-export function PhotoUploader({ photos, onChange, cover, onCover }: {
-  photos: UploadedPhoto[]; onChange(p: UploadedPhoto[]): void; cover: string | null; onCover(id: string): void;
+export function PhotoUploader({ photos, onChange, cover, onCover, fixedLimit }: {
+  photos: UploadedPhoto[]; onChange(p: UploadedPhoto[]): void; cover: string | null; onCover?(id: string): void;
+  /** A set number of photos (e.g. a project page), instead of the listing allowance of the account's plan. */
+  fixedLimit?: number;
 }) {
   const t = useTranslations("sell");
   const [busy, setBusy] = useState(0);
   const [skipped, setSkipped] = useState(0);
   const allowance = usePhotoAllowance();
-  const limit = allowance.data?.limit ?? 4;
-  const max = allowance.data?.max ?? limit;
+  const limit = fixedLimit ?? allowance.data?.limit ?? 4;
+  const max = fixedLimit ?? allowance.data?.max ?? limit;
   const kept = photos.filter((p) => p.status !== "failed").length;
   const full = kept >= limit;
 
@@ -104,7 +106,7 @@ export function PhotoUploader({ photos, onChange, cover, onCover }: {
           <div key={p.assetId} className={`group relative aspect-square overflow-hidden rounded-xl border-2 ${cover === p.assetId ? "border-brand" : "border-transparent"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={p.previewUrl} alt="" className={`h-full w-full object-cover ${p.status === "failed" ? "opacity-30" : ""}`} />
-            {p.status === "done" && (
+            {p.status === "done" && onCover && (
               <button type="button" onClick={() => onCover(p.assetId)} aria-label={t("cover")} aria-pressed={cover === p.assetId}
                       className="absolute start-1.5 top-1.5 rounded-full bg-white/90 p-1.5">
                 <Star size={14} fill={cover === p.assetId ? "currentColor" : "none"} />
