@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3, Bot, Box, CheckCircle2, Eye, Heart, KeyRound, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus,
-  RotateCcw, ShieldCheck, Sparkles, Trash2, UsersRound,
+  RotateCcw, ShieldCheck, Sparkles, Trash2, UserRoundCheck, UsersRound,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,17 +11,22 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { ViewsChart } from "@/components/account/ViewsChart";
 import { Collapse } from "@/components/motion/Collapse";
 import { Link } from "@/i18n/routing";
+import { isManager, isSeller } from "@/lib/agency";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { usePresence } from "@/lib/motion";
 import type { AssistResult } from "@/lib/types";
+import { useWorkspace } from "@/lib/workspace";
 
 interface Row {
   id: string; public_code: string; status: string; status_reason: string | null; title: string;
   price_amount: number | null; price_currency: string | null; transaction_type: string | null;
   quality_score: number | null; views: number | null; saves: number | null; conversations: number | null;
   expires_at: string | null; removes_at: string | null; sector_key?: string; applications?: number;
+  agent_user_id?: string | null; owned?: boolean;
 }
+
+interface Colleague { user_id: string; role: string; display_name: string | null; email: string | null }
 
 const TABS = [undefined, "active", "draft", "pending_review", "paused", "expired", "rejected", "sold", "rented"] as const;
 const STATUS_STYLE: Record<string, string> = {
@@ -48,6 +53,15 @@ function AccountListings() {
   // Insights mount on first open and stay mounted so closing can animate.
   const [opened, setOpened] = useState<Set<string>>(() => new Set(sp.get("open") ? [sp.get("open")!] : []));
   const rows = useQuery({ queryKey: ["mine", tab], queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab } }) });
+  // An agency's managers pick which agent handles each property; the agent's name then shows on the company page.
+  const ws = useWorkspace();
+  const pickAgent = ws.mode === "business" && isManager(ws.business?.role);
+  const colleagues = useQuery({
+    queryKey: ["business-members", ws.business?.account_id],
+    queryFn: () => api<{ items: Colleague[] }>("/v1/business/members"),
+    enabled: pickAgent,
+  });
+  const agents = (colleagues.data?.items ?? []).filter((m) => isSeller(m.role));
 
   const renewId = sp.get("renew");
   const [busy, setBusy] = useState<string | null>(null);
@@ -77,6 +91,8 @@ function AccountListings() {
   const setStatus = (id: string, status: string) =>
     run(id, () => api(`/v1/listings/${id}/status`, { method: "POST", body: { status } }));
   const renew = (id: string) => run(id, () => api(`/v1/listings/${id}/renew`, { method: "POST" }));
+  const setAgent = (id: string, userId: string) =>
+    run(id, () => api(`/v1/listings/${id}/agent`, { method: "PUT", body: { user_id: userId || null } }));
   function remove(r: Row) {
     if (!window.confirm(t("actions.deleteConfirm", { title: r.title || t("untitled") }))) return;
     void setStatus(r.id, "archived");
@@ -135,6 +151,17 @@ function AccountListings() {
                     ? <Link href={href} className="mt-1 block truncate font-semibold hover:text-cobalt">{r.title || t("untitled")}</Link>
                     : <p className="mt-1 truncate font-semibold">{r.title || t("untitled")}</p>}
                   <p className="text-sm text-ink-soft tabular">{formatMoney({ amount: r.price_amount, currency: r.price_currency }, locale) ?? "—"}</p>
+                  {pickAgent && r.owned && r.sector_key === "real_estate" && agents.length > 0 && (
+                    <label className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-ink-soft">
+                      <UserRoundCheck size={15} />
+                      <span className="sr-only">{t("listingAgent")}</span>
+                      <select className="field h-8 w-auto py-0 text-sm" value={r.agent_user_id ?? ""} disabled={busy === r.id}
+                              aria-label={t("listingAgent")} onChange={(e) => void setAgent(r.id, e.target.value)}>
+                        <option value="">{t("noAgent")}</option>
+                        {agents.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name ?? m.email}</option>)}
+                      </select>
+                    </label>
+                  )}
                 </div>
                 <div className="flex gap-4 text-sm text-ink-soft tabular">
                   <span className="inline-flex items-center gap-1" title={t("views")}><Eye size={15} />{r.views ?? 0}</span>

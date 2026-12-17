@@ -331,7 +331,9 @@
       "businessPlan": "Piano aziendale",
       "invoices": "Fatture",
       "notifications": "Email",
-      "viewings": "Visite"
+      "viewings": "Visite",
+      "leads": "Contatti",
+      "feeds": "Importazione annunci"
     },
     "mode": {
       "label": "Account",
@@ -374,7 +376,9 @@
       "errGeneric": "Non ha funzionato. Riprova."
     },
     "showcase": "Tour e visite",
-    "verify": "Verifica"
+    "verify": "Verifica",
+    "listingAgent": "Agente di questo annuncio",
+    "noAgent": "Nessun agente"
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
@@ -418,7 +422,9 @@
     "viewing_reminder": "Promemoria: domani la visita di “{title}”",
     "listing_verified": "Il tuo annuncio “{title}” è verificato",
     "listing_verification_rejected": "La verifica di “{title}” non è stata approvata: {reason}",
-    "listing_verification_expired": "Il badge Verificato su “{title}” è scaduto"
+    "listing_verification_expired": "Il badge Verificato su “{title}” è scaduto",
+    "feed_failing": "Non siamo riusciti a leggere il tuo file di annunci “{name}” per 3 volte di fila",
+    "lead_assigned": "{agency} ti ha assegnato un contatto per “{title}”"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -877,7 +883,17 @@
       "removeConfirm": "Rimuovere {name} dal team?",
       "leave": "Esci",
       "leaveConfirm": "Uscire da questa azienda? Perderai l'accesso ad annunci e chat.",
-      "rolesHelp": "Gli amministratori gestiscono azienda e team. Manager e agenti pubblicano, rispondono e negoziano. I membri visualizzano."
+      "rolesHelp": "Gli amministratori gestiscono azienda e team. Manager e agenti pubblicano, rispondono e negoziano. I membri visualizzano.",
+      "cardTitle": "La tua scheda nella pagina dell'azienda",
+      "cardIntro": "I clienti vedono nome, foto e ruolo accanto agli annunci che segui. Solo tu puoi attivarla.",
+      "seePage": "Vedi la pagina",
+      "jobTitle": "Ruolo",
+      "jobTitlePlaceholder": "Agente immobiliare, Tirana",
+      "saveTitle": "Salva ruolo",
+      "hideMe": "Toglimi",
+      "showMe": "Mostrami nella pagina",
+      "onPage": "Nella pagina dell'azienda",
+      "hideFromPage": "Togli dalla pagina"
     },
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
@@ -1475,5 +1491,176 @@
       "bad_media": "Uno dei file non può essere usato. Caricalo di nuovo.",
       "documents_required": "Aggiungi almeno un file."
     }
+  },
+  "agency": {
+    "defaultName": "Feed principale",
+    "cancel": "Annulla",
+    "errors": {
+      "network": "Qualcosa è andato storto. Controlla la connessione e riprova.",
+      "feed_exists": "Questo file è già collegato.",
+      "feed_limit": "Un'agenzia può collegare fino a {limit} file.",
+      "feed_paused": "Riattiva prima il feed.",
+      "feed_run_too_soon": "Il file è stato letto pochi minuti fa. Riprova tra 10 minuti.",
+      "import_bad_url": "Questo link non funziona. Usa l'indirizzo completo https:// del file.",
+      "import_private_address": "Questo link punta a una rete privata. Usa un indirizzo pubblico.",
+      "import_redirects": "Questo link reindirizza troppe volte.",
+      "import_unreachable": "Non siamo riusciti a raggiungere questo indirizzo.",
+      "agency_manager_only": "Solo il titolare, gli amministratori e i manager dell'agenzia possono farlo.",
+      "lead_not_yours": "Questo contatto è seguito da un collega.",
+      "bad_assignee": "Scegli una persona del tuo team.",
+      "not_a_business": "Passa prima all'account della tua agenzia."
+    },
+    "feeds": {
+      "managersOnly": "Solo il titolare, gli amministratori e i manager dell'agenzia possono collegare file di annunci.",
+      "title": "Importazione annunci",
+      "intro": "Collega il file XML o CSV che il gestionale della tua agenzia esporta già. I nuovi immobili compaiono su VENDII, le modifiche si aggiornano e quelli venduti vanno in pausa da soli.",
+      "add": "Collega un file",
+      "addTitle": "Collega un file di annunci",
+      "name": "Nome",
+      "url": "Indirizzo del file",
+      "urlHint": "Un link pubblico al file XML o CSV. Lo leggiamo dai nostri server, mai dal tuo computer.",
+      "format": "Formato",
+      "formats": {
+        "auto": "Rileva automaticamente",
+        "xml": "XML",
+        "csv": "CSV"
+      },
+      "every": "Leggilo ogni",
+      "hours": "{n} ore",
+      "whenMissing": "Quando un immobile esce dal file",
+      "missing": {
+        "pause": "Mettilo in pausa su VENDII",
+        "keep": "Lascialo online"
+      },
+      "autoPublish": "Pubblica subito i nuovi immobili",
+      "autoPublishHint": "Disattivato: i nuovi immobili restano bozze finché non li pubblichi tu.",
+      "connect": "Collega e leggi ora",
+      "firstRead": "La prima lettura parte entro pochi minuti. Poi copiamo le foto.",
+      "emptyTitle": "Porta tutto il tuo portafoglio in un passo",
+      "emptyBody": "Se il gestionale o il sito della tua agenzia esporta gli annunci in XML o CSV, incolla qui il link. VENDII tiene i tuoi annunci allineati, così li aggiorni in un solo posto.",
+      "deleteConfirm": "Scollegare “{name}”? I suoi {n} annunci restano su VENDII ma smettono di seguire il file.",
+      "health": {
+        "ok": "Funziona",
+        "warn": "Alcuni problemi",
+        "failing": "Non si legge",
+        "paused": "In pausa",
+        "waiting": "In attesa della prima lettura"
+      },
+      "listings": "Annunci da questo file",
+      "listingsN": "{n, plural, one {# annuncio} other {# annunci}}",
+      "problemsN": "{n, plural, one {# problema} other {# problemi}}",
+      "reading": "Lettura…",
+      "readNow": "Leggi ora",
+      "resume": "Riattiva",
+      "pause": "Pausa",
+      "details": "Dettagli",
+      "lastRead": "Ultima lettura: {when}",
+      "nextRead": "Prossima lettura: {when}",
+      "lastResult": "{created} nuovi, {updated} modificati, {removed} in pausa, {failed} con problemi",
+      "failing": "Non siamo riusciti a leggere il file {n} volte di fila: {reason}. Continuiamo a provare, meno spesso.",
+      "problemsTitle": "Immobili che non abbiamo potuto pubblicare",
+      "noProblems": "Tutti gli immobili del file sono a posto.",
+      "historyTitle": "Letture recenti",
+      "noRuns": "Il file non è ancora stato letto.",
+      "runStatus": {
+        "running": "In lettura",
+        "ok": "Fatto",
+        "partial": "Fatto con problemi",
+        "failed": "Non riuscito"
+      },
+      "deleteHint": "Scollegando, gli annunci restano su VENDII.",
+      "delete": "Scollega",
+      "guideTitle": "Com'è fatto il file",
+      "guideIntro": "Leggiamo fino a {max} immobili per file. Vanno bene XML e CSV, in qualsiasi lingua supportata da VENDII.",
+      "guideRequired": "Ogni immobile ha bisogno di: un id che non cambia mai, un tipo (appartamento, casa, villa, ufficio, negozio, terreno…), vendita o affitto, un titolo, un prezzo e almeno un link a una foto.",
+      "guideOptional": "Facoltativi: descrizione, valuta, periodo d'affitto, posizione (percorso del luogo VENDII, città o coordinate), camere, area_m2 e altre caratteristiche, video_url, tour_url e agent_email per indicare l'agente.",
+      "guideCsv": "CSV: una riga d'intestazione con gli stessi nomi di colonna, più link alle foto separati da |, caratteristiche come attr.bedrooms.",
+      "guideRules": "Gli immobili che aggiungi a mano su VENDII non vengono mai toccati. Un immobile che cancelli su VENDII non viene riaggiunto. Se il file all'improvviso ha meno della metà degli immobili, non mettiamo nulla in pausa finché non controlli."
+    },
+    "codes": {
+      "no_id": "Manca l'id: ogni immobile ne ha bisogno di uno che non cambia",
+      "duplicate_id": "Lo stesso id compare due volte nel file",
+      "bad_category": "Tipo di immobile sconosciuto",
+      "bad_currency": "Valuta sconosciuta",
+      "bad_transaction": "Non è chiaro se è in vendita o in affitto",
+      "no_location": "Non siamo riusciti a capire dove si trova l'immobile",
+      "no_photos": "Nessun link alle foto",
+      "title_too_short": "Il titolo è troppo corto",
+      "deleted_on_vendii": "Hai cancellato questo immobile su VENDII, quindi non viene riaggiunto",
+      "feed_bad_xml": "Il file non è un XML valido",
+      "feed_empty": "Il file non contiene immobili",
+      "feed_no_id": "Il file non ha una colonna id",
+      "feed_owner_left": "La persona che ha collegato il file ha lasciato l'agenzia. Collegalo di nuovo.",
+      "feed_unreachable": "Non è stato possibile scaricare il file",
+      "import_unreachable": "L'indirizzo non ha risposto",
+      "import_too_large": "Il file è troppo grande",
+      "import_redirects": "L'indirizzo reindirizza troppe volte",
+      "import_private_address": "L'indirizzo punta a una rete privata",
+      "import_bad_url": "L'indirizzo non è valido",
+      "shrink_guard": "Il file si è ridotto di oltre la metà, quindi non abbiamo messo nulla in pausa",
+      "over_limit": "Il file ha più immobili di quanti ne leggiamo in una volta",
+      "invalid": "Alcuni dati non corrispondono al modulo di VENDII",
+      "internal": "Qualcosa è andato storto da parte nostra con questo immobile"
+    },
+    "leads": {
+      "sellersOnly": "I contatti sono per titolare, amministratori, manager e agenti dell'agenzia.",
+      "title": "Contatti",
+      "introManager": "Tutti quelli che hanno scritto o prenotato una visita per i vostri annunci negli ultimi {days} giorni. Assegnali agli agenti e segui ognuno fino all'accordo.",
+      "introAgent": "Le persone interessate agli annunci che segui, degli ultimi {days} giorni.",
+      "export": "Esporta in foglio di calcolo",
+      "pipeline": "Fasi",
+      "stages": {
+        "new": "Nuovo",
+        "contacted": "Contattato",
+        "viewing": "Visita",
+        "offer": "Offerta",
+        "won": "Concluso",
+        "lost": "Perso"
+      },
+      "summary": "{open} aperti su {total}",
+      "source": "Origine",
+      "allSources": "Chat e visite",
+      "sources": {
+        "conversation": "Chat",
+        "viewing": "Visita"
+      },
+      "assignee": "Agente",
+      "everyone": "Tutto il team",
+      "mine": "I miei",
+      "unassigned": "Non assegnato",
+      "noneHere": "Nessun contatto con questi filtri.",
+      "empty": "Ancora nessun contatto. Quando qualcuno scrive per un annuncio o prenota una visita, compare qui.",
+      "viewingAt": "Visita {when} · {status}",
+      "lastActivity": "Ultima attività {when}",
+      "viewingStatus": {
+        "proposed": "richiesta",
+        "rescheduled": "nuovo orario proposto",
+        "confirmed": "confermata",
+        "cancelled": "annullata",
+        "completed": "fatta",
+        "no_show": "non presentato",
+        "declined": "rifiutata",
+        "expired": "senza risposta"
+      },
+      "stage": "Fase",
+      "note": "Nota",
+      "openChat": "Apri la chat",
+      "openViewing": "Apri la visita",
+      "notePlaceholder": "Cosa è stato concordato, cosa fare dopo…",
+      "saveNote": "Salva nota",
+      "noteHint": "Solo il tuo team vede questa nota."
+    }
+  },
+  "profile": {
+    "ourTeam": "Il nostro team",
+    "teamRole": {
+      "owner": "Titolare",
+      "admin": "Manager",
+      "manager": "Manager",
+      "agent": "Agente"
+    },
+    "agentListings": "{n, plural, =0 {Nessun annuncio attivo} one {# annuncio attivo} other {# annunci attivi}}",
+    "handledBy": "Annunci seguiti da {name}",
+    "showAll": "Mostra tutti"
   }
 }

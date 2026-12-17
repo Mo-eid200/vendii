@@ -1,15 +1,16 @@
 "use client";
 
-import { BadgeCheck, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Target, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
 import { mediaUrl } from "@/lib/media";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
+import { MANAGER_ROLES, SELLER_ROLES } from "@/lib/agency";
 import { useWorkspace, type BusinessSummary } from "@/lib/workspace";
 
-type NavItem = { href: string; key: string; icon: LucideIcon; manage?: boolean };
+type NavItem = { href: string; key: string; icon: LucideIcon; manage?: boolean; roles?: readonly string[] };
 
 /** What you can do as yourself. */
 const PERSONAL: NavItem[] = [
@@ -36,6 +37,8 @@ const BUSINESS: NavItem[] = [
   { href: "/inbox", key: "inbox", icon: MessagesSquare },
   { href: "/account/deals", key: "deals", icon: Handshake },
   { href: "/account/viewings", key: "viewings", icon: CalendarClock },
+  { href: "/account/business/leads", key: "leads", icon: Target, roles: SELLER_ROLES },
+  { href: "/account/business/feeds", key: "feeds", icon: Rss, roles: MANAGER_ROLES },
   { href: "/account/business", key: "company", icon: Building2 },
   { href: "/account/business/team", key: "team", icon: UsersRound },
   { href: "/account/profile", key: "companyProfile", icon: UserRound },
@@ -56,7 +59,8 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   if (!ready || !session || !ws.ready) return <div className="container-page py-16"><div className="skeleton h-40" /></div>;
 
   const business = ws.mode === "business";
-  const nav = (business ? BUSINESS : PERSONAL).filter((n) => !n.manage || ws.canManageBusiness);
+  const nav = (business ? BUSINESS : PERSONAL).filter((n) => (!n.manage || ws.canManageBusiness)
+    && (!n.roles || n.roles.includes(ws.business?.role ?? "")));
   const isOn = (href: string) => {
     if (href === "/account") return pathname === href;
     if (href === "/account/business") return pathname === href;

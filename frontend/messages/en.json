@@ -642,7 +642,9 @@
     "viewing_reminder": "Reminder: viewing “{title}” tomorrow",
     "listing_verified": "Your listing “{title}” is verified",
     "listing_verification_rejected": "Verification of “{title}” wasn't approved: {reason}",
-    "listing_verification_expired": "The Verified badge on “{title}” has ended"
+    "listing_verification_expired": "The Verified badge on “{title}” has ended",
+    "feed_failing": "We couldn't read your listing file “{name}” 3 times in a row",
+    "lead_assigned": "{agency} gave you a lead for “{title}”"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -1104,7 +1106,17 @@
       "fri": "Friday",
       "sat": "Saturday",
       "sun": "Sunday"
-    }
+    },
+    "ourTeam": "Our team",
+    "teamRole": {
+      "owner": "Owner",
+      "admin": "Manager",
+      "manager": "Manager",
+      "agent": "Agent"
+    },
+    "agentListings": "{n, plural, =0 {No live listings} one {# live listing} other {# live listings}}",
+    "handledBy": "Listings handled by {name}",
+    "showAll": "Show all"
   },
   "pros": {
     "title": "Agencies, brokers and dealers",
@@ -1148,7 +1160,9 @@
       "businessPlan": "Business plan",
       "invoices": "Invoices",
       "notifications": "Emails",
-      "viewings": "Viewings"
+      "viewings": "Viewings",
+      "leads": "Leads",
+      "feeds": "Listing import"
     },
     "kpi": {
       "active": "Live listings",
@@ -1247,7 +1261,9 @@
       "errGeneric": "That didn't work. Please try again."
     },
     "showcase": "Tour & viewings",
-    "verify": "Verify"
+    "verify": "Verify",
+    "listingAgent": "Agent for this listing",
+    "noAgent": "No agent"
   },
   "assist": {
     "title": "Listing coach",
@@ -2142,7 +2158,17 @@
       "removeConfirm": "Remove {name} from the team?",
       "leave": "Leave",
       "leaveConfirm": "Leave this business? You will lose access to its listings and chats.",
-      "rolesHelp": "Admins manage the company and team. Managers and agents publish listings, answer chats and negotiate. Members can view."
+      "rolesHelp": "Admins manage the company and team. Managers and agents publish listings, answer chats and negotiate. Members can view.",
+      "cardTitle": "Your card on the company page",
+      "cardIntro": "Clients see your name, photo and title next to the listings you handle. Only you can turn this on.",
+      "seePage": "See the page",
+      "jobTitle": "Title",
+      "jobTitlePlaceholder": "Sales agent, Tirana",
+      "saveTitle": "Save title",
+      "hideMe": "Take me off",
+      "showMe": "Show me on the page",
+      "onPage": "On the company page",
+      "hideFromPage": "Take off the page"
     },
     "logo": "Company logo",
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
@@ -2713,6 +2739,165 @@
       "listing_closed": "This listing isn't live, so it can't be verified.",
       "bad_media": "One of the files can't be used. Please upload it again.",
       "documents_required": "Add at least one file."
+    }
+  },
+  "agency": {
+    "defaultName": "Main feed",
+    "cancel": "Cancel",
+    "errors": {
+      "network": "Something went wrong. Check your connection and try again.",
+      "feed_exists": "This file is already connected.",
+      "feed_limit": "An agency can connect up to {limit} files.",
+      "feed_paused": "Turn the feed back on first.",
+      "feed_run_too_soon": "The file was read a few minutes ago. Try again in 10 minutes.",
+      "import_bad_url": "This link doesn't work. Use the full https:// address of the file.",
+      "import_private_address": "This link points to a private network. Use a public address.",
+      "import_redirects": "This link redirects too many times.",
+      "import_unreachable": "We couldn't reach this address.",
+      "agency_manager_only": "Only the agency's owner, admins and managers can do this.",
+      "lead_not_yours": "This lead is handled by a colleague.",
+      "bad_assignee": "Pick someone from your team.",
+      "not_a_business": "Switch to your agency's account first."
+    },
+    "feeds": {
+      "managersOnly": "Only the agency's owner, admins and managers can connect listing files.",
+      "title": "Listing import",
+      "intro": "Connect the XML or CSV file your agency software already exports. New properties appear on VENDII, changes follow, and sold ones pause on their own.",
+      "add": "Connect a file",
+      "addTitle": "Connect a listing file",
+      "name": "Name",
+      "url": "File address",
+      "urlHint": "A public link to the XML or CSV file. We read it from our servers, never from your computer.",
+      "format": "Format",
+      "formats": {
+        "auto": "Detect automatically",
+        "xml": "XML",
+        "csv": "CSV"
+      },
+      "every": "Read it every",
+      "hours": "{n} hours",
+      "whenMissing": "When a property leaves the file",
+      "missing": {
+        "pause": "Pause it on VENDII",
+        "keep": "Keep it online"
+      },
+      "autoPublish": "Publish new properties straight away",
+      "autoPublishHint": "Off: new properties wait as drafts until you publish them yourself.",
+      "connect": "Connect and read now",
+      "firstRead": "The first read starts within a few minutes. Photos are copied after that.",
+      "emptyTitle": "Bring your whole portfolio in one step",
+      "emptyBody": "If your agency software or website exports listings as XML or CSV, paste the link here. VENDII keeps your listings in step with it, so you only update them in one place.",
+      "deleteConfirm": "Disconnect “{name}”? Its {n} listings stay on VENDII but stop following the file.",
+      "health": {
+        "ok": "Working",
+        "warn": "Some problems",
+        "failing": "Not reading",
+        "paused": "Paused",
+        "waiting": "Waiting for first read"
+      },
+      "listings": "Listings from this file",
+      "listingsN": "{n, plural, one {# listing} other {# listings}}",
+      "problemsN": "{n, plural, one {# problem} other {# problems}}",
+      "reading": "Reading…",
+      "readNow": "Read now",
+      "resume": "Turn on",
+      "pause": "Pause",
+      "details": "Details",
+      "lastRead": "Last read: {when}",
+      "nextRead": "Next read: {when}",
+      "lastResult": "{created} new, {updated} changed, {removed} paused, {failed} with problems",
+      "failing": "We couldn't read the file {n} times in a row: {reason}. We keep trying, less often.",
+      "problemsTitle": "Properties we couldn't publish",
+      "noProblems": "Every property in the file is fine.",
+      "historyTitle": "Recent reads",
+      "noRuns": "The file hasn't been read yet.",
+      "runStatus": {
+        "running": "Reading",
+        "ok": "Done",
+        "partial": "Done with problems",
+        "failed": "Failed"
+      },
+      "deleteHint": "Disconnecting keeps the listings on VENDII.",
+      "delete": "Disconnect",
+      "guideTitle": "What the file should look like",
+      "guideIntro": "We read up to {max} properties per file. XML and CSV both work, in any language VENDII supports.",
+      "guideRequired": "Each property needs: an id that never changes, a type (apartment, house, villa, office, shop, land…), sale or rent, a title, a price and at least one photo link.",
+      "guideOptional": "Optional: description, currency, rent period, location (VENDII place path, city or coordinates), bedrooms, area_m2 and other features, video_url, tour_url and agent_email to put an agent's name on it.",
+      "guideCsv": "CSV: one header row, the same column names, several photo links separated by |, features as attr.bedrooms and so on.",
+      "guideRules": "Properties you add by hand on VENDII are never touched. A property you delete on VENDII is not added back. If the file suddenly has less than half its properties, nothing is paused until you check."
+    },
+    "codes": {
+      "no_id": "No id: each property needs one that never changes",
+      "duplicate_id": "The same id appears twice in the file",
+      "bad_category": "Unknown property type",
+      "bad_currency": "Unknown currency",
+      "bad_transaction": "Not clear whether it's for sale or rent",
+      "no_location": "We couldn't tell where the property is",
+      "no_photos": "No photo links",
+      "title_too_short": "The title is too short",
+      "deleted_on_vendii": "You deleted this property on VENDII, so it isn't added back",
+      "feed_bad_xml": "The file isn't valid XML",
+      "feed_empty": "The file has no properties in it",
+      "feed_no_id": "The file has no id column",
+      "feed_owner_left": "The person who connected the file left the agency. Connect it again.",
+      "feed_unreachable": "The file couldn't be downloaded",
+      "import_unreachable": "The address didn't answer",
+      "import_too_large": "The file is too large",
+      "import_redirects": "The address redirects too many times",
+      "import_private_address": "The address points to a private network",
+      "import_bad_url": "The address isn't valid",
+      "shrink_guard": "The file shrank by more than half, so nothing was paused",
+      "over_limit": "The file has more properties than we read at once",
+      "invalid": "Some details don't fit VENDII's form",
+      "internal": "Something went wrong on our side with this property"
+    },
+    "leads": {
+      "sellersOnly": "Leads are for the agency's owner, admins, managers and agents.",
+      "title": "Leads",
+      "introManager": "Everyone who messaged about or booked a viewing of your listings in the last {days} days. Hand them to agents and follow each one to a deal.",
+      "introAgent": "People interested in the listings you handle, from the last {days} days.",
+      "export": "Export to spreadsheet",
+      "pipeline": "Pipeline",
+      "stages": {
+        "new": "New",
+        "contacted": "Contacted",
+        "viewing": "Viewing",
+        "offer": "Offer",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "summary": "{open} open of {total}",
+      "source": "Source",
+      "allSources": "Chats and viewings",
+      "sources": {
+        "conversation": "Chat",
+        "viewing": "Viewing"
+      },
+      "assignee": "Agent",
+      "everyone": "Whole team",
+      "mine": "Mine",
+      "unassigned": "Not assigned",
+      "noneHere": "No leads match these filters.",
+      "empty": "No leads yet. When someone writes about a listing or books a viewing, they show up here.",
+      "viewingAt": "Viewing {when} · {status}",
+      "lastActivity": "Last activity {when}",
+      "viewingStatus": {
+        "proposed": "requested",
+        "rescheduled": "new time proposed",
+        "confirmed": "confirmed",
+        "cancelled": "cancelled",
+        "completed": "done",
+        "no_show": "no-show",
+        "declined": "declined",
+        "expired": "not answered"
+      },
+      "stage": "Stage",
+      "note": "Note",
+      "openChat": "Open chat",
+      "openViewing": "Open viewing",
+      "notePlaceholder": "What was agreed, what to do next…",
+      "saveNote": "Save note",
+      "noteHint": "Only your team sees this note."
     }
   }
 }

@@ -642,7 +642,9 @@
     "viewing_reminder": "Kujtesë: vizita për “{title}” nesër",
     "listing_verified": "Njoftimi juaj “{title}” u verifikua",
     "listing_verification_rejected": "Verifikimi i “{title}” nuk u miratua: {reason}",
-    "listing_verification_expired": "Distinktivi I verifikuar në “{title}” mbaroi"
+    "listing_verification_expired": "Distinktivi I verifikuar në “{title}” mbaroi",
+    "feed_failing": "Nuk arritëm ta lexojmë skedarin tënd të njoftimeve “{name}” 3 herë rresht",
+    "lead_assigned": "{agency} të caktoi një klient për “{title}”"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -1003,7 +1005,17 @@
       "fri": "E premte",
       "sat": "E shtunë",
       "sun": "E diel"
-    }
+    },
+    "ourTeam": "Ekipi ynë",
+    "teamRole": {
+      "owner": "Pronar",
+      "admin": "Menaxher",
+      "manager": "Menaxher",
+      "agent": "Agjent"
+    },
+    "agentListings": "{n, plural, =0 {Asnjë njoftim aktiv} one {# njoftim aktiv} other {# njoftime aktive}}",
+    "handledBy": "Njoftime që ndjek {name}",
+    "showAll": "Shfaqi të gjitha"
   },
   "pros": {
     "title": "Agjenci, agjentë dhe autosallone",
@@ -1047,7 +1059,9 @@
       "businessPlan": "Plani i biznesit",
       "invoices": "Faturat",
       "notifications": "Email-et",
-      "viewings": "Vizitat"
+      "viewings": "Vizitat",
+      "leads": "Klientët e mundshëm",
+      "feeds": "Importimi i njoftimeve"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -1146,7 +1160,9 @@
       "errGeneric": "Nuk funksionoi. Provo përsëri."
     },
     "showcase": "Tur dhe vizita",
-    "verify": "Verifiko"
+    "verify": "Verifiko",
+    "listingAgent": "Agjenti i këtij njoftimi",
+    "noAgent": "Pa agjent"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -2008,7 +2024,17 @@
       "removeConfirm": "Të hiqet {name} nga ekipi?",
       "leave": "Largohu",
       "leaveConfirm": "Të largohesh nga ky biznes? Do të humbasësh qasjen te njoftimet dhe bisedat.",
-      "rolesHelp": "Administratorët menaxhojnë biznesin dhe ekipin. Menaxherët dhe agjentët publikojnë, përgjigjen dhe negociojnë. Anëtarët shikojnë."
+      "rolesHelp": "Administratorët menaxhojnë biznesin dhe ekipin. Menaxherët dhe agjentët publikojnë, përgjigjen dhe negociojnë. Anëtarët shikojnë.",
+      "cardTitle": "Karta jote në faqen e kompanisë",
+      "cardIntro": "Klientët shohin emrin, foton dhe titullin tënd pranë njoftimeve që ndjek. Vetëm ti mund ta aktivizosh.",
+      "seePage": "Shiko faqen",
+      "jobTitle": "Titulli",
+      "jobTitlePlaceholder": "Agjent shitjesh, Tiranë",
+      "saveTitle": "Ruaj titullin",
+      "hideMe": "Më hiq",
+      "showMe": "Më shfaq në faqe",
+      "onPage": "Në faqen e kompanisë",
+      "hideFromPage": "Hiqe nga faqja"
     },
     "logo": "Logoja e kompanisë",
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
@@ -2579,6 +2605,165 @@
       "listing_closed": "Ky njoftim nuk është publik, ndaj nuk mund të verifikohet.",
       "bad_media": "Një nga skedarët nuk mund të përdoret. Ngarkojeni sërish.",
       "documents_required": "Shtoni të paktën një skedar."
+    }
+  },
+  "agency": {
+    "defaultName": "Skedari kryesor",
+    "cancel": "Anulo",
+    "errors": {
+      "network": "Diçka shkoi keq. Kontrollo lidhjen dhe provo përsëri.",
+      "feed_exists": "Ky skedar është lidhur tashmë.",
+      "feed_limit": "Një agjenci mund të lidhë deri në {limit} skedarë.",
+      "feed_paused": "Ndize skedarin fillimisht.",
+      "feed_run_too_soon": "Skedari u lexua para pak minutash. Provo pas 10 minutash.",
+      "import_bad_url": "Kjo lidhje nuk funksionon. Përdor adresën e plotë https:// të skedarit.",
+      "import_private_address": "Kjo lidhje të çon në një rrjet privat. Përdor një adresë publike.",
+      "import_redirects": "Kjo lidhje ridrejton shumë herë.",
+      "import_unreachable": "Nuk arritëm ta hapim këtë adresë.",
+      "agency_manager_only": "Këtë mund ta bëjnë vetëm pronari, administratorët dhe menaxherët e agjencisë.",
+      "lead_not_yours": "Këtë klient e ndjek një koleg.",
+      "bad_assignee": "Zgjidh dikë nga ekipi yt.",
+      "not_a_business": "Kalo fillimisht në llogarinë e agjencisë."
+    },
+    "feeds": {
+      "managersOnly": "Skedarët e njoftimeve mund t'i lidhin vetëm pronari, administratorët dhe menaxherët e agjencisë.",
+      "title": "Importimi i njoftimeve",
+      "intro": "Lidh skedarin XML ose CSV që programi i agjencisë suaj e eksporton tashmë. Pronat e reja shfaqen në VENDII, ndryshimet përditësohen dhe ato të shitura pezullohen vetë.",
+      "add": "Lidh një skedar",
+      "addTitle": "Lidh një skedar njoftimesh",
+      "name": "Emri",
+      "url": "Adresa e skedarit",
+      "urlHint": "Një lidhje publike te skedari XML ose CSV. E lexojmë nga serverët tanë, kurrë nga kompjuteri yt.",
+      "format": "Formati",
+      "formats": {
+        "auto": "Zbulo automatikisht",
+        "xml": "XML",
+        "csv": "CSV"
+      },
+      "every": "Lexoje çdo",
+      "hours": "{n} orë",
+      "whenMissing": "Kur një pronë largohet nga skedari",
+      "missing": {
+        "pause": "Pezulloje në VENDII",
+        "keep": "Mbaje online"
+      },
+      "autoPublish": "Publiko menjëherë pronat e reja",
+      "autoPublishHint": "Fikur: pronat e reja presin si drafte derisa t'i publikosh vetë.",
+      "connect": "Lidh dhe lexo tani",
+      "firstRead": "Leximi i parë nis brenda pak minutash. Më pas kopjohen fotot.",
+      "emptyTitle": "Sill gjithë portofolin tënd me një hap",
+      "emptyBody": "Nëse programi ose faqja e agjencisë eksporton njoftimet si XML ose CSV, ngjit lidhjen këtu. VENDII i mban njoftimet në përputhje me të, që t'i përditësosh vetëm në një vend.",
+      "deleteConfirm": "Të shkëputet “{name}”? {n} njoftimet e tij mbeten në VENDII, por nuk e ndjekin më skedarin.",
+      "health": {
+        "ok": "Funksionon",
+        "warn": "Disa probleme",
+        "failing": "Nuk lexohet",
+        "paused": "Pezulluar",
+        "waiting": "Në pritje të leximit të parë"
+      },
+      "listings": "Njoftime nga ky skedar",
+      "listingsN": "{n, plural, one {# njoftim} other {# njoftime}}",
+      "problemsN": "{n, plural, one {# problem} other {# probleme}}",
+      "reading": "Duke lexuar…",
+      "readNow": "Lexo tani",
+      "resume": "Ndize",
+      "pause": "Pezullo",
+      "details": "Detajet",
+      "lastRead": "Leximi i fundit: {when}",
+      "nextRead": "Leximi tjetër: {when}",
+      "lastResult": "{created} të reja, {updated} të ndryshuara, {removed} të pezulluara, {failed} me probleme",
+      "failing": "Nuk arritëm ta lexojmë skedarin {n} herë rresht: {reason}. Vazhdojmë të provojmë, më rrallë.",
+      "problemsTitle": "Prona që nuk arritëm t'i publikojmë",
+      "noProblems": "Të gjitha pronat në skedar janë në rregull.",
+      "historyTitle": "Leximet e fundit",
+      "noRuns": "Skedari nuk është lexuar ende.",
+      "runStatus": {
+        "running": "Duke lexuar",
+        "ok": "U krye",
+        "partial": "U krye me probleme",
+        "failed": "Dështoi"
+      },
+      "deleteHint": "Shkëputja i mban njoftimet në VENDII.",
+      "delete": "Shkëput",
+      "guideTitle": "Si duhet të duket skedari",
+      "guideIntro": "Lexojmë deri në {max} prona për skedar. Funksionojnë si XML ashtu edhe CSV, në çdo gjuhë që mbështet VENDII.",
+      "guideRequired": "Çdo pronë ka nevojë për: një id që nuk ndryshon kurrë, një lloj (apartament, shtëpi, vilë, zyrë, dyqan, tokë…), shitje ose qira, një titull, një çmim dhe të paktën një lidhje fotoje.",
+      "guideOptional": "Opsionale: përshkrimi, monedha, periudha e qirasë, vendndodhja (shtegu i vendit në VENDII, qyteti ose koordinatat), dhomat, area_m2 dhe veçori të tjera, video_url, tour_url dhe agent_email për të vendosur emrin e agjentit.",
+      "guideCsv": "CSV: një rresht titujsh me të njëjtat emra kolonash, disa lidhje fotosh të ndara me |, veçoritë si attr.bedrooms.",
+      "guideRules": "Pronat që shton me dorë në VENDII nuk preken kurrë. Një pronë që e fshin në VENDII nuk shtohet përsëri. Nëse skedari papritur ka më pak se gjysmën e pronave, asgjë nuk pezullohet derisa ta kontrollosh."
+    },
+    "codes": {
+      "no_id": "Mungon id: çdo pronë ka nevojë për një që nuk ndryshon",
+      "duplicate_id": "I njëjti id shfaqet dy herë në skedar",
+      "bad_category": "Lloj prone i panjohur",
+      "bad_currency": "Monedhë e panjohur",
+      "bad_transaction": "Nuk kuptohet nëse është për shitje apo qira",
+      "no_location": "Nuk arritëm të kuptojmë ku ndodhet prona",
+      "no_photos": "Nuk ka lidhje fotosh",
+      "title_too_short": "Titulli është shumë i shkurtër",
+      "deleted_on_vendii": "E ke fshirë këtë pronë në VENDII, prandaj nuk shtohet përsëri",
+      "feed_bad_xml": "Skedari nuk është XML i vlefshëm",
+      "feed_empty": "Skedari nuk ka asnjë pronë",
+      "feed_no_id": "Skedari nuk ka kolonë id",
+      "feed_owner_left": "Personi që e lidhi skedarin u largua nga agjencia. Lidhe përsëri.",
+      "feed_unreachable": "Skedari nuk u shkarkua dot",
+      "import_unreachable": "Adresa nuk u përgjigj",
+      "import_too_large": "Skedari është shumë i madh",
+      "import_redirects": "Adresa ridrejton shumë herë",
+      "import_private_address": "Adresa të çon në një rrjet privat",
+      "import_bad_url": "Adresa nuk është e vlefshme",
+      "shrink_guard": "Skedari u zvogëlua më shumë se përgjysmë, prandaj nuk u pezullua asgjë",
+      "over_limit": "Skedari ka më shumë prona nga sa lexojmë njëherësh",
+      "invalid": "Disa të dhëna nuk përshtaten me formularin e VENDII",
+      "internal": "Diçka shkoi keq nga ana jonë me këtë pronë"
+    },
+    "leads": {
+      "sellersOnly": "Klientët e mundshëm janë për pronarin, administratorët, menaxherët dhe agjentët e agjencisë.",
+      "title": "Klientët e mundshëm",
+      "introManager": "Të gjithë ata që shkruan ose rezervuan një vizitë për njoftimet tuaja në {days} ditët e fundit. Ndaji te agjentët dhe ndiq secilin deri në marrëveshje.",
+      "introAgent": "Njerëzit e interesuar për njoftimet që ndjek, nga {days} ditët e fundit.",
+      "export": "Eksporto në tabelë",
+      "pipeline": "Fazat",
+      "stages": {
+        "new": "I ri",
+        "contacted": "Kontaktuar",
+        "viewing": "Vizitë",
+        "offer": "Ofertë",
+        "won": "Fituar",
+        "lost": "Humbur"
+      },
+      "summary": "{open} të hapur nga {total}",
+      "source": "Burimi",
+      "allSources": "Biseda dhe vizita",
+      "sources": {
+        "conversation": "Bisedë",
+        "viewing": "Vizitë"
+      },
+      "assignee": "Agjenti",
+      "everyone": "Gjithë ekipi",
+      "mine": "Të mitë",
+      "unassigned": "Pa agjent",
+      "noneHere": "Asnjë klient me këto filtra.",
+      "empty": "Ende asnjë klient. Kur dikush shkruan për një njoftim ose rezervon një vizitë, shfaqet këtu.",
+      "viewingAt": "Vizitë {when} · {status}",
+      "lastActivity": "Aktiviteti i fundit {when}",
+      "viewingStatus": {
+        "proposed": "e kërkuar",
+        "rescheduled": "orë e re e propozuar",
+        "confirmed": "e konfirmuar",
+        "cancelled": "e anuluar",
+        "completed": "e kryer",
+        "no_show": "nuk erdhi",
+        "declined": "e refuzuar",
+        "expired": "pa përgjigje"
+      },
+      "stage": "Faza",
+      "note": "Shënim",
+      "openChat": "Hap bisedën",
+      "openViewing": "Hap vizitën",
+      "notePlaceholder": "Çfarë u ra dakord, hapi tjetër…",
+      "saveNote": "Ruaj shënimin",
+      "noteHint": "Këtë shënim e sheh vetëm ekipi yt."
     }
   }
 }

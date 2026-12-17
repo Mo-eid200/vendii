@@ -349,7 +349,7 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
         row = await _org_of(conn, ctx)
         rows = await db.fetch_all(
             conn,
-            "SELECT m.user_id, m.role, m.title, m.joined_at, u.email::text AS email, pa.display_name, pa.handle, "
+            "SELECT m.user_id, m.role, m.title, m.joined_at, m.show_on_profile, u.email::text AS email, pa.display_name, pa.handle, "
             "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = pa.avatar_media_id AND v.variant = 'square_96') AS avatar "
             "FROM identity.organization_members m JOIN identity.users u ON u.id = m.user_id "
             "LEFT JOIN identity.accounts pa ON pa.user_id = u.id AND pa.kind = 'individual' "
