@@ -17,6 +17,7 @@ import { PriceHistory } from "@/components/listing/PriceHistory";
 import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
 import { Showcase } from "@/components/listing/Showcase";
+import { RentalPanel } from "@/components/listing/RentalPanel";
 import { ViewingRequest } from "@/components/listing/ViewingRequest";
 import { TrustBadges } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
@@ -276,6 +277,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
             </div>
             <ListingActions listing={l} />
+            {realEstate && l.transaction_type.startsWith("rent") && <RentalPanel listingId={l.id} code={l.public_code} />}
             {realEstate && l.showcase?.viewings.enabled !== false && <ViewingRequest listingId={l.id} code={l.public_code} />}
             {!l.is_owner && (
               <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}

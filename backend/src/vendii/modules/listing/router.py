@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
-from vendii.modules.listing import agency, feeds, projects, service
+from vendii.modules.listing import agency, feeds, projects, rentals, service
 from vendii.modules.listing import schemas as s
 
 router = APIRouter(tags=["listings"])
@@ -402,3 +402,120 @@ async def projects_by_listing(code: str) -> dict[str, Any]:
 @router.get("/v1/projects/{slug}")
 async def projects_public_one(slug: str, ctx: Ctx) -> dict[str, Any]:
     return await projects.public_project(ctx, slug)
+
+
+# --- renting: stays by the night or month, applications for a yearly lease ---------------------------------------
+
+class ReasonIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+@router.get("/v1/listings/{listing_id}/rental")
+async def rental(listing_id: uuid.UUID, ctx: Ctx, settings: SettingsDep) -> dict[str, Any]:
+    return await rentals.rental(ctx, settings, listing_id)
+
+
+@router.get("/v1/listings/{listing_id}/rental-terms")
+async def rental_terms(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.get_terms(ctx, listing_id)
+
+
+@router.put("/v1/listings/{listing_id}/rental-terms")
+async def rental_terms_put(listing_id: uuid.UUID, body: rentals.TermsIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.put_terms(ctx, listing_id, body)
+
+
+@router.post("/v1/listings/{listing_id}/blocked-dates", status_code=201)
+async def rental_block(listing_id: uuid.UUID, body: rentals.BlockIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.block(ctx, listing_id, body)
+
+
+@router.delete("/v1/listings/{listing_id}/blocked-dates/{block_id}")
+async def rental_unblock(listing_id: uuid.UUID, block_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.unblock(ctx, listing_id, block_id)
+
+
+@router.post("/v1/listings/{listing_id}/rental-calendar",
+             dependencies=[limit("rental_ical", per_ip=30, per_user=20, window_s=3600)])
+async def rental_ical_rotate(listing_id: uuid.UUID, ctx: UserCtx,
+                             off: Annotated[bool, Query()] = False) -> dict[str, Any]:
+    return await rentals.rotate_ical(ctx, listing_id, off=off)
+
+
+@router.get("/v1/rentals/calendar/{token}.ics", include_in_schema=False,
+            dependencies=[limit("rental_ical_feed", per_ip=120, window_s=3600)])
+async def rental_ical(token: str) -> Response:
+    body = await rentals.ical(token)
+    return Response(body, media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"})
+
+
+@router.post("/v1/listings/{listing_id}/bookings", status_code=201,
+             dependencies=[limit("booking_request", per_ip=60, per_user=20, window_s=3600)])
+async def booking_request(listing_id: uuid.UUID, body: rentals.BookingIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.request_booking(ctx, listing_id, body)
+
+
+@router.post("/v1/listings/{listing_id}/applications", status_code=201,
+             dependencies=[limit("rental_application", per_ip=30, per_user=10, window_s=3600)])
+async def rental_apply(listing_id: uuid.UUID, body: rentals.ApplicationIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.apply(ctx, listing_id, body)
+
+
+@router.get("/v1/me/rentals")
+async def my_rentals(ctx: UserCtx, settings: SettingsDep,
+                     role: Annotated[Literal["guest", "host"], Query()] = "guest",
+                     scope: Annotated[Literal["open", "past"], Query()] = "open",
+                     listing: Annotated[uuid.UUID | None, Query()] = None,
+                     limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 50) -> dict[str, Any]:
+    return await rentals.mine(ctx, settings, role=role, scope=scope, listing_id=listing, limit=limit_)
+
+
+@router.get("/v1/bookings/{booking_id}")
+async def booking_get(booking_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.get_booking(ctx, booking_id)
+
+
+@router.post("/v1/bookings/{booking_id}/accept")
+async def booking_accept(booking_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.accept(ctx, booking_id)
+
+
+@router.post("/v1/bookings/{booking_id}/decline")
+async def booking_decline(booking_id: uuid.UUID, body: ReasonIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.decline(ctx, booking_id, body.reason)
+
+
+@router.post("/v1/bookings/{booking_id}/cancel")
+async def booking_cancel(booking_id: uuid.UUID, body: ReasonIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.cancel(ctx, booking_id, body.reason)
+
+
+@router.get("/v1/rental-applications/{application_id}")
+async def application_get(application_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await rentals.get_application(ctx, settings, application_id)
+
+
+@router.post("/v1/rental-applications/{application_id}/shortlist")
+async def application_shortlist(application_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.shortlist(ctx, application_id)
+
+
+@router.post("/v1/rental-applications/{application_id}/decline")
+async def application_decline(application_id: uuid.UUID, body: ReasonIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.decline_application(ctx, application_id, body.reason)
+
+
+@router.post("/v1/rental-applications/{application_id}/approve")
+async def application_approve(application_id: uuid.UUID, body: rentals.LeaseIn, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.approve(ctx, application_id, body)
+
+
+@router.post("/v1/rental-applications/{application_id}/agree")
+async def application_agree(application_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.agree(ctx, application_id)
+
+
+@router.post("/v1/rental-applications/{application_id}/withdraw")
+async def application_withdraw(application_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await rentals.withdraw(ctx, application_id)

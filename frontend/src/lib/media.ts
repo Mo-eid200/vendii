@@ -52,7 +52,7 @@ export async function uploadMedia(
   kind: MediaKind,
   mime: string,
   apiFn: <T>(path: string, opts?: { method?: string; body?: unknown }) => Promise<T>,
-  purpose: "message" | "avatar" | "listing" | "ad_creative" | "verification" = "message",
+  purpose: "message" | "avatar" | "listing" | "ad_creative" | "verification" | "deal_document" = "message",
 ): Promise<{ asset_id: string; status: string }> {
   const sha = await sha256Hex(file);
   const created = await apiFn<{ asset_id: string; upload_url: string; headers?: Record<string, string> }>("/v1/media/uploads", {
