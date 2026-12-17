@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock3, IdCard, Languages, MapPin } from "lucide-react";
+import { Clock3, IdCard, Languages, MapPin, X } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ListingCard } from "@/components/ListingCard";
@@ -9,6 +9,7 @@ import { RevealContact } from "@/components/listing/ListingExtras";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileReviews } from "@/components/profile/ProfileReviews";
 import { Link } from "@/i18n/routing";
+import type { PublicTeamMember } from "@/lib/agency";
 import { api, ApiError } from "@/lib/api";
 import type { ListingCard as Card, Profile } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
@@ -35,17 +36,23 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function ProfilePage({ params, searchParams }: {
-  params: Promise<{ locale: string; handle: string }>; searchParams: Promise<{ sector?: string }>;
+  params: Promise<{ locale: string; handle: string }>; searchParams: Promise<{ sector?: string; agent?: string }>;
 }) {
   const { locale, handle } = await params;
-  const { sector } = await searchParams;
+  const { sector, agent: agentParam } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("profile");
   const tsec = await getTranslations("sectors");
   const p = await load(handle, locale);
+  const team = p.kind === "organization"
+    ? await api<{ items: PublicTeamMember[] }>(`/v1/profiles/${encodeURIComponent(handle)}/team`, { locale, revalidate: 60 })
+        .then((r) => r.items).catch(() => [] as PublicTeamMember[])
+    : [];
+  // Only someone who chose to appear on the page can filter it; anything else shows every listing.
+  const agent = team.find((m) => m.user_id === agentParam) ?? null;
   const [listings, labels] = await Promise.all([
     api<{ items: Card[]; next_cursor: string | null }>(`/v1/profiles/${encodeURIComponent(handle)}/listings`,
-      { locale, query: { sector, limit: 24 }, revalidate: 60 }).catch(() => ({ items: [], next_cursor: null })),
+      { locale, query: { sector, agent: agent?.user_id, limit: 24 }, revalidate: 60 }).catch(() => ({ items: [], next_cursor: null })),
     getCardLabels(),
   ]);
   const hours = DAYS.filter((d) => p.opening_hours[d]?.length);
@@ -68,13 +75,43 @@ export default async function ProfilePage({ params, searchParams }: {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-labelledby="listings-title" className="min-w-0">
+          {team.length > 0 && (
+            <div className="mb-8">
+              <h2 className="mb-3 text-2xl font-bold">{t("ourTeam")}</h2>
+              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {team.map((m) => (
+                  <li key={m.user_id}>
+                    <Link href={{ pathname: `/u/${handle}`, query: { ...(sector ? { sector } : {}), agent: m.user_id } }} scroll={false}
+                          aria-current={agent?.user_id === m.user_id ? "true" : undefined}
+                          className={`panel flex items-center gap-3 p-3 transition hover:border-ink/20 ${agent?.user_id === m.user_id ? "ring-2 ring-cobalt" : ""}`}>
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cobalt-tint text-lg font-bold text-cobalt">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {m.picture ? <img src={m.picture} alt="" className="h-full w-full object-cover" /> : m.name[0]?.toUpperCase()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold" dir="auto">{m.name}</span>
+                        <span className="block truncate text-sm text-ink-soft" dir="auto">{m.title ?? t(`teamRole.${m.role}`)}</span>
+                        <span className="block text-xs text-ink-faint">{t("agentListings", { n: m.active_listings })}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <h2 id="listings-title" className="me-auto text-2xl font-bold">{t("listings")}</h2>
             {[undefined, "real_estate", "vehicles", "jobs"].map((s) => (
-              <Link key={s ?? "all"} href={{ pathname: `/u/${handle}`, query: s ? { sector: s } : {} }}
+              <Link key={s ?? "all"} href={{ pathname: `/u/${handle}`, query: { ...(s ? { sector: s } : {}), ...(agent ? { agent: agent.user_id } : {}) } }}
                     className={`chip ${sector === s ? "chip-on" : ""}`}>{s ? tsec(s) : t("all")}</Link>
             ))}
           </div>
+          {agent && (
+            <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+              {t("handledBy", { name: agent.name })}
+              <Link href={{ pathname: `/u/${handle}`, query: sector ? { sector } : {} }} scroll={false} className="chip h-8"><X size={14} /> {t("showAll")}</Link>
+            </p>
+          )}
           {listings.items.length ? (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {listings.items.map((item) => <div key={item.id} className={cardSpan(item)}><ListingCard item={item} locale={locale} labels={labels} /></div>)}

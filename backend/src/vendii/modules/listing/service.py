@@ -631,7 +631,7 @@ async def my_listings(ctx: RequestContext, status: str | None, limit: int, befor
             conn,
             "SELECT l.id, l.public_code, l.status, l.status_reason, l.title, l.price_amount, l.price_currency, "
             "l.price_period, l.transaction_type, l.quality_score, l.published_at, l.expires_at, l.updated_at, "
-            "s.views, s.saves, s.conversations, l.sector_key, "
+            "s.views, s.saves, s.conversations, l.sector_key, l.agent_user_id, (l.account_id = :a) AS owned, "
             "(SELECT count(*) FROM listing.job_applications j WHERE j.listing_id = l.id) AS applications, "
             # When a sold or rented listing leaves the site on its own (see lifetime.tick).
             "CASE WHEN l.status IN ('sold','rented') THEN coalesce((SELECT max(h.changed_at) "
