@@ -126,7 +126,11 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
          -- staff checked the ownership papers or visited, and nothing they checked has changed since
          'verified', (SELECT true FROM listing.verifications lv WHERE lv.listing_id = l.id
                          AND lv.status = 'verified' AND lv.expires_at > now()),
-         'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id)
+         'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id),
+         -- a unit in a new-build project the developer has published
+         'project', (SELECT jsonb_build_object('slug', pj.slug, 'name', pj.name, 'stage', pj.stage,
+                                               'handover_on', pj.handover_on)
+                       FROM listing.projects pj WHERE pj.id = l.project_id AND pj.status = 'published')
        ),
        now()
   FROM l LEFT JOIN body ON true
