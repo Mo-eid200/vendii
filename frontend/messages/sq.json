@@ -783,7 +783,7 @@
       "daily": "Çdo ditë",
       "money": "Paratë",
       "setup": "Ngritja e platformës",
-      "data": "Të gjitha tabelat"
+      "data": "Të gjitha të dhënat"
     },
     "hint": {
       "overview": "Shifrat dhe çfarë pret për ju",
@@ -793,11 +793,12 @@
       "marketing": "Porositë e banerave dhe rrjeteve sociale",
       "catalog": "Seksionet, kategoritë dhe fushat",
       "countries": "Ku është i hapur VENDII",
-      "data": "Çdo tabelë e platformës, për ndryshime të avancuara",
+      "data": "Çdo tabelë e platformës, e ndarë sipas punës",
       "invoices": "Të gjitha faturat dhe notat e kreditit, totalet mujore",
       "email": "Çfarë dërguam dhe nëse arriti",
       "verify": "Dokumente pronash që presin kontroll",
-      "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII"
+      "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII",
+      "team": "Kush është në ekip, rolet dhe vendet e tyre"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -846,7 +847,27 @@
       "approveBody": "Njoftimi merr distinktivin I verifikuar për një vit. Mbaron më herët nëse ndryshon adresa, sipërfaqja ose kategoria."
     },
     "verifyNav": "Verifikimi",
-    "mediationNav": "Ndërmjetësimi"
+    "mediationNav": "Ndërmjetësimi",
+    "dataSearch": "Gjej një tabelë…",
+    "dataEmpty": "Asnjë tabelë me këtë emër",
+    "dataIntro": "Çdo tabelë e platformës, e ndarë sipas punës që mbështet. Shihni vetëm seksionet që roli juaj mund të hapë.",
+    "tables": "{count, plural, one {# tabelë} other {# tabela}}",
+    "teamNav": "Ekipi dhe lejet",
+    "section": {
+      "people": "Përdoruesit dhe llogaritë, kompanitë dhe anëtarët, agjentët dhe verifikimi.",
+      "listings": "Të gjitha njoftimet dhe projektet e reja, fotot dhe historiku i statusit e çmimit.",
+      "deals": "Negociatat, marrëveshjet dhe mosmarrëveshjet, agjentët dhe tarifat e ndërmjetësimit.",
+      "bookings": "Rezervimet, kërkesat për qëndrim dhe qira vjetore, kalendarët dhe çmimet për natë.",
+      "safety": "Raportimet dhe rastet e moderimit, sinjalet dhe pikët e besimit, vlerësimet.",
+      "messages": "Bisedat dhe mesazhet, njoftimet e dërguara dhe adresat email.",
+      "money": "Pagesat, paketat dhe abonimet, komisioni dhe kontabiliteti.",
+      "promotion": "Opsionet, çmimet dhe porositë e promovimit, banerët, paketat e marketingut dhe fushatat.",
+      "catalog": "Sektorët dhe kategoritë, fushat e çdo kategorie, llojet e transaksioneve dhe hapat.",
+      "places": "Vendet, monedhat dhe kurset, zonat dhe pikat e interesit.",
+      "site": "Faqja kryesore, cilësimet dhe çelësat e veçorive, gjuhët dhe tekstet.",
+      "team": "Anëtarët e stafit dhe rolet, dhe regjistri i gjithçkaje në panel.",
+      "tech": "Asistentët e përgjigjeve, prompt-et dhe konsumi i AI, dhe radha e ngjarjeve."
+    }
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",

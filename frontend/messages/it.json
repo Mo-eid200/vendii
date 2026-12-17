@@ -599,7 +599,9 @@
       "invoices": "Tutte le fatture e note di credito, totali mensili",
       "email": "Cosa abbiamo inviato e se è arrivato",
       "verify": "Documenti immobiliari in attesa di controllo",
-      "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII"
+      "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII",
+      "data": "Tutte le tabelle della piattaforma, divise per attività",
+      "team": "Chi è nel team, i ruoli e i paesi di ognuno"
     },
     "emailNav": "Email",
     "verify": {
@@ -634,7 +636,33 @@
       "approveBody": "L'annuncio riceve il badge Verificato per un anno. Termina prima se cambiano indirizzo, superficie o categoria."
     },
     "verifyNav": "Verifica",
-    "mediationNav": "Mediazione"
+    "mediationNav": "Mediazione",
+    "group": {
+      "data": "Tutti i dati",
+      "daily": "Ogni giorno",
+      "money": "Soldi",
+      "setup": "Configurare la piattaforma"
+    },
+    "dataSearch": "Cerca una tabella…",
+    "dataEmpty": "Nessuna tabella con questo nome",
+    "dataIntro": "Tutte le tabelle della piattaforma, divise per il lavoro che supportano. Vedi solo le sezioni che il tuo ruolo può aprire.",
+    "tables": "{count, plural, one {# tabella} other {# tabelle}}",
+    "teamNav": "Team e permessi",
+    "section": {
+      "people": "Utenti e account, aziende e membri, agenti e verifiche.",
+      "listings": "Tutti gli annunci e i nuovi progetti, le foto e lo storico di stati e prezzi.",
+      "deals": "Negoziazioni, trattative e controversie, agenti e commissioni di mediazione.",
+      "bookings": "Prenotazioni, richieste di soggiorno e affitto annuale, calendari e tariffe per notte.",
+      "safety": "Segnalazioni e casi di moderazione, segnali e punteggi di fiducia, recensioni.",
+      "messages": "Conversazioni e messaggi, notifiche inviate e indirizzi email.",
+      "money": "Pagamenti, piani e abbonamenti, commissioni e contabilità.",
+      "promotion": "Opzioni, prezzi e ordini di promozione, banner, pacchetti di marketing e campagne.",
+      "catalog": "Settori e categorie, i campi di ogni categoria, tipi di transazione e fasi.",
+      "places": "Paesi, valute e tassi di cambio, zone e punti di interesse.",
+      "site": "La home, impostazioni e interruttori delle funzioni, lingue e testi.",
+      "team": "Membri e ruoli del team, e il registro di tutto ciò che è stato fatto nel pannello.",
+      "tech": "Assistenti di risposta, prompt e consumo IA, e la coda degli eventi."
+    }
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
