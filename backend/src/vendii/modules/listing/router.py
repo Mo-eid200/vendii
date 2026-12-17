@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
-from vendii.modules.listing import agency, feeds, projects, rentals, service
+from vendii.modules.listing import agency, feeds, mediation, projects, rentals, service
 from vendii.modules.listing import schemas as s
 
 router = APIRouter(tags=["listings"])
@@ -519,3 +519,62 @@ async def application_agree(application_id: uuid.UUID, ctx: UserCtx) -> dict[str
 @router.post("/v1/rental-applications/{application_id}/withdraw")
 async def application_withdraw(application_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
     return await rentals.withdraw(ctx, application_id)
+
+
+# --- mediation: a VENDII mediator between the buyer or tenant and the seller's side -------------------------------
+
+@router.get("/v1/listings/{listing_id}/mediation")
+async def mediation_quote(listing_id: uuid.UUID, ctx: Ctx) -> dict[str, Any]:
+    return await mediation.quote(ctx, listing_id)
+
+
+@router.post("/v1/listings/{listing_id}/mediation", status_code=201,
+             dependencies=[limit("mediation_request", per_ip=30, per_user=10, window_s=3600)])
+async def mediation_request(listing_id: uuid.UUID, body: mediation.RequestIn, ctx: UserCtx) -> dict[str, Any]:
+    return await mediation.request(ctx, listing_id, body)
+
+
+@router.get("/v1/me/mediation")
+async def my_mediation(ctx: UserCtx, scope: Annotated[Literal["open", "past"], Query()] = "open",
+                       limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 50) -> dict[str, Any]:
+    return {"items": await mediation.mine(ctx, scope, limit_)}
+
+
+@router.get("/v1/mediation/{case_id}")
+async def mediation_get(case_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.get(settings, ctx, case_id)
+
+
+@router.post("/v1/mediation/{case_id}/accept")
+async def mediation_accept(case_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.accept(settings, ctx, case_id)
+
+
+@router.post("/v1/mediation/{case_id}/decline")
+async def mediation_decline(case_id: uuid.UUID, body: ReasonIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.decline(settings, ctx, case_id, body.reason)
+
+
+@router.post("/v1/mediation/{case_id}/cancel")
+async def mediation_cancel(case_id: uuid.UUID, body: ReasonIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.cancel(settings, ctx, case_id, body.reason)
+
+
+@router.post("/v1/mediation/{case_id}/messages",
+             dependencies=[limit("mediation_message", per_ip=300, per_user=120, window_s=3600)])
+async def mediation_message(case_id: uuid.UUID, body: mediation.MessageIn, ctx: UserCtx,
+                            settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.message(settings, ctx, case_id, body)
+
+
+@router.post("/v1/mediation/{case_id}/documents", status_code=201,
+             dependencies=[limit("mediation_document", per_ip=120, per_user=60, window_s=3600)])
+async def mediation_document(case_id: uuid.UUID, body: mediation.DocumentIn, ctx: UserCtx,
+                             settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.add_document(settings, ctx, case_id, body)
+
+
+@router.delete("/v1/mediation/{case_id}/documents/{document_id}")
+async def mediation_document_remove(case_id: uuid.UUID, document_id: uuid.UUID, ctx: UserCtx,
+                                    settings: SettingsDep) -> dict[str, Any]:
+    return await mediation.remove_document(settings, ctx, case_id, document_id)
