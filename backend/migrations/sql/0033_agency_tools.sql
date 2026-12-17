@@ -100,3 +100,8 @@ INSERT INTO admin.settings (key, value, description) VALUES
  ('feeds.max_items', '2000', 'Most listings read from one feed file; the rest are skipped (10 to 10000).'),
  ('feeds.max_bytes', '20971520', 'Largest feed file read, in bytes (1 MB to 50 MB).')
 ON CONFLICT (key) DO NOTHING;
+
+DROP TRIGGER IF EXISTS trg_touch_updated_at ON listing.feeds;
+SELECT core.add_touch_trigger('listing.feeds');
+DROP TRIGGER IF EXISTS trg_touch_updated_at ON listing.leads;
+SELECT core.add_touch_trigger('listing.leads');
