@@ -1,25 +1,22 @@
 "use client";
 
-import { BadgeCheck, BadgePercent, ChevronDown, Database, ExternalLink, FolderTree, Globe2, Handshake, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, ReceiptText, ShieldCheck, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { BadgeCheck, BadgePercent, ExternalLink, FolderTree, Globe2, Handshake, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, ReceiptText, ShieldCheck, UserCog, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
+import { DataNav } from "@/components/admin/DataNav";
 import { ToastProvider } from "@/components/admin/ui";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { ApiError } from "@/lib/api";
 import { useAdminMeta } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
-import { pick } from "@/lib/format";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const { session, ready } = useAuth();
   const meta = useAdminMeta(Boolean(session));
-  const [closed, setClosed] = useState<Set<string>>(new Set());
-  const [dataOpen, setDataOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -57,7 +54,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const can = (p: string) => isOwner || perms.has(p) || perms.has(p.replace(".read", ".write")) || perms.has(`${p.split(".")[0]}.*`);
   const isOn = (href: string) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
-  // Everyday work first, money next, setting the platform up after; raw data tables last and folded away.
+  // Everyday work first, money next, setting the platform up after; then every table, grouped by job.
   const groups: { key: string; items: { href: string; label: string; hint: string; icon: ReactNode; show: boolean }[] }[] = [
     { key: "daily", items: [
       { href: "/admin", label: t("overview"), hint: t("hint.overview"), icon: <LayoutDashboard size={17} />, show: true },
@@ -75,6 +72,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin/catalog", label: t("catalogTree"), hint: t("hint.catalog"), icon: <FolderTree size={17} />, show: can("catalog.read") },
       { href: "/admin/countries", label: t("countriesLaunch"), hint: t("hint.countries"), icon: <Globe2 size={17} />, show: can("geo.read") },
       { href: "/admin/email", label: t("emailNav"), hint: t("hint.email"), icon: <Mail size={17} />, show: can("system.read") },
+      { href: "/admin/r/staff_members", label: t("teamNav"), hint: t("hint.team"), icon: <UserCog size={17} />, show: can("staff.read") },
     ] },
   ];
 
@@ -111,52 +109,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
           );
         })}
+        {meta.data.sections.length > 0 && (
+          <div className="border-t border-line pt-4">
+            <DataNav sections={meta.data.sections} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+          </div>
+        )}
         <Link href="/" className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm text-ink-soft hover:bg-ink/5">
           <ExternalLink size={16} /> {t("viewSite")}
         </Link>
       </nav>
-
-      {/* Every table behind the platform, for when you need the raw data. */}
-      <div className="mt-auto border-t border-line p-3">
-        <button type="button" onClick={() => setDataOpen((v) => !v)} aria-expanded={dataOpen}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start hover:bg-ink/5">
-          <Database size={16} className="text-ink-faint" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{t("group.data")}</span>
-            <span className="block text-xs text-ink-faint">{t("hint.data")}</span>
-          </span>
-          <ChevronDown size={15} className={`text-ink-faint transition-transform ${dataOpen ? "rotate-180" : ""}`} />
-        </button>
-        {dataOpen && (
-          <div className="mt-2 space-y-1">
-            {meta.data.sections.map((sec) => {
-              const isClosed = closed.has(sec.key) && !sec.resources.some((r) => pathname === `/admin/r/${r.key}`);
-              return (
-                <div key={sec.key}>
-                  <button className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] font-semibold text-ink-soft hover:text-ink"
-                          aria-expanded={!isClosed}
-                          onClick={() => setClosed((c) => { const n = new Set(c); n.has(sec.key) ? n.delete(sec.key) : n.add(sec.key); return n; })}>
-                    {pick(sec.title, locale)} <ChevronDown size={14} className={isClosed ? "-rotate-90 rtl:rotate-90" : ""} />
-                  </button>
-                  {!isClosed && (
-                    <div className="space-y-0.5 pb-1.5">
-                      {sec.resources.map((r) => {
-                        const on = pathname === `/admin/r/${r.key}`;
-                        return (
-                          <Link key={r.key} href={`/admin/r/${r.key}`} aria-current={on ? "page" : undefined} onClick={() => setMenuOpen(false)}
-                                className={`block rounded-lg px-3 py-1.5 text-sm ${on ? "bg-cobalt text-on-cobalt" : "text-ink-soft hover:bg-ink/5 hover:text-ink"}`}>
-                            {pick(r.title, locale)}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
     </div>
   );
 

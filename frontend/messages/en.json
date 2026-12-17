@@ -884,7 +884,7 @@
       "daily": "Every day",
       "money": "Money",
       "setup": "Set up the platform",
-      "data": "All data tables"
+      "data": "All data"
     },
     "hint": {
       "overview": "Numbers at a glance and what needs you",
@@ -894,11 +894,12 @@
       "marketing": "Banner and social media orders",
       "catalog": "Sections, categories and their fields",
       "countries": "Where VENDII is open",
-      "data": "Every table behind the platform, for advanced edits",
+      "data": "Every table on the platform, grouped by job",
       "invoices": "Every invoice and credit note, monthly totals",
       "email": "What we sent and whether it arrived",
       "verify": "Real estate papers waiting for a check",
-      "mediation": "Buyers and tenants who asked VENDII to mediate"
+      "mediation": "Buyers and tenants who asked VENDII to mediate",
+      "team": "Who's on the team, their roles and their countries"
     },
     "system": {
       "ok": "Everything is running",
@@ -947,7 +948,27 @@
       "approveBody": "The listing gets a Verified badge for a year. It ends early if the address, size or category changes."
     },
     "verifyNav": "Verification",
-    "mediationNav": "Mediation"
+    "mediationNav": "Mediation",
+    "dataSearch": "Find a table…",
+    "dataEmpty": "No table matches that name",
+    "dataIntro": "Every table behind the platform, grouped by the work it supports. You only see the sections your role can open.",
+    "tables": "{count, plural, one {# table} other {# tables}}",
+    "teamNav": "Team & permissions",
+    "section": {
+      "people": "Users and their accounts, companies and their members, brokers and verification.",
+      "listings": "All listings and new projects, their photos, and their status and price history.",
+      "deals": "Negotiations, deals and disputes, buyer and seller agents, and mediation fees.",
+      "bookings": "Bookings, stay and yearly rental requests, calendars and nightly rates.",
+      "safety": "Reports and moderation cases, trust signals and scores, and reviews.",
+      "messages": "Conversations and messages, notifications sent, and email addresses.",
+      "money": "Payments, plans and subscriptions, commission, and the books.",
+      "promotion": "Promotion options, prices and orders, banners, marketing packages and campaigns.",
+      "catalog": "Sectors and categories, the fields of each category, transaction types and deal steps.",
+      "places": "Countries, currencies and exchange rates, areas and points of interest.",
+      "site": "The homepage, platform settings and feature switches, languages and texts.",
+      "team": "Staff members and roles, and the log of everything done in the dashboard.",
+      "tech": "Reply assistants, AI prompts and usage, and the event queue."
+    }
   },
   "voice": {
     "placeholder": "Search or say what you need",

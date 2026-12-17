@@ -1240,33 +1240,126 @@ COUNTRY_COLUMNS = {"countries": "code"}
 NOT_SCOPED = {"users", "accounts"}  # people move between countries; scoped staff still see them (read) via listings
 
 
+# --- navigation -------------------------------------------------------------------------------------------
+# Where each table shows in the dashboard. The section above in each declaration is the domain the table belongs to;
+# this map is how staff find it: by the job they are doing, not by the database schema. Every table must be listed
+# here (check_registry says so), and a section only shows to staff who can read at least one of its tables.
+
+def _sec(en: str, ar: str, sq: str, it: str) -> dict[str, str]:
+    return {"en": en, "ar": ar, "sq": sq, "it": it}
+
+
+SECTIONS: list[tuple[str, dict[str, str]]] = [
+    # Everyday work
+    ("people", _sec("People & accounts", "الناس والحسابات", "Njerëzit dhe llogaritë", "Persone e account")),
+    ("listings", _sec("Listings & projects", "الإعلانات والمشروعات", "Njoftimet dhe projektet", "Annunci e progetti")),
+    ("deals", _sec("Deals & mediation", "الصفقات والوساطة", "Marrëveshjet dhe ndërmjetësimi", "Trattative e mediazione")),
+    ("bookings", _sec("Bookings & rentals", "الحجوزات والإيجار", "Rezervimet dhe qiratë", "Prenotazioni e affitti")),
+    ("safety", _sec("Safety & reviews", "الأمان والتقييمات", "Siguria dhe vlerësimet", "Sicurezza e recensioni")),
+    ("messages", _sec("Messages & notifications", "الرسائل والإشعارات", "Mesazhet dhe njoftimet", "Messaggi e notifiche")),
+    # Money
+    ("money", _sec("Payments & subscriptions", "المدفوعات والاشتراكات", "Pagesat dhe abonimet", "Pagamenti e abbonamenti")),
+    ("promotion", _sec("Promotion & marketing", "الترويج والتسويق", "Promovimi dhe marketingu", "Promozione e marketing")),
+    # Setting the platform up
+    ("catalog", _sec("Categories & attributes", "الأقسام والخصائص", "Kategoritë dhe atributet", "Categorie e caratteristiche")),
+    ("places", _sec("Countries, currencies & places", "الدول والعملات والمناطق", "Vendet, monedhat dhe zonat",
+                    "Paesi, valute e luoghi")),
+    ("site", _sec("Website & languages", "الموقع واللغات", "Faqja dhe gjuhët", "Sito e lingue")),
+    ("team", _sec("Team & permissions", "الفريق والصلاحيات", "Ekipi dhe lejet", "Team e permessi")),
+    ("tech", _sec("AI & system", "الذكاء الاصطناعي والنظام", "AI dhe sistemi", "IA e sistema")),
+]
+
+NAV_SECTION: dict[str, str] = {
+    # People & accounts
+    "users": "people", "accounts": "people", "organizations": "people", "organization_members": "people",
+    "broker_profiles": "people", "delegations": "people", "verifications": "people", "blocks": "people",
+    # Listings & projects
+    "listings": "listings", "projects": "listings", "project_updates": "listings", "listing_media": "listings",
+    "status_history": "listings", "price_history": "listings", "saved_searches": "listings",
+    # Deals & mediation
+    "deals": "deals", "negotiations": "deals", "disputes": "deals", "hunts": "deals", "listing_agents": "deals",
+    "mediation_fees": "deals",
+    # Bookings & rentals
+    "bookings": "bookings", "stay_bookings": "bookings", "rental_applications": "bookings",
+    "calendar_blocks": "bookings", "rate_rules": "bookings",
+    # Safety & reviews
+    "reports": "safety", "moderation_cases": "safety", "risk_assessments": "safety", "signals": "safety",
+    "trust_scores": "safety", "duplicate_candidates": "safety", "reviews": "safety", "review_dimensions": "safety",
+    # Messages & notifications
+    "conversations": "messages", "messages": "messages", "notifications": "messages", "mailboxes": "messages",
+    # Payments & subscriptions
+    "payments": "money", "plans": "money", "subscriptions": "money", "usage": "money", "workspaces": "money",
+    "commission_rules": "money", "ledger_accounts": "money", "ledger_entries": "money",
+    # Promotion & marketing
+    "ad_products": "promotion", "ad_durations": "promotion", "ad_product_prices": "promotion",
+    "ad_orders": "promotion", "ad_boosts": "promotion", "ad_placements": "promotion", "house_banners": "promotion",
+    "banner_plans": "promotion", "marketing_services": "promotion", "marketing_service_prices": "promotion",
+    "ad_campaigns": "promotion",
+    # Categories & attributes
+    "sectors": "catalog", "categories": "catalog", "attribute_definitions": "catalog", "attribute_options": "catalog",
+    "category_attributes": "catalog", "transaction_types": "catalog", "category_transaction_types": "catalog",
+    "workflow_definitions": "catalog", "category_schemas": "catalog",
+    # Countries, currencies & places
+    "countries": "places", "currencies": "places", "fx_rates": "places", "locations": "places",
+    "points_of_interest": "places",
+    # Website & languages
+    "homepage_sections": "site", "settings": "site", "feature_flags": "site", "languages": "site",
+    "ui_strings": "site", "glossary_terms": "site", "content_translations": "site",
+    # Team & permissions
+    "staff_members": "team", "staff_roles": "team", "audit_log": "team",
+    # AI & system
+    "reply_agents": "tech", "agent_sessions": "tech", "prompt_templates": "tech", "ai_usage": "tech",
+    "outbox_events": "tech",
+}
+
+# Italian names for the tables (the declarations carry English, Arabic and Albanian).
+IT_TITLES: dict[str, str] = {
+    "users": "Utenti", "accounts": "Account", "organizations": "Organizzazioni",
+    "organization_members": "Membri delle organizzazioni", "broker_profiles": "Profili degli agenti",
+    "delegations": "Deleghe", "verifications": "Verifiche", "blocks": "Blocchi tra utenti",
+    "listings": "Annunci", "projects": "Nuovi progetti", "project_updates": "Aggiornamenti dei lavori",
+    "listing_media": "Foto degli annunci", "status_history": "Storico degli stati", "price_history": "Storico dei prezzi",
+    "saved_searches": "Ricerche salvate",
+    "deals": "Trattative concluse", "negotiations": "Negoziazioni", "disputes": "Controversie",
+    "hunts": "Agenti degli acquirenti", "listing_agents": "Agenti dei venditori", "mediation_fees": "Commissioni di mediazione",
+    "bookings": "Prenotazioni", "stay_bookings": "Richieste di soggiorno", "rental_applications": "Richieste di affitto annuale",
+    "calendar_blocks": "Blocchi del calendario", "rate_rules": "Tariffe per notte",
+    "reports": "Segnalazioni", "moderation_cases": "Casi di moderazione", "risk_assessments": "Valutazioni del rischio",
+    "signals": "Segnali di fiducia", "trust_scores": "Punteggi di fiducia", "duplicate_candidates": "Possibili duplicati",
+    "reviews": "Recensioni", "review_dimensions": "Criteri delle recensioni",
+    "conversations": "Conversazioni", "messages": "Messaggi", "notifications": "Notifiche inviate",
+    "mailboxes": "Indirizzi email",
+    "payments": "Pagamenti", "plans": "Piani di abbonamento", "subscriptions": "Abbonamenti", "usage": "Utilizzo dei piani",
+    "workspaces": "Spazi di lavoro dei team", "commission_rules": "Regole di commissione",
+    "ledger_accounts": "Piano dei conti", "ledger_entries": "Libro contabile",
+    "ad_products": "Opzioni di promozione", "ad_durations": "Durate delle promozioni", "ad_product_prices": "Prezzi delle promozioni",
+    "ad_orders": "Ordini di promozione", "ad_boosts": "Promozioni attive", "ad_placements": "Spazi pubblicitari",
+    "house_banners": "Banner del sito", "banner_plans": "Prezzi dei banner", "marketing_services": "Pacchetti di marketing",
+    "marketing_service_prices": "Prezzi dei pacchetti di marketing", "ad_campaigns": "Campagne pubblicitarie",
+    "sectors": "Settori", "categories": "Categorie", "attribute_definitions": "Caratteristiche",
+    "attribute_options": "Opzioni delle caratteristiche", "category_attributes": "Caratteristiche per categoria",
+    "transaction_types": "Tipi di transazione", "category_transaction_types": "Transazioni per categoria",
+    "workflow_definitions": "Fasi delle trattative", "category_schemas": "Schemi pubblicati",
+    "countries": "Paesi", "currencies": "Valute", "fx_rates": "Tassi di cambio", "locations": "Zone",
+    "points_of_interest": "Punti di interesse",
+    "homepage_sections": "Sezioni della home", "settings": "Impostazioni della piattaforma",
+    "feature_flags": "Interruttori delle funzioni", "languages": "Lingue", "ui_strings": "Testi del sito",
+    "glossary_terms": "Glossario", "content_translations": "Traduzioni dei contenuti",
+    "staff_members": "Membri del team", "staff_roles": "Ruoli del team", "audit_log": "Registro delle attività",
+    "reply_agents": "Assistenti", "agent_sessions": "Conversazioni degli assistenti", "prompt_templates": "Prompt IA",
+    "ai_usage": "Consumo IA", "outbox_events": "Coda degli eventi",
+}
+
+
 def _with_labels(res: Resource) -> Resource:
     names = {f.name for f in res.fields}
     col = COUNTRY_COLUMNS.get(res.key) or ("country_code" if "country_code" in names and res.key not in NOT_SCOPED else None)
-    return replace(res, country_column=col,
+    return replace(res, country_column=col, section=NAV_SECTION.get(res.key, res.section),
+                   title={**res.title, "it": IT_TITLES.get(res.key, res.title.get("en", res.key))},
                    fields=[f if f.label else replace(f, label=label_for(f.name)) for f in res.fields])
 
 
 RESOURCES: dict[str, Resource] = {r.key: _with_labels(r) for r in RESOURCES_RAW}
-
-SECTIONS: list[tuple[str, dict[str, str]]] = [
-    ("catalog", T("Catalog", "الكتالوج", "Katalogu")),
-    ("geo", T("Places", "الأماكن", "Vendet")),
-    ("i18n", T("Languages & text", "اللغات والنصوص", "Gjuhët dhe tekstet")),
-    ("users", T("Users & accounts", "المستخدمون والحسابات", "Përdoruesit")),
-    ("listings", T("Listings", "الإعلانات", "Njoftimet")),
-    ("messaging", T("Messages", "الرسائل", "Mesazhet")),
-    ("trust", T("Trust & safety", "الثقة والأمان", "Besimi dhe siguria")),
-    ("reputation", T("Reviews", "التقييمات", "Vlerësimet")),
-    ("deals", T("Deals", "الصفقات", "Marrëveshjet")),
-    ("bookings", T("Bookings", "الحجوزات", "Rezervimet")),
-    ("finance", T("Finance", "المالية", "Financat")),
-    ("ads", T("Promotions & ads", "الترويج والإعلانات", "Promovimet")),
-    ("site", T("Website", "الموقع", "Faqja")),
-    ("team", T("Team", "الفريق", "Ekipi")),
-    ("ai", T("AI", "الذكاء الاصطناعي", "AI")),
-    ("system", T("System", "النظام", "Sistemi")),
-]
 
 PERMISSION_AREAS = sorted({r.area for r in RESOURCES.values()} | {"deals", "mediation"})
 
@@ -1275,6 +1368,17 @@ def check_registry() -> list[str]:
     """Static consistency checks (run in tests and at startup)."""
     problems = []
     sections = {k for k, _ in SECTIONS}
+    for key in RESOURCES:
+        if key not in NAV_SECTION:
+            problems.append(f"{key}: not placed in a dashboard section (NAV_SECTION)")
+        if key not in IT_TITLES:
+            problems.append(f"{key}: no Italian title (IT_TITLES)")
+    for key in NAV_SECTION:
+        if key not in RESOURCES:
+            problems.append(f"NAV_SECTION: unknown table {key}")
+    used = {r.section for r in RESOURCES.values()}
+    for key in sections - used:
+        problems.append(f"section {key} has no tables")
     for r in RESOURCES.values():
         names = [f.name for f in r.fields]
         if len(names) != len(set(names)):
