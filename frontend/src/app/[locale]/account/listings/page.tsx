@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3, Bot, Box, CheckCircle2, Eye, Heart, KeyRound, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus,
-  RotateCcw, Sparkles, Trash2, UsersRound,
+  RotateCcw, ShieldCheck, Sparkles, Trash2, UsersRound,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -154,6 +154,9 @@ function AccountListings() {
                   )}
                   {r.sector_key === "real_estate" && !["deleted", "sold", "rented"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
+                  )}
+                  {r.sector_key === "real_estate" && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
+                    <Link href={`/account/listings/${r.id}/verify`} className="chip"><ShieldCheck size={14} /> {t("verify")}</Link>
                   )}
                   {["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
                     <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>

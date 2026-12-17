@@ -184,6 +184,15 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         </div>
       </fieldset>
 
+      {sector === "real_estate" && (
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--trust)]" checked={draft.verified === "true"}
+                 onChange={(e) => set("verified", e.target.checked ? "true" : undefined)} />
+          <span><span className="font-semibold">{t("verifiedOnly")}</span>
+            <span className="block text-xs text-ink-soft">{t("verifiedOnlyHint")}</span></span>
+        </label>
+      )}
+
       {!sector && <p className="text-sm text-ink-soft">{t("pickSectorForMore")}</p>}
       {sector && !leaf && groups.length > 0 && <p className="text-xs text-ink-soft">{t("pickTypeForMore")}</p>}
       {loading && groups.length === 0 && sector ? <div className="skeleton h-24" /> : null}

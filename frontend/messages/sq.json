@@ -97,7 +97,9 @@
     "mapArea": "Zona në hartë",
     "mapEmpty": "Nuk ka njoftime me vendndodhje në këtë zonë. Lëviz hartën ose zvogëlo.",
     "mapFailed": "Harta nuk u ngarkua. Lista tregon të gjitha rezultatet.",
-    "close": "Mbyll"
+    "close": "Mbyll",
+    "verifiedOnly": "Vetëm të verifikuarat",
+    "verifiedOnlyHint": "Prona të cilave ekipi ynë ua kontrolloi dokumentet"
   },
   "tx": {
     "sale": "Në shitje",
@@ -637,7 +639,10 @@
     "viewing_rescheduled": "U propozua një orë e re për vizitën e “{title}”",
     "viewing_cancelled": "Vizita për “{title}” u anulua",
     "viewing_declined": "Kërkesa juaj për vizitë për “{title}” u refuzua",
-    "viewing_reminder": "Kujtesë: vizita për “{title}” nesër"
+    "viewing_reminder": "Kujtesë: vizita për “{title}” nesër",
+    "listing_verified": "Njoftimi juaj “{title}” u verifikua",
+    "listing_verification_rejected": "Verifikimi i “{title}” nuk u miratua: {reason}",
+    "listing_verification_expired": "Distinktivi I verifikuar në “{title}” mbaroi"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -766,7 +771,8 @@
       "countries": "Ku është i hapur VENDII",
       "data": "Çdo tabelë e platformës, për ndryshime të avancuara",
       "invoices": "Të gjitha faturat dhe notat e kreditit, totalet mujore",
-      "email": "Çfarë dërguam dhe nëse arriti"
+      "email": "Çfarë dërguam dhe nëse arriti",
+      "verify": "Dokumente pronash që presin kontroll"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -782,7 +788,39 @@
       "reindexed": "Kërkimi u rifreskua: {n} njoftime publike."
     },
     "invoicesNav": "Faturat",
-    "emailNav": "Email"
+    "emailNav": "Email",
+    "verify": {
+      "title": "Verifikimi i njoftimeve",
+      "intro": "Kontrolloni dokumentet e pronarëve dhe jepuni njoftimeve të pronave distinktivin I verifikuar për një vit.",
+      "status": {
+        "pending": "Në pritje",
+        "verified": "I verifikuar",
+        "rejected": "Refuzuar",
+        "expired": "Mbaruar",
+        "withdrawn": "Tërhequr"
+      },
+      "search": "Kërko sipas titullit ose pronarit",
+      "empty": "Asgjë këtu për momentin.",
+      "method": {
+        "documents": "Dokumente",
+        "visit": "Vizitë"
+      },
+      "files": "{n, plural, one {# skedar} other {# skedarë}}",
+      "owner": "Pronari",
+      "askedBy": "Kërkuar nga",
+      "approved": "Njoftimi u verifikua",
+      "rejected": "Kërkesa u refuzua",
+      "openListing": "Hap njoftimin",
+      "papers": "Dokumentet",
+      "linksExpire": "Lidhjet e skedarëve punojnë 5 minuta. Çdo shikim regjistrohet.",
+      "visitHelp": "Pronari kërkoi një vizitë. Kontaktojeni, vizitoni pronën, pastaj miratoni ose refuzoni.",
+      "history": "Kërkesat e mëparshme",
+      "rejectTitle": "Ta refuzoni këtë kërkesë?",
+      "rejectBody": "Pronari e sheh arsyen dhe mund të dërgojë dokumente të reja.",
+      "approveTitle": "Ta verifikoni këtë njoftim?",
+      "approveBody": "Njoftimi merr distinktivin I verifikuar për një vit. Mbaron më herët nëse ndryshon adresa, sipërfaqja ose kategoria."
+    },
+    "verifyNav": "Verifikimi"
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -808,7 +846,8 @@
     "reduced": "Ulur {pct}%",
     "perM2": "{v}/m²",
     "tour": "Tur 3D",
-    "video": "Video"
+    "video": "Video",
+    "verifiedListing": "I verifikuar"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -865,7 +904,8 @@
       "top_rated": "Vlerësim i lartë",
       "established": "Me përvojë",
       "trusted_seller": "Shitës i besueshëm",
-      "original_photos": "Foto origjinale"
+      "original_photos": "Foto origjinale",
+      "verified_listing": "Njoftim i verifikuar"
     },
     "why": {
       "phone_verified": "E konfirmoi numrin me kod në WhatsApp.",
@@ -877,7 +917,8 @@
       "top_rated": "Vlerësuar 4.5 ose më shumë pas marrëveshjeve reale.",
       "established": "Mbi një vit në VENDII me marrëveshje të përfunduara.",
       "trusted_seller": "Pikë e lartë besueshmërie dhe asnjë raportim i konfirmuar.",
-      "original_photos": "Këto foto nuk gjenden në njoftimet e të tjerëve."
+      "original_photos": "Këto foto nuk gjenden në njoftimet e të tjerëve.",
+      "verified_listing": "Ekipi ynë kontrolloi dokumente që tregojnë se prona është reale dhe mund të reklamohet."
     }
   },
   "insight": {
@@ -1104,7 +1145,8 @@
       "errForbidden": "Nuk ke leje ta ndryshosh këtë njoftim.",
       "errGeneric": "Nuk funksionoi. Provo përsëri."
     },
-    "showcase": "Tur dhe vizita"
+    "showcase": "Tur dhe vizita",
+    "verify": "Verifiko"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -2484,6 +2526,59 @@
       "too_many_hours": "Shumë intervale kohore.",
       "end_before_start": "Çdo interval duhet të mbarojë pasi fillon.",
       "hours_overlap": "Dy intervale në të njëjtën ditë mbivendosen."
+    }
+  },
+  "verifyListing": {
+    "notFound": "Nuk e gjetëm këtë njoftim.",
+    "back": "Kthehu te njoftimet e mia",
+    "title": "Verifikoni këtë pronë",
+    "howTitle": "Si funksionon",
+    "how1": "Dërgoni dokumente që tregojnë se prona është reale dhe se mund ta reklamoni, si certifikatë pronësie, kontratë qiraje ose marrëveshje agjencie.",
+    "how2": "Ekipi ynë i kontrollon, zakonisht brenda dy ditëve pune. Dokumentet tuaja i sheh vetëm ekipi ynë.",
+    "how3": "Pas miratimit, njoftimi shfaq distinktivin I verifikuar për një vit dhe blerësit mund të filtrojnë njoftimet e verifikuara.",
+    "statusVerified": "I verifikuar deri më {date}",
+    "statusPending": "Po i kontrollojmë dokumentet tuaja",
+    "statusPendingVisit": "Do t'ju kontaktojmë për të caktuar një vizitë",
+    "statusRejected": "Nuk u miratua",
+    "statusChanged": "Distinktivi u hoq sepse ndryshoi adresa, sipërfaqja ose kategoria",
+    "statusExpired": "Verifikimi mbaroi. Mund ta kërkoni sërish.",
+    "statusWithdrawn": "E tërhoqët kërkesën",
+    "reason": "Arsyeja: {reason}",
+    "sentOn": "Dërguar më {date}",
+    "files": "{n, plural, one {# skedar} other {# skedarë}}",
+    "photo": "Foto",
+    "document": "Dokument",
+    "waitBeforeAsking": "Mund të kërkoni sërish pasi të vendoset për këtë kërkesë.",
+    "withdraw": "Tërhiq kërkesën",
+    "error": "Diçka shkoi keq. Provoni sërish.",
+    "tooMany": "Mund të shtoni deri në {n} skedarë.",
+    "badType": "Përdorni një foto (JPG, PNG, WebP) ose PDF.",
+    "uploadFailed": "Një skedar nuk u ngarkua. Provoni sërish.",
+    "askTitle": "Kërkoni verifikim",
+    "method": {
+      "documents": "Dërgo dokumente",
+      "visit": "Kërko vizitë"
+    },
+    "methodHint": {
+      "documents": "Më e shpejta. Ngarkoni certifikatë pronësie, kontratë qiraje ose marrëveshje agjencie.",
+      "visit": "Një anëtar i ekipit viziton pronën. Jo në çdo qytet."
+    },
+    "docsHelp": "Deri në 5 skedarë. Fshihni çdo gjë që nuk duhet, si numrat e ID-së.",
+    "remove": "Hiq",
+    "addFiles": "Shto skedarë",
+    "private": "Këta skedarë i sheh vetëm ekipi ynë. Nuk shfaqen kurrë në njoftim.",
+    "note": "Shënim për ekipin (opsional)",
+    "noteVisit": "Oraret më të mira dhe si t'ju kontaktojmë",
+    "noteVisitPlaceholder": "Për shembull: ditët e javës pas orës 17, pyesni portierin për apartamentin 4B",
+    "send": "Dërgo kërkesën",
+    "attemptsLeft": "{n, plural, one {Ju mbetet # provë këtë muaj} other {Ju mbeten # prova këtë muaj}}",
+    "err": {
+      "verification_pending": "Një kërkesë po kontrollohet tashmë.",
+      "already_verified": "Ky njoftim është tashmë i verifikuar.",
+      "too_many_attempts": "Shumë kërkesa u refuzuan këtë muaj. Provoni më vonë.",
+      "listing_closed": "Ky njoftim nuk është publik, ndaj nuk mund të verifikohet.",
+      "bad_media": "Një nga skedarët nuk mund të përdoret. Ngarkojeni sërish.",
+      "documents_required": "Shtoni të paktën një skedar."
     }
   }
 }

@@ -49,6 +49,7 @@ export interface ListingCard {
   price_drop?: { from: number; at: string } | null;
   /** Real estate: what the listing has beyond photos (a video, a 3D tour, how many floor plans). */
   showcase?: { video?: boolean; tour?: boolean; plans?: number } | null;
+  verified?: boolean | null;     // staff checked the property (real estate)
 }
 
 export interface SearchResponse {
@@ -653,4 +654,38 @@ export interface Workspace {
   plan: string | null;
   workspace: { tenant_id: string; plan_id: string; status: "active" | "suspended"; last_synced_at: string | null; created_at: string } | null;
   embed_base: string | null;
+}
+
+export type VerificationMethod = "documents" | "visit";
+export type VerificationStatus = "pending" | "verified" | "rejected" | "withdrawn" | "expired";
+
+export interface ListingVerification {
+  id: string;
+  method: VerificationMethod;
+  status: VerificationStatus;
+  note: string | null;
+  reason: string | null;
+  decided_at: string | null;
+  expires_at: string | null;
+  expired_reason: "time" | "listing_changed" | null;
+  created_at: string;
+  documents: number;
+}
+
+export interface VerificationFile {
+  asset_id: string;
+  kind: "image" | "document";
+  mime_type: string;
+  status: string;
+  url: string;
+  thumb: string | null;
+}
+
+export interface ListingVerificationState {
+  listing_id: string;
+  eligible: boolean;
+  verified: boolean;
+  current: ListingVerification | null;
+  files: VerificationFile[];
+  attempts_left: number | null;
 }

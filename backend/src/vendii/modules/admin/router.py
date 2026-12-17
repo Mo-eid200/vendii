@@ -4,13 +4,13 @@ its own '<area>.read' / '<area>.write' permission."""
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from vendii.core.context import RequestContext
-from vendii.core.deps import UserCtx
+from vendii.core.deps import SettingsDep, UserCtx
 from vendii.core.errors import Forbidden
 from vendii.modules.admin import service
 
@@ -95,6 +95,50 @@ async def system_reindex(ctx: Staff) -> dict[str, Any]:
 @router.get("/moderation/queue")
 async def moderation_queue(ctx: Staff, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[dict[str, Any]]:
     return await service.moderation_queue(ctx, limit)
+
+
+class VerificationDecision(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+class VerificationRejection(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+
+
+@router.get("/listing-verifications")
+async def listing_verifications(
+    ctx: Staff, settings: SettingsDep,
+    status: Literal["pending", "verified", "rejected", "withdrawn", "expired"] = "pending",
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    limit_: Annotated[int, Query(alias="limit", ge=1, le=200)] = 50,
+) -> list[dict[str, Any]]:
+    """Property listings whose owners asked for the "Verified" badge (oldest first while pending)."""
+    from vendii.modules.listing import verification as vf
+
+    return await vf.queue(settings, ctx, status=status, q=q, limit=limit_)
+
+
+@router.get("/listing-verifications/{verification_id}")
+async def listing_verification(verification_id: uuid.UUID, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    from vendii.modules.listing import verification as vf
+
+    return await vf.detail(settings, ctx, verification_id)
+
+
+@router.post("/listing-verifications/{verification_id}/approve")
+async def approve_listing_verification(verification_id: uuid.UUID, body: VerificationDecision, ctx: Staff,
+                                       settings: SettingsDep) -> dict[str, Any]:
+    from vendii.modules.listing import verification as vf
+
+    return await vf.approve(settings, ctx, verification_id, body.note)
+
+
+@router.post("/listing-verifications/{verification_id}/reject")
+async def reject_listing_verification(verification_id: uuid.UUID, body: VerificationRejection,
+                                      ctx: Staff) -> dict[str, Any]:
+    from vendii.modules.listing import verification as vf
+
+    return await vf.reject(ctx, verification_id, body.reason)
 
 
 @router.get("/catalog/tree")

@@ -50,6 +50,7 @@ class SearchQuery:
     min_promotion: int | None = None      # 4 = Halo spotlight, 3 = Top and above
     page: int | None = None               # numbered pages (1-based); ignores keyset and uses an offset
     only_listing_id: str | None = None    # saved-search matcher
+    verified: bool = False                # only listings staff verified (real estate)
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,9 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if query.min_promotion:
         where.append("d.promotion_level >= :minpromo")
         p["minpromo"] = int(query.min_promotion)
+    if query.verified:
+        where.append("EXISTS (SELECT 1 FROM listing.verifications lv WHERE lv.listing_id = d.listing_id "
+                     "AND lv.status = 'verified' AND lv.expires_at > now())")
     if query.sector:
         where.append("d.sector_key = :sector")
         p["sector"] = query.sector

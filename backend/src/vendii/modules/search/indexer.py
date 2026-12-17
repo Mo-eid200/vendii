@@ -123,6 +123,9 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                          'plans', (SELECT nullif(count(*), 0) FROM listing.floor_plans fp WHERE fp.listing_id = l.id))),
                        '{}'::jsonb)
                         FROM (SELECT 1) one LEFT JOIN listing.showcase sc ON sc.listing_id = l.id),
+         -- staff checked the ownership papers or visited, and nothing they checked has changed since
+         'verified', (SELECT true FROM listing.verifications lv WHERE lv.listing_id = l.id
+                         AND lv.status = 'verified' AND lv.expires_at > now()),
          'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id)
        ),
        now()

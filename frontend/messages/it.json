@@ -87,7 +87,8 @@
     "reduced": "Ribassato {pct}%",
     "perM2": "{v}/m²",
     "tour": "Tour 3D",
-    "video": "Video"
+    "video": "Video",
+    "verifiedListing": "Verificato"
   },
   "sellerType": {
     "private": "Privato",
@@ -113,7 +114,9 @@
     "mapArea": "Zona sulla mappa",
     "mapEmpty": "Nessun annuncio con posizione in questa zona. Sposta la mappa o allarga la vista.",
     "mapFailed": "Impossibile caricare la mappa. L'elenco mostra comunque tutti i risultati.",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "verifiedOnly": "Solo verificati",
+    "verifiedOnlyHint": "Immobili di cui il nostro team ha controllato i documenti"
   },
   "trust": {
     "level": {
@@ -131,7 +134,11 @@
       "top_rated": "Molto apprezzato",
       "established": "Affermato",
       "trusted_seller": "Venditore affidabile",
-      "original_photos": "Foto originali"
+      "original_photos": "Foto originali",
+      "verified_listing": "Annuncio verificato"
+    },
+    "why": {
+      "verified_listing": "Il nostro team ha controllato documenti che mostrano che l'immobile esiste e può essere pubblicizzato."
     }
   },
   "footer": {
@@ -366,7 +373,8 @@
       "errForbidden": "Non hai il permesso di modificare questo annuncio.",
       "errGeneric": "Non ha funzionato. Riprova."
     },
-    "showcase": "Tour e visite"
+    "showcase": "Tour e visite",
+    "verify": "Verifica"
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
@@ -407,7 +415,10 @@
     "viewing_rescheduled": "È stato proposto un nuovo orario per la visita di “{title}”",
     "viewing_cancelled": "La visita di “{title}” è stata annullata",
     "viewing_declined": "La tua richiesta di visita per “{title}” è stata rifiutata",
-    "viewing_reminder": "Promemoria: domani la visita di “{title}”"
+    "viewing_reminder": "Promemoria: domani la visita di “{title}”",
+    "listing_verified": "Il tuo annuncio “{title}” è verificato",
+    "listing_verification_rejected": "La verifica di “{title}” non è stata approvata: {reason}",
+    "listing_verification_expired": "Il badge Verificato su “{title}” è scaduto"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -552,9 +563,42 @@
     "invoicesNav": "Fatture",
     "hint": {
       "invoices": "Tutte le fatture e note di credito, totali mensili",
-      "email": "Cosa abbiamo inviato e se è arrivato"
+      "email": "Cosa abbiamo inviato e se è arrivato",
+      "verify": "Documenti immobiliari in attesa di controllo"
     },
-    "emailNav": "Email"
+    "emailNav": "Email",
+    "verify": {
+      "title": "Verifica annunci",
+      "intro": "Controlla i documenti dei proprietari e assegna agli annunci immobiliari il badge Verificato per un anno.",
+      "status": {
+        "pending": "In attesa",
+        "verified": "Verificati",
+        "rejected": "Rifiutati",
+        "expired": "Scaduti",
+        "withdrawn": "Ritirati"
+      },
+      "search": "Cerca per titolo o proprietario",
+      "empty": "Niente qui al momento.",
+      "method": {
+        "documents": "Documenti",
+        "visit": "Visita"
+      },
+      "files": "{n, plural, one {# file} other {# file}}",
+      "owner": "Proprietario",
+      "askedBy": "Richiesta da",
+      "approved": "Annuncio verificato",
+      "rejected": "Richiesta rifiutata",
+      "openListing": "Apri annuncio",
+      "papers": "Documenti",
+      "linksExpire": "I link ai file valgono 5 minuti. Ogni apertura viene registrata.",
+      "visitHelp": "Il proprietario ha chiesto una visita. Contattalo, visita l'immobile, poi approva o rifiuta.",
+      "history": "Richieste precedenti",
+      "rejectTitle": "Rifiutare questa richiesta?",
+      "rejectBody": "Il proprietario vede il motivo e può inviare nuovi documenti.",
+      "approveTitle": "Verificare questo annuncio?",
+      "approveBody": "L'annuncio riceve il badge Verificato per un anno. Termina prima se cambiano indirizzo, superficie o categoria."
+    },
+    "verifyNav": "Verifica"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -1377,6 +1421,59 @@
       "too_many_hours": "Troppe fasce orarie.",
       "end_before_start": "Ogni fascia deve finire dopo l'inizio.",
       "hours_overlap": "Due fasce dello stesso giorno si sovrappongono."
+    }
+  },
+  "verifyListing": {
+    "notFound": "Non abbiamo trovato questo annuncio.",
+    "back": "Torna ai miei annunci",
+    "title": "Fai verificare questo immobile",
+    "howTitle": "Come funziona",
+    "how1": "Invia documenti che mostrano che l'immobile esiste e che puoi pubblicizzarlo, come un atto di proprietà, un contratto d'affitto o un mandato d'agenzia.",
+    "how2": "Il nostro team li controlla, di solito entro due giorni lavorativi. Solo il nostro team vede i tuoi documenti.",
+    "how3": "Dopo l'approvazione, l'annuncio mostra il badge Verificato per un anno e gli acquirenti possono filtrare gli annunci verificati.",
+    "statusVerified": "Verificato fino al {date}",
+    "statusPending": "Stiamo controllando i tuoi documenti",
+    "statusPendingVisit": "Ti contatteremo per fissare una visita",
+    "statusRejected": "Non approvato",
+    "statusChanged": "Il badge è stato rimosso perché sono cambiati indirizzo, superficie o categoria",
+    "statusExpired": "La verifica è scaduta. Puoi richiederla di nuovo.",
+    "statusWithdrawn": "Hai ritirato la richiesta",
+    "reason": "Motivo: {reason}",
+    "sentOn": "Inviata il {date}",
+    "files": "{n, plural, one {# file} other {# file}}",
+    "photo": "Foto",
+    "document": "Documento",
+    "waitBeforeAsking": "Potrai richiederla di nuovo quando questa richiesta sarà decisa.",
+    "withdraw": "Ritira la richiesta",
+    "error": "Qualcosa è andato storto. Riprova.",
+    "tooMany": "Puoi aggiungere fino a {n} file.",
+    "badType": "Usa una foto (JPG, PNG, WebP) o un PDF.",
+    "uploadFailed": "Un file non è stato caricato. Riprova.",
+    "askTitle": "Richiedi la verifica",
+    "method": {
+      "documents": "Invia documenti",
+      "visit": "Richiedi una visita"
+    },
+    "methodHint": {
+      "documents": "Il modo più rapido. Carica atto di proprietà, contratto d'affitto o mandato d'agenzia.",
+      "visit": "Un membro del team visita l'immobile. Non disponibile in ogni città."
+    },
+    "docsHelp": "Fino a 5 file. Nascondi ciò che non serve, come i numeri dei documenti d'identità.",
+    "remove": "Rimuovi",
+    "addFiles": "Aggiungi file",
+    "private": "Solo il nostro team vede questi file. Non compaiono mai nell'annuncio.",
+    "note": "Nota per il team (facoltativa)",
+    "noteVisit": "Orari migliori e come contattarti",
+    "noteVisitPlaceholder": "Ad esempio: nei giorni feriali dopo le 17, chiedere al portiere dell'appartamento 4B",
+    "send": "Invia richiesta",
+    "attemptsLeft": "{n, plural, one {# tentativo rimasto questo mese} other {# tentativi rimasti questo mese}}",
+    "err": {
+      "verification_pending": "C'è già una richiesta in controllo.",
+      "already_verified": "Questo annuncio è già verificato.",
+      "too_many_attempts": "Troppe richieste rifiutate questo mese. Riprova più tardi.",
+      "listing_closed": "Questo annuncio non è online, quindi non può essere verificato.",
+      "bad_media": "Uno dei file non può essere usato. Caricalo di nuovo.",
+      "documents_required": "Aggiungi almeno un file."
     }
   }
 }

@@ -559,11 +559,15 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
             # The seller chose to show the exact place: the street address goes with it.
             location.update(address={k: v for k, v in (row["address"] or {}).items() if k in {"street", "building", "postal_code"}})
     price_history = breadcrumbs = showcase = None
+    badges = ["original_photos"] if original_photos and media else []
     if row["sector_key"] == "real_estate":
         from vendii.modules.listing.showcase import read as read_showcase
+        from vendii.modules.listing.verification import badge as verified_badge
         from vendii.modules.site.landing import listing_crumbs
 
         showcase = await read_showcase(conn, settings, row["id"])
+        if await verified_badge(conn, row["id"]):
+            badges.insert(0, "verified_listing")
 
         if row["published_at"] is not None:
             changes = await db.fetch_all(conn, PRICE_HISTORY_SQL, {"id": row["id"], "since": row["published_at"]})
@@ -588,7 +592,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         contact_options=row["contact_options"], phone_hint=hint, quality_score=row["quality_score"],
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
         updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
-        listing_badges=["original_photos"] if original_photos and media else [],
+        listing_badges=badges,
         price_history=price_history, breadcrumbs=breadcrumbs or [], showcase=showcase,
     )
 
