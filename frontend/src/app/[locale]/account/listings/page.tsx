@@ -182,6 +182,9 @@ function AccountListings() {
                   {r.sector_key === "real_estate" && !["deleted", "sold", "rented"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
                   )}
+                  {r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
+                    <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
+                  )}
                   {r.sector_key === "real_estate" && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/verify`} className="chip"><ShieldCheck size={14} /> {t("verify")}</Link>
                   )}

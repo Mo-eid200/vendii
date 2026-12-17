@@ -691,3 +691,146 @@ export interface ListingVerificationState {
   files: VerificationFile[];
   attempts_left: number | null;
 }
+
+// --- renting: stays by the night or month, applications for a yearly lease -------------------------------------
+
+export type RentalMode = "daily" | "monthly" | "yearly";
+export type RentalDocKind = "id" | "income" | "employment" | "references" | "guarantor";
+export type BookingStatus = "requested" | "accepted" | "declined" | "cancelled" | "expired" | "completed";
+export type ApplicationStatus = "submitted" | "shortlisted" | "approved" | "agreed" | "declined" | "withdrawn";
+
+export interface RentalTermsPublic {
+  mode: RentalMode;
+  min_stay: number;
+  max_stay: number | null;
+  max_guests: number | null;
+  check_in_from: string | null;
+  check_out_until: string | null;
+  cleaning_fee: number | null;
+  deposit_amount: number | null;
+  notice_days: number;
+  horizon_days: number;
+  house_rules: string | null;
+  require_viewing: boolean;
+  documents: RentalDocKind[];
+}
+
+export interface RentalTerms extends RentalTermsPublic {
+  enabled: boolean;
+  custom: boolean;
+  modes: RentalMode[];
+  ical: boolean;
+  ical_token: string | null;
+  price: { amount: number | null; currency: string | null; period: string | null };
+  blocked: { id: string; start: string; end: string; note: string | null }[];
+}
+
+export interface RentalListingRef {
+  id: string;
+  code: string;
+  title: string;
+  cover_key: string | null;
+  area: string | null;
+}
+
+export interface RentalPerson { id: string; name: string; handle: string | null }
+
+export interface StayBooking {
+  id: string;
+  code: string;
+  type: "booking";
+  mode: "daily" | "monthly";
+  status: BookingStatus;
+  side: "guest" | "host";
+  start: string;
+  end: string;
+  units: number;
+  guests: number;
+  price: { amount: number | null; currency: string | null; period: string | null };
+  cleaning_fee: number | null;
+  estimate: { amount: number | null; currency: string | null };
+  deposit_amount: number | null;
+  check_in_from: string | null;
+  check_out_until: string | null;
+  message: string | null;
+  respond_by: string;
+  closed_reason: "dates_taken" | "listing_closed" | "no_answer" | "stay_started" | null;
+  decline_reason: string | null;
+  cancel_reason: string | null;
+  cancelled_by_me: boolean;
+  can_accept: boolean;
+  can_decline: boolean;
+  can_cancel: boolean;
+  address: string | null;
+  listing: RentalListingRef;
+  other: RentalPerson | null;
+  created_at: string;
+}
+
+export interface RentalLease {
+  rent_amount: number;
+  currency: string;
+  deposit_amount: number | null;
+  start_on: string;
+  term_months: number;
+  notes: string | null;
+  proposed_at: string;
+}
+
+export interface RentalDocument {
+  asset_id: string;
+  kind: string;
+  mime_type: string;
+  url: string;
+  thumb: string | null;
+  doc_kind: RentalDocKind | "other";
+}
+
+export interface RentalApplication {
+  id: string;
+  code: string;
+  type: "application";
+  mode: "yearly";
+  status: ApplicationStatus;
+  side: "guest" | "host";
+  move_in: string;
+  term_months: number;
+  occupants: number;
+  pets: boolean;
+  employment: string | null;
+  income: { amount: number; currency: string } | null;
+  message: string | null;
+  documents: RentalDocument[];
+  documents_count: number;
+  documents_purged: boolean;
+  viewing: { at: string; status: string; kind: string } | null;
+  lease: RentalLease | null;
+  decline_reason: string | null;
+  closed_reason: "let_to_other" | "listing_closed" | null;
+  can_shortlist: boolean;
+  can_approve: boolean;
+  can_decline: boolean;
+  can_agree: boolean;
+  can_withdraw: boolean;
+  address: string | null;
+  price: { amount: number | null; currency: string | null; period: string | null };
+  listing: RentalListingRef;
+  other: RentalPerson | null;
+  created_at: string;
+  decided_at: string | null;
+  agreed_at: string | null;
+}
+
+export interface RentalInfo {
+  available: boolean;
+  is_host?: boolean;
+  mode: RentalMode | null;
+  terms?: RentalTermsPublic;
+  timezone?: string;
+  today?: string;
+  unit_price?: { amount: number; currency: string } | null;
+  busy?: { start: string; end: string }[];
+  mine?: StayBooking | RentalApplication | null;
+  viewed?: boolean;
+  can_apply?: boolean;
+}

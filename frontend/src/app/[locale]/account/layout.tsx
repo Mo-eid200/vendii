@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, Construction, CreditCard, Gauge, Handshake, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Target, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, Construction, CreditCard, Gauge, Handshake, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Target, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -20,6 +20,7 @@ const PERSONAL: NavItem[] = [
   { href: "/inbox", key: "inbox", icon: MessagesSquare },
   { href: "/account/deals", key: "deals", icon: Handshake },
   { href: "/account/viewings", key: "viewings", icon: CalendarClock },
+  { href: "/account/rentals", key: "rentals", icon: KeyRound },
   { href: "/account/saved", key: "saved", icon: Bookmark },
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
@@ -38,6 +39,7 @@ const BUSINESS: NavItem[] = [
   { href: "/inbox", key: "inbox", icon: MessagesSquare },
   { href: "/account/deals", key: "deals", icon: Handshake },
   { href: "/account/viewings", key: "viewings", icon: CalendarClock },
+  { href: "/account/rentals", key: "rentals", icon: KeyRound },
   { href: "/account/business/leads", key: "leads", icon: Target, roles: SELLER_ROLES },
   { href: "/account/business/feeds", key: "feeds", icon: Rss, roles: MANAGER_ROLES },
   { href: "/account/business/projects", key: "projects", icon: Construction, roles: MANAGER_ROLES, kinds: PROJECT_ORG_KINDS },
