@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from vendii.core import db
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
-from vendii.modules.listing import agency, feeds, service
+from vendii.modules.listing import agency, feeds, projects, service
 from vendii.modules.listing import schemas as s
 
 router = APIRouter(tags=["listings"])
@@ -321,3 +321,84 @@ async def team_hide(user_id: uuid.UUID, ctx: UserCtx) -> None:
 @router.put("/v1/listings/{listing_id}/agent")
 async def listing_agent(listing_id: uuid.UUID, body: agency.AgentIn, ctx: UserCtx) -> dict[str, Any]:
     return await agency.set_listing_agent(ctx, listing_id, body)
+
+
+# --- new projects (off-plan) ------------------------------------------------------------------------------------
+
+@router.get("/v1/business/projects")
+async def projects_mine(ctx: UserCtx) -> dict[str, Any]:
+    return await projects.my_projects(ctx)
+
+
+@router.get("/v1/business/projects/candidates")
+async def projects_candidates(ctx: UserCtx) -> dict[str, Any]:
+    return {"items": await projects.unit_candidates(ctx)}
+
+
+@router.post("/v1/business/projects", status_code=201,
+             dependencies=[limit("project_create", per_ip=30, window_s=3600, per_user=20)])
+async def projects_create(body: projects.ProjectIn, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.create_project(ctx, body)
+
+
+@router.get("/v1/business/projects/{project_id}")
+async def projects_get(project_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.get_my_project(ctx, project_id)
+
+
+@router.patch("/v1/business/projects/{project_id}")
+async def projects_update(project_id: uuid.UUID, body: projects.ProjectPatch, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.update_project(ctx, project_id, body)
+
+
+@router.delete("/v1/business/projects/{project_id}", status_code=204)
+async def projects_delete(project_id: uuid.UUID, ctx: UserCtx) -> None:
+    await projects.delete_project(ctx, project_id)
+
+
+@router.put("/v1/business/projects/{project_id}/units")
+async def projects_units(project_id: uuid.UUID, body: projects.UnitsIn, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.set_units(ctx, project_id, body)
+
+
+@router.post("/v1/business/projects/{project_id}/publish")
+async def projects_publish(project_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.publish(ctx, project_id)
+
+
+@router.post("/v1/business/projects/{project_id}/unpublish")
+async def projects_unpublish(project_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.unpublish(ctx, project_id)
+
+
+@router.post("/v1/business/projects/{project_id}/updates", status_code=201,
+             dependencies=[limit("project_update", per_ip=60, window_s=3600, per_user=30)])
+async def projects_add_update(project_id: uuid.UUID, body: projects.UpdateIn, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.add_update(ctx, project_id, body)
+
+
+@router.delete("/v1/business/projects/{project_id}/updates/{update_id}")
+async def projects_delete_update(project_id: uuid.UUID, update_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await projects.delete_update(ctx, project_id, update_id)
+
+
+@router.get("/v1/projects")
+async def projects_public(
+    ctx: Ctx, country: str | None = None, location: Annotated[str | None, Query(max_length=200)] = None,
+    stage: str | None = None, handover_by: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+    developer: Annotated[str | None, Query(max_length=80)] = None,
+    limit: Annotated[int, Query(ge=1, le=60)] = 24, offset: Annotated[int, Query(ge=0, le=5000)] = 0,
+) -> dict[str, Any]:
+    # A developer's own page lists every project it has, wherever it builds.
+    return await projects.public_projects(ctx, country=country or (None if developer else ctx.country), location=location, stage=stage,
+                                          handover_by=handover_by, developer=developer, limit=limit, offset=offset)
+
+
+@router.get("/v1/projects/by-listing/{code}")
+async def projects_by_listing(code: str) -> dict[str, Any]:
+    return {"project": await projects.project_of_listing(code)}
+
+
+@router.get("/v1/projects/{slug}")
+async def projects_public_one(slug: str, ctx: Ctx) -> dict[str, Any]:
+    return await projects.public_project(ctx, slug)

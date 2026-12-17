@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BedDouble, Box, Eye, Fuel, Gauge, Heart, Maximize2, PlayCircle, Settings2, TrendingDown, Zap } from "lucide-react";
+import { BadgeCheck, BedDouble, Box, Building2, Eye, Fuel, Gauge, Heart, Maximize2, PlayCircle, Settings2, TrendingDown, Zap } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
@@ -30,6 +30,7 @@ export interface CardLabels {
   tour?: string;             // "3D tour"
   video?: string;            // "Video"
   verifiedListing?: string;  // "Verified"
+  newBuild?: string;         // "New build"
 }
 
 const ROTATE_MS = 3200;
@@ -135,8 +136,14 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       </span>
 
       {/* property extras: checked by our staff, a 3D tour or a video to watch before visiting */}
-      {(item.showcase?.tour || item.showcase?.video || item.verified) && (
+      {(item.showcase?.tour || item.showcase?.video || item.verified || item.project) && (
         <div className="absolute end-3 top-11 flex flex-col items-end gap-1">
+          {item.project && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm"
+                  title={item.project.name}>
+              <Building2 size={12} aria-hidden /> {labels.newBuild ?? "New build"}
+            </span>
+          )}
           {item.verified && (
             <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
               <BadgeCheck size={12} className="text-[#4ccaa2]" aria-hidden /> {labels.verifiedListing ?? "Verified"}

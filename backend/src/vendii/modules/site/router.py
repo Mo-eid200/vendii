@@ -142,6 +142,9 @@ async def sitemap(ctx: Ctx, response: Response) -> dict[str, Any]:
              WHERE l.status = 'active' AND l.deleted_at IS NULL AND a.status <> 'closed'
              GROUP BY a.id ORDER BY max(l.updated_at) DESC LIMIT 5000""")
         sectors = await db.fetch_all(conn, "SELECT key FROM catalog.sectors WHERE is_active ORDER BY sort_order")
+        projects = await db.fetch_all(conn, """
+            SELECT p.slug, p.updated_at FROM listing.projects p JOIN identity.accounts a ON a.id = p.account_id
+             WHERE p.status = 'published' AND a.status = 'active' ORDER BY p.updated_at DESC LIMIT 5000""")
     response.headers["Cache-Control"] = "public, max-age=900"
     return {"listings": [dict(r) for r in listings], "sellers": [dict(r) for r in sellers],
-            "sectors": [r["key"] for r in sectors], "landings": landings}
+            "sectors": [r["key"] for r in sectors], "landings": landings, "projects": [dict(r) for r in projects]}

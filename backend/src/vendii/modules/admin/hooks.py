@@ -424,6 +424,34 @@ async def _reindex(conn: AsyncConnection, ctx: RequestContext, row: Row, reason:
     return "indexed" if await reindex(conn, row["id"]) else "not_public"
 
 
+@action("projects", "hide")
+async def _project_hide(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    if row["status"] == "hidden":
+        raise InvalidTransition("this project is already hidden")
+    await db.execute(conn, "UPDATE listing.projects SET status = 'hidden', hidden_reason = :r WHERE id = :id",
+                     {"r": (reason or "")[:300] or None, "id": row["id"]})
+    from vendii.modules.listing.projects import reindex_units
+    from vendii.modules.notify.service import notify
+
+    await reindex_units(conn, row["id"])
+    await notify(conn, account_id=row["account_id"], kind="project_hidden", title_key="notify.project_hidden",
+                 params={"name": row["name"], "reason": reason}, link=f"/account/business/projects?open={row['id']}")
+    return "hidden"
+
+
+@action("projects", "restore")
+async def _project_restore(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    if row["status"] != "hidden":
+        raise InvalidTransition("only a hidden project can be restored")
+    to = "published" if row.get("published_at") else "draft"
+    await db.execute(conn, "UPDATE listing.projects SET status = :s, hidden_reason = NULL WHERE id = :id",
+                     {"s": to, "id": row["id"]})
+    from vendii.modules.listing.projects import reindex_units
+
+    await reindex_units(conn, row["id"])
+    return to
+
+
 @action("users", "suspend")
 async def _suspend(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
     await _guard_staff_target(conn, ctx, row["id"])
