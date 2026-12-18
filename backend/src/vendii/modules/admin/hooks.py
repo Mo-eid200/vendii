@@ -335,6 +335,38 @@ async def _strings_before(conn: AsyncConnection, ctx: RequestContext, op: str, d
     return {"updated_by": ctx.actor.user_id} if op != "delete" else {}
 
 
+@before("mediation_fees")
+async def _mediation_fee_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row,
+                                prev: Row | None) -> Row:
+    """A fee rule is a fixed amount or a percentage: keep only the fields of its type, and ask for the one it needs."""
+    if op == "delete":
+        return {}
+    row = {**(prev or {}), **data}
+    kind = row.get("fee_kind") or "fixed"
+    if kind == "fixed":
+        if row.get("fee_amount") is None:
+            raise ValidationFailed("enter the fixed fee", details={"fields": [
+                {"field": "fee_amount", "code": "required", "message": "required for a fixed fee"}]})
+        for name in ("fee_percent", "min_fee", "max_fee"):
+            if row.get(name) is not None:
+                data[name] = None
+        return {}
+    percent = row.get("fee_percent")
+    if percent is None or percent <= 0:
+        raise ValidationFailed("enter the percentage", details={"fields": [
+            {"field": "fee_percent", "code": "required", "message": "required for a percentage fee"}]})
+    low, high = row.get("min_fee"), row.get("max_fee")
+    if low is not None and high is not None and high < low:
+        raise ValidationFailed("the highest fee is below the lowest", details={"fields": [
+            {"field": "max_fee", "code": "too_small", "message": "at least the lowest fee"}]})
+    if high is not None and high <= 0:
+        raise ValidationFailed("leave the highest fee empty for no cap", details={"fields": [
+            {"field": "max_fee", "code": "too_small", "message": "above zero, or empty for no cap"}]})
+    if row.get("fee_amount") is not None:
+        data["fee_amount"] = None
+    return {}
+
+
 @before("moderation_cases")
 async def _case_before(conn: AsyncConnection, ctx: RequestContext, op: str, data: Row, prev: Row | None) -> Row:
     return {"resolved_at": "now"} if data.get("status") == "resolved" else {}

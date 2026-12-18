@@ -128,7 +128,8 @@ def _notes(s, account: uuid.UUID) -> list[str]:
 def test_quote_shows_the_band_fee_and_only_where_it_applies(s) -> None:
     q = run(md.quote(BUYER_CTX, SALE))
     assert q["available"] and q["kind"] == "sale" and not q["is_listing_side"] and q["mine"] is None
-    assert q["fee"] == {"amount": 120000, "currency": "EUR", "paid_by": "split", "note": "Half each, paid at signing"}
+    assert q["fee"] == {"amount": 120000, "currency": "EUR", "paid_by": "split", "percent": None, "min": None,
+                        "max": None, "note": "Half each, paid at signing"}
     assert run(md.quote(BUYER_CTX, YEARLY))["fee"]["amount"] == 20000
     assert run(md.quote(BUYER_CTX, NIGHTLY))["available"] is False  # short stays book on their own
     assert run(md.quote(BROKER_CTX, SALE))["is_listing_side"]
@@ -246,6 +247,50 @@ def test_full_case_from_request_to_completion(s) -> None:
     past = run(md.mine(BUYER_CTX, "past"))
     assert [x["id"] for x in past] == [c["id"]]
     assert [x["id"] for x in run(md.mine(OWNER_CTX, "past"))] == [c["id"]]
+
+
+def _percent_fees(s, *, floor: str = "NULL", cap: str = "NULL") -> None:
+    s.run(f"""
+      UPDATE listing.mediation_fees SET is_active = false WHERE transaction = 'sale';
+      INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_kind, fee_percent, min_fee, max_fee,
+        paid_by) VALUES ('AL', 'sale', 'EUR', 'percent', 2.5, {floor}, {cap}, 'seller');""")
+
+
+def test_percentage_fee_on_the_asking_price_then_the_agreed_one(s) -> None:
+    _percent_fees(s, floor="100000")
+    q = run(md.quote(BUYER_CTX, SALE))  # 2.5% of 150,000.00
+    assert q["available"] and q["fee"] == {"amount": 375000, "currency": "EUR", "paid_by": "seller", "percent": 2.5,
+                                           "min": 100000, "max": None, "note": None}
+    c = run(md.request(BUYER_CTX, SALE, md.RequestIn()))
+    assert c["fee"]["amount"] == 375000 and c["fee"]["percent"] == 2.5 and c["fee"]["min"] == 100000
+    run(md.accept(SETTINGS, OWNER_CTX, c["id"]))
+    agreed = run(md.set_agreed(SETTINGS, DESK, c["id"], md.AgreedIn(amount=14_000_000)))
+    assert agreed["fee"]["amount"] == 350000 and agreed["messages"][-1]["event"] == "fee_changed"
+    assert agreed["messages"][-1]["params"]["amount"] == 350000
+    low = run(md.set_agreed(SETTINGS, DESK, c["id"], md.AgreedIn(amount=2_000_000)))
+    assert low["fee"]["amount"] == 100000  # never under the floor
+    back = run(md.set_agreed(SETTINGS, DESK, c["id"], md.AgreedIn()))
+    assert back["fee"]["amount"] == 375000 and back["agreed_amount"] is None  # the asking price again
+    run(md.set_agreed(SETTINGS, DESK, c["id"], md.AgreedIn(amount=14_000_000)))
+    run(md.set_fee(SETTINGS, DESK, c["id"], md.FeeIn(status="paid", reference="RCPT-7")))
+    paid = run(md.set_agreed(SETTINGS, DESK, c["id"], md.AgreedIn(amount=16_000_000)))
+    assert paid["fee"]["amount"] == 350000 and paid["messages"][-1]["event"] == "agreed"  # a paid fee stays as paid
+
+
+def test_percentage_fee_keeps_its_cap_and_needs_a_price(s) -> None:
+    _percent_fees(s, cap="300000")
+    assert run(md.quote(BUYER_CTX, SALE))["fee"]["amount"] == 300000
+    s.run(f"UPDATE listing.listings SET price_amount = NULL, price_currency = NULL WHERE id = '{SALE}'")
+    assert run(md.quote(BUYER_CTX, SALE))["available"] is False
+    with pytest.raises(NotAvailable) as e:
+        run(md.request(BUYER_CTX, SALE, md.RequestIn()))
+    assert e.value.code == "no_fee"
+
+
+def test_fee_rule_kinds_are_checked_by_the_database(s) -> None:
+    with pytest.raises(Exception):  # a percentage rule carries no fixed amount
+        s.run("INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_kind, fee_amount, "
+              "fee_percent, paid_by) VALUES ('AL', 'rent', 'EUR', 'percent', 100, 5, 'buyer')")
 
 
 def test_decline_cancel_close(s) -> None:

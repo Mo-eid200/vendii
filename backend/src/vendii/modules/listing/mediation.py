@@ -1,8 +1,9 @@
 """Mediation (real estate): VENDII staff stand between a buyer or tenant and the seller, landlord or broker.
 
-The buyer or tenant asks for it from the listing page and sees the fee first. The fee is set by the admin per country:
-a fixed amount for a long-term rental, or by price band for a sale, and the rule says who pays it (buyer, seller, or
-half each). The seller's side (the owner, or the broker who manages the listing) accepts or declines within a few
+The buyer or tenant asks for it from the listing page and sees the fee first. The fee is set by the admin per country,
+for a sale or a long-term rental, optionally by price band: either a fixed amount, or a percentage of the price with an
+optional floor and cap, and the rule says who pays it (buyer, seller, or half each). A percentage is shown on the asking
+price; once staff record the price the two sides agreed, the fee is worked out again on that price while it is still due. The seller's side (the owner, or the broker who manages the listing) accepts or declines within a few
 days. Once accepted, a VENDII mediator takes the case: the three sides talk in one conversation, share papers, and the
 mediator moves the case through its steps (documents, terms, contract, handover) and closes it when the keys change
 hands.
@@ -20,6 +21,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
 
 import pydantic
@@ -90,6 +92,22 @@ def pick_rule(rules: list[dict[str, Any]], price: int | None) -> dict[str, Any] 
         if (lo is None or price >= lo) and (hi is None or price < hi):
             return r
     return None
+
+
+def fee_for(price: int | None, *, fixed: int | None, percent: Decimal | None, floor: int | None = None,
+            cap: int | None = None) -> int | None:
+    """The fee in minor units: the fixed amount, or the percentage of the price, rounded half up, then kept between
+    the floor and the cap. A percentage of no price is unknown (None)."""
+    if percent is None:
+        return fixed
+    if price is None:
+        return None
+    amount = int((Decimal(price) * Decimal(percent) / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    if floor is not None:
+        amount = max(amount, floor)
+    if cap is not None:
+        amount = min(amount, cap)
+    return amount
 
 
 def next_steps(stage: str) -> list[str]:
@@ -189,7 +207,8 @@ async def _rule(conn: AsyncConnection, listing: dict[str, Any]) -> dict[str, Any
         return None
     currency = listing["price_currency"]
     rules = await db.fetch_all(conn, """
-        SELECT id, min_price, max_price, fee_amount, currency, paid_by, note FROM listing.mediation_fees
+        SELECT id, min_price, max_price, fee_kind, fee_amount, fee_percent, min_fee, max_fee, currency, paid_by, note
+          FROM listing.mediation_fees
          WHERE is_active AND country_code = :c AND transaction = :k
            AND (CAST(:cur AS text) IS NULL OR currency = CAST(:cur AS char(3)))
          ORDER BY min_price NULLS FIRST""",
@@ -197,12 +216,25 @@ async def _rule(conn: AsyncConnection, listing: dict[str, Any]) -> dict[str, Any
     if currency is None:
         # No price on the listing: only a fee without a band can apply, in the country's own currency.
         rules = [r for r in rules if r["min_price"] is None and r["max_price"] is None][:1]
-    return pick_rule([dict(r) for r in rules], listing["price_amount"])
+    rule = pick_rule([dict(r) for r in rules], listing["price_amount"])
+    if rule is None:
+        return None
+    percent = rule["fee_percent"] if rule["fee_kind"] == "percent" else None
+    rule["percent"] = percent
+    rule["amount"] = fee_for(listing["price_amount"], fixed=rule["fee_amount"], percent=percent,
+                             floor=rule["min_fee"], cap=rule["max_fee"])
+    # A percentage needs a price to work on: a listing without one gets no mediation from that rule.
+    return rule if rule["amount"] is not None else None
+
+
+def _percent(value: Decimal | None) -> float | None:
+    return float(value) if value is not None else None
 
 
 def _fee(rule: dict[str, Any]) -> dict[str, Any]:
-    return {"amount": rule["fee_amount"], "currency": rule["currency"], "paid_by": rule["paid_by"],
-            "note": rule["note"]}
+    return {"amount": rule["amount"], "currency": rule["currency"], "paid_by": rule["paid_by"],
+            "percent": _percent(rule["percent"]), "min": rule["min_fee"] if rule["percent"] is not None else None,
+            "max": rule["max_fee"] if rule["percent"] is not None else None, "note": rule["note"]}
 
 
 async def _case(conn: AsyncConnection, case_id: uuid.UUID, *, lock: bool = False) -> dict[str, Any]:
@@ -326,6 +358,7 @@ def _summary(case: dict[str, Any], listing: dict[str, Any], side: str, locale: s
         "price": {"amount": case["price_amount"], "currency": case["price_currency"]},
         "agreed_amount": case["agreed_amount"],
         "fee": {"amount": case["fee_amount"], "currency": case["fee_currency"], "paid_by": case["fee_paid_by"],
+                "percent": _percent(case["fee_percent"]), "min": case["fee_min"], "max": case["fee_max"],
                 "status": case["fee_status"], "reference": case["fee_reference"] if side == "staff" else None},
         "message": case["message"], "respond_by": case["respond_by"], "accepted_at": case["accepted_at"],
         "closed_at": case["closed_at"], "closed_by": case["closed_by"], "close_reason": case["close_reason"],
@@ -405,13 +438,18 @@ async def request(ctx: RequestContext, listing_id: uuid.UUID, body: RequestIn,
                     cid = await db.fetch_val(conn, """
                         INSERT INTO listing.mediation_cases (code, listing_id, kind, client_account_id, client_user_id,
                             owner_account_id, broker_account_id, price_amount, price_currency, fee_rule_id, fee_amount,
-                            fee_currency, fee_paid_by, message, respond_by, client_read_at, last_message_at)
-                        VALUES (:code, :l, :k, :a, :u, :o, :b, :pa, :pc, :r, :fa, :fc, :fp, :m, :rb, :now, :now)
+                            fee_percent, fee_min, fee_max, fee_currency, fee_paid_by, message, respond_by,
+                            client_read_at, last_message_at)
+                        VALUES (:code, :l, :k, :a, :u, :o, :b, :pa, :pc, :r, :fa, :fpct, :fmin, :fmax, :fc, :fp, :m,
+                                :rb, :now, :now)
                         RETURNING id""",
                         {"code": new_code(), "l": listing_id, "k": kind, "a": me, "u": ctx.actor.user_id,
                          "o": listing["account_id"], "b": listing["managed_by_account_id"],
                          "pa": listing["price_amount"], "pc": listing["price_currency"], "r": rule["id"],
-                         "fa": rule["fee_amount"], "fc": rule["currency"], "fp": rule["paid_by"], "m": message,
+                         "fa": rule["amount"], "fpct": rule["percent"],
+                         "fmin": rule["min_fee"] if rule["percent"] is not None else None,
+                         "fmax": rule["max_fee"] if rule["percent"] is not None else None,
+                         "fc": rule["currency"], "fp": rule["paid_by"], "m": message,
                          "rb": now + timedelta(days=days), "now": now})
                 break
             except DBAPIError as exc:
@@ -428,7 +466,8 @@ async def request(ctx: RequestContext, listing_id: uuid.UUID, body: RequestIn,
             await db.execute(conn, "INSERT INTO listing.mediation_messages (case_id, side, author_user_id, body) "
                                    "VALUES (:c, 'client', :u, :b)", {"c": cid, "u": ctx.actor.user_id, "b": message})
         await audit(conn, ctx, action="mediation.request", target_type="mediation_case", target_id=cid,
-                    after={"listing": str(listing_id), "fee": rule["fee_amount"], "currency": rule["currency"]})
+                    after={"listing": str(listing_id), "fee": rule["amount"], "currency": rule["currency"],
+                           "percent": _percent(rule["percent"])})
         case = await _case(conn, cid)
         await _tell(conn, _parties(case, "listing"), "mediation_requested", case, listing, email=True)
         return _summary(case, listing, "client", ctx.actor.locale)
@@ -781,12 +820,24 @@ async def set_agreed(settings: Settings, ctx: RequestContext, case_id: uuid.UUID
         case, _ = await _desk_case(conn, ctx, case_id, lock=True)
         if case["status"] != "active":
             raise Conflict("only a case under way takes an agreed price", code="not_active")
-        await db.execute(conn, "UPDATE listing.mediation_cases SET agreed_amount = :a WHERE id = :id",
-                         {"a": body.amount, "id": case_id})
+        # A percentage fee still due follows the agreed price (or the asking price again when it is cleared).
+        fee = case["fee_amount"]
+        if case["fee_percent"] is not None and case["fee_status"] == "due":
+            base = body.amount if body.amount is not None else case["price_amount"]
+            fee = fee_for(base, fixed=None, percent=case["fee_percent"], floor=case["fee_min"],
+                          cap=case["fee_max"])
+            if fee is None:
+                fee = case["fee_amount"]
+        await db.execute(conn, "UPDATE listing.mediation_cases SET agreed_amount = :a, fee_amount = :f WHERE id = :id",
+                         {"a": body.amount, "f": fee, "id": case_id})
         await _event(conn, case_id, "agreed", {"amount": body.amount, "currency": case["price_currency"]},
                      user_id=ctx.actor.user_id)
+        if fee != case["fee_amount"]:
+            await _event(conn, case_id, "fee_changed", {"amount": fee, "currency": case["fee_currency"],
+                                                        "percent": _percent(case["fee_percent"])},
+                         user_id=ctx.actor.user_id)
         await audit(conn, ctx, action="mediation.agreed", target_type="mediation_case", target_id=case_id,
-                    after={"amount": body.amount})
+                    after={"amount": body.amount, "fee": fee} if fee != case["fee_amount"] else {"amount": body.amount})
         case = await _case(conn, case_id)
         return await _full(conn, settings, ctx, case, "staff")
 

@@ -39,3 +39,17 @@ def test_steps_and_codes() -> None:
     for _ in range(50):
         c = md.new_code()
         assert len(c) == 8 and c[0] == "M" and set(c[1:]) <= set(md.CODE_ALPHABET)
+
+
+def test_fee_for_fixed_and_percentage() -> None:
+    from decimal import Decimal
+
+    assert md.fee_for(15_000_000, fixed=50_000, percent=None) == 50_000
+    assert md.fee_for(None, fixed=50_000, percent=None) == 50_000
+    assert md.fee_for(15_000_000, fixed=None, percent=Decimal("2.5")) == 375_000
+    assert md.fee_for(1_001, fixed=None, percent=Decimal("2.5")) == 25  # 25.025 rounds to 25
+    assert md.fee_for(1_002, fixed=None, percent=Decimal("2.5")) == 25  # 25.05 rounds to 25
+    assert md.fee_for(1_020, fixed=None, percent=Decimal("2.5")) == 26  # 25.5 rounds half up
+    assert md.fee_for(None, fixed=None, percent=Decimal("2.5")) is None
+    assert md.fee_for(1_000_000, fixed=None, percent=Decimal("1"), floor=20_000) == 20_000
+    assert md.fee_for(100_000_000, fixed=None, percent=Decimal("3"), cap=1_000_000) == 1_000_000
