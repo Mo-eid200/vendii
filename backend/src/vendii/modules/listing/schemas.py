@@ -46,6 +46,7 @@ class ScreeningQuestion(BaseModel):
     options: list[str] = Field(default_factory=list, max_length=6)
     required: bool = True
     preferred: str | None = Field(default=None, max_length=80)   # the answer the employer hopes for; never shown to applicants
+    must: bool = False   # the preferred answer is a must: anyone who answers otherwise goes to the end of the list
 
     @model_validator(mode="after")
     def _shape(self) -> ScreeningQuestion:
@@ -58,6 +59,8 @@ class ScreeningQuestion(BaseModel):
                 raise ValueError("the preferred answer of a yes/no question is yes or no")
         elif self.preferred is not None and self.preferred not in self.options:
             raise ValueError("the preferred answer must be one of the options")
+        if self.preferred is None:
+            self.must = False        # a must needs an answer to be a must
         return self
 
 

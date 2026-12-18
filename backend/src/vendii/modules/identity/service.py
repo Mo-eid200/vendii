@@ -524,7 +524,7 @@ EXPORT_QUERIES = {
                  "ON o.id = t.organization_id WHERE a.user_id = :u",
     "career_profile": "SELECT profile, cv_name, target_roles, work_modes, employment_types, needs_visa, updated_at "
                       "FROM identity.career_profiles WHERE user_id = :u",
-    "job_applications": "SELECT l.title, l.public_code, j.status, j.profile, j.answers, j.note, j.created_at "
+    "job_applications": "SELECT l.title, l.public_code, j.status, j.profile, j.answers, j.note, j.needs_visa, j.created_at "
                         "FROM listing.job_applications j JOIN listing.listings l ON l.id = j.listing_id "
                         "WHERE j.applicant_user_id = :u ORDER BY j.created_at",
     "reviews_written": "SELECT r.overall, r.body, r.created_at FROM reputation.reviews r JOIN identity.accounts a "
