@@ -68,7 +68,8 @@ class ListingCreate(BaseModel):
     description: str = Field(default="", max_length=8000)
     summary: str = Field(default="", max_length=160)   # one line shown on the listing card
     original_locale: str = Field(default="sq", max_length=10)
-    seller_type: SellerType = "owner"
+    # People pick owner or broker (unset: what their profile says); a company's listing always carries its kind.
+    seller_type: SellerType | None = None
     price: PriceIn = PriceIn()
     location: LocationIn | None = None
     attributes: dict[str, Any] = Field(default_factory=dict)
@@ -94,6 +95,7 @@ class ListingPatch(BaseModel):
     attributes: dict[str, Any] | None = None
     contact_options: ContactOptions | None = None
     screening: list[ScreeningQuestion] | None = Field(default=None, max_length=10)
+    seller_type: SellerType | None = None   # a person switching between owner and broker
 
 
 class MediaAttach(BaseModel):
@@ -128,6 +130,8 @@ class ListingOut(BaseModel):
     screening: list[dict[str, Any]] = []
     media: list[dict[str, Any]]
     seller: dict[str, Any]
+    seller_type: str | None = None           # owner, individual_broker, agency, developer, dealer, business, …
+    seller_role: Literal["owner", "broker", "company"] | None = None   # the group buyers filter by
     contact_options: dict[str, bool]
     phone_hint: str | None = None
     quality_score: int | None

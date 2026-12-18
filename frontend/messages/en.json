@@ -99,7 +99,13 @@
     "mapFailed": "The map could not load. The list still shows every result.",
     "close": "Close",
     "verifiedOnly": "Verified only",
-    "verifiedOnlyHint": "Properties whose papers our team checked"
+    "verifiedOnlyHint": "Properties whose papers our team checked",
+    "seller": {
+      "title": "Offered by",
+      "owner": "Owner",
+      "broker": "Broker",
+      "company": "Company"
+    }
   },
   "tx": {
     "sale": "For sale",
@@ -347,7 +353,10 @@
       "whatsapp": {
         "title": "WhatsApp",
         "body": "Message you directly"
-      }
+      },
+      "companyNumber": "Buyers reach the company on",
+      "companyVerifyFirst": "Add the company phone number first. Every company listing uses it.",
+      "companyAskManager": "Calls and WhatsApp use the company number, and it isn't set yet. Ask the owner or an admin to add it, or keep VENDII chat only."
     },
     "need": {
       "photo": "Add at least one photo",
@@ -399,7 +408,19 @@
     "seePlans": "See plans",
     "editTitle": "Edit listing",
     "editFailed": "We couldn't open this listing for editing. It may have been deleted, or it belongs to another account.",
-    "editBack": "Back to my listings"
+    "editBack": "Back to my listings",
+    "sellerKind": {
+      "title": "You are",
+      "hint": "Buyers can filter by owner or broker, so pick the one that fits this listing.",
+      "owner": {
+        "title": "The owner",
+        "body": "It's yours, no middleman."
+      },
+      "individual_broker": {
+        "title": "A broker",
+        "body": "You sell or rent it for someone else."
+      }
+    }
   },
   "auth": {
     "title": "Sign in to VENDII",
@@ -666,7 +687,8 @@
     "mediation_expired": "Your mediation request on “{title}” lapsed",
     "mediation_message": "New message in the mediation on “{title}”",
     "mediation_stage": "The mediation on “{title}” moved to the next step",
-    "mediation_assigned": "You were assigned mediation case {code}"
+    "mediation_assigned": "You were assigned mediation case {code}",
+    "listing_approved_promo": "“{title}” is live: finish the promotion you picked"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -1211,7 +1233,8 @@
       "feeds": "Listing import",
       "projects": "Projects",
       "rentals": "Rentals",
-      "mediation": "Mediation"
+      "mediation": "Mediation",
+      "performance": "Team performance"
     },
     "kpi": {
       "active": "Live listings",
@@ -2165,7 +2188,8 @@
       "verified": "Verified",
       "notVerified": "Not verified",
       "pending": "Not yet",
-      "members": "{n, plural, one {# member} other {# members}}"
+      "members": "{n, plural, one {# member} other {# members}}",
+      "phone": "Company phone"
     },
     "detailsTitle": "Company details",
     "detailsIntro": "Shown on your company page and used for verification and invoices.",
@@ -2224,7 +2248,78 @@
     "logo": "Company logo",
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
     "logoRequired": "Add your company logo",
-    "logoFailed": "Upload failed. Try another image."
+    "logoFailed": "Upload failed. Try another image.",
+    "performanceLink": "Team performance",
+    "companyPhone": {
+      "title": "Company phone number",
+      "intro": "Buyers call and WhatsApp this number on every company listing, whoever on the team posted it. We check it with a 6-digit code on WhatsApp.",
+      "send": "Send code",
+      "sentTo": "Enter the code we sent on WhatsApp to {phone}.",
+      "verify": "Verify",
+      "otherNumber": "Use another number",
+      "useMine": "Use my number",
+      "mineHint": "Or use your own verified phone number for the company.",
+      "cancel": "Cancel",
+      "verified": "Verified",
+      "doneTitle": "Company phone",
+      "usedOnAll": "shown on all company listings",
+      "change": "Change",
+      "remove": "Remove",
+      "removeConfirm": "Remove the company number? Buyers will only be able to message you on VENDII until you add a new one.",
+      "missingTitle": "No company number yet",
+      "askManager": "Ask the owner or an admin to add the company number in Company.",
+      "badPhone": "That doesn't look like a phone number.",
+      "wait": "Please wait a moment before asking for another code.",
+      "whatsappOff": "Codes on WhatsApp aren't available right now. Use your own verified number instead.",
+      "notSent": "We couldn't send the code just now. Try again in a minute.",
+      "wrongCode": "That code is not right.",
+      "expired": "This code has expired. Ask for a new one.",
+      "mineUnverified": "Verify your own phone number first, in Verification.",
+      "network": "Something went wrong. Check your connection and try again."
+    },
+    "performance": {
+      "title": "Team performance",
+      "intro": "What each colleague posted, what is live, what sold or rented, and how buyers answered.",
+      "introOwn": "What you posted, what is live, what sold or rented, and how buyers answered.",
+      "period": "Period",
+      "periods": {
+        "7d": "7 days",
+        "30d": "30 days",
+        "90d": "90 days",
+        "365d": "12 months"
+      },
+      "loadFailed": "We couldn't load the numbers. Try again in a moment.",
+      "emptyTitle": "No listings yet",
+      "emptyBody": "When your team posts listings for the company, each person's numbers show here.",
+      "post": "Post a listing",
+      "howCounted": "Each listing counts for the colleague handling it: the one a manager assigned, otherwise whoever posted it. Sales and rentals count in the period they were marked.",
+      "metrics": {
+        "posted": "Posted",
+        "live": "Live",
+        "closed": "Sold or rented",
+        "views": "Views",
+        "messages": "Messages",
+        "calls": "Calls"
+      },
+      "unnamed": "Colleague",
+      "leftTeam": "Left the team",
+      "waiting": "{review} in review · {drafts} drafts · {stopped} stopped",
+      "states": {
+        "live": "Live",
+        "closed": "Sold or rented",
+        "open": "Not live"
+      },
+      "none": {
+        "live": "No live listings.",
+        "closed": "Nothing sold or rented yet.",
+        "open": "Nothing waiting."
+      },
+      "badAssignee": "Pick someone who is still in the team.",
+      "untitled": "Untitled",
+      "closedOn": "closed {date}",
+      "handOver": "Hand over to",
+      "pickColleague": "Pick a colleague"
+    }
   },
   "apply": {
     "title": "Apply for this job",

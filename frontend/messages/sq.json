@@ -99,7 +99,13 @@
     "mapFailed": "Harta nuk u ngarkua. Lista tregon të gjitha rezultatet.",
     "close": "Mbyll",
     "verifiedOnly": "Vetëm të verifikuarat",
-    "verifiedOnlyHint": "Prona të cilave ekipi ynë ua kontrolloi dokumentet"
+    "verifiedOnlyHint": "Prona të cilave ekipi ynë ua kontrolloi dokumentet",
+    "seller": {
+      "title": "Ofruar nga",
+      "owner": "Pronar",
+      "broker": "Ndërmjetës",
+      "company": "Kompani"
+    }
   },
   "tx": {
     "sale": "Në shitje",
@@ -347,7 +353,10 @@
       "whatsapp": {
         "title": "WhatsApp",
         "body": "Të shkruajnë direkt"
-      }
+      },
+      "companyNumber": "Blerësit kontaktojnë kompaninë në",
+      "companyVerifyFirst": "Shtoni fillimisht numrin e kompanisë. Të gjitha njoftimet e kompanisë e përdorin.",
+      "companyAskManager": "Telefonatat dhe WhatsApp përdorin numrin e kompanisë, i cili nuk është vendosur ende. Kërkojini pronarit ose një administratori ta shtojë, ose mbani vetëm chat-in e VENDII."
     },
     "need": {
       "photo": "Shto të paktën një foto",
@@ -399,7 +408,19 @@
     "seePlans": "Shiko planet",
     "editTitle": "Ndrysho njoftimin",
     "editFailed": "Nuk mundëm ta hapim këtë njoftim për ndryshim. Mund të jetë fshirë ose i përket një llogarie tjetër.",
-    "editBack": "Kthehu te njoftimet e mia"
+    "editBack": "Kthehu te njoftimet e mia",
+    "sellerKind": {
+      "title": "Ju jeni",
+      "hint": "Blerësit mund të filtrojnë sipas pronarit ose ndërmjetësit, ndaj zgjidhni atë që i përshtatet këtij njoftimi.",
+      "owner": {
+        "title": "Pronari",
+        "body": "Është juaji, pa ndërmjetës."
+      },
+      "individual_broker": {
+        "title": "Ndërmjetës",
+        "body": "E shisni ose e jepni me qira për dikë tjetër."
+      }
+    }
   },
   "auth": {
     "title": "Hyr në VENDII",
@@ -666,7 +687,8 @@
     "mediation_expired": "Kërkesa juaj për ndërmjetësim për “{title}” skadoi",
     "mediation_message": "Mesazh i ri në ndërmjetësimin për “{title}”",
     "mediation_stage": "Ndërmjetësimi për “{title}” kaloi në hapin tjetër",
-    "mediation_assigned": "Ju u caktua rasti i ndërmjetësimit {code}"
+    "mediation_assigned": "Ju u caktua rasti i ndërmjetësimit {code}",
+    "listing_approved_promo": "“{title}” është publik: përfundoni promovimin që zgjodhët"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -1110,7 +1132,8 @@
       "feeds": "Importimi i njoftimeve",
       "projects": "Projektet",
       "rentals": "Qiratë",
-      "mediation": "Ndërmjetësimi"
+      "mediation": "Ndërmjetësimi",
+      "performance": "Performanca e ekipit"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -2031,7 +2054,8 @@
       "verified": "I verifikuar",
       "notVerified": "I paverifikuar",
       "pending": "Ende jo",
-      "members": "{n, plural, one {# anëtar} other {# anëtarë}}"
+      "members": "{n, plural, one {# anëtar} other {# anëtarë}}",
+      "phone": "Telefoni i kompanisë"
     },
     "detailsTitle": "Të dhënat e biznesit",
     "detailsIntro": "Shfaqen në faqen e biznesit dhe përdoren për verifikim dhe fatura.",
@@ -2090,7 +2114,78 @@
     "logo": "Logoja e kompanisë",
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
     "logoRequired": "Shto logon e kompanisë",
-    "logoFailed": "Ngarkimi dështoi. Provo një imazh tjetër."
+    "logoFailed": "Ngarkimi dështoi. Provo një imazh tjetër.",
+    "performanceLink": "Performanca e ekipit",
+    "companyPhone": {
+      "title": "Numri i telefonit të kompanisë",
+      "intro": "Blerësit telefonojnë dhe shkruajnë në WhatsApp në këtë numër për çdo njoftim të kompanisë, cilido në ekip ta ketë postuar. E verifikojmë me një kod 6-shifror në WhatsApp.",
+      "send": "Dërgo kodin",
+      "sentTo": "Shkruani kodin që dërguam në WhatsApp te {phone}.",
+      "verify": "Verifiko",
+      "otherNumber": "Përdor një numër tjetër",
+      "useMine": "Përdor numrin tim",
+      "mineHint": "Ose përdorni numrin tuaj të verifikuar për kompaninë.",
+      "cancel": "Anulo",
+      "verified": "I verifikuar",
+      "doneTitle": "Telefoni i kompanisë",
+      "usedOnAll": "shfaqet në të gjitha njoftimet e kompanisë",
+      "change": "Ndrysho",
+      "remove": "Hiq",
+      "removeConfirm": "Ta heqim numrin e kompanisë? Blerësit do t'ju shkruajnë vetëm në VENDII derisa të shtoni një numër të ri.",
+      "missingTitle": "Ende pa numër kompanie",
+      "askManager": "Kërkojini pronarit ose një administratori të shtojë numrin e kompanisë te Kompania.",
+      "badPhone": "Ky nuk duket numër telefoni.",
+      "wait": "Prisni pak para se të kërkoni një kod tjetër.",
+      "whatsappOff": "Kodet në WhatsApp nuk janë të disponueshme tani. Përdorni numrin tuaj të verifikuar.",
+      "notSent": "Nuk mundëm ta dërgojmë kodin tani. Provoni pas një minute.",
+      "wrongCode": "Ky kod nuk është i saktë.",
+      "expired": "Ky kod ka skaduar. Kërkoni një të ri.",
+      "mineUnverified": "Verifikoni fillimisht numrin tuaj te Verifikimi.",
+      "network": "Diçka shkoi keq. Kontrolloni lidhjen dhe provoni përsëri."
+    },
+    "performance": {
+      "title": "Performanca e ekipit",
+      "intro": "Çfarë postoi secili koleg, çfarë është aktive, çfarë u shit ose u dha me qira dhe si reaguan blerësit.",
+      "introOwn": "Çfarë postuat, çfarë është aktive, çfarë u shit ose u dha me qira dhe si reaguan blerësit.",
+      "period": "Periudha",
+      "periods": {
+        "7d": "7 ditë",
+        "30d": "30 ditë",
+        "90d": "90 ditë",
+        "365d": "12 muaj"
+      },
+      "loadFailed": "Nuk mundëm t'i ngarkojmë shifrat. Provoni pas pak.",
+      "emptyTitle": "Ende pa njoftime",
+      "emptyBody": "Kur ekipi juaj poston njoftime për kompaninë, shifrat e secilit shfaqen këtu.",
+      "post": "Posto një njoftim",
+      "howCounted": "Çdo njoftim llogaritet për kolegun që e ndjek: atë që caktoi menaxheri, përndryshe atë që e postoi. Shitjet dhe qiratë llogariten në periudhën kur u shënuan.",
+      "metrics": {
+        "posted": "Postuar",
+        "live": "Aktive",
+        "closed": "Shitur ose me qira",
+        "views": "Shikime",
+        "messages": "Mesazhe",
+        "calls": "Telefonata"
+      },
+      "unnamed": "Koleg",
+      "leftTeam": "U largua nga ekipi",
+      "waiting": "{review} në shqyrtim · {drafts} drafte · {stopped} të ndalura",
+      "states": {
+        "live": "Aktive",
+        "closed": "Shitur ose me qira",
+        "open": "Jo aktive"
+      },
+      "none": {
+        "live": "Asnjë njoftim aktiv.",
+        "closed": "Ende asgjë e shitur ose me qira.",
+        "open": "Asgjë në pritje."
+      },
+      "badAssignee": "Zgjidhni dikë që është ende në ekip.",
+      "untitled": "Pa titull",
+      "closedOn": "mbyllur më {date}",
+      "handOver": "Kaloja te",
+      "pickColleague": "Zgjidhni një koleg"
+    }
   },
   "apply": {
     "title": "Apliko për këtë punë",

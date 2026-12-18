@@ -33,6 +33,14 @@ function Promote() {
       return raw ? { ...EMPTY_SELECTION, ...(JSON.parse(raw) as Partial<PromoSelection>) } : EMPTY_SELECTION;
     } catch { return EMPTY_SELECTION; }
   });
+  // On another device (or after the tab closed) the picks come back from the listing itself, once.
+  const [seeded, setSeeded] = useState(false);
+  useEffect(() => {
+    if (seeded || !cat.data) return;
+    setSeeded(true);
+    const saved = cat.data.pick;
+    if (saved && JSON.stringify(sel) === JSON.stringify(EMPTY_SELECTION)) setSel({ ...EMPTY_SELECTION, ...saved });
+  }, [cat.data, seeded, sel]);
   const isNew = sp.get("new") === "1";
   const [, setQuote] = useState<PromoteQuote | null>(null);  // the server double-checks the picks (errors show below)
   const [quoteError, setQuoteError] = useState<string | null>(null);

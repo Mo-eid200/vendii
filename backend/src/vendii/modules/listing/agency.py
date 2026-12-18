@@ -316,3 +316,109 @@ async def set_listing_agent(ctx: RequestContext, listing_id: uuid.UUID, body: Ag
                     before={"agent": str(cur["agent_user_id"] or "")}, after={"agent": str(body.user_id or "")})
         await show_in_search(conn, listing_id)
     return {"listing_id": listing_id, "agent_user_id": body.user_id}
+
+
+# --- team performance -------------------------------------------------------------------------------------------
+# Each listing counts for the colleague who handles it: the agent a manager assigned, else whoever posted it. A
+# closed deal counts in the period it was marked sold or rented, even after the listing has left the site.
+
+PERIODS = {"7d": 7, "30d": 30, "90d": 90, "365d": 365}
+
+PERFORMANCE_SQL = """
+WITH ls AS (
+  SELECT l.id, coalesce(l.agent_user_id, l.created_by_user_id) AS uid, l.status, l.created_at, l.deleted_at
+    FROM listing.listings l WHERE l.account_id = :a
+),
+counts AS (
+  SELECT uid,
+         count(*) FILTER (WHERE created_at >= :since) AS posted,
+         count(*) FILTER (WHERE deleted_at IS NULL AND status IN ('active','reserved','under_offer')) AS live,
+         count(*) FILTER (WHERE deleted_at IS NULL AND status = 'pending_review') AS in_review,
+         count(*) FILTER (WHERE deleted_at IS NULL AND status = 'draft') AS drafts,
+         count(*) FILTER (WHERE deleted_at IS NULL AND status IN ('expired','paused','rejected')) AS stopped
+    FROM ls GROUP BY uid
+),
+closed AS (
+  SELECT ls.uid,
+         count(DISTINCT h.listing_id) FILTER (WHERE h.to_status = 'sold') AS sold,
+         count(DISTINCT h.listing_id) FILTER (WHERE h.to_status = 'rented') AS rented
+    FROM listing.status_history h JOIN ls ON ls.id = h.listing_id
+   WHERE h.to_status IN ('sold','rented') AND h.changed_at >= :since
+   GROUP BY ls.uid
+),
+engagement AS (
+  SELECT ls.uid, sum(sd.views) AS views, sum(sd.conversations) AS messages, sum(sd.phone_reveals) AS calls,
+         sum(sd.offers) AS offers
+    FROM listing.stats_daily sd JOIN ls ON ls.id = sd.listing_id
+   WHERE sd.day >= CAST(:since AS date)
+   GROUP BY ls.uid
+),
+people AS (
+  SELECT m.user_id AS uid, m.role, m.title, m.removed_at IS NOT NULL AS left_team, m.joined_at
+    FROM identity.organization_members m WHERE m.organization_id = :o
+)
+SELECT coalesce(p.uid, c.uid) AS user_id, p.role, p.title, coalesce(p.left_team, true) AS left_team,
+       pa.display_name, pa.handle,
+       (SELECT v.storage_key FROM media.variants v WHERE v.asset_id = pa.avatar_media_id AND v.variant = 'square_96') AS avatar,
+       coalesce(c.posted, 0) AS posted, coalesce(c.live, 0) AS live, coalesce(c.in_review, 0) AS in_review,
+       coalesce(c.drafts, 0) AS drafts, coalesce(c.stopped, 0) AS stopped,
+       coalesce(cl.sold, 0) AS sold, coalesce(cl.rented, 0) AS rented,
+       coalesce(e.views, 0) AS views, coalesce(e.messages, 0) AS messages, coalesce(e.calls, 0) AS calls,
+       coalesce(e.offers, 0) AS offers
+  FROM people p
+  FULL JOIN counts c ON c.uid = p.uid
+  LEFT JOIN closed cl ON cl.uid = coalesce(p.uid, c.uid)
+  LEFT JOIN engagement e ON e.uid = coalesce(p.uid, c.uid)
+  LEFT JOIN identity.accounts pa ON pa.user_id = coalesce(p.uid, c.uid) AND pa.kind = 'individual'
+ -- people who left stay on the board only while they still have listings here
+ WHERE (p.uid IS NOT NULL AND NOT p.left_team) OR c.uid IS NOT NULL
+ ORDER BY coalesce(cl.sold, 0) + coalesce(cl.rented, 0) DESC, coalesce(c.live, 0) DESC, coalesce(e.views, 0) DESC,
+          p.joined_at NULLS LAST
+"""
+
+MEMBER_LISTINGS_SQL = """
+SELECT l.id, l.public_code, l.title, l.status, l.sector_key, l.price_amount, l.price_currency, l.price_period,
+       l.created_at, l.published_at, l.expires_at, l.agent_user_id, l.created_by_user_id,
+       coalesce(s.views, 0) AS views, coalesce(s.conversations, 0) AS messages, coalesce(s.phone_reveals, 0) AS calls,
+       (SELECT max(h.changed_at) FROM listing.status_history h WHERE h.listing_id = l.id
+         AND h.to_status IN ('sold','rented')) AS closed_at,
+       (SELECT v.storage_key FROM listing.listing_media lm JOIN media.variants v ON v.asset_id = lm.asset_id
+         AND v.variant = 'square_96' WHERE lm.listing_id = l.id ORDER BY lm.is_cover DESC, lm.position LIMIT 1) AS thumb
+  FROM listing.listings l LEFT JOIN listing.stats s ON s.listing_id = l.id
+ WHERE l.account_id = :a AND coalesce(l.agent_user_id, l.created_by_user_id) = :u
+   AND l.deleted_at IS NULL AND l.status <> 'archived'
+   AND (CAST(:st AS text) IS NULL
+        OR (:st = 'live' AND l.status IN ('active','reserved','under_offer'))
+        OR (:st = 'closed' AND l.status IN ('sold','rented'))
+        OR (:st = 'open' AND l.status IN ('draft','pending_review','expired','paused','rejected')))
+ ORDER BY l.updated_at DESC LIMIT :lim
+"""
+
+
+async def team_performance(ctx: RequestContext, period: str) -> dict[str, Any]:
+    """Who posted what, what is live, what sold or rented, and how buyers responded, per colleague. Managers see
+    the whole team; an agent sees their own line."""
+    from datetime import UTC, timedelta
+
+    days = PERIODS.get(period)
+    if days is None:
+        raise ValidationFailed("period must be 7d, 30d, 90d or 365d", code="bad_period")
+    since = datetime.now(UTC) - timedelta(days=days)
+    async with db.read_only() as conn:
+        me = await require_role(conn, ctx, SELLERS)
+        rows = await db.fetch_all(conn, PERFORMANCE_SQL, {"a": me["id"], "o": me["organization_id"], "since": since})
+    manager = me["role"] in MANAGERS
+    people = [dict(r) for r in rows if manager or r["user_id"] == ctx.actor.user_id]
+    keys = ("posted", "live", "in_review", "drafts", "stopped", "sold", "rented", "views", "messages", "calls", "offers")
+    totals = {k: sum(int(p[k]) for p in people) for k in keys}
+    return {"period": period, "since": since, "can_manage": manager, "people": people, "totals": totals}
+
+
+async def member_listings(ctx: RequestContext, user_id: uuid.UUID, state: str | None, limit: int = 100) -> list[dict[str, Any]]:
+    if state not in {None, "live", "closed", "open"}:
+        raise ValidationFailed("state must be live, closed or open", code="bad_filter")
+    async with db.read_only() as conn:
+        me = await require_role(conn, ctx, SELLERS)
+        if me["role"] not in MANAGERS and user_id != ctx.actor.user_id:
+            raise Forbidden("only the agency's managers can see a colleague's listings", code="agency_manager_only")
+        return await db.fetch_all(conn, MEMBER_LISTINGS_SQL, {"a": me["id"], "u": user_id, "st": state, "lim": limit})

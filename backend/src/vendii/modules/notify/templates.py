@@ -320,6 +320,22 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "body": "Blerësit tani mund ta gjejnë. Ndajeni për mesazhet e para më shpejt.", "cta": "Shiko njoftimin"},
         "ar": {"subject": "إعلانك منشور", "title": "«{title}» منشور الآن",
                "body": "يستطيع المشترون الآن العثور عليه. شاركه لتصلك أول الرسائل أسرع.", "cta": "عرض الإعلان"},
+        "it": {"subject": "Il tuo annuncio è online", "title": "“{title}” è online",
+               "body": "Ora chi cerca può trovarlo. Condividilo per ricevere prima i primi messaggi.", "cta": "Vedi annuncio"},
+    },
+    "listing_approved_promo": {
+        "en": {"subject": "Your listing is live: finish your promotion", "title": "“{title}” is live",
+               "body": "It passed the check and buyers can find it now. The promotion you picked while posting is "
+                       "saved: open it to review the total and switch it on.", "cta": "Finish the promotion"},
+        "sq": {"subject": "Njoftimi juaj është publik: përfundoni promovimin", "title": "“{title}” është publik",
+               "body": "Kaloi kontrollin dhe blerësit tani mund ta gjejnë. Promovimi që zgjodhët kur e postuat "
+                       "është ruajtur: hapeni për të parë totalin dhe për ta aktivizuar.", "cta": "Përfundo promovimin"},
+        "ar": {"subject": "إعلانك منشور: أكمل الترويج", "title": "«{title}» منشور الآن",
+               "body": "اجتاز المراجعة ويستطيع المشترون العثور عليه الآن. الترويج الذي اخترته وقت النشر محفوظ: "
+                       "افتحه لتراجع المبلغ وتفعّله.", "cta": "أكمل الترويج"},
+        "it": {"subject": "Il tuo annuncio è online: completa la promozione", "title": "“{title}” è online",
+               "body": "Ha superato il controllo e ora chi cerca può trovarlo. La promozione scelta durante la "
+                       "pubblicazione è salvata: aprila per vedere il totale e attivarla.", "cta": "Completa la promozione"},
     },
     "listing_rejected": {
         "en": {"subject": "Your listing needs changes", "title": "“{title}” was not published",

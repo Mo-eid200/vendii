@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Building2, Check, ExternalLink, Loader2, Mail, PartyPopper, ShieldCheck, UsersRound } from "lucide-react";
+import { BadgeCheck, BarChart3, Building2, Check, ExternalLink, Loader2, Mail, PartyPopper, Phone, ShieldCheck, UsersRound } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { BusinessForm, businessBody, EMPTY_BUSINESS, logoPreviewOf, type BusinessFields } from "@/components/account/BusinessForm";
+import { CompanyPhoneCard } from "@/components/account/CompanyPhoneCard";
 import { Link, useRouter } from "@/i18n/routing";
+import { isSeller } from "@/lib/agency";
 import { api, ApiError } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -16,6 +18,7 @@ interface Business {
   website: string | null; phone: string | null; address: string | null; industry: string | null; employees_range: string | null;
   business_email: string | null; email_domain: string | null; domain_verified: boolean; verified: boolean; logo_key?: string | null;
   my_role: string; members: number;
+  contact_phone: string | null; phone_verified: boolean; show_phone: boolean;
 }
 
 export default function CompanyPage() {
@@ -95,14 +98,19 @@ function Company() {
             </p>
           </div>
         </div>
+        {isSeller(b.my_role) && <Link href="/account/business/performance" className="btn-outline h-11"><BarChart3 size={16} /> {t("performanceLink")}</Link>}
         <Link href={`/u/${b.handle ?? b.account_id}`} className="btn-outline h-11"><ExternalLink size={16} /> {t("viewPublic")}</Link>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat icon={Phone} label={t("stat.phone")} value={b.phone_verified ? t("stat.verified") : t("stat.notVerified")} good={b.phone_verified} />
         <Stat icon={Mail} label={t("stat.domain")} value={b.domain_verified ? t("stat.verified") : t("stat.notVerified")} good={b.domain_verified} />
         <Stat icon={ShieldCheck} label={t("stat.business")} value={b.verified ? t("stat.verified") : t("stat.pending")} good={b.verified} />
         <Link href="/account/business/team" className="block"><Stat icon={UsersRound} label={t("stat.team")} value={t("stat.members", { n: b.members })} good /></Link>
       </div>
+
+      <CompanyPhoneCard business={b} canManage={manage}
+                        onChange={(out) => { qc.setQueryData(["business", ws.business?.account_id], out); }} />
 
       {manage && <DomainCard business={b} onVerified={(out) => { qc.setQueryData(["business", ws.business?.account_id], out); void ws.refresh(); }} />}
 

@@ -51,7 +51,7 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
     """New listing → run every active saved search restricted to this one listing (same SQL as search)."""
     from vendii.modules.catalog.service import filterable_attributes
     from vendii.modules.notify.service import notify, push_realtime
-    from vendii.modules.search.query import SearchQuery, build, parse_attr_params
+    from vendii.modules.search.query import SearchQuery, build, parse_attr_params, seller_param
 
     if ev.type not in {"listing.published", "listing.halo_started"}:  # Halo re-alerts matching buyers
         return
@@ -76,6 +76,7 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
                                 category_path=p.get("category"), transaction_type=p.get("tx"),
                                 location_path=p.get("location"), ranges=ranges, options=options, flags=flags,
                                 verified=str(p.get("verified", "")).lower() in {"true", "1"},
+                                seller=seller_param(p.get("seller")),
                                 only_listing_id=str(ev.aggregate_id), limit=1)
                 built = build(q, attrs)
             except Exception as exc:  # a stale saved search must not stop the others
@@ -112,13 +113,16 @@ async def notifier(settings: Settings, ev: Event) -> None:
 
     async with db.engine().begin() as conn:
         if ev.type in {"listing.published", "listing.rejected"} and ev.payload.get("by") == "staff":
-            row = await db.fetch_one(conn, "SELECT account_id, title, public_code FROM listing.listings WHERE id = :id",
-                                     {"id": ev.aggregate_id})
+            row = await db.fetch_one(conn, "SELECT id, account_id, title, public_code, promotion_pick IS NOT NULL AS has_pick "
+                                           "FROM listing.listings WHERE id = :id", {"id": ev.aggregate_id})
             if row:
-                await email_account(conn, settings, row["account_id"],
-                                    "listing_approved" if ev.type == "listing.published" else "listing_rejected",
-                                    {"title": row["title"], "reason": ev.payload.get("reason") or ""},
-                                    f"/l/{row['public_code']}" if ev.type == "listing.published" else "/account/listings")
+                published = ev.type == "listing.published"
+                template = ("listing_approved_promo" if row["has_pick"] else "listing_approved") if published \
+                    else "listing_rejected"
+                link = (f"/account/listings/{row['id']}/promote" if row["has_pick"] else f"/l/{row['public_code']}") \
+                    if published else "/account/listings"
+                await email_account(conn, settings, row["account_id"], template,
+                                    {"title": row["title"], "reason": ev.payload.get("reason") or ""}, link)
             return
         if ev.type in {"listing.published", "listing.submitted_for_review"} and ev.payload.get("by") != "staff":
             row = await db.fetch_one(conn, "SELECT account_id, title, public_code, status, "

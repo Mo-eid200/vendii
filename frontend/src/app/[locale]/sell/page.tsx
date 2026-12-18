@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Download, PencilLine, Rocket, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Check, ChevronDown, Download, House, PencilLine, Rocket, Trash2 } from "lucide-react";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
@@ -47,6 +47,7 @@ function SellPage() {
   const router = useRouter();
   const { session, ready } = useAuth();
   const { flag } = useSiteConfig();
+  const ws = useWorkspace();
 
   const [step, setStep] = useState(1);
   const [choice, setChoice] = useState<TypeChoice>(EMPTY_CHOICE);
@@ -63,6 +64,8 @@ function SellPage() {
   const [cover, setCover] = useState<string | null>(null);
   const [contact, setContact] = useState<Contact>({ chat: true, phone: false, whatsapp: true });
   const [screening, setScreening] = useState<ScreeningQuestion[]>([]);
+  // A person says whether they own it or broker it; a company listing carries the company's kind by itself.
+  const [sellerKind, setSellerKind] = useState<SellerKind | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,6 +127,7 @@ function SellPage() {
         });
       }
       setContact(l.contact_options);
+      setSellerKind(l.seller_role === "broker" ? "individual_broker" : l.seller_role === "owner" ? "owner" : null);
       if (l.screening) setScreening(l.screening.map((q) => ({ ...q, preferred: q.preferred ?? null })));
       const ready = l.media.filter((m) => m.status === "ready");
       setPhotos(ready.map((m) => ({ assetId: m.asset_id, previewUrl: m.urls.card_640 ?? m.urls.thumb_320 ?? Object.values(m.urls)[0] ?? "", status: "done" as const })));
@@ -143,6 +147,7 @@ function SellPage() {
     setStart(d.start === "choose" ? "form" : d.start); setStep(d.step); setChoice(d.choice); setTitle(d.title); setDescription(d.description);
     setSummary(d.summary); setPrice(d.price); setCurrency(d.currency); setSalaryPeriod(d.salaryPeriod);
     setAttrs(d.attrs); setLocation(d.location); setCover(d.cover); setContact(d.contact); setScreening(d.screening);
+    setSellerKind(d.sellerKind ?? null);
     setPin(d.pin); setSource(d.source); setDraftKey(d.draftKey); setListingId(d.listingId);
     if (d.photos.length) {
       setPhotos(d.photos.map((id) => ({ assetId: id, previewUrl: "", status: "done" as const })));
@@ -161,11 +166,11 @@ function SellPage() {
     if (!storeKey || !restored || start === "choose") return;
     const id = setTimeout(() => writeDraft(storeKey, {
       v: 1, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location, cover, contact,
-      screening, pin, source, draftKey, listingId, photos: photos.filter((p) => p.status === "done").map((p) => p.assetId),
+      screening, pin, source, draftKey, listingId, photos: photos.filter((p) => p.status === "done").map((p) => p.assetId), sellerKind,
     }), 400);
     return () => clearTimeout(id);
   }, [storeKey, restored, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location,
-      cover, contact, screening, pin, source, draftKey, listingId, photos]);
+      cover, contact, screening, pin, source, draftKey, listingId, photos, sellerKind]);
   const clearDraft = () => { if (storeKey) removeDraft(storeKey, draftKey); };
 
   const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
@@ -174,6 +179,7 @@ function SellPage() {
   const deal = resolveDeal(choice, category, flag("short_term_booking"));
   const tx = deal?.tx ?? null;
   const isJob = tx === "job";
+  const asPerson = !(ws.mode === "business" && ws.business);
   const period = isJob ? salaryPeriod : deal?.period ?? "once";
   const schema = useQuery({
     queryKey: ["schema", categoryId],
@@ -288,6 +294,7 @@ function SellPage() {
         // Only what this type's form has: answers left from another type (e.g. land zoning) are dropped.
         attributes: ui ? Object.fromEntries(Object.entries(attrs).filter(([k]) => ui.groups.some((g) => g.fields.some((f) => f.key === k)))) : attrs,
         contact_options: contact,
+        ...(asPerson && !isJob && sellerKind ? { seller_type: sellerKind } : {}),
         ...(isJob ? { screening: cleanScreening(screening) } : {}),
         ...(source && !listingId ? { source_url: source, import_attested: true } : {}),
       };
@@ -354,7 +361,11 @@ function SellPage() {
           } catch {
             query.paid = "0";
           }
-        } else query.promo = "later";
+        } else {
+          query.promo = "later";
+          // Kept on the listing too, so the pick is offered again after approval on any device.
+          await api(`/v1/listings/${id}/promote/pick`, { method: "PUT", body: { pick: promo } }).catch(() => null);
+        }
         try { sessionStorage.setItem(`vendii.promo.pick.${id}`, JSON.stringify(promo)); } catch { /* private mode */ }
       }
       return router.push({ pathname: "/sell/done", query });
@@ -581,6 +592,12 @@ function SellPage() {
                   <p className="mt-1 flex justify-between text-sm text-ink-faint"><span>{t("summaryHint")}</span><span className="tabular-nums">{summary.length}/160</span></p>
                 </div>
               </section>
+              {asPerson && !isJob && (
+                <section className="space-y-3">
+                  <h2 className="text-xl font-bold">{t("sellerKind.title")}</h2>
+                  <SellerKindChoice value={sellerKind} onChange={setSellerKind} />
+                </section>
+              )}
               <section className="space-y-3">
                 <h2 className="text-xl font-bold">{t("contact.title")}</h2>
                 <ContactChoice value={contact} onChange={setContact} />
@@ -687,6 +704,37 @@ function SellPage() {
   );
 }
 
+type SellerKind = "owner" | "individual_broker";
+
+/** Owner or broker: buyers can filter on it, so a person says which one they are for this listing. */
+function SellerKindChoice({ value, onChange }: { value: SellerKind | null; onChange(v: SellerKind): void }) {
+  const t = useTranslations("sell.sellerKind");
+  const opts: { key: SellerKind; icon: React.ReactNode }[] = [
+    { key: "owner", icon: <House size={17} /> },
+    { key: "individual_broker", icon: <BriefcaseBusiness size={17} /> },
+  ];
+  return (
+    <div className="space-y-2">
+      <div role="radiogroup" aria-label={t("title")} className="grid gap-2 sm:grid-cols-2">
+        {opts.map(({ key, icon }) => {
+          const on = value === key;
+          return (
+            <button key={key} type="button" role="radio" aria-checked={on} onClick={() => onChange(key)}
+                    className={`flex items-center gap-3 rounded-[var(--radius-control)] border p-3.5 text-start transition ${on ? "border-cobalt bg-cobalt-tint/50" : "border-line-strong hover:border-cobalt/50"}`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${on ? "bg-cobalt text-on-cobalt" : "bg-canvas text-ink-soft"}`}>{icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{t(`${key}.title`)}</span>
+                <span className="block text-[13px] text-ink-soft">{t(`${key}.body`)}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {!value && <p className="text-[13px] text-ink-faint">{t("hint")}</p>}
+    </div>
+  );
+}
+
 /** Who the listing will be published as: the person, or the business chosen in the dashboard. */
 function PublishingAs() {
   const t = useTranslations("sell");
@@ -709,7 +757,7 @@ interface SellDraft {
   v: 1; start: "choose" | "import" | "form"; step: number; choice: TypeChoice; title: string; description: string; summary: string;
   price: string; currency: string; salaryPeriod: SalaryPeriod; attrs: Record<string, unknown>; location: Location | null;
   cover: string | null; contact: Contact; screening: ScreeningQuestion[]; pin: PinValue; source: string | null;
-  draftKey: string; listingId: string | null; photos: string[];
+  draftKey: string; listingId: string | null; photos: string[]; sellerKind?: SellerKind | null;
 }
 
 const DRAFT_TTL_MS = 14 * 24 * 3600 * 1000;

@@ -117,7 +117,13 @@
     "mapFailed": "Impossibile caricare la mappa. L'elenco mostra comunque tutti i risultati.",
     "close": "Chiudi",
     "verifiedOnly": "Solo verificati",
-    "verifiedOnlyHint": "Immobili di cui il nostro team ha controllato i documenti"
+    "verifiedOnlyHint": "Immobili di cui il nostro team ha controllato i documenti",
+    "seller": {
+      "title": "Offerto da",
+      "owner": "Proprietario",
+      "broker": "Intermediario",
+      "company": "Azienda"
+    }
   },
   "trust": {
     "level": {
@@ -338,7 +344,8 @@
       "feeds": "Importazione annunci",
       "projects": "Progetti",
       "rentals": "Affitti",
-      "mediation": "Mediazione"
+      "mediation": "Mediazione",
+      "performance": "Rendimento del team"
     },
     "mode": {
       "label": "Account",
@@ -452,7 +459,25 @@
     "mediation_expired": "La tua richiesta di mediazione per “{title}” è scaduta",
     "mediation_message": "Nuovo messaggio nella mediazione per “{title}”",
     "mediation_stage": "La mediazione per “{title}” è passata al passaggio successivo",
-    "mediation_assigned": "Ti è stata assegnata la pratica di mediazione {code}"
+    "mediation_assigned": "Ti è stata assegnata la pratica di mediazione {code}",
+    "listing_approved": "Il tuo annuncio “{title}” è online",
+    "listing_approved_promo": "“{title}” è online: completa la promozione che hai scelto",
+    "new_message": "Nuovo messaggio",
+    "offer_received": "Hai ricevuto un'offerta",
+    "saved_search_match": "Nuovo risultato per “{saved_search}”",
+    "listing_rejected": "Il tuo annuncio “{title}” non è stato approvato: {reason}",
+    "listing_taken_down": "Il tuo annuncio “{title}” è stato rimosso: {reason}",
+    "confirm_needed": "Conferma il prezzo concordato dai tuoi agenti ({amount} {currency})",
+    "assistant_handoff": "{agent} ha bisogno di te in una conversazione",
+    "agents_paused": "Assistenti in pausa: riprendi tu la conversazione",
+    "agent_session_done": "Il tuo assistente ha ottenuto risposte ({answered} di {total})",
+    "questions_waiting": "{count} domande ti aspettano",
+    "negotiation": {
+      "agreed": "Accordo raggiunto",
+      "declined": "Un prezzo è stato rifiutato",
+      "escalated": "Una trattativa ha bisogno di te",
+      "closed": "Una trattativa si è chiusa"
+    }
   },
   "billing": {
     "title": "Piano e consumi",
@@ -793,7 +818,10 @@
       "whatsapp": {
         "title": "WhatsApp",
         "body": "Ti scrivono direttamente"
-      }
+      },
+      "companyNumber": "Gli acquirenti contattano l'azienda al",
+      "companyVerifyFirst": "Aggiungi prima il numero dell'azienda. Tutti gli annunci aziendali lo usano.",
+      "companyAskManager": "Chiamate e WhatsApp usano il numero dell'azienda, che non è ancora impostato. Chiedi al titolare o a un amministratore di aggiungerlo, oppure usa solo la chat di VENDII."
     },
     "need": {
       "photo": "Aggiungi almeno una foto",
@@ -837,7 +865,19 @@
     },
     "editTitle": "Modifica annuncio",
     "editFailed": "Non siamo riusciti ad aprire questo annuncio. Potrebbe essere stato eliminato o appartenere a un altro account.",
-    "editBack": "Torna ai miei annunci"
+    "editBack": "Torna ai miei annunci",
+    "sellerKind": {
+      "title": "Tu sei",
+      "hint": "Gli acquirenti possono filtrare per proprietario o intermediario: scegli quello giusto per questo annuncio.",
+      "owner": {
+        "title": "Il proprietario",
+        "body": "È tuo, senza intermediari."
+      },
+      "individual_broker": {
+        "title": "Un intermediario",
+        "body": "Lo vendi o lo affitti per conto di qualcun altro."
+      }
+    }
   },
   "period": {
     "once": "",
@@ -897,7 +937,8 @@
       "verified": "Verificato",
       "notVerified": "Non verificato",
       "pending": "Non ancora",
-      "members": "{n, plural, one {# membro} other {# membri}}"
+      "members": "{n, plural, one {# membro} other {# membri}}",
+      "phone": "Telefono aziendale"
     },
     "detailsTitle": "Dati aziendali",
     "detailsIntro": "Mostrati nella pagina aziendale e usati per verifica e fatture.",
@@ -956,7 +997,78 @@
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
     "logoRequired": "Aggiungi il logo aziendale",
-    "logoFailed": "Caricamento non riuscito. Prova un'altra immagine."
+    "logoFailed": "Caricamento non riuscito. Prova un'altra immagine.",
+    "performanceLink": "Rendimento del team",
+    "companyPhone": {
+      "title": "Numero di telefono dell'azienda",
+      "intro": "Gli acquirenti chiamano e scrivono su WhatsApp a questo numero per ogni annuncio dell'azienda, chiunque del team l'abbia pubblicato. Lo verifichiamo con un codice di 6 cifre su WhatsApp.",
+      "send": "Invia codice",
+      "sentTo": "Inserisci il codice inviato su WhatsApp al {phone}.",
+      "verify": "Verifica",
+      "otherNumber": "Usa un altro numero",
+      "useMine": "Usa il mio numero",
+      "mineHint": "Oppure usa il tuo numero verificato per l'azienda.",
+      "cancel": "Annulla",
+      "verified": "Verificato",
+      "doneTitle": "Telefono aziendale",
+      "usedOnAll": "mostrato su tutti gli annunci dell'azienda",
+      "change": "Modifica",
+      "remove": "Rimuovi",
+      "removeConfirm": "Rimuovere il numero dell'azienda? Gli acquirenti potranno solo scriverti su VENDII finché non ne aggiungi uno nuovo.",
+      "missingTitle": "Nessun numero aziendale",
+      "askManager": "Chiedi al titolare o a un amministratore di aggiungere il numero in Azienda.",
+      "badPhone": "Non sembra un numero di telefono.",
+      "wait": "Attendi un momento prima di chiedere un altro codice.",
+      "whatsappOff": "I codici su WhatsApp non sono disponibili ora. Usa il tuo numero verificato.",
+      "notSent": "Non siamo riusciti a inviare il codice. Riprova tra un minuto.",
+      "wrongCode": "Il codice non è corretto.",
+      "expired": "Il codice è scaduto. Chiedine uno nuovo.",
+      "mineUnverified": "Verifica prima il tuo numero in Verifica.",
+      "network": "Qualcosa è andato storto. Controlla la connessione e riprova."
+    },
+    "performance": {
+      "title": "Rendimento del team",
+      "intro": "Cosa ha pubblicato ogni collega, cosa è attivo, cosa è stato venduto o affittato e come hanno risposto gli acquirenti.",
+      "introOwn": "Cosa hai pubblicato, cosa è attivo, cosa è stato venduto o affittato e come hanno risposto gli acquirenti.",
+      "period": "Periodo",
+      "periods": {
+        "7d": "7 giorni",
+        "30d": "30 giorni",
+        "90d": "90 giorni",
+        "365d": "12 mesi"
+      },
+      "loadFailed": "Non siamo riusciti a caricare i dati. Riprova tra poco.",
+      "emptyTitle": "Ancora nessun annuncio",
+      "emptyBody": "Quando il team pubblica annunci per l'azienda, qui compaiono i numeri di ognuno.",
+      "post": "Pubblica un annuncio",
+      "howCounted": "Ogni annuncio conta per il collega che lo segue: quello assegnato da un manager, altrimenti chi l'ha pubblicato. Vendite e affitti contano nel periodo in cui sono stati segnati.",
+      "metrics": {
+        "posted": "Pubblicati",
+        "live": "Attivi",
+        "closed": "Venduti o affittati",
+        "views": "Visite",
+        "messages": "Messaggi",
+        "calls": "Chiamate"
+      },
+      "unnamed": "Collega",
+      "leftTeam": "Ha lasciato il team",
+      "waiting": "{review} in revisione · {drafts} bozze · {stopped} fermi",
+      "states": {
+        "live": "Attivi",
+        "closed": "Venduti o affittati",
+        "open": "Non attivi"
+      },
+      "none": {
+        "live": "Nessun annuncio attivo.",
+        "closed": "Ancora nulla venduto o affittato.",
+        "open": "Nulla in attesa."
+      },
+      "badAssignee": "Scegli qualcuno che è ancora nel team.",
+      "untitled": "Senza titolo",
+      "closedOn": "chiuso il {date}",
+      "handOver": "Passa a",
+      "pickColleague": "Scegli un collega"
+    }
   },
   "listing": {
     "apply": "Candidati ora",
