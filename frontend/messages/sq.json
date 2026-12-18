@@ -3520,7 +3520,11 @@
       "record": "Regjistro tarifën",
       "receipt": "Numri i faturës",
       "waiveReason": "Pse falet",
-      "save": "Ruaj tarifën"
+      "save": "Ruaj tarifën",
+      "percent": "{percent} e {kind, select, rent {qirasë mujore} other {çmimit}}",
+      "floor": "të paktën {amount}",
+      "cap": "jo më shumë se {amount}",
+      "percentHint": "Këtu llogaritet mbi çmimin e shpallur. Tarifa llogaritet mbi çmimin për të cilin bien dakord të dyja palët."
     },
     "agreed": {
       "label": "Çmimi i rënë dakord",
@@ -3624,7 +3628,8 @@
       "agreed": "U regjistrua çmimi i rënë dakord: {amount}",
       "document": "Dokument i ri nga {side, select, client {blerësi ose qiramarrësi} listing {pala shitëse} other {ndërmjetësi}}: “{label}”",
       "document_removed": "“{label}” u hoq",
-      "unknown": "Përditësim"
+      "unknown": "Përditësim",
+      "fee_changed": "Tarifa u përditësua në {amount}, mbi çmimin e rënë dakord"
     },
     "errors": {
       "not_open": "Ky rast është mbyllur.",

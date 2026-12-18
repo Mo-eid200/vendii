@@ -883,6 +883,8 @@ export type MediationStage = "intake" | "documents" | "terms" | "contract" | "ha
 export type MediationSide = "client" | "listing" | "staff";
 export interface MediationFee {
   amount: number; currency: string; paid_by: "buyer" | "seller" | "split"; note?: string | null;
+  /** A percentage of the price (2.5 = 2.5%), with its optional floor and cap in minor units; null for a fixed fee. */
+  percent?: number | null; min?: number | null; max?: number | null;
 }
 export interface MediationQuote {
   available: boolean; kind: "sale" | "rent" | null; fee: MediationFee | null; response_days: number;

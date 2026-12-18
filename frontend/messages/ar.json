@@ -3654,7 +3654,11 @@
       "record": "تسجيل الرسوم",
       "receipt": "رقم الإيصال",
       "waiveReason": "سبب الإعفاء",
-      "save": "حفظ الرسوم"
+      "save": "حفظ الرسوم",
+      "percent": "{percent} من {kind, select, rent {الإيجار الشهري} other {السعر}}",
+      "floor": "بحد أدنى {amount}",
+      "cap": "بحد أقصى {amount}",
+      "percentHint": "المبلغ هنا محسوب على السعر المعلن، وتُحسب الرسوم على السعر الذي يتفق عليه الطرفان."
     },
     "agreed": {
       "label": "السعر المتفق عليه",
@@ -3758,7 +3762,8 @@
       "agreed": "سُجّل السعر المتفق عليه: {amount}",
       "document": "شارك {side, select, client {المشتري أو المستأجر} listing {طرف البائع} other {الوسيط}} «{label}»",
       "document_removed": "حُذف «{label}»",
-      "unknown": "تحديث"
+      "unknown": "تحديث",
+      "fee_changed": "حُدّثت الرسوم إلى {amount} على السعر المتفق عليه"
     },
     "errors": {
       "not_open": "هذه الحالة مغلقة.",

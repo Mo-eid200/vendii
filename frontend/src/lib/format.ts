@@ -36,6 +36,11 @@ export function pick(label: I18nLabel | null | undefined, locale: string): strin
   return label[locale] ?? label.en ?? Object.values(label)[0] ?? "";
 }
 
+/** A percentage as a person reads it: 2.5 → "2.5%" ("2,5 %" in Italian, Arabic digits in Arabic). */
+export function formatPercent(value: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), { style: "percent", maximumFractionDigits: 2 }).format(value / 100);
+}
+
 export function intlLocale(locale: string): string {
   return { sq: "sq-AL", en: "en-GB", it: "it-IT", ar: "ar" }[locale] ?? locale;
 }
