@@ -39,6 +39,27 @@ async def checkout(listing_id: uuid.UUID, body: OrderIn, ctx: UserCtx, settings:
     return await service.checkout(settings, ctx, listing_id, [i.model_dump() for i in body.items], ctx.actor.locale)
 
 
+class PromoPick(BaseModel):
+    """What the seller picked on the posting page, kept while the listing waits for review."""
+    tier: str | None = Field(default=None, max_length=40)
+    tierDur: str = Field(default="7d", max_length=6)
+    ribbons: dict[str, str] = Field(default_factory=dict, max_length=4)
+    flashOn: bool = False
+    flashDur: str = Field(default="3d", max_length=6)
+    flashPrice: str = Field(default="", max_length=20)
+    social: str | None = Field(default=None, max_length=40)
+    socialDur: str = Field(default="7d", max_length=6)
+
+
+class PickIn(BaseModel):
+    pick: PromoPick | None = None   # None clears it
+
+
+@router.put("/v1/listings/{listing_id}/promote/pick")
+async def save_pick(listing_id: uuid.UUID, body: PickIn, ctx: UserCtx) -> dict[str, Any]:
+    return await service.save_pick(ctx, listing_id, body.pick.model_dump() if body.pick else None)
+
+
 class SectorQuoteIn(OrderIn):
     sector: str = Field(max_length=40)
     price_amount: int | None = Field(default=None, ge=0)

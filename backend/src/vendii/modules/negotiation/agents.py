@@ -281,7 +281,7 @@ async def hunt_matched(settings: Settings, hunt_id: uuid.UUID, listing_id: uuid.
 async def hunt_scan(settings: Settings, hunt_id: uuid.UUID) -> list[str]:
     """When a hunt starts, look at what is already listed (best matches first) and open up to its limit."""
     from vendii.modules.catalog.service import filterable_attributes
-    from vendii.modules.search.query import SearchQuery, build, parse_attr_params
+    from vendii.modules.search.query import SearchQuery, build, parse_attr_params, seller_param
 
     async with db.engine().begin() as conn:
         row = await db.fetch_one(conn, "SELECT h.max_open, h.account_id, s.structured_query AS p FROM negotiation.hunts h "
@@ -293,7 +293,7 @@ async def hunt_scan(settings: Settings, hunt_id: uuid.UUID) -> list[str]:
         ranges, options, flags = parse_attr_params(p)
         q = SearchQuery(country=p.get("country", "AL"), q=p.get("q"), sector=p.get("sector"), category_path=p.get("category"),
                         transaction_type=p.get("tx"), location_path=p.get("location"), ranges=ranges, options=options,
-                        flags=flags, limit=row["max_open"] * 4)
+                        flags=flags, seller=seller_param(p.get("seller")), limit=row["max_open"] * 4)
         built = build(q, await filterable_attributes(conn))
         found = await db.fetch_all(conn, built.sql, built.params)
     out = []

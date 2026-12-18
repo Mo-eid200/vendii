@@ -41,6 +41,21 @@ async def _owned_listing(conn: AsyncConnection, ctx: RequestContext, listing_id:
     return row
 
 
+async def save_pick(ctx: RequestContext, listing_id: uuid.UUID, pick: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep the promotion picked while posting, so it can be bought once the listing is live (after a review)."""
+    account_id = ctx.actor.require_account()
+    if pick is not None and any(len(k) > 40 or len(v) > 6 for k, v in pick.get("ribbons", {}).items()):
+        raise ValidationFailed("unknown ribbon", code="bad_pick")
+    async with db.transaction(ctx) as conn:
+        n = await db.execute(
+            conn, "UPDATE listing.listings SET promotion_pick = CAST(:p AS jsonb) WHERE id = :id AND account_id = :a "
+                  "AND deleted_at IS NULL AND status NOT IN ('archived','sold','rented')",
+            {"p": json.dumps(pick) if pick is not None else None, "id": listing_id, "a": account_id})
+    if not n:
+        raise NotFound("listing not found")
+    return {"listing_id": listing_id, "pick": pick}
+
+
 async def _load(conn: AsyncConnection, country: str) -> tuple[dict[str, pricing.Product], list[pricing.Price],
                                                               dict[str, int], list[dict[str, Any]], list[dict[str, Any]]]:
     prows = await db.fetch_all(conn, "SELECT * FROM ads.products WHERE is_active ORDER BY sort_order")
@@ -99,7 +114,9 @@ async def catalog(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
             {"id": listing_id})
         # The listing's own search card, so the page can preview it with the options the seller picks.
         card = await db.fetch_val(conn, "SELECT card FROM search.listing_documents WHERE listing_id = :id", {"id": listing_id})
+        pick = await db.fetch_val(conn, "SELECT promotion_pick FROM listing.listings WHERE id = :id", {"id": listing_id})
     return {
+        "pick": pick,   # picked while posting (the listing waited for review); the page starts from it
         "payments_open": await _payments_open(ctx),
         "listing": {"id": listing["id"], "code": listing["public_code"], "title": listing["title"],
                     "price_amount": listing["price_amount"], "price_currency": listing["price_currency"]},
@@ -182,6 +199,9 @@ async def checkout(settings: Settings, ctx: RequestContext, listing_id: uuid.UUI
                                    "VALUES (:o, :p, :d, :h, :a, CAST(:opt AS jsonb))",
                              {"o": order["id"], "p": ln.product_key, "d": ln.duration_key, "h": ln.hours, "a": ln.amount,
                               "opt": json.dumps(ln.options)})
+        # The saved pick has become an order: the approval reminder and the page stop offering it again.
+        await db.execute(conn, "UPDATE listing.listings SET promotion_pick = NULL WHERE id = :id AND promotion_pick IS NOT NULL",
+                         {"id": listing_id})
         await emit(conn, ctx, event_type="promotion.order_created", aggregate_type="ad_order", aggregate_id=order["id"],
                    payload={"listing_id": str(listing_id), "total": q.total, "currency": q.currency})
         if q.total == 0:  # fully discounted or free campaign

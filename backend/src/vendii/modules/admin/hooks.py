@@ -387,10 +387,15 @@ async def _listing_status(conn: AsyncConnection, ctx: RequestContext, row: Row, 
     if notify_key:
         from vendii.modules.notify.service import notify
 
+        # A promotion picked while the listing waited is still saved: the approval opens it, ready to buy.
+        link = f"/l/{row['public_code']}" if to == "active" else f"/account/listings?open={row['id']}"
+        if to == "active" and notify_key == "listing_approved" and await db.fetch_val(
+                conn, "SELECT promotion_pick IS NOT NULL FROM listing.listings WHERE id = :id", {"id": row["id"]}):
+            notify_key, link = "listing_approved_promo", f"/account/listings/{row['id']}/promote"
         await notify(conn, account_id=row["account_id"], kind=notify_key, title_key=f"notify.{notify_key}",
                      params={"title": row["title"], "reason": reason},
                      # A listing that is no longer public opens where its owner can fix it, not on a missing page.
-                     link=f"/l/{row['public_code']}" if to == "active" else f"/account/listings?open={row['id']}")
+                     link=link)
     return to
 
 

@@ -133,6 +133,38 @@ async def _eur(conn: AsyncConnection, amount: int | None, currency: str | None) 
     return int(amount * rate) if rate else None
 
 
+def seller_role(seller_type: str | None) -> str | None:
+    """Same groups as the SQL function listing.seller_role (search filter)."""
+    if seller_type is None:
+        return None
+    if seller_type in {"owner", "private"}:
+        return "owner"
+    if seller_type in {"individual_broker", "licensed_agent"}:
+        return "broker"
+    return "company"
+
+
+PERSON_SELLER_TYPES = {"owner": "owner", "private": "owner", "individual_broker": "individual_broker",
+                       "licensed_agent": "licensed_agent"}
+
+
+async def listing_seller_type(conn: AsyncConnection, account_id: uuid.UUID, requested: str | None, *,
+                              managed: bool = False) -> str:
+    """Who is offering it, as buyers filter it: a company's listing carries the company's kind (never 'owner'),
+    a person is the owner or a broker (what they picked, else what their profile says)."""
+    acc = await db.fetch_one(
+        conn, "SELECT a.kind, a.seller_type, o.kind AS org_kind FROM identity.accounts a "
+              "LEFT JOIN identity.organizations o ON o.id = a.organization_id WHERE a.id = :a", {"a": account_id})
+    if acc is not None and acc["kind"] == "organization":
+        return str(await db.fetch_val(conn, "SELECT listing.org_listing_seller_type(:k)", {"k": acc["org_kind"] or "business"}))
+    if requested is None:
+        return "individual_broker" if managed or (acc and acc["seller_type"] == "broker") else "owner"
+    if requested not in PERSON_SELLER_TYPES:
+        raise ValidationFailed("pick owner or broker", code="bad_seller_type",
+                               details={"fields": [{"field": "seller_type", "code": "bad_seller_type"}]})
+    return PERSON_SELLER_TYPES[requested]
+
+
 async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate) -> s.ListingOut:
     actor_account = ctx.actor.require_account()
     listing_id = uuid7()
@@ -157,6 +189,7 @@ async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate)
             country = await db.fetch_val(conn, "SELECT country_code FROM geo.locations WHERE id = :l AND is_active",
                                          {"l": body.location.location_id}) or country
         await ensure_available(conn, body.category_id, country)
+        seller_type = await listing_seller_type(conn, owner, body.seller_type, managed=managed_by is not None)
         price_amount = body.price.amount
         await db.execute(
             conn,
@@ -169,7 +202,7 @@ async def create(settings: Settings, ctx: RequestContext, body: s.ListingCreate)
             VALUES (:id, :acc, :mgr, :uid, :st, :sector, :cat, :tx, :sv, :cc, :title, :desc, :summary, :loc,
                     :pa, :pc, :pp, :pn, :dep, :eur, CAST(:attrs AS jsonb), CAST(:contact AS jsonb), CAST(:screen AS jsonb))
             """,
-            {"id": listing_id, "acc": owner, "mgr": managed_by, "uid": ctx.actor.user_id, "st": body.seller_type,
+            {"id": listing_id, "acc": owner, "mgr": managed_by, "uid": ctx.actor.user_id, "st": seller_type,
              "sector": cat["sector_key"], "cat": body.category_id, "tx": body.transaction_type,
              "sv": schema["version"], "cc": country, "title": body.title.strip(), "desc": body.description.strip(),
              "summary": " ".join(body.summary.split()), "loc": body.original_locale, "pa": price_amount,
@@ -222,6 +255,9 @@ async def update(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID,
             sets["contact_options"] = db.jsonb(patch.contact_options.model_dump())
         if patch.screening is not None:
             sets["screening"] = db.jsonb(_screening(cur["sector_key"], patch.screening))
+        if patch.seller_type is not None:
+            sets["seller_type"] = await listing_seller_type(conn, cur["account_id"], patch.seller_type,
+                                                            managed=cur.get("managed_by_account_id") is not None)
         if patch.price is not None:
             p = patch.price
             sets.update(price_amount=p.amount, price_currency=p.currency if p.amount is not None else None,
@@ -355,7 +391,9 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         from vendii.modules.listing.lifetime import lifetime_days
 
         days = await lifetime_days(conn, cur["account_id"], cur["sector_key"], settings.listing_expiry_days)
-        expiry = datetime.now(UTC) + timedelta(days=days)
+        # A listing held for review starts its full run the day staff approve it (see admin hooks), so the
+        # waiting does not eat into the days the owner gets.
+        expiry = datetime.now(UTC) + timedelta(days=days) if target == "active" else None
         await db.execute(
             conn,
             "UPDATE listing.listings SET status = :st, status_reason = :why, schema_version = :sv, "
@@ -376,8 +414,9 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         if notify_owner:
             from vendii.modules.notify.service import notify
 
-            days = await db.fetch_val(conn, "SELECT GREATEST(1, ceil(EXTRACT(EPOCH FROM expires_at - now()) / 86400))::int "
-                                            "FROM listing.listings WHERE id = :id", {"id": listing_id})
+            if target == "active":
+                days = await db.fetch_val(conn, "SELECT GREATEST(1, ceil(EXTRACT(EPOCH FROM expires_at - now()) / 86400))::int "
+                                                "FROM listing.listings WHERE id = :id", {"id": listing_id})
             kind = "listing_published" if target == "active" else "listing_in_review"
             await notify(conn, account_id=cur["account_id"], kind=kind, title_key=f"notify.{kind}",
                          params={"title": cur["title"], "days": days or 30},
@@ -540,6 +579,10 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
 
     co = row["contact_options"] or {}
     hint = await phone_hint(conn, row["account_id"]) if co.get("phone") or co.get("whatsapp") else None
+    if not is_owner and hint is None:
+        # No number anyone can reach (none verified, or the seller hides it): only chat is offered, so buyers never
+        # press a call or WhatsApp button that answers "no number".
+        co = {**co, "phone": False, "whatsapp": False}
 
     promo = await db.fetch_val(conn, PROMO_JSON_SQL, {"id": row["id"]})
     original_photos = not await db.fetch_val(
@@ -592,7 +635,8 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
                 "urls": {k: public_url(settings, v) for k, v in m["variants"].items()}} for m in media],
         seller={k: v for k, v in (seller or {}).items() if k != "created_at"} | (
             {"member_since": seller["created_at"].date().isoformat()} if seller else {}),
-        contact_options=row["contact_options"], phone_hint=hint, quality_score=row["quality_score"],
+        seller_type=row.get("seller_type"), seller_role=seller_role(row.get("seller_type")),
+        contact_options=co, phone_hint=hint, quality_score=row["quality_score"],
         published_at=row["published_at"], expires_at=row["expires_at"], created_at=row["created_at"],
         updated_at=row["updated_at"], is_owner=is_owner, stats=stats, views=int(views or 0), promo=dict(promo or {}),
         listing_badges=badges,

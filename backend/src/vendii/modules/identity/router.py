@@ -320,6 +320,27 @@ async def business_email_confirm(body: business.EmailConfirmIn, ctx: UserCtx, se
     return await business.confirm_email_code(settings, ctx, body)
 
 
+@router.post("/v1/business/phone/request", status_code=202,
+             dependencies=[limit("biz_phone_request", per_ip=20, window_s=3600, per_user=10)])
+async def business_phone_request(body: business.PhoneRequestIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await business.request_phone_code(settings, ctx, body)
+
+
+@router.post("/v1/business/phone/confirm", dependencies=[limit("biz_phone_confirm", per_ip=30, window_s=600)])
+async def business_phone_confirm(body: business.PhoneConfirmIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await business.confirm_phone_code(settings, ctx, body)
+
+
+@router.post("/v1/business/phone/use-mine")
+async def business_phone_use_mine(ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await business.use_my_phone(settings, ctx)
+
+
+@router.delete("/v1/business/phone")
+async def business_phone_remove(ctx: UserCtx) -> dict[str, object]:
+    return await business.remove_phone(ctx)
+
+
 @router.get("/v1/business/members")
 async def business_members(ctx: UserCtx) -> dict[str, object]:
     return {"items": await business.members(ctx)}

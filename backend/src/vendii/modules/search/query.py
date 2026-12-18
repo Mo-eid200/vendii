@@ -19,6 +19,7 @@ from typing import Any, Literal
 from vendii.core.errors import ValidationFailed
 
 Sort = Literal["relevance", "newest", "price_asc", "price_desc", "distance"]
+SELLER_ROLES = ("owner", "broker", "company")
 MAX_PAGE_SIZE = 60
 MAX_OFFSET = 2400          # deepest row reachable by offset (100 pages of 24)
 
@@ -51,6 +52,7 @@ class SearchQuery:
     page: int | None = None               # numbered pages (1-based); ignores keyset and uses an offset
     only_listing_id: str | None = None    # saved-search matcher
     verified: bool = False                # only listings staff verified (real estate)
+    seller: tuple[str, ...] = ()          # owner / broker / company: who is offering it
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,11 @@ def decode_cursor(cursor: str) -> list[Any]:
     return value
 
 
+def seller_param(raw: str | None) -> tuple[str, ...]:
+    """'owner,broker' → ('owner', 'broker'); build() rejects anything else."""
+    return tuple(x.strip().lower() for x in (raw or "").split(",") if x.strip())[:3]
+
+
 def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if not 1 <= query.limit <= MAX_PAGE_SIZE:
         raise ValidationFailed(f"limit must be 1..{MAX_PAGE_SIZE}", code="bad_filter")
@@ -112,6 +119,13 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if query.verified:
         where.append("EXISTS (SELECT 1 FROM listing.verifications lv WHERE lv.listing_id = d.listing_id "
                      "AND lv.status = 'verified' AND lv.expires_at > now())")
+    if query.seller:
+        roles = tuple(r for r in dict.fromkeys(query.seller) if r in SELLER_ROLES)
+        if roles != tuple(dict.fromkeys(query.seller)):
+            raise ValidationFailed("seller must be owner, broker or company", code="bad_filter", details={"field": "seller"})
+        if len(roles) < len(SELLER_ROLES):
+            where.append("d.seller_role = ANY(:seller_roles)")
+            p["seller_roles"] = list(roles)
     if query.sector:
         where.append("d.sector_key = :sector")
         p["sector"] = query.sector

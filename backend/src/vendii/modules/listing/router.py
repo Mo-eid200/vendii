@@ -318,6 +318,17 @@ async def team_hide(user_id: uuid.UUID, ctx: UserCtx) -> None:
     await agency.hide_member(ctx, user_id)
 
 
+@router.get("/v1/business/performance")
+async def team_performance(ctx: UserCtx, period: Literal["7d", "30d", "90d", "365d"] = "30d") -> dict[str, Any]:
+    return await agency.team_performance(ctx, period)
+
+
+@router.get("/v1/business/performance/{user_id}/listings")
+async def member_listings(user_id: uuid.UUID, ctx: UserCtx, state: Literal["live", "closed", "open"] | None = None,
+                          limit: Annotated[int, Query(ge=1, le=200)] = 100) -> dict[str, Any]:
+    return {"items": await agency.member_listings(ctx, user_id, state, limit)}
+
+
 @router.put("/v1/listings/{listing_id}/agent")
 async def listing_agent(listing_id: uuid.UUID, body: agency.AgentIn, ctx: UserCtx) -> dict[str, Any]:
     return await agency.set_listing_agent(ctx, listing_id, body)

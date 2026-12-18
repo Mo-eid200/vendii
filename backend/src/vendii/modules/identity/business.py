@@ -16,13 +16,22 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from urllib.parse import urlparse
 
+import httpx
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from vendii.config import Settings
 from vendii.core import db, security
 from vendii.core.context import RequestContext
-from vendii.core.errors import Conflict, Forbidden, NotFound, RateLimited, ValidationFailed
+from vendii.core.errors import (
+    Conflict,
+    Forbidden,
+    NotAvailable,
+    NotFound,
+    RateLimited,
+    UpstreamFailed,
+    ValidationFailed,
+)
 from vendii.core.ids import uuid7
 from vendii.core.outbox import audit, emit
 from vendii.core.redis import rate_limit
@@ -83,6 +92,15 @@ class EmailConfirmIn(BaseModel):
     code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 
+class PhoneRequestIn(BaseModel):
+    phone: str = Field(min_length=6, max_length=40)
+
+
+class PhoneConfirmIn(BaseModel):
+    challenge_id: uuid.UUID
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class MemberIn(BaseModel):
     email: str = Field(min_length=5, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     role: Role = "agent"
@@ -135,7 +153,9 @@ async def _org_of(conn: AsyncConnection, ctx: RequestContext, *, manage: bool = 
         "SELECT a.id AS account_id, a.handle, a.display_name, a.avatar_media_id, o.*, m.role AS my_role, "
         "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_256' "
         " UNION ALL SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_96' "
-        " LIMIT 1) AS logo_key "
+        " LIMIT 1) AS logo_key, "
+        "(SELECT c.value FROM identity.contact_channels c WHERE c.account_id = a.id AND c.kind = 'phone' "
+        " AND c.verified_at IS NOT NULL) AS contact_phone, a.show_phone "
         "FROM identity.accounts a JOIN identity.organizations o ON o.id = a.organization_id "
         "JOIN identity.organization_members m ON m.organization_id = o.id AND m.user_id = :u AND m.removed_at IS NULL "
         "WHERE a.id = :a AND a.kind = 'organization'",
@@ -159,6 +179,9 @@ def _out(row: dict[str, Any], members: int | None = None) -> dict[str, Any]:
         "domain_verified": row.get("domain_verified_at") is not None, "domain_verified_at": row.get("domain_verified_at"),
         "verified": row["verified_at"] is not None, "status": row["status"], "my_role": row["my_role"],
         "members": members, "logo_key": row.get("logo_key"), "has_logo": row.get("avatar_media_id") is not None,
+        # The number buyers call or message on the company's listings (verified), and whether it is shown at all.
+        "contact_phone": row.get("contact_phone"), "phone_verified": row.get("contact_phone") is not None,
+        "show_phone": row.get("show_phone", True),
     }
 
 
@@ -339,6 +362,114 @@ async def confirm_email_code(settings: Settings, ctx: RequestContext, body: Emai
                        aggregate_id=row["account_id"], payload={"domain": domain})
     if failure:
         raise failure
+    return await get_business(ctx)
+
+
+# --- company phone: the number buyers call or WhatsApp on the company's listings --------------------------------
+
+async def _save_company_phone(conn: AsyncConnection, ctx: RequestContext, settings: Settings, row: dict[str, Any],
+                              phone: str, how: str) -> None:
+    """One verified number for calls and WhatsApp, replacing any earlier one."""
+    value_hash = security.hmac_id(settings.trust_hmac_key.get_secret_value(), phone)
+    for kind in ("phone", "whatsapp"):
+        await db.execute(
+            conn,
+            "INSERT INTO identity.contact_channels (account_id, kind, value, value_hash, verified_at, is_public) "
+            "VALUES (:a, :k, :v, :h, now(), false) ON CONFLICT (account_id, kind) DO UPDATE SET value = EXCLUDED.value, "
+            "value_hash = EXCLUDED.value_hash, verified_at = now(), created_at = now()",
+            {"a": row["account_id"], "k": kind, "v": phone, "h": value_hash})
+    await db.execute(conn, "INSERT INTO identity.verifications (account_id, kind, status, method, decided_at, evidence) "
+                           "VALUES (:a, 'phone', 'verified', 'otp', now(), CAST(:ev AS jsonb))",
+                     {"a": row["account_id"], "ev": json.dumps({"how": how})})
+    await db.execute(conn, "INSERT INTO trust.signals (subject_type, subject_id, signal_key, polarity, source) "
+                           "VALUES ('account', :a, 'phone_verified', 'positive', 'system')", {"a": row["account_id"]})
+    await audit(conn, ctx, action="organization.phone_set", target_type="organization", target_id=row["id"],
+                before={"phone": row.get("contact_phone")}, after={"phone": phone, "how": how})
+
+
+async def request_phone_code(settings: Settings, ctx: RequestContext, body: PhoneRequestIn) -> dict[str, Any]:
+    """Send a WhatsApp code to the number the company wants buyers to use."""
+    from vendii.modules.identity.service import normalize_for
+
+    phone = await normalize_for(ctx, body.phone)
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx, manage=True)
+    if not channels.whatsapp_ready(settings):
+        raise NotAvailable("codes by WhatsApp aren't available yet; use your own verified number instead",
+                           code="whatsapp_unavailable")
+    await rate_limit(f"bizphone:org:{row['id']}", limit=6, window_s=3600)
+    await rate_limit(f"otp:dest:{security.hmac_id(settings.trust_hmac_key.get_secret_value(), phone)}", limit=5,
+                     window_s=3600)
+    await rate_limit(f"bizphone:ip:{ctx.ip_hash}", limit=20, window_s=3600)
+    code = security.new_otp()
+    challenge_id = uuid7()
+    expires = datetime.now(UTC) + OTP_TTL
+    async with db.transaction(ctx) as conn:
+        if await db.fetch_val(conn, "SELECT 1 FROM identity.otp_challenges WHERE destination = :d "
+                                    "AND created_at > now() - interval '45 seconds'", {"d": phone}):
+            raise RateLimited("wait a few seconds before asking for another code", details={"retry_after_s": 45})
+        await db.execute(
+            conn,
+            "INSERT INTO identity.otp_challenges (id, channel, destination, purpose, code_hash, expires_at, organization_id) "
+            "VALUES (:id, 'whatsapp', :d, 'verify_business_phone', :h, :e, :o)",
+            {"id": challenge_id, "d": phone, "h": security.otp_hash(settings.otp_hmac_key.get_secret_value(), challenge_id, code),
+             "e": expires, "o": row["id"]},
+        )
+    try:
+        await channels.send_otp(settings, channel="whatsapp", destination=phone, code=code, locale=ctx.actor.locale,
+                                country=ctx.country)
+    except (channels.ChannelUnavailable, httpx.HTTPError) as exc:  # the code never left: drop it, asking again works
+        async with db.transaction(ctx) as conn:
+            await db.execute(conn, "DELETE FROM identity.otp_challenges WHERE id = :id", {"id": challenge_id})
+        raise UpstreamFailed("we couldn't send the code just now; try again in a minute", code="code_not_sent") from exc
+    return {"challenge_id": challenge_id, "expires_at": expires, "phone": phone}
+
+
+async def confirm_phone_code(settings: Settings, ctx: RequestContext, body: PhoneConfirmIn) -> dict[str, Any]:
+    failure: ValidationFailed | None = None
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        ch = await db.fetch_one(conn, "SELECT * FROM identity.otp_challenges WHERE id = :id AND purpose = "
+                                      "'verify_business_phone' AND organization_id = :o FOR UPDATE",
+                                {"id": body.challenge_id, "o": row["id"]})
+        if ch is None or ch["consumed_at"] is not None or ch["expires_at"] <= datetime.now(UTC):
+            raise ValidationFailed("this code has expired, ask for a new one", code="otp_expired")
+        if ch["attempts"] >= OTP_MAX_ATTEMPTS:
+            raise ValidationFailed("too many wrong codes, ask for a new one", code="otp_locked")
+        if not security.otp_matches(settings.otp_hmac_key.get_secret_value(), body.challenge_id, body.code, ch["code_hash"]):
+            # Commit the failed attempt: leave the transaction normally, raise afterwards.
+            await db.execute(conn, "UPDATE identity.otp_challenges SET attempts = attempts + 1 WHERE id = :id",
+                             {"id": body.challenge_id})
+            failure = ValidationFailed("that code is not right", code="otp_wrong",
+                                       details={"attempts_left": OTP_MAX_ATTEMPTS - ch["attempts"] - 1})
+        else:
+            await db.execute(conn, "UPDATE identity.otp_challenges SET consumed_at = now() WHERE id = :id",
+                             {"id": body.challenge_id})
+            await _save_company_phone(conn, ctx, settings, row, str(ch["destination"]), "whatsapp_code")
+    if failure:
+        raise failure
+    return await get_business(ctx)
+
+
+async def use_my_phone(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
+    """The owner or admin's own verified number becomes the company number (no new code needed)."""
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        mine = await db.fetch_val(conn, "SELECT phone_e164 FROM identity.users WHERE id = :u AND phone_verified_at IS NOT NULL",
+                                  {"u": ctx.actor.user_id})
+        if not mine:
+            raise ValidationFailed("verify your own phone first", code="phone_unverified")
+        await _save_company_phone(conn, ctx, settings, row, str(mine), "member_phone")
+    return await get_business(ctx)
+
+
+async def remove_phone(ctx: RequestContext) -> dict[str, Any]:
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        await db.execute(conn, "DELETE FROM identity.contact_channels WHERE account_id = :a AND kind IN ('phone','whatsapp')",
+                         {"a": row["account_id"]})
+        await audit(conn, ctx, action="organization.phone_removed", target_type="organization", target_id=row["id"],
+                    before={"phone": row.get("contact_phone")})
     return await get_business(ctx)
 
 

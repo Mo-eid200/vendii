@@ -61,7 +61,8 @@ gallery AS (  -- up to 6 photos so cards can rotate through them
            WHERE lm.listing_id = :id ORDER BY lm.is_cover DESC, lm.position LIMIT 6) g
 ),
 seller AS (
-  SELECT a.id, a.display_name, a.kind, a.handle, a.seller_type, t.score, coalesce(t.badges, '{}') AS badges,
+  SELECT a.id, a.display_name, a.kind, a.handle, a.seller_type, listing.seller_role(l.seller_type) AS role,
+         t.score, coalesce(t.badges, '{}') AS badges,
          (SELECT v.storage_key FROM media.variants v
            WHERE v.asset_id = coalesce(o.logo_media_id, a.avatar_media_id) AND v.variant = 'square_96') AS avatar_key
     FROM l JOIN identity.accounts a ON a.id = l.account_id
@@ -105,7 +106,8 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                              WHERE cs.category_id = l.category_id AND cs.version = l.schema_version),
                            'false'::jsonb) IN ('false'::jsonb, 'null'::jsonb)), '{}'::jsonb),
          'seller', (SELECT jsonb_build_object('id', id, 'name', display_name, 'kind', kind, 'handle', handle,
-                                              'type', seller_type, 'trust', score, 'badges', to_jsonb(badges),
+                                              'type', seller_type, 'role', role, 'trust', score,
+                                              'badges', to_jsonb(badges),
                                               'avatar_key', avatar_key) FROM seller),
          'promotion_level', l.promotion_level, 'published_at', l.published_at,
          'summary', nullif(l.summary, ''),
