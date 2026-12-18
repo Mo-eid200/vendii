@@ -1,15 +1,15 @@
-"""Job applications: CV reading, applying with screening answers, the employer's applicants list."""
+"""Jobs: CV reading, the career profile, jobs that fit, applying with screening answers, both sides' lists."""
 
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel
 
 from vendii.core.deps import SettingsDep, UserCtx, limit
-from vendii.modules.jobs import service
+from vendii.modules.jobs import career, service
 
 router = APIRouter(tags=["jobs"])
 
@@ -42,3 +42,43 @@ async def applications(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
 @router.post("/v1/applications/{application_id}/status")
 async def set_status(application_id: uuid.UUID, body: service.StatusIn, ctx: UserCtx) -> dict[str, Any]:
     return await service.set_status(ctx, application_id, body)
+
+
+@router.get("/v1/me/career")
+async def get_career(ctx: UserCtx) -> dict[str, Any]:
+    """The person's private career profile, or null before they make one."""
+    return {"career": await career.get(ctx)}
+
+
+@router.put("/v1/me/career", dependencies=[limit("career_save", per_ip=120, window_s=3600)])
+async def save_career(body: career.CareerIn, ctx: UserCtx) -> dict[str, Any]:
+    return {"career": await career.save(ctx, body)}
+
+
+@router.delete("/v1/me/career", status_code=204)
+async def delete_career(ctx: UserCtx) -> Response:
+    await career.delete(ctx)
+    return Response(status_code=204)
+
+
+@router.get("/v1/jobs/for-you", dependencies=[limit("jobs_for_you", per_ip=240, window_s=3600)])
+async def jobs_for_you(ctx: UserCtx, limit_: Annotated[int, Query(alias="limit", ge=1, le=50)] = 20,
+                       visa: bool = False) -> dict[str, Any]:
+    """Open jobs ranked by how well they fit the person's career profile."""
+    return await career.for_you(ctx, limit=limit_, visa_only=visa)
+
+
+@router.get("/v1/listings/{listing_id}/match")
+async def job_match(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    return await career.match_for(ctx, listing_id)
+
+
+@router.get("/v1/me/applications")
+async def my_applications(ctx: UserCtx, cursor: Annotated[str | None, Query(max_length=40)] = None,
+                          limit_: Annotated[int, Query(alias="limit", ge=1, le=50)] = 20) -> dict[str, Any]:
+    """Every job the person applied to, newest first."""
+    from vendii.modules.profiles.service import _cursor, _offset
+
+    off = _offset(cursor)
+    rows = await career.my_applications(ctx, offset=off, limit=limit_)
+    return {"items": rows[:limit_], "next_cursor": _cursor(off + limit_) if len(rows) > limit_ else None}
