@@ -349,7 +349,8 @@
       "following": "Pagine che segui",
       "jobsForYou": "Lavori per te",
       "applications": "Le mie candidature",
-      "career": "Profilo professionale"
+      "career": "Profilo professionale",
+      "hiring": "Assunzioni"
     },
     "mode": {
       "label": "Account",
@@ -849,7 +850,7 @@
     "step": "Passo {n} di {total}",
     "screening": {
       "title": "Domande per i candidati",
-      "intro": "Sì/no o una scelta. Indica la risposta che preferisci: i candidati non la vedono e i più adatti compaiono per primi.",
+      "intro": "Sì/no o una scelta. Indica la risposta che speri e spunta Indispensabile se è un requisito. I candidati non vedono nessuna delle due, e i più adatti compaiono per primi.",
       "yesNoPlaceholder": "es. Hai la patente?",
       "choicePlaceholder": "es. Quale turno preferisci?",
       "question": "Domanda {n}",
@@ -862,7 +863,9 @@
       "no": "No",
       "remove": "Rimuovi domanda",
       "addYesNo": "Domanda sì/no",
-      "addChoice": "Domanda a scelta"
+      "addChoice": "Domanda a scelta",
+      "must": "Indispensabile",
+      "mustHint": "Chi risponde diversamente va in fondo all'elenco."
     },
     "needsPlan": "Un'azienda offre già questo annuncio. Con un piano business puoi offrirlo anche tu: appare come un solo annuncio con “altri venditori”, e il tuo è salvato come bozza.",
     "seePlans": "Vedi i piani",
@@ -883,6 +886,10 @@
         "title": "Un intermediario",
         "body": "Lo vendi o lo affitti per conto di qualcun altro."
       }
+    },
+    "abroad": {
+      "title": "Assumi dall'estero?",
+      "intro": "Indica chi può candidarsi. Le offerte che sponsorizzano il visto o aiutano con il permesso di lavoro compaiono a chi è all'estero e ne ha bisogno."
     }
   },
   "period": {
@@ -1148,7 +1155,9 @@
     "failed": "Invio non riuscito. Riprova.",
     "keepProfile": "Salva nel mio profilo professionale",
     "updateProfile": "Aggiorna il mio profilo professionale con questi dati",
-    "keepProfileHint": "Solo per te. La prossima volta il modulo si compila da solo e vedi quanto ti si adatta ogni lavoro."
+    "keepProfileHint": "Solo per te. La prossima volta il modulo si compila da solo e vedi quanto ti si adatta ogni lavoro.",
+    "needsVisa": "Ti serve un visto o un permesso di lavoro per questo lavoro?",
+    "needsVisaHint": "Facoltativo. Il datore di lavoro vede la risposta, così può organizzarsi."
   },
   "applicants": {
     "back": "I miei annunci",
@@ -1176,7 +1185,45 @@
       "offer": "Fai un'offerta",
       "hired": "Assunto",
       "rejected": "Rifiuta"
-    }
+    },
+    "backHiring": "Assunzioni",
+    "view": "Vista",
+    "viewList": "Elenco",
+    "viewBoard": "Bacheca",
+    "sortBy": "Ordina",
+    "sortBest": "Più adatti prima",
+    "sortNewest": "Più recenti prima",
+    "rankHint": "L'affinità unisce quanto il CV corrisponde al lavoro e le risposte preferite. Chi non dà una risposta indispensabile va in fondo.",
+    "needsVisaFilter": "Serve un visto · {n}",
+    "needsVisa": "Serve un visto o un permesso di lavoro",
+    "noVisa": "Non serve un visto",
+    "visaShort": "Visto",
+    "mustMissed": "Non ha dato una risposta indispensabile",
+    "mustShort": "Indispensabile",
+    "mustLabel": "(indispensabile)",
+    "why": "Perché questa affinità",
+    "whyMust": "{n, plural, one {Non ha dato la risposta indispensabile} other {Non ha dato # risposte indispensabili}}",
+    "whyRole": "Il ruolo corrisponde al titolo dell'offerta",
+    "whySkills": "Competenze citate nell'offerta: {list}",
+    "whyNoSkills": "Nessuna delle sue competenze compare nell'offerta",
+    "whyExpMeets": "Ha l'esperienza richiesta ({n, plural, one {# anno} other {# anni}})",
+    "whyExpClose": "L'offerta chiede {n, plural, one {# anno} other {# anni}}, poco più di quelli che ha",
+    "whyExpBelow": "L'offerta chiede {n, plural, one {# anno} other {# anni}}, più di quelli che ha",
+    "whyLangMissing": "Non indica: {list}",
+    "whyScreening": "Risposte preferite: {m} su {total}",
+    "teamNote": "Nota del team",
+    "teamNotePlaceholder": "Solo il tuo team vede questa nota.",
+    "saveNote": "Salva nota",
+    "saved": "Salvata",
+    "inStage": "In questa fase dal {date}",
+    "moveFailed": "Non salvato. Riprova.",
+    "withdrawnLocked": "Il candidato ha ritirato la candidatura.",
+    "dismiss": "Chiudi",
+    "boardEmpty": "Ancora nessuno",
+    "openDetails": "Apri i dettagli",
+    "prev": "Torna alla fase precedente",
+    "next": "Passa alla fase successiva",
+    "rejectedCount": "{n, plural, one {# scartato, nella vista elenco} other {# scartati, nella vista elenco}}"
   },
   "marketing": {
     "launchBanner": "Offerta di lancio: {pct}% di sconto fino al {date}",
@@ -2699,5 +2746,29 @@
       "visaCitizens": "Solo per cittadini",
       "visaUnknown": "Non dice se aiuta con il visto"
     }
+  },
+  "hiring": {
+    "title": "Assunzioni",
+    "intro": "Ogni offerta che hai pubblicato e a che punto sono i candidati.",
+    "postJob": "Pubblica un'offerta",
+    "openJobs": "Offerte aperte",
+    "toReview": "Nuovi da valutare",
+    "interviews": "Colloqui",
+    "hired": "Assunti",
+    "thisWeek": "{n, plural, one {# candidato questa settimana} other {# candidati questa settimana}}",
+    "strong": "{n, plural, one {# molto adatto} other {# molto adatti}}",
+    "needVisa": "{n, plural, one {# ha bisogno del visto} other {# hanno bisogno del visto}}",
+    "show": "Mostra",
+    "openOnly": "Offerte aperte",
+    "allJobs": "Tutte le offerte",
+    "failed": "Impossibile caricare le offerte. Riprova.",
+    "none": "Non hai ancora pubblicato offerte.",
+    "noneOpen": "Non hai offerte aperte ora.",
+    "noneBody": "Pubblica un'offerta e i candidati compaiono qui, ordinati per affinità.",
+    "posted": "Pubblicata il {date}",
+    "lastApplied": "Ultima candidatura {date}",
+    "noApplicants": "Ancora nessun candidato",
+    "strongShort": "{n} molto adatti",
+    "visaShort": "{n} con visto"
   }
 }

@@ -377,7 +377,7 @@
     },
     "screening": {
       "title": "Pyetje për kandidatët",
-      "intro": "Po/jo ose një zgjedhje. Shëno përgjigjen që preferon: kandidatët nuk e shohin, dhe më të përshtatshmit dalin të parët.",
+      "intro": "Po/jo ose një zgjedhje. Shënoni përgjigjen që shpresoni dhe zgjidhni E domosdoshme nëse është kusht. Kandidatët nuk i shohin, dhe më të përshtatshmit dalin të parët në listë.",
       "yesNoPlaceholder": "p.sh. Keni patentë drejtimi?",
       "choicePlaceholder": "p.sh. Cili turn ju përshtatet?",
       "question": "Pyetja {n}",
@@ -390,7 +390,9 @@
       "no": "Jo",
       "remove": "Hiq pyetjen",
       "addYesNo": "Pyetje po/jo",
-      "addChoice": "Pyetje me zgjedhje"
+      "addChoice": "Pyetje me zgjedhje",
+      "must": "E domosdoshme",
+      "mustHint": "Kush përgjigjet ndryshe del në fund të listës suaj."
     },
     "publishAndPay": "Publiko · {total}",
     "upfront": {
@@ -420,6 +422,10 @@
         "title": "Ndërmjetës",
         "body": "E shisni ose e jepni me qira për dikë tjetër."
       }
+    },
+    "abroad": {
+      "title": "Punësoni nga jashtë?",
+      "intro": "Tregoni kush mund të aplikojë. Punët që sponsorizojnë vizë ose ndihmojnë me lejen e punës u shfaqen njerëzve jashtë vendit që kanë nevojë."
     }
   },
   "auth": {
@@ -1171,7 +1177,8 @@
       "following": "Faqet që ndjek",
       "jobsForYou": "Punë për ty",
       "applications": "Aplikimet e mia",
-      "career": "Profili profesional"
+      "career": "Profili profesional",
+      "hiring": "Punësimi"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -2260,7 +2267,9 @@
     "failed": "Nuk u dërgua. Provo përsëri.",
     "keepProfile": "Ruaje këtë në profilin tim profesional",
     "updateProfile": "Përditëso profilin tim profesional me këto",
-    "keepProfileHint": "Vetëm për ty. Herën tjetër formulari plotësohet vetë dhe sheh sa të përshtatet çdo punë."
+    "keepProfileHint": "Vetëm për ty. Herën tjetër formulari plotësohet vetë dhe sheh sa të përshtatet çdo punë.",
+    "needsVisa": "Keni nevojë për vizë ose leje pune për këtë punë?",
+    "needsVisaHint": "Opsionale. Punëdhënësi e sheh përgjigjen tuaj, që të përgatitet."
   },
   "applicants": {
     "back": "Njoftimet e mia",
@@ -2288,7 +2297,45 @@
       "offer": "Bëj ofertë",
       "hired": "I punësuar",
       "rejected": "Refuzo"
-    }
+    },
+    "backHiring": "Punësimi",
+    "view": "Pamja",
+    "viewList": "Listë",
+    "viewBoard": "Tabelë",
+    "sortBy": "Rendit",
+    "sortBest": "Më të përshtatshmit së pari",
+    "sortNewest": "Më të rejat së pari",
+    "rankHint": "Përshtatja bashkon sa i përgjigjet CV-ja punës me përgjigjet e preferuara. Kush s'jep një përgjigje të domosdoshme del në fund.",
+    "needsVisaFilter": "Ka nevojë për vizë · {n}",
+    "needsVisa": "Ka nevojë për vizë ose leje pune",
+    "noVisa": "S'ka nevojë për vizë",
+    "visaShort": "Vizë",
+    "mustMissed": "Nuk dha një përgjigje të domosdoshme",
+    "mustShort": "E domosdoshme",
+    "mustLabel": "(e domosdoshme)",
+    "why": "Pse kjo përshtatje",
+    "whyMust": "{n, plural, one {Nuk dha përgjigjen e domosdoshme} other {Nuk dha # përgjigje të domosdoshme}}",
+    "whyRole": "Roli i kandidatit përputhet me titullin e punës",
+    "whySkills": "Aftësi që përmend puna: {list}",
+    "whyNoSkills": "Asnjë nga aftësitë e kandidatit nuk del në njoftim",
+    "whyExpMeets": "Ka përvojën që kërkon puna ({n, plural, one {# vit} other {# vite}})",
+    "whyExpClose": "Puna kërkon {n, plural, one {# vit} other {# vite}}, pak më shumë se sa ka kandidati",
+    "whyExpBelow": "Puna kërkon {n, plural, one {# vit} other {# vite}}, më shumë se sa ka kandidati",
+    "whyLangMissing": "Nuk përmend: {list}",
+    "whyScreening": "Përgjigje të preferuara: {m} nga {total}",
+    "teamNote": "Shënim i ekipit",
+    "teamNotePlaceholder": "Këtë shënim e sheh vetëm ekipi juaj.",
+    "saveNote": "Ruaj shënimin",
+    "saved": "U ruajt",
+    "inStage": "Në këtë fazë që nga {date}",
+    "moveFailed": "Nuk u ruajt. Provo përsëri.",
+    "withdrawnLocked": "Kandidati e tërhoqi aplikimin.",
+    "dismiss": "Mbyll",
+    "boardEmpty": "Askush ende",
+    "openDetails": "Hap detajet",
+    "prev": "Kthe një fazë pas",
+    "next": "Kalo në fazën tjetër",
+    "rejectedCount": "{n, plural, one {# i refuzuar, te pamja listë} other {# të refuzuar, te pamja listë}}"
   },
   "marketing": {
     "launchBanner": "Ofertë hapjeje: {pct}% ulje deri më {date}",
@@ -3778,5 +3825,29 @@
       "visaCitizens": "Vetëm për shtetas",
       "visaUnknown": "Nuk thotë nëse ndihmon me vizë"
     }
+  },
+  "hiring": {
+    "title": "Punësimi",
+    "intro": "Çdo punë që keni publikuar dhe ku janë kandidatët e saj.",
+    "postJob": "Publiko një punë",
+    "openJobs": "Punë të hapura",
+    "toReview": "Të reja për t'u parë",
+    "interviews": "Intervista",
+    "hired": "Të punësuar",
+    "thisWeek": "{n, plural, one {# kandidat këtë javë} other {# kandidatë këtë javë}}",
+    "strong": "{n, plural, one {# përshtatje e fortë} other {# përshtatje të forta}}",
+    "needVisa": "{n, plural, one {# ka nevojë për vizë} other {# kanë nevojë për vizë}}",
+    "show": "Shfaq",
+    "openOnly": "Punët e hapura",
+    "allJobs": "Të gjitha punët",
+    "failed": "Punët nuk u ngarkuan. Provo përsëri.",
+    "none": "Nuk keni publikuar ende asnjë punë.",
+    "noneOpen": "Nuk keni punë të hapura tani.",
+    "noneBody": "Publikoni një punë dhe kandidatët shfaqen këtu, të renditur sipas përshtatjes.",
+    "posted": "Publikuar {date}",
+    "lastApplied": "Aplikimi i fundit {date}",
+    "noApplicants": "Ende pa kandidatë",
+    "strongShort": "{n} të forta",
+    "visaShort": "{n} me nevojë për vizë"
   }
 }

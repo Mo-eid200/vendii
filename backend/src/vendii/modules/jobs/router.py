@@ -35,13 +35,26 @@ async def my_application(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
 
 
 @router.get("/v1/listings/{listing_id}/applications")
-async def applications(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
-    return await service.applications(ctx, listing_id)
+async def applications(listing_id: uuid.UUID, ctx: UserCtx, sort: service.Sort = "best") -> dict[str, Any]:
+    """The job's applicants for the hiring team: ranked by fit and screening ("best") or newest first."""
+    return await service.applications(ctx, listing_id, sort)
 
 
 @router.post("/v1/applications/{application_id}/status")
 async def set_status(application_id: uuid.UUID, body: service.StatusIn, ctx: UserCtx) -> dict[str, Any]:
     return await service.set_status(ctx, application_id, body)
+
+
+@router.put("/v1/applications/{application_id}/team-note", dependencies=[limit("team_note", per_ip=600, window_s=3600)])
+async def set_team_note(application_id: uuid.UUID, body: service.TeamNoteIn, ctx: UserCtx) -> dict[str, Any]:
+    """The hiring team's private note on an applicant."""
+    return await service.set_team_note(ctx, application_id, body)
+
+
+@router.get("/v1/me/hiring")
+async def hiring(ctx: UserCtx, open_only: bool = False) -> dict[str, Any]:
+    """The jobs this account posted or manages, with applicants per stage."""
+    return await service.hiring(ctx, open_only=open_only)
 
 
 @router.get("/v1/me/career")

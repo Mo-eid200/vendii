@@ -119,8 +119,8 @@ def _screening(sector: str, questions: list[s.ScreeningQuestion]) -> list[dict[s
 
 
 def public_screening(questions: list[dict[str, Any]] | None, *, owner: bool) -> list[dict[str, Any]]:
-    """Applicants see the questions, never which answer the employer prefers."""
-    return [q if owner else {k: v for k, v in q.items() if k != "preferred"} for q in (questions or [])]
+    """Applicants see the questions, never which answer the employer prefers or whether it is a must."""
+    return [q if owner else {k: v for k, v in q.items() if k not in {"preferred", "must"}} for q in (questions or [])]
 
 
 async def _eur(conn: AsyncConnection, amount: int | None, currency: str | None) -> int | None:

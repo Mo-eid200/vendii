@@ -38,6 +38,7 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
   const [skills, setSkills] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
+  const [needsVisa, setNeedsVisa] = useState<boolean | null>(null);   // null: not said
   const [error, setError] = useState<string | null>(null);
   const [bad, setBad] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -59,6 +60,7 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
     const c = career.data;
     setP((cur) => (Object.keys(cur).length ? cur : c.profile));
     setSkills((cur) => cur || (c.profile.skills ?? []).join(", "));
+    setNeedsVisa((cur) => cur ?? c.needs_visa);
     if (c.cv_asset_id) {
       setCvAsset((cur) => cur ?? c.cv_asset_id);
       setCvName((cur) => cur ?? c.cv_name);
@@ -107,7 +109,7 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
       const profile = { ...p, skills: skills.split(",").map((s) => s.trim()).filter(Boolean) };
       const out = await api<{ conversation_id: string }>(`/v1/listings/${listing.id}/apply`, {
         method: "POST",
-        body: { profile, answers: Object.entries(answers).map(([id, answer]) => ({ id, answer })), cv_asset_id: cvAsset, note },
+        body: { profile, answers: Object.entries(answers).map(([id, answer]) => ({ id, answer })), cv_asset_id: cvAsset, note, needs_visa: needsVisa },
       });
       if (keepInProfile && career.isSuccess) {
         // The application is sent; keeping the profile is a bonus, so a failure here must not stop the person.
@@ -116,7 +118,7 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
         };
         await api("/v1/me/career", {
           method: "PUT", locale,
-          body: { ...base, profile, cv_asset_id: cvAsset, cv_name: cvAsset ? cvName : null },
+          body: { ...base, profile, cv_asset_id: cvAsset, cv_name: cvAsset ? cvName : null, needs_visa: needsVisa ?? base.needs_visa },
         }).then(() => qc.invalidateQueries({ queryKey: CAREER_KEY }), () => undefined);
       }
       router.push(`/inbox?c=${out.conversation_id}`);
@@ -195,6 +197,16 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
                 {p.languages?.length ? <p className="text-ink-soft">{p.languages.map((l) => [l.language, l.level].filter(Boolean).join(" ")).join(", ")}</p> : null}
               </div>
             ) : null}
+            <fieldset className="mt-3 rounded-[var(--radius-control)] bg-canvas p-3">
+              <legend className="mb-2 px-0.5 text-sm font-semibold">{t("needsVisa")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {([true, false] as const).map((v) => (
+                  <button key={String(v)} type="button" aria-pressed={needsVisa === v} onClick={() => setNeedsVisa(needsVisa === v ? null : v)}
+                          className={`chip h-10 px-5 ${needsVisa === v ? "chip-on" : ""}`}>{t(v ? "yes" : "no")}</button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-ink-soft">{t("needsVisaHint")}</p>
+            </fieldset>
           </Section>
 
           {questions.length > 0 && (
