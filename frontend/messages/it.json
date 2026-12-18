@@ -484,7 +484,12 @@
       "closed": "Una trattativa si è chiusa"
     },
     "followed_new_listing": "{company} ha pubblicato un nuovo annuncio: “{title}”",
-    "followed_new_job": "{company} sta assumendo: “{title}”"
+    "followed_new_job": "{company} sta assumendo: “{title}”",
+    "job_shortlisted": "{company} ti ha inserito nella rosa per “{title}”",
+    "job_interview": "{company} vuole farti un colloquio per “{title}”",
+    "job_offer": "{company} ti sta facendo un'offerta per “{title}”",
+    "job_hired": "Congratulazioni! {company} ti ha assunto per “{title}”",
+    "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1223,7 +1228,8 @@
     "openDetails": "Apri i dettagli",
     "prev": "Torna alla fase precedente",
     "next": "Passa alla fase successiva",
-    "rejectedCount": "{n, plural, one {# scartato, nella vista elenco} other {# scartati, nella vista elenco}}"
+    "rejectedCount": "{n, plural, one {# scartato, nella vista elenco} other {# scartati, nella vista elenco}}",
+    "notifyHint": "I candidati ricevono una notifica pochi minuti dopo che li fai avanzare o chiudi la loro candidatura."
   },
   "marketing": {
     "launchBanner": "Offerta di lancio: {pct}% di sconto fino al {date}",
@@ -1478,7 +1484,8 @@
       "listing_expiring": "Il mio annuncio sta per scadere",
       "listing_expired": "Il mio annuncio è scaduto",
       "listing_published": "Il mio annuncio è online",
-      "listing_in_review": "Il mio annuncio è in verifica"
+      "listing_in_review": "Il mio annuncio è in verifica",
+      "job_update": "Aggiornamenti sulle mie candidature di lavoro"
     },
     "alwaysSent": "Codici di accesso, avvisi di sicurezza e ricevute vengono sempre inviati.",
     "saveFailed": "Non siamo riusciti a salvare. Riprova.",

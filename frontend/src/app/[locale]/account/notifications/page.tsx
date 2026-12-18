@@ -11,7 +11,7 @@ interface Prefs { all: boolean; kinds: Record<string, boolean> }
 // The order they're shown in; the server decides which kinds can be turned off at all.
 const KINDS = [
   "new_message", "team_message", "offer_received", "confirm_needed", "deal_agreed", "saved_search_match",
-  "listing_expiring", "listing_expired", "listing_published", "listing_in_review",
+  "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "job_update",
 ] as const;
 
 /** Which emails you get. Security emails (codes, sign-in alerts, receipts) always go out and aren't listed here. */

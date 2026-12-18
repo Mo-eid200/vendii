@@ -696,7 +696,12 @@
     "mediation_assigned": "Ju u caktua rasti i ndërmjetësimit {code}",
     "listing_approved_promo": "“{title}” është publik: përfundoni promovimin që zgjodhët",
     "followed_new_listing": "{company} publikoi një njoftim të ri: “{title}”",
-    "followed_new_job": "{company} po punëson: “{title}”"
+    "followed_new_job": "{company} po punëson: “{title}”",
+    "job_shortlisted": "{company} ju vendosi në listën e shkurtër për “{title}”",
+    "job_interview": "{company} dëshiron t'ju intervistojë për “{title}”",
+    "job_offer": "{company} po ju bën një ofertë për “{title}”",
+    "job_hired": "Urime! {company} ju punësoi për “{title}”",
+    "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -2335,7 +2340,8 @@
     "openDetails": "Hap detajet",
     "prev": "Kthe një fazë pas",
     "next": "Kalo në fazën tjetër",
-    "rejectedCount": "{n, plural, one {# i refuzuar, te pamja listë} other {# të refuzuar, te pamja listë}}"
+    "rejectedCount": "{n, plural, one {# i refuzuar, te pamja listë} other {# të refuzuar, te pamja listë}}",
+    "notifyHint": "Kandidatët marrin një njoftim pak minuta pasi i kaloni më tej ose mbyllni aplikimin e tyre."
   },
   "marketing": {
     "launchBanner": "Ofertë hapjeje: {pct}% ulje deri më {date}",
@@ -2601,7 +2607,8 @@
       "listing_expiring": "Njoftimi im po mbaron",
       "listing_expired": "Njoftimi im mbaroi",
       "listing_published": "Njoftimi im është online",
-      "listing_in_review": "Njoftimi im po kontrollohet"
+      "listing_in_review": "Njoftimi im po kontrollohet",
+      "job_update": "Përditësime për aplikimet e mia për punë"
     },
     "alwaysSent": "Kodet e hyrjes, njoftimet e sigurisë dhe faturat dërgohen gjithmonë.",
     "saveFailed": "Nuk mundëm ta ruajmë. Provo përsëri.",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, Bot, CheckCheck, Handshake, MessageCircle, Search, Sparkles, Tag } from "lucide-react";
+import { Bell, BellRing, Bot, BriefcaseBusiness, CheckCheck, Handshake, MessageCircle, Search, Sparkles, Tag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
@@ -16,6 +16,9 @@ const ICON: Record<string, ReactNode> = {
   new_message: <MessageCircle size={17} />, offer_received: <Tag size={17} />, confirm_needed: <Handshake size={17} />,
   saved_search_match: <Search size={17} />, assistant_handoff: <Bot size={17} />, agents_paused: <Bot size={17} />,
   agent_session_done: <Bot size={17} />, questions_waiting: <Bot size={17} />,
+  job_shortlisted: <BriefcaseBusiness size={17} />, job_interview: <BriefcaseBusiness size={17} />,
+  job_offer: <BriefcaseBusiness size={17} />, job_hired: <BriefcaseBusiness size={17} />,
+  job_rejected: <BriefcaseBusiness size={17} />,
 };
 
 /** The bell: live badge, a panel that pops open, one tap to read everything. */
