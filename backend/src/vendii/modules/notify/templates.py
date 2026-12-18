@@ -405,6 +405,57 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
         "ar": {"subject": "تم الاتفاق: «{title}»", "title": "أكّد الطرفان {amount}",
                "body": "غرفة الصفقة مفتوحة: رتّبوا المعاينة والمستندات والدفع من هناك.", "cta": "فتح غرفة الصفقة"},
     },
+    "job_update": {
+        # One email kind with a version per stage; render() picks it by params["variant"].
+        "en": {"subject": "Update on your application: {title}", "title": "There's news on your application for “{title}”",
+               "body": "{company} updated your application. See where it stands in your applications.", "cta": "See my applications",
+               "subject.shortlisted": "You're on the shortlist: {title}", "title.shortlisted": "{company} shortlisted you for “{title}”",
+               "body.shortlisted": "Your application stood out. They may get in touch in your chat with them soon.",
+               "subject.interview": "Interview invitation: {title}", "title.interview": "{company} wants to interview you for “{title}”",
+               "body.interview": "They'll arrange the time with you in your chat with them. Keep an eye on your messages.",
+               "subject.offer": "You have an offer: {title}", "title.offer": "{company} is making you an offer for “{title}”",
+               "body.offer": "They'll share the details with you in your chat with them.",
+               "subject.hired": "Congratulations: {title}", "title.hired": "{company} hired you for “{title}”",
+               "body.hired": "Congratulations on the new job. Your chat with them stays open for the next steps.",
+               "subject.rejected": "Your application for {title}", "title.rejected": "{company} won't be going ahead with your application for “{title}”",
+               "body.rejected": "Thank you for applying. Your profile is ready for the next job that fits you."},
+        "sq": {"subject": "Përditësim për aplikimin tuaj: {title}", "title": "Ka të reja për aplikimin tuaj për “{title}”",
+               "body": "{company} përditësoi aplikimin tuaj. Shikoni ku ndodhet te aplikimet tuaja.", "cta": "Shiko aplikimet e mia",
+               "subject.shortlisted": "Jeni në listën e shkurtër: {title}", "title.shortlisted": "{company} ju vendosi në listën e shkurtër për “{title}”",
+               "body.shortlisted": "Aplikimi juaj ra në sy. Mund t'ju kontaktojnë së shpejti në bisedën me ta.",
+               "subject.interview": "Ftesë për intervistë: {title}", "title.interview": "{company} dëshiron t'ju intervistojë për “{title}”",
+               "body.interview": "Do ta caktojnë orën me ju në bisedën me ta. Ndiqni mesazhet tuaja.",
+               "subject.offer": "Keni një ofertë: {title}", "title.offer": "{company} po ju bën një ofertë për “{title}”",
+               "body.offer": "Do t'jua ndajnë detajet në bisedën me ta.",
+               "subject.hired": "Urime: {title}", "title.hired": "{company} ju punësoi për “{title}”",
+               "body.hired": "Urime për punën e re. Biseda me ta mbetet e hapur për hapat e ardhshëm.",
+               "subject.rejected": "Aplikimi juaj për {title}", "title.rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”",
+               "body.rejected": "Faleminderit që aplikuat. Profili juaj është gati për punën e ardhshme që ju përshtatet."},
+        "it": {"subject": "Aggiornamento sulla tua candidatura: {title}", "title": "Ci sono novità sulla tua candidatura per “{title}”",
+               "body": "{company} ha aggiornato la tua candidatura. Guarda a che punto è nelle tue candidature.", "cta": "Vedi le mie candidature",
+               "subject.shortlisted": "Sei nella rosa dei candidati: {title}", "title.shortlisted": "{company} ti ha inserito nella rosa per “{title}”",
+               "body.shortlisted": "La tua candidatura si è distinta. Potrebbero contattarti presto nella chat con loro.",
+               "subject.interview": "Invito a un colloquio: {title}", "title.interview": "{company} vuole farti un colloquio per “{title}”",
+               "body.interview": "Fisseranno l'orario con te nella chat con loro. Tieni d'occhio i messaggi.",
+               "subject.offer": "Hai un'offerta: {title}", "title.offer": "{company} ti sta facendo un'offerta per “{title}”",
+               "body.offer": "Ti daranno i dettagli nella chat con loro.",
+               "subject.hired": "Congratulazioni: {title}", "title.hired": "{company} ti ha assunto per “{title}”",
+               "body.hired": "Congratulazioni per il nuovo lavoro. La chat con loro resta aperta per i prossimi passi.",
+               "subject.rejected": "La tua candidatura per {title}", "title.rejected": "{company} non proseguirà con la tua candidatura per “{title}”",
+               "body.rejected": "Grazie per la tua candidatura. Il tuo profilo è pronto per il prossimo lavoro adatto a te."},
+        "ar": {"subject": "تحديث على طلبك: {title}", "title": "هناك جديد في طلبك لوظيفة «{title}»",
+               "body": "حدّثت {company} طلبك. اطّلع على حالته من صفحة طلباتك.", "cta": "عرض طلباتي",
+               "subject.shortlisted": "أنت في القائمة المختصرة: {title}", "title.shortlisted": "اختارتك {company} في القائمة المختصرة لوظيفة «{title}»",
+               "body.shortlisted": "لفت طلبك انتباههم، وقد يتواصلون معك قريبًا في المحادثة.",
+               "subject.interview": "دعوة إلى مقابلة: {title}", "title.interview": "تريد {company} إجراء مقابلة معك لوظيفة «{title}»",
+               "body.interview": "سيتفقون معك على الموعد في المحادثة، فتابع رسائلك.",
+               "subject.offer": "لديك عرض عمل: {title}", "title.offer": "تقدّم لك {company} عرضًا لوظيفة «{title}»",
+               "body.offer": "سيشاركونك التفاصيل في المحادثة.",
+               "subject.hired": "تهانينا: {title}", "title.hired": "اختارتك {company} لوظيفة «{title}»",
+               "body.hired": "تهانينا على العمل الجديد. تبقى المحادثة معهم مفتوحة للخطوات التالية.",
+               "subject.rejected": "طلبك لوظيفة {title}", "title.rejected": "قررت {company} عدم المتابعة في طلبك لوظيفة «{title}»",
+               "body.rejected": "شكرًا لتقديمك. ملفك جاهز للوظيفة التالية التي تناسبك."},
+    },
 }
 
 
@@ -431,18 +482,25 @@ def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str |
            overrides: dict[str, str] | None = None, unsubscribe_url: str | None = None) -> RenderedEmail:
     lang = locale if locale in COPY[template] else "en"
     copy = {**COPY[template]["en"], **COPY[template][lang], **(overrides or {})}
-    subject = _fmt(copy["subject"], params)
-    title = _fmt(copy["title"], params)
-    body = _fmt(copy.get("body", ""), params)
-    foot = _fmt(copy.get("foot", ""), params)
+    # One template can carry several versions of its copy ("title.interview"), picked by params["variant"].
+    variant = str(params.get("variant") or "")
+
+    def part(name: str, default: str = "") -> str:
+        return copy.get(f"{name}.{variant}") or copy.get(name, default) if variant else copy.get(name, default)
+
+    subject = _fmt(part("subject"), params)
+    title = _fmt(part("title"), params)
+    body = _fmt(part("body"), params)
+    foot = _fmt(part("foot"), params)
     code = params.get("code") if template == "otp" else None
     direction = "rtl" if lang in RTL else "ltr"
     align = "right" if direction == "rtl" else "left"
     button = ""
-    if cta_url and copy.get("cta") and cta_url.startswith(("https://", "http://localhost")):
+    cta = part("cta")
+    if cta_url and cta and cta_url.startswith(("https://", "http://localhost")):
         button = (f'<p style="margin:28px 0 0"><a href="{escape(cta_url, quote=True)}" style="display:inline-block;'
                   f'background:#2747D6;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">'
-                  f'{escape(copy["cta"])}</a></p>')
+                  f'{escape(cta)}</a></p>')
     code_block = (f'<p style="font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:8px;margin:24px 0;'
                   f'color:#182033;direction:ltr;text-align:{align}">{escape(str(code))}</p>') if code else ""
     unsub_html = ""
