@@ -101,7 +101,9 @@ SELECT a.id, a.kind, a.handle, a.display_name, a.seller_type, a.tagline, a.bio, 
        a.created_at, a.public_address, a.public_point_lat, a.public_point_lng, a.opening_hours, a.social_links,
        a.show_phone, a.is_public, a.status, a.avatar_media_id, a.cover_media_id,
        o.id AS org_id, o.kind AS org_kind, o.legal_name, o.trade_name, o.founded_year, o.employees_range, o.website,
-       o.about, o.verified_at AS org_verified_at, o.logo_media_id,
+       o.about, o.verified_at AS org_verified_at, o.logo_media_id, o.industry,
+       CASE WHEN o.domain_verified_at IS NOT NULL THEN o.email_domain END AS verified_domain,
+       (SELECT count(*) FROM identity.follows fl WHERE fl.account_id = a.id) AS followers,
        c.timezone AS country_tz,
        loc.name_i18n AS city_name,
        t.score AS trust_score, coalesce(t.badges, '{}') AS badges, t.completed_deals, t.response_rate,
@@ -126,6 +128,11 @@ SELECT a.id, a.kind, a.handle, a.display_name, a.seller_type, a.tagline, a.bio, 
   LEFT JOIN trust.scores t ON t.account_id = a.id
   LEFT JOIN identity.broker_profiles bp ON bp.account_id = a.id
 """
+
+# What the page's tabs count: live listings by sector, the same set the listing and job tabs show.
+LISTING_COUNTS_SQL = (
+    "SELECT d.sector_key, count(*) AS n FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id "
+    "WHERE l.account_id = :a GROUP BY d.sector_key")
 
 VARIANTS_SQL = ("SELECT asset_id, variant, storage_key FROM media.variants WHERE asset_id = ANY(:ids) "
                 "AND variant IN ('square_96','square_256','square_512','cover_960','cover_1920')")
@@ -179,7 +186,8 @@ def _to_profile(settings: Settings, r: dict[str, Any], v: dict[uuid.UUID, dict[s
     if r.get("org_id"):
         org = {"legal_name": r["legal_name"], "trade_name": r.get("trade_name"), "kind": r["org_kind"],
                "founded_year": r.get("founded_year"), "employees_range": r.get("employees_range"),
-               "website": r.get("website"), "team_size": int(r.get("team_size") or 0)}
+               "website": r.get("website"), "team_size": int(r.get("team_size") or 0),
+               "industry": r.get("industry"), "verified_domain": r.get("verified_domain")}
     social = dict(r.get("social_links") or {})
     if r.get("website") and "website" not in social:
         social["website"] = r["website"]
@@ -204,6 +212,7 @@ def _to_profile(settings: Settings, r: dict[str, Any], v: dict[uuid.UUID, dict[s
                       response_rate=float(r["response_rate"]) if r.get("response_rate") is not None else None,
                       median_response_minutes=r.get("median_response_minutes"), member_since=r["created_at"]),
         specialties=list(r.get("specialties") or []),
+        followers=int(r.get("followers") or 0),
     )
 
 
@@ -235,11 +244,13 @@ async def get_profile(settings: Settings, ctx: RequestContext, handle_or_id: str
             raise NotFound("profile not found")
         v = await _variants(conn, [_picture_id(r), r.get("cover_media_id")])  # type: ignore[list-item]
         hint = await phone_hint(conn, r["id"])
-    return _to_profile(settings, r, v, ctx.actor.locale).model_copy(update={"phone_hint": hint})
+        counts = {c["sector_key"]: int(c["n"]) for c in await db.fetch_all(conn, LISTING_COUNTS_SQL, {"a": r["id"]})}
+    return _to_profile(settings, r, v, ctx.actor.locale).model_copy(update={"phone_hint": hint, "listing_counts": counts})
 
 
 async def profile_listings(ctx: RequestContext, handle_or_id: str, *, sector: str | None, cursor: str | None,
-                           limit: int, agent: uuid.UUID | None = None) -> dict[str, Any]:
+                           limit: int, agent: uuid.UUID | None = None,
+                           exclude_sector: str | None = None) -> dict[str, Any]:
     off = _offset(cursor)
     async with db.transaction(ctx) as conn:
         account_id = await db.fetch_val(
@@ -250,15 +261,72 @@ async def profile_listings(ctx: RequestContext, handle_or_id: str, *, sector: st
         rows = await db.fetch_all(
             conn, "SELECT d.card FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id "
                   "WHERE l.account_id = :a AND (CAST(:sec AS text) IS NULL OR d.sector_key = :sec) "
+                  "AND (CAST(:nsec AS text) IS NULL OR d.sector_key <> :nsec) "
                   # An agent's listings, only for someone who chose to appear on the agency's page.
                   "AND (CAST(:ag AS uuid) IS NULL OR (coalesce(l.agent_user_id, l.created_by_user_id) = CAST(:ag AS uuid) "
                   "     AND EXISTS (SELECT 1 FROM identity.accounts oa JOIN identity.organization_members m "
                   "                 ON m.organization_id = oa.organization_id WHERE oa.id = l.account_id "
                   "                 AND m.user_id = CAST(:ag AS uuid) AND m.removed_at IS NULL AND m.show_on_profile))) "
                   "ORDER BY d.promotion_level DESC, d.published_at DESC NULLS LAST LIMIT :lim OFFSET :off",
-            {"a": account_id, "sec": sector, "ag": agent, "lim": limit + 1, "off": off})
+            {"a": account_id, "sec": sector, "nsec": exclude_sector, "ag": agent, "lim": limit + 1, "off": off})
     items = [r["card"] for r in rows[:limit]]
     return {"items": items, "next_cursor": _cursor(off + limit) if len(rows) > limit else None}
+
+
+JOB_LABEL_KEYS = ("employment_type", "work_mode", "experience_level", "work_authorization")
+JOB_OPTIONS_SQL = """
+SELECT d.key, o.value_key, o.label_i18n
+  FROM catalog.attribute_options o JOIN catalog.attribute_definitions d ON d.id = o.attribute_id
+ WHERE d.key = ANY(:keys) AND o.parent_option_id IS NULL
+"""
+
+
+def _as_list(v: Any) -> list[str]:
+    if v is None or v == "":
+        return []
+    return [str(x) for x in v] if isinstance(v, list) else [str(v)]
+
+
+def job_row(card: dict[str, Any], labels: dict[tuple[str, str], dict[str, str]], locale: str) -> s.JobRow:
+    """A search card of a job post, turned into the line the Jobs tab shows."""
+    attrs = card.get("attributes") or {}
+
+    def label(key: str, value: str) -> str:
+        return _locale_name(labels.get((key, value)), locale) or value.replace("_", " ")
+
+    price = card.get("price") or {}
+    auth = _as_list(attrs.get("work_authorization"))
+    level = _as_list(attrs.get("experience_level"))
+    return s.JobRow(
+        id=card["id"], code=card["code"], title=card["title"], category=card.get("category_name"),
+        location=(card.get("location") or {}).get("name"), published_at=card.get("published_at"),
+        salary={"amount": price["amount"], "currency": price.get("currency"), "period": price.get("period")}
+        if price.get("amount") is not None else None,
+        employment_type=[label("employment_type", v) for v in _as_list(attrs.get("employment_type"))],
+        work_mode=[label("work_mode", v) for v in _as_list(attrs.get("work_mode"))],
+        experience_level=label("experience_level", level[0]) if level else None,
+        visa_sponsorship="visa_sponsorship" in auth, work_permit_support="work_permit_support" in auth,
+        promoted=bool(card.get("promotion_level")))
+
+
+async def profile_jobs(ctx: RequestContext, handle_or_id: str, *, cursor: str | None, limit: int) -> s.JobsPage:
+    """A company's open positions for its Jobs tab: newest first, promoted ones on top."""
+    off = _offset(cursor)
+    async with db.transaction(ctx) as conn:
+        account_id = await db.fetch_val(
+            conn, "SELECT id FROM identity.accounts WHERE (handle = :h OR id::text = :h) AND status <> 'closed'",
+            {"h": handle_or_id.lower()})
+        if account_id is None:
+            raise NotFound("profile not found")
+        rows = await db.fetch_all(
+            conn, "SELECT d.card FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id "
+                  "WHERE l.account_id = :a AND d.sector_key = 'jobs' "
+                  "ORDER BY d.promotion_level DESC, d.published_at DESC NULLS LAST LIMIT :lim OFFSET :off",
+            {"a": account_id, "lim": limit + 1, "off": off})
+        labels = {(r["key"], r["value_key"]): r["label_i18n"]
+                  for r in await db.fetch_all(conn, JOB_OPTIONS_SQL, {"keys": list(JOB_LABEL_KEYS)})} if rows else {}
+    return s.JobsPage(items=[job_row(r["card"], labels, ctx.actor.locale) for r in rows[:limit]],
+                      next_cursor=_cursor(off + limit) if len(rows) > limit else None)
 
 
 async def directory(settings: Settings, ctx: RequestContext, *, seller_type: str | None, location_id: uuid.UUID | None,

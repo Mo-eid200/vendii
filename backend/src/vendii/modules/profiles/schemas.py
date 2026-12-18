@@ -75,6 +75,30 @@ class Profile(ProfileCard):
     organization: dict[str, object] | None = None  # trade/legal name, founded, employees range, team size
     stats: Stats
     specialties: list[str] = []
+    followers: int = 0                      # people following a business page (the count only, never who)
+    listing_counts: dict[str, int] = {}     # live listings by sector, for the page's tabs
+
+
+class JobRow(BaseModel):
+    """One open position on a company's Jobs tab, with its fields already in the reader's language."""
+    id: uuid.UUID
+    code: str
+    title: str
+    category: str | None = None
+    location: str | None = None
+    published_at: datetime | None = None
+    salary: dict[str, object] | None = None      # {"amount", "currency", "period"}; None when not shown
+    employment_type: list[str] = []
+    work_mode: list[str] = []
+    experience_level: str | None = None
+    visa_sponsorship: bool = False                # the company hires from abroad and handles the visa
+    work_permit_support: bool = False
+    promoted: bool = False
+
+
+class JobsPage(BaseModel):
+    items: list[JobRow]
+    next_cursor: str | None = None
 
 
 class ProfilePatch(BaseModel):
@@ -127,6 +151,10 @@ class ProfilePatch(BaseModel):
         if v and (bad := set(v) - set(SOCIAL_KEYS)):
             raise ValueError(f"unsupported links: {', '.join(sorted(bad))}")
         return v
+
+
+class FollowBody(BaseModel):
+    notify: bool = True   # new listings and jobs from this page reach you
 
 
 class Completeness(BaseModel):

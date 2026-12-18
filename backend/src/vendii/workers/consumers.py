@@ -111,6 +111,14 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
 async def notifier(settings: Settings, ev: Event) -> None:
     from vendii.modules.notify.service import email_account, notify, push_realtime
 
+    if ev.type == "listing.published":
+        # Followers of a business page hear about its new listing or job. Its own transaction, first: if it fails
+        # the event is retried before the owner's email goes out, and a post already announced is skipped.
+        from vendii.modules.profiles.follows import tell_followers
+
+        async with db.engine().begin() as conn:
+            await tell_followers(conn, ev.aggregate_id)
+
     async with db.engine().begin() as conn:
         if ev.type in {"listing.published", "listing.rejected"} and ev.payload.get("by") == "staff":
             row = await db.fetch_one(conn, "SELECT id, account_id, title, public_code, promotion_pick IS NOT NULL AS has_pick "

@@ -518,6 +518,10 @@ EXPORT_QUERIES = {
                       "JOIN identity.accounts a ON a.id = s.account_id WHERE a.user_id = :u",
     "favourites": "SELECT f.listing_id, f.created_at FROM listing.saved_listings f JOIN identity.accounts a "
                   "ON a.id = f.account_id WHERE a.user_id = :u",
+    "following": "SELECT coalesce(o.trade_name, t.display_name) AS page, t.handle, f.notify, f.created_at "
+                 "FROM identity.follows f JOIN identity.accounts a ON a.id = f.follower_account_id "
+                 "JOIN identity.accounts t ON t.id = f.account_id LEFT JOIN identity.organizations o "
+                 "ON o.id = t.organization_id WHERE a.user_id = :u",
     "reviews_written": "SELECT r.overall, r.body, r.created_at FROM reputation.reviews r JOIN identity.accounts a "
                        "ON a.id = r.reviewer_account_id WHERE a.user_id = :u",
     "ai_preferences": "SELECT p.scope, p.key, p.value, p.updated_at FROM ai.preferences p JOIN identity.accounts a "
@@ -559,6 +563,7 @@ async def delete_my_account(ctx: RequestContext) -> None:
                                "WHERE account_id = ANY(:a) AND deleted_at IS NULL", {"a": accounts})
         await db.execute(conn, "DELETE FROM search.saved_searches WHERE account_id = ANY(:a)", {"a": accounts})
         await db.execute(conn, "DELETE FROM listing.saved_listings WHERE account_id = ANY(:a)", {"a": accounts})
+        await db.execute(conn, "DELETE FROM identity.follows WHERE follower_account_id = ANY(:a)", {"a": accounts})
         await db.execute(conn, "DELETE FROM ai.preferences WHERE account_id = ANY(:a)", {"a": accounts})
         await db.execute(conn, "DELETE FROM identity.contact_channels WHERE account_id = ANY(:a)", {"a": accounts})
         await db.execute(conn, "DELETE FROM notify.push_tokens WHERE user_id = :u", {"u": uid})
