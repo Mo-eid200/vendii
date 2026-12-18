@@ -14,7 +14,7 @@ from vendii.core import db
 from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from vendii.core.ids import uuid7
-from vendii.modules.jobs import cv
+from vendii.modules.jobs import career, cv
 
 Status = Literal["applied", "shortlisted", "interview", "offer", "hired", "rejected", "withdrawn"]
 EMPLOYER_STATUSES = {"shortlisted", "interview", "offer", "hired", "rejected", "applied"}
@@ -138,14 +138,16 @@ async def apply(ctx: RequestContext, listing_id: uuid.UUID, body: ApplyIn) -> di
             client_message_id=f"cv-{uuid7().hex[:20]}"))
     app_id = uuid7()
     async with db.transaction(ctx) as conn:
+        fit = await career.score_application(conn, ctx, listing_id, profile)
         await db.execute(
             conn,
             "INSERT INTO listing.job_applications (id, listing_id, applicant_account_id, applicant_user_id, conversation_id, "
-            "cv_asset_id, profile, answers, matches, mismatches, note) VALUES (:id, :l, :a, :u, :c, :cv, CAST(:p AS jsonb), "
-            "CAST(:ans AS jsonb), :m, :mm, :n)",
+            "cv_asset_id, profile, answers, matches, mismatches, note, match_score) VALUES (:id, :l, :a, :u, :c, :cv, "
+            "CAST(:p AS jsonb), CAST(:ans AS jsonb), :m, :mm, :n, :fit)",
             {"id": app_id, "l": listing_id, "a": account, "u": ctx.actor.user_id, "c": conv, "cv": body.cv_asset_id,
-             "p": db.jsonb(profile), "ans": db.jsonb(answers), "m": matches, "mm": mismatches, "n": body.note.strip()})
-    return {"application_id": app_id, "conversation_id": conv}
+             "p": db.jsonb(profile), "ans": db.jsonb(answers), "m": matches, "mm": mismatches, "n": body.note.strip(),
+             "fit": fit})
+    return {"application_id": app_id, "conversation_id": conv, "match_score": fit}
 
 
 async def _owned_job(conn: Any, ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
@@ -166,7 +168,7 @@ async def applications(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, 
         rows = await db.fetch_all(
             conn,
             "SELECT j.id, j.applicant_account_id, j.conversation_id, j.cv_asset_id, j.profile, j.answers, j.matches, "
-            "j.mismatches, j.note, j.status, j.created_at, a.display_name, "
+            "j.mismatches, j.note, j.status, j.created_at, j.match_score, a.display_name, "
             "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_96') AS avatar_key "
             "FROM listing.job_applications j JOIN identity.accounts a ON a.id = j.applicant_account_id "
             "WHERE j.listing_id = :l ORDER BY (j.status = 'rejected'), j.mismatches, j.matches DESC, j.created_at DESC",
