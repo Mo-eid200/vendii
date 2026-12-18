@@ -2,8 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle, ArrowLeft, ArrowRight, Briefcase, CheckCircle2, ChevronDown, CircleSlash, Columns3, List, Loader2,
-  MessageCircle, Plane, ShieldAlert, X, XCircle,
+  AlertCircle, ArrowLeft, ArrowRight, BellRing, Briefcase, CheckCircle2, ChevronDown, CircleSlash, Columns3, List,
+  Loader2, MessageCircle, Plane, ShieldAlert, X, XCircle,
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -73,6 +73,7 @@ export default function ApplicantsPage() {
         <div className="me-auto min-w-0">
           <h1 className="text-[28px] font-bold leading-tight">{t("title")}</h1>
           <p className="truncate text-ink-soft">{job.title} · {t("count", { n: items.length })}</p>
+          <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-ink-faint"><BellRing size={13} /> {t("notifyHint")}</p>
         </div>
         <div className="flex gap-1 rounded-full bg-canvas p-1" role="group" aria-label={t("view")}>
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}

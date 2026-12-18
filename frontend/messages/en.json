@@ -696,7 +696,12 @@
     "mediation_assigned": "You were assigned mediation case {code}",
     "listing_approved_promo": "“{title}” is live: finish the promotion you picked",
     "followed_new_listing": "{company} posted a new listing: “{title}”",
-    "followed_new_job": "{company} is hiring: “{title}”"
+    "followed_new_job": "{company} is hiring: “{title}”",
+    "job_shortlisted": "{company} shortlisted you for “{title}”",
+    "job_interview": "{company} wants to interview you for “{title}”",
+    "job_offer": "{company} is making you an offer for “{title}”",
+    "job_hired": "Congratulations! {company} hired you for “{title}”",
+    "job_rejected": "{company} won't be going ahead with your application for “{title}”"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -2469,7 +2474,8 @@
     "openDetails": "Open details",
     "prev": "Move back a stage",
     "next": "Move to the next stage",
-    "rejectedCount": "{n, plural, one {# rejected, in the list view} other {# rejected, in the list view}}"
+    "rejectedCount": "{n, plural, one {# rejected, in the list view} other {# rejected, in the list view}}",
+    "notifyHint": "Applicants get a notification a few minutes after you move them on or close their application."
   },
   "marketing": {
     "launchBanner": "Launch offer: {pct}% off until {date}",
@@ -2735,7 +2741,8 @@
       "listing_expiring": "My listing is about to end",
       "listing_expired": "My listing has ended",
       "listing_published": "My listing is live",
-      "listing_in_review": "My listing is being checked"
+      "listing_in_review": "My listing is being checked",
+      "job_update": "Updates on my job applications"
     },
     "alwaysSent": "Sign-in codes, security alerts and receipts are always sent.",
     "saveFailed": "We couldn't save that. Please try again.",

@@ -696,7 +696,12 @@
     "mediation_assigned": "عُيّنت لك حالة الوساطة {code}",
     "listing_approved_promo": "«{title}» منشور الآن: أكمل الترويج الذي اخترته",
     "followed_new_listing": "نشرت {company} إعلانًا جديدًا: «{title}»",
-    "followed_new_job": "{company} توظّف: «{title}»"
+    "followed_new_job": "{company} توظّف: «{title}»",
+    "job_shortlisted": "اختارتك {company} في القائمة المختصرة لوظيفة «{title}»",
+    "job_interview": "تريد {company} إجراء مقابلة معك لوظيفة «{title}»",
+    "job_offer": "تقدّم لك {company} عرضًا لوظيفة «{title}»",
+    "job_hired": "تهانينا! اختارتك {company} لوظيفة «{title}»",
+    "job_rejected": "قررت {company} عدم المتابعة في طلبك لوظيفة «{title}»"
   },
   "sectors": {
     "real_estate": "عقارات",
@@ -2469,7 +2474,8 @@
     "openDetails": "عرض التفاصيل",
     "prev": "إرجاع مرحلة",
     "next": "نقل للمرحلة التالية",
-    "rejectedCount": "{n, plural, one {# مرفوض، في عرض القائمة} other {# مرفوضين، في عرض القائمة}}"
+    "rejectedCount": "{n, plural, one {# مرفوض، في عرض القائمة} other {# مرفوضين، في عرض القائمة}}",
+    "notifyHint": "يصل المتقدم إشعار بعد دقائق من نقله إلى مرحلة متقدمة أو إغلاق طلبه."
   },
   "marketing": {
     "launchBanner": "عرض الإطلاق: خصم {pct}% حتى {date}",
@@ -2735,7 +2741,8 @@
       "listing_expiring": "إعلاني على وشك الانتهاء",
       "listing_expired": "انتهى إعلاني",
       "listing_published": "إعلاني أصبح منشورًا",
-      "listing_in_review": "إعلاني قيد المراجعة"
+      "listing_in_review": "إعلاني قيد المراجعة",
+      "job_update": "تحديثات طلبات التوظيف الخاصة بي"
     },
     "alwaysSent": "رموز الدخول وتنبيهات الأمان والإيصالات تُرسل دائمًا.",
     "saveFailed": "تعذّر الحفظ. حاول مرة أخرى.",

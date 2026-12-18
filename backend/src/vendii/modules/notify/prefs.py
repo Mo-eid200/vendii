@@ -20,7 +20,7 @@ from vendii.core.errors import ValidationFailed
 
 # Emails a person may switch off. The rest (codes, invoices, credit notes) are part of using an account.
 OPTIONAL = ("new_message", "team_message", "offer_received", "confirm_needed", "deal_agreed", "saved_search_match",
-            "listing_expiring", "listing_expired", "listing_published", "listing_in_review")
+            "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "job_update")
 ALL = "*"
 
 
