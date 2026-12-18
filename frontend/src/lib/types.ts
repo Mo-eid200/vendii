@@ -444,10 +444,46 @@ export interface Profile extends ProfileCard {
   phone_hint?: string | null;
   license: { number: string | null; authority: string | null; status: string; expires_at: string | null } | null;
   organization: { legal_name: string; trade_name: string | null; kind: string; founded_year: number | null;
-                  employees_range: string | null; website: string | null; team_size: number } | null;
+                  employees_range: string | null; website: string | null; team_size: number;
+                  industry?: string | null; verified_domain?: string | null } | null;
   stats: { active_listings: number; completed_deals: number; review_count: number; rating: number | null;
            response_rate: number | null; median_response_minutes: number | null; member_since: string };
   specialties: string[];
+  /** People following a business page (the count only). */
+  followers?: number;
+  /** Live listings by sector, for the page's tabs. */
+  listing_counts?: Record<string, number>;
+}
+
+/** One open position on a company's Jobs tab; its fields arrive in the reader's language. */
+export interface JobRow {
+  id: string;
+  code: string;
+  title: string;
+  category: string | null;
+  location: string | null;
+  published_at: string | null;
+  salary: { amount: number; currency: string | null; period: string | null } | null;
+  employment_type: string[];
+  work_mode: string[];
+  experience_level: string | null;
+  visa_sponsorship: boolean;
+  work_permit_support: boolean;
+  promoted: boolean;
+}
+
+export interface FollowState {
+  following: boolean;
+  notify: boolean;
+  followers: number;
+}
+
+export interface FollowedPage {
+  profile: ProfileCard;
+  notify: boolean;
+  followed_at: string;
+  open_jobs: number;
+  live_listings: number;
 }
 
 export interface MyProfile {
