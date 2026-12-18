@@ -10,6 +10,8 @@ export interface ScreeningQuestion {
   options: string[];
   required: boolean;
   preferred: string | null;
+  /** The preferred answer is a must: anyone who answers otherwise goes to the end of the list. */
+  must?: boolean;
 }
 
 const MAX = 10;
@@ -20,18 +22,19 @@ export function cleanScreening(qs: ScreeningQuestion[]): ScreeningQuestion[] {
   return qs
     .map((q) => ({ ...q, text: q.text.trim(), options: q.kind === "choice" ? q.options.map((o) => o.trim()).filter(Boolean) : [] }))
     .filter((q) => q.text.length >= 3 && (q.kind === "yes_no" || q.options.length >= 2))
-    .map((q) => ({ ...q, preferred: q.preferred && (q.kind === "yes_no" ? ["yes", "no"] : q.options).includes(q.preferred) ? q.preferred : null }));
+    .map((q) => ({ ...q, preferred: q.preferred && (q.kind === "yes_no" ? ["yes", "no"] : q.options).includes(q.preferred) ? q.preferred : null }))
+    .map((q) => ({ ...q, must: Boolean(q.must && q.preferred) }));
 }
 
 /**
  * Questions every applicant answers (yes/no or one choice). The employer can mark the answer they hope
- * for; applicants never see it, and the applicants list puts the best matches first.
+ * for, and make it a must; applicants never see either, and the applicants list puts the best matches first.
  */
 export function ScreeningEditor({ value, onChange }: { value: ScreeningQuestion[]; onChange(v: ScreeningQuestion[]): void }) {
   const t = useTranslations("sell.screening");
   const set = (i: number, patch: Partial<ScreeningQuestion>) => onChange(value.map((q, j) => (j === i ? { ...q, ...patch } : q)));
   const add = (kind: ScreeningQuestion["kind"]) =>
-    onChange([...value, { id: newId(), text: "", kind, options: kind === "choice" ? ["", ""] : [], required: true, preferred: null }]);
+    onChange([...value, { id: newId(), text: "", kind, options: kind === "choice" ? ["", ""] : [], required: true, preferred: null, must: false }]);
 
   return (
     <section className="space-y-3 rounded-[var(--radius-card)] border border-line p-4 sm:p-5">
@@ -77,6 +80,10 @@ export function ScreeningEditor({ value, onChange }: { value: ScreeningQuestion[
                   <option key={o} value={o}>{q.kind === "yes_no" ? t(o as "yes" | "no") : o}</option>
                 ))}
               </select>
+            </label>
+            <label className={`inline-flex items-center gap-2 ${q.preferred ? "" : "opacity-50"}`} title={t("mustHint")}>
+              <input type="checkbox" disabled={!q.preferred} checked={Boolean(q.must && q.preferred)}
+                     onChange={(e) => set(i, { must: e.target.checked })} /> {t("must")}
             </label>
           </div>
         </div>

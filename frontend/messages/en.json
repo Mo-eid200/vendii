@@ -377,7 +377,7 @@
     },
     "screening": {
       "title": "Questions for applicants",
-      "intro": "Yes/no or one choice. Mark the answer you hope for: applicants never see it, and the best matches come first in your list.",
+      "intro": "Yes/no or one choice. Mark the answer you hope for, and tick Must-have if it's a dealbreaker. Applicants never see either, and the best matches come first in your list.",
       "yesNoPlaceholder": "e.g. Do you have a driving licence?",
       "choicePlaceholder": "e.g. Which shift suits you?",
       "question": "Question {n}",
@@ -390,7 +390,9 @@
       "no": "No",
       "remove": "Remove question",
       "addYesNo": "Yes/no question",
-      "addChoice": "Choice question"
+      "addChoice": "Choice question",
+      "must": "Must-have",
+      "mustHint": "Anyone who answers otherwise goes to the end of your list."
     },
     "publishAndPay": "Publish · {total}",
     "upfront": {
@@ -420,6 +422,10 @@
         "title": "A broker",
         "body": "You sell or rent it for someone else."
       }
+    },
+    "abroad": {
+      "title": "Do you hire from abroad?",
+      "intro": "Say who can apply. Jobs that sponsor a visa or help with the work permit are shown to people abroad who need one."
     }
   },
   "auth": {
@@ -1272,7 +1278,8 @@
       "following": "Following",
       "jobsForYou": "Jobs for you",
       "applications": "My applications",
-      "career": "Career profile"
+      "career": "Career profile",
+      "hiring": "Hiring"
     },
     "kpi": {
       "active": "Live listings",
@@ -2394,7 +2401,9 @@
     "failed": "Couldn't send. Try again.",
     "keepProfile": "Keep this in my career profile",
     "updateProfile": "Update my career profile with this",
-    "keepProfileHint": "Private to you. Next time the form fills itself, and you see how well each job fits."
+    "keepProfileHint": "Private to you. Next time the form fills itself, and you see how well each job fits.",
+    "needsVisa": "Do you need a visa or a work permit to take this job?",
+    "needsVisaHint": "Optional. The employer sees your answer, so they can plan for it."
   },
   "applicants": {
     "back": "My listings",
@@ -2422,7 +2431,45 @@
       "offer": "Make an offer",
       "hired": "Mark hired",
       "rejected": "Reject"
-    }
+    },
+    "backHiring": "Hiring",
+    "view": "View",
+    "viewList": "List",
+    "viewBoard": "Board",
+    "sortBy": "Sort",
+    "sortBest": "Best fit first",
+    "sortNewest": "Newest first",
+    "rankHint": "The fit mixes how well the CV matches the job with the preferred answers. A missed must-have goes last.",
+    "needsVisaFilter": "Needs a visa · {n}",
+    "needsVisa": "Needs a visa or work permit",
+    "noVisa": "Doesn't need a visa",
+    "visaShort": "Visa",
+    "mustMissed": "Didn't give a must-have answer",
+    "mustShort": "Must-have",
+    "mustLabel": "(must-have)",
+    "why": "Why this fit",
+    "whyMust": "{n, plural, one {Didn't give the must-have answer} other {Didn't give # must-have answers}}",
+    "whyRole": "Their role matches the job title",
+    "whySkills": "Skills the job mentions: {list}",
+    "whyNoSkills": "None of their skills appear in the job post",
+    "whyExpMeets": "Has the experience the job asks for ({n, plural, one {# year} other {# years}})",
+    "whyExpClose": "The job asks for {n, plural, one {# year} other {# years}}, a little more than they have",
+    "whyExpBelow": "The job asks for {n, plural, one {# year} other {# years}}, more than they have",
+    "whyLangMissing": "Doesn't list: {list}",
+    "whyScreening": "Preferred answers: {m} of {total}",
+    "teamNote": "Team note",
+    "teamNotePlaceholder": "Only your team sees this note.",
+    "saveNote": "Save note",
+    "saved": "Saved",
+    "inStage": "In this stage since {date}",
+    "moveFailed": "That didn't save. Try again.",
+    "withdrawnLocked": "They withdrew their application.",
+    "dismiss": "Close",
+    "boardEmpty": "No one here yet",
+    "openDetails": "Open details",
+    "prev": "Move back a stage",
+    "next": "Move to the next stage",
+    "rejectedCount": "{n, plural, one {# rejected, in the list view} other {# rejected, in the list view}}"
   },
   "marketing": {
     "launchBanner": "Launch offer: {pct}% off until {date}",
@@ -3912,5 +3959,29 @@
       "visaCitizens": "Open to citizens only",
       "visaUnknown": "Doesn't say if it helps with a visa"
     }
+  },
+  "hiring": {
+    "title": "Hiring",
+    "intro": "Every job you posted and where its applicants stand.",
+    "postJob": "Post a job",
+    "openJobs": "Open jobs",
+    "toReview": "New to review",
+    "interviews": "Interviews",
+    "hired": "Hired",
+    "thisWeek": "{n, plural, one {# applicant this week} other {# applicants this week}}",
+    "strong": "{n, plural, one {# strong fit} other {# strong fits}}",
+    "needVisa": "{n, plural, one {# needs a visa} other {# need a visa}}",
+    "show": "Show",
+    "openOnly": "Open jobs",
+    "allJobs": "All jobs",
+    "failed": "Couldn't load your jobs. Try again.",
+    "none": "You haven't posted a job yet.",
+    "noneOpen": "You have no open jobs right now.",
+    "noneBody": "Post a job and your applicants show up here, ranked by how well they fit.",
+    "posted": "Posted {date}",
+    "lastApplied": "Last applied {date}",
+    "noApplicants": "No applicants yet",
+    "strongShort": "{n} strong",
+    "visaShort": "{n} need a visa"
   }
 }

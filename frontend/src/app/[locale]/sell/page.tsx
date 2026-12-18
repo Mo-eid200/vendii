@@ -12,6 +12,7 @@ import { LocationPicker, type PinValue } from "@/components/sell/LocationPicker"
 import { OtpVerify } from "@/components/account/OtpVerify";
 import { PriceRange } from "@/components/sell/PriceRange";
 import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/components/sell/ScreeningEditor";
+import { HireAbroad, WORK_AUTH_KEY } from "@/components/sell/HireAbroad";
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type Period, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
 import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
@@ -128,7 +129,7 @@ function SellPage() {
       }
       setContact(l.contact_options);
       setSellerKind(l.seller_role === "broker" ? "individual_broker" : l.seller_role === "owner" ? "owner" : null);
-      if (l.screening) setScreening(l.screening.map((q) => ({ ...q, preferred: q.preferred ?? null })));
+      if (l.screening) setScreening(l.screening.map((q) => ({ ...q, preferred: q.preferred ?? null, must: q.must ?? false })));
       const ready = l.media.filter((m) => m.status === "ready");
       setPhotos(ready.map((m) => ({ assetId: m.asset_id, previewUrl: m.urls.card_640 ?? m.urls.thumb_320 ?? Object.values(m.urls)[0] ?? "", status: "done" as const })));
       setCover(ready.find((m) => m.is_cover)?.asset_id ?? ready[0]?.asset_id ?? null);
@@ -187,6 +188,11 @@ function SellPage() {
     enabled: Boolean(categoryId),
   });
   const ui = tx ? schema.data?.ui_schema.by_transaction_type[tx] : undefined;
+  // On a job, "who can apply" gets its own card ("do you hire from abroad?") instead of a plain dropdown.
+  const authField = isJob ? ui?.groups.flatMap((g) => g.fields).find((f) => f.key === WORK_AUTH_KEY) : undefined;
+  const formUi = ui && authField
+    ? { ...ui, groups: ui.groups.map((g) => ({ ...g, fields: g.fields.filter((f) => f.key !== WORK_AUTH_KEY) })).filter((g) => g.fields.length) }
+    : ui;
   const places = useQuery({
     queryKey: ["loc", locQuery],
     queryFn: () => api<Location[]>("/v1/geo/locations", { query: { q: locQuery, limit: 8 }, locale }),
@@ -533,7 +539,15 @@ function SellPage() {
                     </div>
                   </div>
                 )}
-                <DynamicForm ui={ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
+                <DynamicForm ui={formUi ?? ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
+                {authField && (
+                  <HireAbroad field={authField} value={attrs[WORK_AUTH_KEY]} locale={locale}
+                              onChange={(v) => setAttrs((cur) => {
+                                const next = { ...cur };
+                                if (v === undefined) delete next[WORK_AUTH_KEY]; else next[WORK_AUTH_KEY] = v;
+                                return next;
+                              })} />
+                )}
                 {isJob && <ScreeningEditor value={screening} onChange={setScreening} />}
                 {missingRequired.length > 0 && title.trim().length >= 5 && (
                   <p className="text-sm text-ink-soft">{t("requiredLeft", { n: missingRequired.length })}</p>
