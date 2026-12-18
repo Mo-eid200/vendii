@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, Construction, CreditCard, Gauge, Handshake, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Target, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, ClipboardList, Construction, CreditCard, Gauge, Handshake, IdCard, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Sparkles, Target, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
@@ -24,6 +24,9 @@ const PERSONAL: NavItem[] = [
   { href: "/account/mediation", key: "mediation", icon: Handshake },
   { href: "/account/saved", key: "saved", icon: Bookmark },
   { href: "/account/following", key: "following", icon: Rss },
+  { href: "/account/jobs", key: "jobsForYou", icon: Sparkles },
+  { href: "/account/applications", key: "applications", icon: ClipboardList },
+  { href: "/account/career", key: "career", icon: IdCard },
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
   { href: "/account/plan", key: "plan", icon: CreditCard },

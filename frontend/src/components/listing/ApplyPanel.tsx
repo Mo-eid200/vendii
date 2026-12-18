@@ -1,20 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, FileText, Loader2, Sparkles, Upload, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, FileText, FileUser, Loader2, Sparkles, Upload, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
+import { CAREER_KEY, toInput, type CareerProfile, type CvProfile } from "@/lib/career";
 import { uploadMedia } from "@/lib/media";
 import type { Listing } from "@/lib/types";
 
-interface Profile {
-  full_name?: string; email?: string; phone?: string; location?: string; headline?: string; summary?: string;
-  years_experience?: number; skills?: string[]; languages?: { language: string; level: string }[];
-  education?: { degree: string; school: string; year: string }[];
-  experience?: { title: string; company: string; from: string; to: string }[]; links?: string[];
-}
+type Profile = CvProfile;
 
 /** "Applied" state for this job, so the button can say so and open the conversation. */
 export function useMyApplication(listingId: string, enabled: boolean) {
@@ -46,6 +42,29 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
   const [bad, setBad] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const questions = listing.screening ?? [];
+  const locale = useLocale();
+  const qc = useQueryClient();
+  // The saved career profile fills the form, so applying is one look and one tap.
+  const career = useQuery({
+    queryKey: [...CAREER_KEY, locale],
+    queryFn: () => api<{ career: CareerProfile | null }>("/v1/me/career", { locale }).then((r) => r.career),
+    retry: false,
+  });
+  const [prefilled, setPrefilled] = useState(false);
+  const [keep, setKeep] = useState<boolean | null>(null);   // null: not chosen yet, follows whether a profile exists
+  const keepInProfile = keep ?? (career.isSuccess && !career.data);
+
+  useEffect(() => {
+    if (prefilled || !career.data) return;
+    const c = career.data;
+    setP((cur) => (Object.keys(cur).length ? cur : c.profile));
+    setSkills((cur) => cur || (c.profile.skills ?? []).join(", "));
+    if (c.cv_asset_id) {
+      setCvAsset((cur) => cur ?? c.cv_asset_id);
+      setCvName((cur) => cur ?? c.cv_name);
+    }
+    setPrefilled(true);
+  }, [prefilled, career.data]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -90,6 +109,16 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
         method: "POST",
         body: { profile, answers: Object.entries(answers).map(([id, answer]) => ({ id, answer })), cv_asset_id: cvAsset, note },
       });
+      if (keepInProfile && career.isSuccess) {
+        // The application is sent; keeping the profile is a bonus, so a failure here must not stop the person.
+        const base = career.data ? toInput(career.data) : {
+          target_roles: [], location_ids: [], work_modes: [], employment_types: [], needs_visa: false,
+        };
+        await api("/v1/me/career", {
+          method: "PUT", locale,
+          body: { ...base, profile, cv_asset_id: cvAsset, cv_name: cvAsset ? cvName : null },
+        }).then(() => qc.invalidateQueries({ queryKey: CAREER_KEY }), () => undefined);
+      }
       router.push(`/inbox?c=${out.conversation_id}`);
     } catch (err) {
       if (err instanceof ApiError && err.problem.code === "already_applied") setError(t("already"));
@@ -195,6 +224,16 @@ export function ApplyPanel({ listing, onClose }: { listing: Listing; onClose(): 
           <Section n={questions.length ? 4 : 3} title={t("note")}>
             <textarea className="field h-28 py-3" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} placeholder={t("notePlaceholder")} dir="auto" />
           </Section>
+
+          {career.isSuccess && (
+            <label className="flex items-start gap-3 rounded-[var(--radius-control)] bg-canvas p-3 text-sm">
+              <input type="checkbox" className="mt-0.5 accent-[var(--cobalt)]" checked={keepInProfile} onChange={(e) => setKeep(e.target.checked)} />
+              <span>
+                <b className="inline-flex items-center gap-1.5"><FileUser size={15} className="text-cobalt" /> {career.data ? t("updateProfile") : t("keepProfile")}</b>
+                <span className="block text-ink-soft">{t("keepProfileHint")}</span>
+              </span>
+            </label>
+          )}
         </div>
 
         <footer className="flex flex-wrap items-center gap-3 border-t border-line p-4">

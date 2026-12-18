@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
+import { MatchBadge } from "@/components/jobs/Match";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { mediaUrl } from "@/lib/media";
@@ -13,7 +14,7 @@ import { mediaUrl } from "@/lib/media";
 interface Question { id: string; text: string; kind: "yes_no" | "choice"; options: string[]; preferred?: string | null }
 interface Application {
   id: string; display_name: string; avatar_key: string | null; conversation_id: string | null; status: string;
-  matches: number; mismatches: number; note: string; created_at: string;
+  matches: number; mismatches: number; note: string; created_at: string; match_score: number | null;
   answers: { id: string; answer: string }[];
   profile: {
     full_name?: string; headline?: string; email?: string; phone?: string; location?: string; years_experience?: number;
@@ -94,6 +95,7 @@ export default function ApplicantsPage() {
                     {[p.headline, p.years_experience != null ? t("years", { n: p.years_experience }) : null, p.location].filter(Boolean).join(" · ")}
                   </p>
                 </div>
+                {a.match_score != null && <MatchBadge score={a.match_score} />}
                 {job.screening.some((x) => x.preferred) && (
                   <span className={`badge h-7 px-2.5 text-xs ${a.mismatches === 0 ? "bg-trust-tint text-trust" : "bg-signal-tint text-ink"}`}>
                     {t("fit", { m: a.matches, total: a.matches + a.mismatches })}

@@ -104,8 +104,16 @@ def save(user=ANA, acc=A_ACC, **kw):
 
 def test_no_profile_means_no_list_and_no_fit(s) -> None:
     assert run(career.get(ctx(ANA, A_ACC))) is None
-    assert run(career.for_you(ctx(ANA, A_ACC), limit=20, visa_only=False)) == {"has_profile": False, "items": [], "considered": 0}
-    assert run(career.match_for(ctx(ANA, A_ACC), DEV_JOB)) == {"has_profile": False, "match": None}
+    assert run(career.for_you(ctx(ANA, A_ACC), limit=20, visa_only=False)) == {
+        "has_profile": False, "needs_more": False, "items": [], "considered": 0}
+    assert run(career.match_for(ctx(ANA, A_ACC), DEV_JOB)) == {"has_profile": False, "needs_more": False, "match": None}
+
+
+def test_a_profile_with_nothing_to_match_on_asks_for_more(s) -> None:
+    run(career.save(ctx(ANA, A_ACC), career.CareerIn(profile={"full_name": "Ana"})))
+    out = run(career.for_you(ctx(ANA, A_ACC), limit=20, visa_only=False))
+    assert out["has_profile"] and out["needs_more"] and out["items"] == []
+    assert run(career.match_for(ctx(ANA, A_ACC), DEV_JOB))["needs_more"] is True
 
 
 def test_profile_is_saved_whole_and_cleaned(s) -> None:

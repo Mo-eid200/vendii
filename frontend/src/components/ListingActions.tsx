@@ -8,6 +8,7 @@ import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toMinor } from "@/lib/format";
 import type { Listing } from "@/lib/types";
+import { JobFit } from "./jobs/JobFit";
 import { ApplyPanel, useMyApplication } from "./listing/ApplyPanel";
 
 export function ListingActions({ listing }: { listing: Listing }) {
@@ -73,6 +74,7 @@ export function ListingActions({ listing }: { listing: Listing }) {
     <div className="space-y-2">
       {mode === "idle" ? (
         <>
+          {job && session && <JobFit listingId={listing.id} />}
           {job && listing.contact_options.chat && (applied.data ? (
             <Link href={applied.data.conversation_id ? `/inbox?c=${applied.data.conversation_id}` : "/inbox"} className="btn-outline w-full">
               <CheckCircle2 size={18} className="text-trust" /> {t("appliedAlready")}

@@ -194,8 +194,8 @@ async def for_you(ctx: RequestContext, *, limit: int, visa_only: bool) -> dict[s
     async with db.transaction(ctx) as conn:
         acc = await own_account(conn, ctx)
         seeker = _seeker(await db.fetch_one(conn, CAREER_SQL, {"a": acc}))
-        if seeker is None or seeker.empty:
-            return {"has_profile": seeker is not None, "items": [], "considered": 0}
+        if seeker is None or seeker.empty:   # "needs_more": saved, but no skills, roles, years or languages to match on
+            return {"has_profile": seeker is not None, "needs_more": seeker is not None, "items": [], "considered": 0}
         mine = [r["id"] for r in await db.fetch_all(conn, "SELECT id FROM identity.accounts WHERE user_id = :u",
                                                     {"u": ctx.actor.user_id})]
         rows = await db.fetch_all(conn, POOL_SQL, {"cc": ctx.country, "mine": mine, "u": ctx.actor.user_id,
@@ -208,7 +208,7 @@ async def for_you(ctx: RequestContext, *, limit: int, visa_only: bool) -> dict[s
     for m, r in best:
         row = job_row(r["card"], labels, ctx.actor.locale).model_dump(mode="json")
         items.append({**row, "company": _company(r["card"]), "match": m})
-    return {"has_profile": True, "items": items, "considered": len(rows)}
+    return {"has_profile": True, "needs_more": False, "items": items, "considered": len(rows)}
 
 
 async def match_for(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
@@ -220,8 +220,8 @@ async def match_for(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any
             raise NotFound("job not found")
         seeker = _seeker(await db.fetch_one(conn, CAREER_SQL, {"a": acc}))
     if seeker is None or seeker.empty:
-        return {"has_profile": seeker is not None, "match": None}
-    return {"has_profile": True, "match": match.score(seeker, _job(r))}
+        return {"has_profile": seeker is not None, "needs_more": seeker is not None, "match": None}
+    return {"has_profile": True, "needs_more": False, "match": match.score(seeker, _job(r))}
 
 
 async def score_application(conn: AsyncConnection, ctx: RequestContext, listing_id: uuid.UUID,
