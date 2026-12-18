@@ -92,7 +92,7 @@ function AccountListings() {
     run(id, () => api(`/v1/listings/${id}/status`, { method: "POST", body: { status } }));
   const renew = (id: string) => run(id, () => api(`/v1/listings/${id}/renew`, { method: "POST" }));
   const setAgent = (id: string, userId: string) =>
-    run(id, () => api(`/v1/listings/${id}/agent`, { method: "PUT", body: { user_id: userId || null } }));
+    run(id, () => api(`/v1/listings/${id}/assignee`, { method: "PUT", body: { user_id: userId || null } }));
   function remove(r: Row) {
     if (!window.confirm(t("actions.deleteConfirm", { title: r.title || t("untitled") }))) return;
     void setStatus(r.id, "archived");

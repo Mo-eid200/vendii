@@ -91,6 +91,10 @@ export interface Listing {
     exact_lng?: number | null;
   } | null;
   attributes: Record<string, unknown>;
+  /** owner, individual_broker, agency, developer, dealer, business, … */
+  seller_type?: string | null;
+  /** Who is offering it, as buyers filter it. */
+  seller_role?: "owner" | "broker" | "company" | null;
   media: { asset_id: string; is_cover: boolean; status: string; width: number | null; height: number | null; urls: Record<string, string> }[];
   seller: {
     id: string;
@@ -527,6 +531,8 @@ export interface PromoteCatalog {
   active: { product_key: string; kind: string; until: string }[];
   rules: { max_ribbons: number; flash_min_discount_pct: number; bundle_discount_pct: number };
   launch?: { pct: number; until: string | null };
+  /** What the seller picked while posting, kept while the listing waited for review. */
+  pick?: Partial<import("@/components/promote/PromoPicker").PromoSelection> | null;
   /** Prices above already include VAT at this rate (they are stored net in the dashboard). */
   vat?: { pct: number; prices_include_vat: boolean };
   /** The listing's search card, previewed with the options being picked. */

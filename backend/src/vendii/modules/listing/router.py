@@ -329,7 +329,8 @@ async def member_listings(user_id: uuid.UUID, ctx: UserCtx, state: Literal["live
     return {"items": await agency.member_listings(ctx, user_id, state, limit)}
 
 
-@router.put("/v1/listings/{listing_id}/agent")
+# Which colleague handles a company listing. Its own path: /agent is the negotiation agent (negotiation/router.py).
+@router.put("/v1/listings/{listing_id}/assignee")
 async def listing_agent(listing_id: uuid.UUID, body: agency.AgentIn, ctx: UserCtx) -> dict[str, Any]:
     return await agency.set_listing_agent(ctx, listing_id, body)
 

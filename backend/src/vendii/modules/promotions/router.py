@@ -43,7 +43,7 @@ class PromoPick(BaseModel):
     """What the seller picked on the posting page, kept while the listing waits for review."""
     tier: str | None = Field(default=None, max_length=40)
     tierDur: str = Field(default="7d", max_length=6)
-    ribbons: dict[str, str] = Field(default_factory=dict, max_length=4)
+    ribbons: dict[str, str] = Field(default_factory=dict, max_length=12)
     flashOn: bool = False
     flashDur: str = Field(default="3d", max_length=6)
     flashPrice: str = Field(default="", max_length=20)

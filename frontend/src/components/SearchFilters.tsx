@@ -24,6 +24,9 @@ interface Group { key: string; filters: FilterField[] }
  * compiled ui_schema (so a field added in the Owner Dashboard shows up here with no release). With only a
  * sector picked, the fields most of its types share are offered (rooms, area, year, fuel…).
  */
+/** Who is offering it, as buyers filter it (search/query.py SELLER_ROLES). */
+const SELLER_GROUPS = ["owner", "broker", "company"] as const;
+
 export function SearchFilters({ categories, current }: { categories: Category[]; current: Record<string, string> }) {
   const t = useTranslations("search");
   const tx = useTranslations("tx");
@@ -183,6 +186,26 @@ export function SearchFilters({ categories, current }: { categories: Category[];
                  onChange={(e) => set("price_max", e.target.value)} aria-label={`${t("price")} ${t("max")}`} />
         </div>
       </fieldset>
+
+      {sector !== "jobs" && (
+        <fieldset>
+          <legend className="label">{t("seller.title")}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {SELLER_GROUPS.map((k) => {
+              const picked = (draft.seller ?? "").split(",").filter(Boolean);
+              const on = picked.includes(k);
+              const next = on ? picked.filter((x) => x !== k) : [...picked, k];
+              // All three is the same as none: no filter.
+              const value = next.length && next.length < SELLER_GROUPS.length
+                ? SELLER_GROUPS.filter((g) => next.includes(g)).join(",") : undefined;
+              return (
+                <button type="button" key={k} aria-pressed={on} onClick={() => set("seller", value)}
+                        className={`chip h-8 ${on ? "chip-on" : ""}`}>{t(`seller.${k}`)}</button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
 
       {sector === "real_estate" && (
         <label className="flex cursor-pointer items-start gap-2.5 text-sm">

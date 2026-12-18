@@ -54,6 +54,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     else if (k === "sector") text = labels.sectors[v] ?? v;
     else if (k === "category" || k === "location") text = v.split(".").at(-1)!.replace(/_/g, " ");
     else if (k === "bbox") text = t("mapArea");
+    else if (k === "seller") text = v.split(",").map((x) => (t.has(`seller.${x}`) ? t(`seller.${x}`) : x)).join(", ");
     else if (k === "price_min") text = tc("from", { v: Number(v).toLocaleString(locale) });
     else if (k === "price_max") text = tc("upTo", { v: Number(v).toLocaleString(locale) });
     else if (k.startsWith("a.")) {
