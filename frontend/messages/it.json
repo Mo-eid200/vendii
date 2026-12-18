@@ -345,7 +345,8 @@
       "projects": "Progetti",
       "rentals": "Affitti",
       "mediation": "Mediazione",
-      "performance": "Rendimento del team"
+      "performance": "Rendimento del team",
+      "following": "Pagine che segui"
     },
     "mode": {
       "label": "Account",
@@ -477,7 +478,9 @@
       "declined": "Un prezzo è stato rifiutato",
       "escalated": "Una trattativa ha bisogno di te",
       "closed": "Una trattativa si è chiusa"
-    }
+    },
+    "followed_new_listing": "{company} ha pubblicato un nuovo annuncio: “{title}”",
+    "followed_new_job": "{company} sta assumendo: “{title}”"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1831,7 +1834,39 @@
     },
     "agentListings": "{n, plural, =0 {Nessun annuncio attivo} one {# annuncio attivo} other {# annunci attivi}}",
     "handledBy": "Annunci seguiti da {name}",
-    "showAll": "Mostra tutti"
+    "showAll": "Mostra tutti",
+    "follow": "Segui",
+    "following": "Segui già",
+    "unfollow": "Non seguire più",
+    "notesOn": "Attiva gli avvisi sui nuovi annunci",
+    "notesOff": "Disattiva gli avvisi sui nuovi annunci",
+    "followers": "{n, plural, =0 {Ancora nessun follower} one {# follower} other {# follower}}",
+    "followFailed": "Non ha funzionato. Riprova.",
+    "featuredJob": "In evidenza",
+    "visaSponsorship": "Sponsorizzazione del visto",
+    "permitSupport": "Supporto per il permesso di lavoro",
+    "pageSections": "Sezioni della pagina",
+    "tab": {
+      "overview": "Panoramica",
+      "listings": "Annunci",
+      "jobs": "Lavoro",
+      "reviews": "Recensioni"
+    },
+    "openJobs": "Posizioni aperte",
+    "seeAllJobs": "Vedi tutte le {n} posizioni",
+    "latestListings": "Ultimi annunci",
+    "seeAllListings": "Vedi tutti i {n} annunci",
+    "nothingLiveYet": "Non c'è ancora nulla di pubblicato su questa pagina.",
+    "jobsIntro": "Le posizioni per cui {name} sta assumendo ora.",
+    "noJobs": "Nessuna posizione aperta al momento. Segui la pagina per sapere quando ne apre una.",
+    "industry": "Settore",
+    "companySize": "Dimensione dell'azienda",
+    "employees": "{range} dipendenti",
+    "headquarters": "Sede",
+    "website": "Sito web",
+    "verifiedDomain": "Dominio verificato",
+    "languages": "Lingue",
+    "noAbout": "Questa attività non ha ancora aggiunto una descrizione."
   },
   "projects": {
     "title": "Nuovi progetti",
@@ -2516,5 +2551,21 @@
       "back": "Tutte le pratiche",
       "notFound": "Questa pratica non esiste o non è tua."
     }
+  },
+  "following": {
+    "title": "Pagine che segui",
+    "intro": "Le pagine aziendali che segui. Ricevi avvisi sui loro nuovi lavori e annunci finché la campanella è attiva.",
+    "failed": "Non ha funzionato. Riprova.",
+    "loadFailed": "Non siamo riusciti a caricare le pagine che segui. Riprova.",
+    "verified": "Verificata",
+    "openJobs": "{n, plural, =0 {Nessuna posizione aperta} one {# posizione aperta} other {# posizioni aperte}}",
+    "liveListings": "{n, plural, =0 {Nessun annuncio attivo} one {# annuncio attivo} other {# annunci attivi}}",
+    "notesOn": "Attiva gli avvisi sui nuovi annunci",
+    "notesOff": "Disattiva gli avvisi sui nuovi annunci",
+    "unfollow": "Non seguire più",
+    "emptyTitle": "Non segui ancora nessuna pagina",
+    "empty": "Segui un'azienda dalla sua pagina per sapere quando pubblica un nuovo lavoro o annuncio.",
+    "browse": "Sfoglia gli annunci",
+    "more": "Mostra altro"
   }
 }

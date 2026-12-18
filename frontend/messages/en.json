@@ -688,7 +688,9 @@
     "mediation_message": "New message in the mediation on “{title}”",
     "mediation_stage": "The mediation on “{title}” moved to the next step",
     "mediation_assigned": "You were assigned mediation case {code}",
-    "listing_approved_promo": "“{title}” is live: finish the promotion you picked"
+    "listing_approved_promo": "“{title}” is live: finish the promotion you picked",
+    "followed_new_listing": "{company} posted a new listing: “{title}”",
+    "followed_new_job": "{company} is hiring: “{title}”"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -1184,7 +1186,39 @@
     },
     "agentListings": "{n, plural, =0 {No live listings} one {# live listing} other {# live listings}}",
     "handledBy": "Listings handled by {name}",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow",
+    "notesOn": "Turn on notes about new posts",
+    "notesOff": "Turn off notes about new posts",
+    "followers": "{n, plural, =0 {No followers yet} one {# follower} other {# followers}}",
+    "followFailed": "That didn't work. Please try again.",
+    "featuredJob": "Featured",
+    "visaSponsorship": "Visa sponsorship",
+    "permitSupport": "Work permit support",
+    "pageSections": "Page sections",
+    "tab": {
+      "overview": "Overview",
+      "listings": "Listings",
+      "jobs": "Jobs",
+      "reviews": "Reviews"
+    },
+    "openJobs": "Open jobs",
+    "seeAllJobs": "See all {n} jobs",
+    "latestListings": "Latest listings",
+    "seeAllListings": "See all {n} listings",
+    "nothingLiveYet": "Nothing is live on this page yet.",
+    "jobsIntro": "Positions {name} is hiring for right now.",
+    "noJobs": "No open positions right now. Follow the page to hear when one opens.",
+    "industry": "Industry",
+    "companySize": "Company size",
+    "employees": "{range} employees",
+    "headquarters": "Based in",
+    "website": "Website",
+    "verifiedDomain": "Verified domain",
+    "languages": "Languages",
+    "noAbout": "This business hasn't added a description yet."
   },
   "pros": {
     "title": "Agencies, brokers and dealers",
@@ -1234,7 +1268,8 @@
       "projects": "Projects",
       "rentals": "Rentals",
       "mediation": "Mediation",
-      "performance": "Team performance"
+      "performance": "Team performance",
+      "following": "Following"
     },
     "kpi": {
       "active": "Live listings",
@@ -3729,5 +3764,21 @@
       "back": "All cases",
       "notFound": "This case doesn't exist or isn't yours."
     }
+  },
+  "following": {
+    "title": "Following",
+    "intro": "Business pages you follow. You hear about their new jobs and listings while the bell is on.",
+    "failed": "That didn't work. Please try again.",
+    "loadFailed": "We couldn't load the pages you follow. Please try again.",
+    "verified": "Verified",
+    "openJobs": "{n, plural, =0 {No open jobs} one {# open job} other {# open jobs}}",
+    "liveListings": "{n, plural, =0 {No live listings} one {# live listing} other {# live listings}}",
+    "notesOn": "Turn on notes about new posts",
+    "notesOff": "Turn off notes about new posts",
+    "unfollow": "Unfollow",
+    "emptyTitle": "You're not following any page yet",
+    "empty": "Follow a company from its page to hear when it posts a new job or listing.",
+    "browse": "Browse listings",
+    "more": "Show more"
   }
 }

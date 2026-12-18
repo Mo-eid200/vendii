@@ -688,7 +688,9 @@
     "mediation_message": "Mesazh i ri në ndërmjetësimin për “{title}”",
     "mediation_stage": "Ndërmjetësimi për “{title}” kaloi në hapin tjetër",
     "mediation_assigned": "Ju u caktua rasti i ndërmjetësimit {code}",
-    "listing_approved_promo": "“{title}” është publik: përfundoni promovimin që zgjodhët"
+    "listing_approved_promo": "“{title}” është publik: përfundoni promovimin që zgjodhët",
+    "followed_new_listing": "{company} publikoi një njoftim të ri: “{title}”",
+    "followed_new_job": "{company} po punëson: “{title}”"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -1083,7 +1085,39 @@
     },
     "agentListings": "{n, plural, =0 {Asnjë njoftim aktiv} one {# njoftim aktiv} other {# njoftime aktive}}",
     "handledBy": "Njoftime që ndjek {name}",
-    "showAll": "Shfaqi të gjitha"
+    "showAll": "Shfaqi të gjitha",
+    "follow": "Ndiq",
+    "following": "Po e ndjek",
+    "unfollow": "Mos e ndiq më",
+    "notesOn": "Aktivizo njoftimet për postimet e reja",
+    "notesOff": "Çaktivizo njoftimet për postimet e reja",
+    "followers": "{n, plural, =0 {Ende pa ndjekës} one {# ndjekës} other {# ndjekës}}",
+    "followFailed": "Nuk funksionoi. Provo sërish.",
+    "featuredJob": "E veçuar",
+    "visaSponsorship": "Sponsorizim vize",
+    "permitSupport": "Ndihmë për lejen e punës",
+    "pageSections": "Seksionet e faqes",
+    "tab": {
+      "overview": "Përmbledhje",
+      "listings": "Njoftime",
+      "jobs": "Punë",
+      "reviews": "Vlerësime"
+    },
+    "openJobs": "Vende pune të hapura",
+    "seeAllJobs": "Shiko të gjitha {n} vendet e punës",
+    "latestListings": "Njoftimet më të fundit",
+    "seeAllListings": "Shiko të gjitha {n} njoftimet",
+    "nothingLiveYet": "Ende nuk ka asgjë të publikuar në këtë faqe.",
+    "jobsIntro": "Pozicionet për të cilat {name} po punëson tani.",
+    "noJobs": "Nuk ka pozicione të hapura tani. Ndiq faqen për të mësuar kur hapet një.",
+    "industry": "Industria",
+    "companySize": "Madhësia e kompanisë",
+    "employees": "{range} punonjës",
+    "headquarters": "Me seli në",
+    "website": "Faqja e internetit",
+    "verifiedDomain": "Domen i verifikuar",
+    "languages": "Gjuhët",
+    "noAbout": "Ky biznes nuk ka shtuar ende përshkrim."
   },
   "pros": {
     "title": "Agjenci, agjentë dhe autosallone",
@@ -1133,7 +1167,8 @@
       "projects": "Projektet",
       "rentals": "Qiratë",
       "mediation": "Ndërmjetësimi",
-      "performance": "Performanca e ekipit"
+      "performance": "Performanca e ekipit",
+      "following": "Faqet që ndjek"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -3595,5 +3630,21 @@
       "back": "Të gjitha rastet",
       "notFound": "Ky rast nuk ekziston ose nuk është i juaji."
     }
+  },
+  "following": {
+    "title": "Faqet që ndjek",
+    "intro": "Faqet e bizneseve që ndjek. Merr njoftim për punët dhe njoftimet e tyre të reja sa kohë zilja është aktive.",
+    "failed": "Nuk funksionoi. Provo sërish.",
+    "loadFailed": "Nuk i ngarkuam dot faqet që ndjek. Provo sërish.",
+    "verified": "E verifikuar",
+    "openJobs": "{n, plural, =0 {Pa punë të hapura} one {# punë e hapur} other {# punë të hapura}}",
+    "liveListings": "{n, plural, =0 {Pa njoftime aktive} one {# njoftim aktiv} other {# njoftime aktive}}",
+    "notesOn": "Aktivizo njoftimet për postimet e reja",
+    "notesOff": "Çaktivizo njoftimet për postimet e reja",
+    "unfollow": "Mos e ndiq më",
+    "emptyTitle": "Ende nuk ndjek asnjë faqe",
+    "empty": "Ndiq një kompani nga faqja e saj për të mësuar kur poston një punë ose njoftim të ri.",
+    "browse": "Shfleto njoftimet",
+    "more": "Shfaq më shumë"
   }
 }

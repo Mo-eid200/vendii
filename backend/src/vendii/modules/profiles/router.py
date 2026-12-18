@@ -8,8 +8,8 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Query, Response
 
 from vendii.core.deps import Ctx, SettingsDep, UserCtx
+from vendii.modules.profiles import follows, service
 from vendii.modules.profiles import schemas as s
-from vendii.modules.profiles import service
 
 router = APIRouter(tags=["profiles"])
 
@@ -22,8 +22,48 @@ async def get_profile(handle: str, ctx: Ctx, settings: SettingsDep) -> s.Profile
 @router.get("/v1/profiles/{handle}/listings")
 async def profile_listings(handle: str, ctx: Ctx, sector: str | None = None, cursor: str | None = None,
                            agent: uuid.UUID | None = None,
+                           exclude_sector: Annotated[str | None, Query(max_length=40)] = None,
                            limit: Annotated[int, Query(ge=1, le=48)] = 24) -> dict[str, Any]:
-    return await service.profile_listings(ctx, handle, sector=sector, cursor=cursor, limit=limit, agent=agent)
+    return await service.profile_listings(ctx, handle, sector=sector, cursor=cursor, limit=limit, agent=agent,
+                                          exclude_sector=exclude_sector)
+
+
+@router.get("/v1/profiles/{handle}/jobs", response_model=s.JobsPage)
+async def profile_jobs(handle: str, ctx: Ctx, response: Response, cursor: str | None = None,
+                       limit: Annotated[int, Query(ge=1, le=50)] = 20) -> s.JobsPage:
+    """The company's open positions, for the Jobs tab of its page."""
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=600"
+    return await service.profile_jobs(ctx, handle, cursor=cursor, limit=limit)
+
+
+@router.get("/v1/profiles/{handle}/follow")
+async def follow_state(handle: str, ctx: UserCtx) -> dict[str, Any]:
+    """Whether you follow this page, and how many people do."""
+    return await follows.state(ctx, handle)
+
+
+@router.put("/v1/profiles/{handle}/follow")
+async def follow(handle: str, ctx: UserCtx, body: s.FollowBody | None = None) -> dict[str, Any]:
+    """Follow a business page as yourself. Sending it again changes whether its new posts reach you."""
+    return await follows.follow(ctx, handle, notify=body.notify if body else True)
+
+
+@router.patch("/v1/profiles/{handle}/follow")
+async def follow_notes(handle: str, body: s.FollowBody, ctx: UserCtx) -> dict[str, Any]:
+    """Keep following a page but stop (or restart) the notes about its new listings and jobs."""
+    return await follows.set_notify(ctx, handle, body.notify)
+
+
+@router.delete("/v1/profiles/{handle}/follow")
+async def unfollow(handle: str, ctx: UserCtx) -> dict[str, Any]:
+    return await follows.unfollow(ctx, handle)
+
+
+@router.get("/v1/me/following")
+async def my_following(ctx: UserCtx, settings: SettingsDep, cursor: str | None = None,
+                       limit: Annotated[int, Query(ge=1, le=50)] = 24) -> dict[str, Any]:
+    """The pages you follow, newest first."""
+    return await follows.following(settings, ctx, cursor=cursor, limit=limit)
 
 
 @router.get("/v1/profiles/{handle}/team")

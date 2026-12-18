@@ -23,6 +23,7 @@ const PERSONAL: NavItem[] = [
   { href: "/account/rentals", key: "rentals", icon: KeyRound },
   { href: "/account/mediation", key: "mediation", icon: Handshake },
   { href: "/account/saved", key: "saved", icon: Bookmark },
+  { href: "/account/following", key: "following", icon: Rss },
   { href: "/account/assistant", key: "assistant", icon: Bot },
   { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
   { href: "/account/plan", key: "plan", icon: CreditCard },
