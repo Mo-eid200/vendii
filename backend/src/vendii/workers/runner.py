@@ -44,6 +44,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("listing_verifications", 3600, "vendii.modules.listing.verification:tick"),  # "Verified" badges that ran out
     ("listing_feeds", 300, "vendii.modules.listing.feeds:tick"),  # agencies' XML/CSV feeds and their photos
     ("job_stage_news", 60, "vendii.modules.jobs.news:tick"),  # applicants hear when a company moves them on
+    ("negotiation_agents", 60, "vendii.modules.negotiation.service:tick"),  # agents told to wait answer when due
     ("email_log_cleanup", 86400, "vendii.modules.notify.email_log:cleanup"),  # tabs that vanished go offline for others
 ]
 

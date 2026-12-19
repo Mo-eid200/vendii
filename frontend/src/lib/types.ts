@@ -637,7 +637,7 @@ export interface NegotiationView extends NegotiationRow {
   conversation_id: string;
   offers: Offer[];
   timeline: { event: string; actor_side: Side | "system" | null; actor_kind: string; offer_id: string | null; data: Record<string, unknown>; created_at: string }[];
-  my_agent: { strategy: Strategy; status: string; auto_accept: boolean; opening_amount: number } | null;
+  my_agent: { strategy: Strategy; status: string; opening_amount: number; reply_delay_minutes: number; next_step_at: string | null } | null;
 }
 
 export interface Hunt {
@@ -653,6 +653,36 @@ export interface Hunt {
   negotiations_started: number;
   open_now: number;
   agreed: number;
+  reply_delay_minutes: number;
+  negotiations_total: number;
+  best_price: number | null;     // the sellers' latest prices across this hunt: lowest…
+  highest_price: number | null;  // …and highest
+}
+
+/** The seller's agent on one listing, with the report of every negotiation on it. */
+export interface ListingAgentInfo {
+  active: boolean;
+  strategy?: Strategy;
+  reply_delay_minutes?: number;
+  negotiations_started?: number;
+  report: {
+    highest_offer: number | null;
+    lowest_offer: number | null;
+    negotiations: {
+      id: string;
+      status: string;
+      round: number;
+      max_rounds: number;
+      agreed_amount: number | null;
+      currency: string;
+      seller_mode: string;
+      counterpart_name: string;
+      best_offer: number | null;
+      lowest_offer: number | null;
+      my_last_offer: number | null;
+      offers: number;
+    }[];
+  };
 }
 
 // --- plans, allowances, team workspace -------------------------------------------------------------------

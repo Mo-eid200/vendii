@@ -141,3 +141,42 @@ def test_hunts_respect_budget_reach_and_ownership(s) -> None:
         run(agents.set_listing_agent(SETTINGS, ctx(SELLER, SELLER_ACC), LID, agents.ListingAgentIn(floor_amount=13_000_000)))
     out = run(agents.listing_agent(ctx(SELLER, SELLER_ACC), LID))
     assert out["active"] is False and "reservation_amount_enc" not in out
+
+
+def test_owner_report_lists_every_offer_with_the_best_and_lowest(s) -> None:
+    run(agents.set_listing_agent(SETTINGS, ctx(SELLER, SELLER_ACC), LID, agents.ListingAgentIn(floor_amount=10_500_000)))
+    hunt = run(agents.create_hunt(SETTINGS, ctx(BUYER, BUYER_ACC),
+                                  agents.HuntIn(saved_search_id=SSID, max_amount=11_000_000, opening_discount_pct=12)))
+    run(agents.hunt_matched(SETTINGS, hunt["id"], LID))
+    nid = uuid.UUID(s.run(f"SELECT id FROM negotiation.negotiations WHERE listing_id = '{LID}'"))
+    n = play(nid)
+    buyer_offers = [o["amount"] for o in n["offers"] if o["from_side"] == "buyer"]
+    seller_offers = [o["amount"] for o in n["offers"] if o["from_side"] == "seller"]
+    report = run(agents.listing_agent(ctx(SELLER, SELLER_ACC), LID))["report"]
+    assert report["highest_offer"] == max(buyer_offers) and report["lowest_offer"] == min(buyer_offers)
+    row = report["negotiations"][0]
+    assert row["counterpart_name"] == "Buyer" and row["offers"] == len(n["offers"]) and row["my_last_offer"] == seller_offers[-1]
+    mine = run(agents.my_hunts(ctx(BUYER, BUYER_ACC)))[0]
+    assert mine["negotiations_total"] == 1 and mine["best_price"] == seller_offers[-1]
+    with pytest.raises(Forbidden):  # only the listing's owner reads it
+        run(agents.listing_agent(ctx(BUYER, BUYER_ACC), LID))
+
+
+def test_agent_waits_the_reply_delay_and_never_accepts_alone(s) -> None:
+    assert "auto_accept" not in service.MandateIn.model_fields  # no way to let an agent close a deal
+    run(agents.set_listing_agent(SETTINGS, ctx(SELLER, SELLER_ACC), LID,
+                                 agents.ListingAgentIn(floor_amount=10_500_000, reply_delay_minutes=30)))
+    hunt = run(agents.create_hunt(SETTINGS, ctx(BUYER, BUYER_ACC),
+                                  agents.HuntIn(saved_search_id=SSID, max_amount=11_000_000)))
+    run(agents.hunt_matched(SETTINGS, hunt["id"], LID))
+    nid = uuid.UUID(s.run(f"SELECT id FROM negotiation.negotiations WHERE listing_id = '{LID}'"))
+    assert run(service.agent_step(SETTINGS, nid, "seller")) == "scheduled"
+    assert s.run(f"SELECT reply_delay_minutes FROM negotiation.mandates WHERE negotiation_id = '{nid}' AND side = 'seller'") == "30"
+    assert s.run(f"SELECT next_step_at > now() + interval '29 minutes' FROM negotiation.mandates WHERE negotiation_id = '{nid}' "
+                 "AND side = 'seller'") == "t"
+    assert run(service.agent_step(SETTINGS, nid, "seller")) == "scheduled"  # still waiting, nothing sent
+    assert s.run(f"SELECT count(*) FROM negotiation.offers WHERE negotiation_id = '{nid}'") == "1"
+    s.run(f"UPDATE negotiation.mandates SET next_step_at = now() - interval '1 minute' WHERE negotiation_id = '{nid}'")
+    assert run(service.agent_step(SETTINGS, nid, "seller")) in {"counter", "escalate", "request_approval"}
+    assert s.run(f"SELECT next_step_at IS NULL FROM negotiation.mandates WHERE negotiation_id = '{nid}' AND side = 'seller'") == "t"
+    assert s.run("SELECT count(*) FROM negotiation.mandates WHERE auto_accept") == "0"

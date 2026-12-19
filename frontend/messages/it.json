@@ -268,7 +268,36 @@
     "operator": "VENDII è sviluppato e gestito da {company}."
   },
   "deals": {
-    "proposed": "Proposto"
+    "proposed": "Proposto",
+    "replyDelay": "Risponde dopo",
+    "replyDelayHint": "L'agente aspetta questo tempo prima di ogni risposta, come farebbe una persona.",
+    "delay": {
+      "0": "Subito",
+      "15": "15 minuti",
+      "60": "1 ora",
+      "180": "3 ore",
+      "720": "12 ore",
+      "1440": "1 giorno"
+    },
+    "agentDelayLine": "Risponde dopo {delay}.",
+    "agentNextAt": "Prossima risposta: {time}.",
+    "aiDisclosureTitle": "{name} sta trattando tramite un assistente AI di VENDII",
+    "aiDisclosureBody": "Risponde alle offerte per conto suo, ma non può chiudere l'accordo: è {name} a confermare il prezzo finale.",
+    "reportTitle": "Offerte finora",
+    "reportLow": "La loro offerta più bassa",
+    "reportHigh": "La loro offerta più alta",
+    "reportYourLast": "La tua ultima offerta",
+    "reportRounds": "Round",
+    "reportRoundsValue": "{n} di {max}",
+    "listingReportTitle": "Offerte su questo annuncio",
+    "listingReportEmpty": "Ancora nessuna offerta.",
+    "listingReportHigh": "Offerta più alta",
+    "listingReportLow": "Offerta più bassa",
+    "listingReportOffers": "{n, plural, one {# offerta} other {# offerte}}",
+    "listingReportBest": "Migliore: {amount}",
+    "listingReportYours": "La tua parte: {amount}",
+    "huntReport": "{n, plural, one {# trattativa} other {# trattative}}, miglior prezzo finora {price}",
+    "huntReportNoPrice": "{n, plural, one {# trattativa} other {# trattative}}"
   },
   "brand": {
     "description": "Il marketplace di case, veicoli e lavoro in Albania. Compra, vendi, affitta e assumi con persone affidabili. Un prodotto di OpenQCore."

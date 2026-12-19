@@ -12,8 +12,8 @@ t is the round index, T the number of rounds the agent may use. A small determin
 hides the curve's shape from a counterparty probing it, and the result is always clamped so it
 never crosses the reservation price. Decisions:
 
-    accept           counter-offer is at least as good as what we would offer next
-    request_approval same, but the mandate says a human confirms acceptance
+    request_approval counter-offer is at least as good as what we would offer next: the owner confirms it
+                     (an agent never accepts on its own; "accept" stays in the type for old timeline rows)
     counter          make `amount`
     escalate         the gap is small: propose meeting in the middle (`amount`); both humans still confirm the result
     walk_away        out of rounds / past deadline without agreement
@@ -44,7 +44,6 @@ class Mandate:
     beta: float = 1.0
     min_step: int = 0
     jitter_bps: int = 150
-    auto_accept: bool = False
     near_deal_gap_bps: int = 300
     rounding: int = 100       # round offers to whole units of this many minor units (100 = 1.00)
 
@@ -144,8 +143,7 @@ def decide(m: Mandate, s: State) -> Decision:
 
 
 def _accept(m: Mandate, amount: int, reason: str) -> Decision:
-    if m.auto_accept:
-        return Decision("accept", amount=amount, reason=reason)
+    # The person who set the agent always says the final yes (VENDII's rule), so this is a request, never a deal.
     return Decision("request_approval", amount=amount, reason=reason)
 
 
