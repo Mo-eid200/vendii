@@ -346,3 +346,26 @@ def test_tick_lapses_and_deletes_old_papers(s) -> None:
     assert len(deleted) == 1
     assert run(md.get(SETTINGS, BUYER_CTX, c["id"]))["documents"] == []
     assert s.query(f"SELECT status FROM media.assets WHERE id = '{DOC_BUYER}'", None)[0]["status"] == "deleted"
+
+
+def test_a_worldwide_rule_covers_countries_without_their_own(s) -> None:
+    s.run("""
+      UPDATE listing.mediation_fees SET is_active = false WHERE country_code = 'AL';
+      INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_kind, fee_percent, min_fee, max_fee,
+        paid_by) VALUES (NULL, 'sale', 'EUR', 'percent', 2, 100000, 500000, 'buyer');""")
+    q = run(md.quote(BUYER_CTX, SALE))  # 2% of 150,000.00, between the floor and the cap
+    assert q["available"] and q["fee"]["amount"] == 300000 and q["fee"]["percent"] == 2.0 and q["fee"]["min"] == 100000
+    assert run(md.quote(BUYER_CTX, YEARLY))["available"] is False  # no worldwide rule for rent
+    # a listing priced in another currency gets the plain percentage, without the euro floor and cap
+    s.run(f"UPDATE listing.listings SET price_currency = 'ALL', price_amount = 1000000 WHERE id = '{SALE}'")
+    q = run(md.quote(BUYER_CTX, SALE))
+    assert q["fee"]["amount"] == 20000 and q["fee"]["currency"] == "ALL" and q["fee"]["min"] is None
+    # a country's own rule wins over the worldwide one
+    s.run(f"""
+      UPDATE listing.listings SET price_currency = 'EUR', price_amount = 15000000 WHERE id = '{SALE}';
+      INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_amount, paid_by)
+      VALUES ('AL', 'sale', 'EUR', 70000, 'seller');""")
+    assert run(md.quote(BUYER_CTX, SALE))["fee"]["amount"] == 70000
+    with pytest.raises(Exception):  # two overlapping worldwide rules for the same deal and currency
+        s.run("INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_kind, fee_percent, paid_by) "
+              "VALUES (NULL, 'sale', 'EUR', 'percent', 3, 'buyer')")

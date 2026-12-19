@@ -206,17 +206,19 @@ async def _rule(conn: AsyncConnection, listing: dict[str, Any]) -> dict[str, Any
     if kind is None or listing["sector_key"] != "real_estate" or not listing["country_code"]:
         return None
     currency = listing["price_currency"]
-    rules = await db.fetch_all(conn, """
+    rules = [dict(r) for r in await db.fetch_all(conn, """
         SELECT id, min_price, max_price, fee_kind, fee_amount, fee_percent, min_fee, max_fee, currency, paid_by, note
           FROM listing.mediation_fees
          WHERE is_active AND country_code = :c AND transaction = :k
            AND (CAST(:cur AS text) IS NULL OR currency = CAST(:cur AS char(3)))
          ORDER BY min_price NULLS FIRST""",
-        {"c": listing["country_code"], "k": kind, "cur": currency})
+        {"c": listing["country_code"], "k": kind, "cur": currency})]
+    if not rules:
+        rules = await _worldwide_rules(conn, kind, currency)
     if currency is None:
         # No price on the listing: only a fee without a band can apply, in the country's own currency.
         rules = [r for r in rules if r["min_price"] is None and r["max_price"] is None][:1]
-    rule = pick_rule([dict(r) for r in rules], listing["price_amount"])
+    rule = pick_rule(rules, listing["price_amount"])
     if rule is None:
         return None
     percent = rule["fee_percent"] if rule["fee_kind"] == "percent" else None
@@ -225,6 +227,25 @@ async def _rule(conn: AsyncConnection, listing: dict[str, Any]) -> dict[str, Any
                              floor=rule["min_fee"], cap=rule["max_fee"])
     # A percentage needs a price to work on: a listing without one gets no mediation from that rule.
     return rule if rule["amount"] is not None else None
+
+
+async def _worldwide_rules(conn: AsyncConnection, kind: str, currency: str | None) -> list[dict[str, Any]]:
+    """The rules with no country, for a country that has none of its own for this kind of deal.
+
+    Rules in the listing's currency apply as written. Otherwise a percentage rule without price bands still applies,
+    as a plain percentage in the listing's currency: its minimum and maximum fee are amounts in another currency, so
+    they are left out rather than converted.
+    """
+    rows = [dict(r) for r in await db.fetch_all(conn, """
+        SELECT id, min_price, max_price, fee_kind, fee_amount, fee_percent, min_fee, max_fee, currency, paid_by, note
+          FROM listing.mediation_fees
+         WHERE is_active AND country_code IS NULL AND transaction = :k
+         ORDER BY min_price NULLS FIRST""", {"k": kind})]
+    same = [r for r in rows if currency is None or r["currency"] == currency]
+    if same:
+        return same
+    return [{**r, "currency": currency, "min_fee": None, "max_fee": None} for r in rows
+            if r["fee_kind"] == "percent" and r["min_price"] is None and r["max_price"] is None][:1]
 
 
 def _percent(value: Decimal | None) -> float | None:
