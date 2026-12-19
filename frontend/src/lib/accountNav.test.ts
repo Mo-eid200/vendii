@@ -12,7 +12,7 @@ describe("company menu", () => {
       ["listings", ["companyListings", "projects", "feeds", "marketing"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["company", "companyProfile", "team", "performance", "hiring", "workspace"]],
-      ["account", ["businessPlan", "invoices", "assistant", "messenger"]],
+      ["account", ["businessPlan", "invoices", "assistant", "messenger", "security"]],
     ]);
     expect(keys(BUSINESS, "admin")).toEqual(owner);
   });
@@ -22,7 +22,7 @@ describe("company menu", () => {
       ["listings", ["companyListings", "projects", "feeds"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["companyProfile", "team", "performance", "hiring", "workspace"]],
-      ["account", ["assistant", "messenger"]],
+      ["account", ["assistant", "messenger", "security"]],
     ]);
   });
   it("gives agents and members the daily work only", () => {
@@ -31,7 +31,7 @@ describe("company menu", () => {
       ["listings", ["companyListings"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["team", "performance", "workspace"]],
-      ["account", ["messenger"]],
+      ["account", ["messenger", "security"]],
     ]);
     expect(keys(BUSINESS, "member")[2]).toEqual(["deals", ["deals", "viewings", "rentals", "mediation"]]);
   });

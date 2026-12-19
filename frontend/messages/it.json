@@ -473,7 +473,8 @@
       "businessPlan": "Il tuo piano, cosa resta questo mese, e i piani a cui puoi passare.",
       "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
       "assistant": "Risponde ai clienti per l'azienda quando non ci sei, solo da quello che scrivi qui.",
-      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat."
+      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
+      "security": "Accesso in due passaggi e modi di accesso, per il tuo login."
     },
     "guide": {
       "title": "Come funziona lo spazio aziendale",
@@ -2890,7 +2891,7 @@
     "visaShort": "{n} con visto"
   },
   "security": {
-    "mfaBody": "Chiedi un codice dall'app di autenticazione quando accedi. Lo staff VENDII ne ha bisogno per aprire il pannello del titolare.",
+    "mfaBody": "Facoltativo per ogni account. Quando è attivo, l'accesso chiede anche un codice dall'app di autenticazione sul telefono, così una password rubata da sola non apre l'account.",
     "step1": "Installa sul telefono un'app di autenticazione, come Google Authenticator, Microsoft Authenticator, 1Password o Authy.",
     "stepScan": "Nell'app, aggiungi un account e inquadra il codice QR.",
     "step2": "Non riesci a inquadrarlo? Aggiungi questa chiave a mano:",
@@ -2915,6 +2916,8 @@
     "recoveryBody": "Ognuno funziona una volta se perdi il telefono. Non li mostreremo più.",
     "newKeyHint": "Hai condiviso questa schermata con qualcuno?",
     "newKey": "Genera una nuova chiave",
-    "keyAccount": "Nell'app compare come VENDII ({email})."
+    "keyAccount": "Nell'app compare come VENDII ({email}).",
+    "mfaStaff": "Lo staff VENDII ne ha bisogno per aprire il pannello del titolare.",
+    "personalOnly": "Per scaricare i tuoi dati o chiudere l'account, passa all'account personale."
   }
 }
