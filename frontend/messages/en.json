@@ -633,7 +633,8 @@
       "visit": "Can I come and see it?",
       "price": "Is the price negotiable?",
       "details": "Can you send more photos?"
-    }
+    },
+    "settings": "Message settings"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -1283,8 +1284,8 @@
       "security": "Security & privacy",
       "deals": "Offers & deals",
       "assistant": "Assistant",
-      "messenger": "Chat settings",
-      "workspace": "Team workspace",
+      "messenger": "Message settings",
+      "workspace": "Team chat",
       "plan": "Plan and usage",
       "inbox": "Messages",
       "companyListings": "Company listings",
@@ -2069,7 +2070,7 @@
       "never": "Don't clear"
     },
     "save": "Save",
-    "settings": "Chat settings"
+    "settings": "Message settings"
   },
   "header": {
     "pushOffer": "Get notified about messages and offers on this device",
@@ -2084,7 +2085,7 @@
     "notificationGeneric": "New activity"
   },
   "messenger": {
-    "title": "Chat settings",
+    "title": "Message settings",
     "subtitle": "Your status, who sees what, and how you hear about new messages.",
     "status": "Your status",
     "privacy": "Privacy",
@@ -2187,11 +2188,11 @@
     "negotiationsUnlimited": "Unlimited agent negotiations",
     "credits": "{n} AI credits a month (replies and translations)",
     "creditsUnlimited": "Unlimited AI credits",
-    "workspace": "Team workspace",
+    "workspace": "Team chat",
     "workspacePlan": {
-      "free": "Team workspace for up to 5 people",
-      "business": "Team workspace for up to 50 people, with WhatsApp, Telegram and calls",
-      "enterprise": "Team workspace with no limit on people"
+      "free": "Team chat for up to 5 people",
+      "business": "Team chat for up to 50 people, with WhatsApp, Telegram and calls",
+      "enterprise": "Team chat with no limit on people"
     },
     "always": "Listings, chat and offers are always free",
     "metric": {
@@ -2283,7 +2284,7 @@
     }
   },
   "workspace": {
-    "title": "Team workspace",
+    "title": "Team chat",
     "whichBusiness": "Which business",
     "noBusinessTitle": "Team chat is for businesses",
     "noBusinessBody": "With a business account your team chats together, answers customers on WhatsApp and Telegram, and calls with live translation, all with their VENDII sign-in.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, MessagesSquare } from "lucide-react";
+import { ArrowLeft, MessagesSquare, Settings2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect } from "react";
@@ -51,6 +51,10 @@ function Inbox() {
           <span className={`h-2 w-2 rounded-full ${connected ? "bg-trust" : "animate-pulse bg-ink-faint"}`} />
           {connected ? t("live") : t("connecting")}
         </span>
+        {/* Status, read receipts, sounds and alerts live in the account; this is the quick way there. */}
+        <Link href="/account/messenger" className="btn-ghost ms-auto h-9 w-9 shrink-0 p-0" aria-label={t("settings")} title={t("settings")}>
+          <Settings2 size={18} />
+        </Link>
       </div>
       <div className="relative grid h-[calc(100dvh-150px)] min-h-[480px] overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] ring-1 ring-line md:grid-cols-[360px_1fr]">
         <div className={`min-h-0 border-e border-line ${active ? "hidden md:flex" : "flex"} flex-col`}>

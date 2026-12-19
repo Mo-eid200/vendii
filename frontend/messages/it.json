@@ -331,7 +331,8 @@
       "price": "Il prezzo è trattabile?",
       "details": "Puoi inviare altre foto?"
     },
-    "back": "Torna alla dashboard"
+    "back": "Torna alla dashboard",
+    "settings": "Impostazioni messaggi"
   },
   "status": {
     "title": "Stato",
@@ -349,8 +350,8 @@
     "nav": {
       "marketing": "Marketing",
       "assistant": "Assistente",
-      "messenger": "Impostazioni chat",
-      "workspace": "Spazio del team",
+      "messenger": "Impostazioni messaggi",
+      "workspace": "Chat del team",
       "plan": "Piano e consumi",
       "inbox": "Messaggi",
       "companyListings": "Annunci aziendali",
@@ -608,11 +609,11 @@
     "negotiationsUnlimited": "Trattative dell'agente illimitate",
     "credits": "{n} crediti AI al mese (risposte e traduzioni)",
     "creditsUnlimited": "Crediti AI illimitati",
-    "workspace": "Spazio del team",
+    "workspace": "Chat del team",
     "workspacePlan": {
-      "free": "Spazio del team fino a 5 persone",
-      "business": "Spazio del team fino a 50 persone, con WhatsApp, Telegram e chiamate",
-      "enterprise": "Spazio del team senza limite di persone"
+      "free": "Chat del team fino a 5 persone",
+      "business": "Chat del team fino a 50 persone, con WhatsApp, Telegram e chiamate",
+      "enterprise": "Chat del team senza limite di persone"
     },
     "always": "Annunci, chat e offerte sono sempre gratuiti",
     "metric": {
@@ -704,7 +705,7 @@
     }
   },
   "workspace": {
-    "title": "Spazio del team",
+    "title": "Chat del team",
     "whichBusiness": "Quale azienda",
     "noBusinessTitle": "La chat del team è per le aziende",
     "noBusinessBody": "Con un account aziendale il tuo team chatta insieme, risponde ai clienti su WhatsApp e Telegram e telefona con traduzione dal vivo, tutto con l'accesso VENDII.",
