@@ -1710,12 +1710,12 @@
   "security": {
     "title": "Security & privacy",
     "mfaTitle": "Two-step sign-in",
-    "mfaBody": "Ask for a code from an authenticator app when you sign in. Required for staff.",
+    "mfaBody": "Ask for a code from an authenticator app when you sign in. VENDII staff need it to open the owner dashboard.",
     "on": "On",
     "turnOn": "Turn on",
-    "step1": "Open your authenticator app (Google Authenticator, 1Password, Authy).",
+    "step1": "Install an authenticator app on your phone, like Google Authenticator, Microsoft Authenticator, 1Password or Authy.",
     "openApp": "Open in app",
-    "step2": "Or add this key by hand:",
+    "step2": "Can't scan? Add this key by hand:",
     "step3": "Type the 6-digit code it shows.",
     "code": "Code",
     "confirm": "Confirm",
@@ -1735,7 +1735,16 @@
     "connected": "Connected",
     "notConnected": "Not connected",
     "connect": "Connect",
-    "disconnect": "Disconnect"
+    "disconnect": "Disconnect",
+    "stepScan": "In the app, add an account and scan this code.",
+    "qrLabel": "QR code to add VENDII to your authenticator app",
+    "copy": "Copy",
+    "copied": "Copied",
+    "cancel": "Cancel",
+    "downloadCodes": "Download as a file",
+    "copyCodes": "Copy codes",
+    "savedCodes": "I've saved them",
+    "recoveryFileTitle": "VENDII recovery codes"
   },
   "footer": {
     "advertise": "Advertise",

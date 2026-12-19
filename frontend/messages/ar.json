@@ -1710,12 +1710,12 @@
   "security": {
     "title": "الأمان والخصوصية",
     "mfaTitle": "تسجيل الدخول بخطوتين",
-    "mfaBody": "اطلب كود من تطبيق المصادقة وقت الدخول. إجباري للموظفين.",
+    "mfaBody": "بيطلب كود من تطبيق التحقق وإنت بتسجل دخول. فريق VENDII محتاجه علشان يفتح داشبورد المالك.",
     "on": "مفعّل",
     "turnOn": "تفعيل",
-    "step1": "افتح تطبيق المصادقة (Google Authenticator أو 1Password أو Authy).",
+    "step1": "نزّل تطبيق تحقق على موبايلك، زي Google Authenticator أو Microsoft Authenticator أو 1Password أو Authy.",
     "openApp": "افتح في التطبيق",
-    "step2": "أو ضيف المفتاح ده يدويًا:",
+    "step2": "مش عارف تعمل scan؟ ضيف المفتاح ده بإيدك:",
     "step3": "اكتب الكود اللي بيظهر (6 أرقام).",
     "code": "الكود",
     "confirm": "تأكيد",
@@ -1735,7 +1735,16 @@
     "connected": "مربوط",
     "notConnected": "غير مربوط",
     "connect": "ربط",
-    "disconnect": "إلغاء الربط"
+    "disconnect": "إلغاء الربط",
+    "stepScan": "من التطبيق، ضيف حساب واعمل scan للكود ده.",
+    "qrLabel": "كود QR علشان تضيف VENDII لتطبيق التحقق",
+    "copy": "نسخ",
+    "copied": "اتنسخ",
+    "cancel": "إلغاء",
+    "downloadCodes": "نزّلهم في ملف",
+    "copyCodes": "انسخ الأكواد",
+    "savedCodes": "حفظتهم",
+    "recoveryFileTitle": "أكواد الاسترجاع لحساب VENDII"
   },
   "footer": {
     "advertise": "أعلن معنا",

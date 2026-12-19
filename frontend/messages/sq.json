@@ -1609,12 +1609,12 @@
   "security": {
     "title": "Siguria & privatësia",
     "mfaTitle": "Hyrje me dy hapa",
-    "mfaBody": "Kërko një kod nga aplikacioni i autentifikimit kur hyn. E detyrueshme për stafin.",
+    "mfaBody": "Kërko një kod nga aplikacioni i autentikimit kur hyn. Stafi i VENDII ka nevojë për të për të hapur panelin e pronarit.",
     "on": "Aktive",
     "turnOn": "Aktivizo",
-    "step1": "Hap aplikacionin e autentifikimit (Google Authenticator, 1Password, Authy).",
+    "step1": "Instalo në telefon një aplikacion autentikimi, si Google Authenticator, Microsoft Authenticator, 1Password ose Authy.",
     "openApp": "Hap në aplikacion",
-    "step2": "Ose shto këtë çelës me dorë:",
+    "step2": "Nuk mund ta skanosh? Shto këtë çelës me dorë:",
     "step3": "Shkruaj kodin 6-shifror që shfaq.",
     "code": "Kodi",
     "confirm": "Konfirmo",
@@ -1634,7 +1634,16 @@
     "connected": "E lidhur",
     "notConnected": "Jo e lidhur",
     "connect": "Lidh",
-    "disconnect": "Shkëput"
+    "disconnect": "Shkëput",
+    "stepScan": "Në aplikacion, shto një llogari dhe skano këtë kod.",
+    "qrLabel": "Kodi QR për të shtuar VENDII në aplikacionin e autentikimit",
+    "copy": "Kopjo",
+    "copied": "U kopjua",
+    "cancel": "Anulo",
+    "downloadCodes": "Shkarko si skedar",
+    "copyCodes": "Kopjo kodet",
+    "savedCodes": "I ruajta",
+    "recoveryFileTitle": "Kodet e rikuperimit për VENDII"
   },
   "footer": {
     "advertise": "Reklamo",

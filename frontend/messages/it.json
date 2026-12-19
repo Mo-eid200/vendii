@@ -2888,5 +2888,30 @@
     "noApplicants": "Ancora nessun candidato",
     "strongShort": "{n} molto adatti",
     "visaShort": "{n} con visto"
+  },
+  "security": {
+    "mfaBody": "Chiedi un codice dall'app di autenticazione quando accedi. Lo staff VENDII ne ha bisogno per aprire il pannello del titolare.",
+    "step1": "Installa sul telefono un'app di autenticazione, come Google Authenticator, Microsoft Authenticator, 1Password o Authy.",
+    "stepScan": "Nell'app, aggiungi un account e inquadra questo codice.",
+    "step2": "Non riesci a inquadrarlo? Aggiungi questa chiave a mano:",
+    "qrLabel": "Codice QR per aggiungere VENDII all'app di autenticazione",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "cancel": "Annulla",
+    "downloadCodes": "Scarica come file",
+    "copyCodes": "Copia i codici",
+    "savedCodes": "Li ho salvati",
+    "recoveryFileTitle": "Codici di recupero VENDII",
+    "title": "Sicurezza e privacy",
+    "mfaTitle": "Accesso in due passaggi",
+    "on": "Attivo",
+    "turnOn": "Attiva",
+    "openApp": "Apri nell'app",
+    "step3": "Scrivi il codice di 6 cifre che mostra.",
+    "code": "Codice",
+    "confirm": "Conferma",
+    "wrongCode": "Quel codice non va bene.",
+    "recoveryTitle": "Salva i codici di recupero",
+    "recoveryBody": "Ognuno funziona una volta se perdi il telefono. Non li mostreremo più."
   }
 }
