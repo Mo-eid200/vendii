@@ -3,11 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, Eye, Heart, MessageCircle, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { CompanyGuide } from "@/components/account/CompanyGuide";
 import { ViewsChart } from "@/components/account/ViewsChart";
 import { TrustBadges, TrustScore } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import type { MyProfile } from "@/lib/types";
+import { useWorkspace } from "@/lib/workspace";
 
 interface Overview {
   totals: { active: number; drafts: number; in_review: number; views: number; saves: number; conversations: number };
@@ -20,6 +22,7 @@ interface Overview {
 
 export default function AccountOverview() {
   const t = useTranslations("account");
+  const ws = useWorkspace();
   const q = useQuery({ queryKey: ["dashboard"], queryFn: () => api<Overview>("/v1/me/dashboard") });
   const prof = useQuery({ queryKey: ["my-profile"], queryFn: () => api<MyProfile>("/v1/me/profile") });
   const d = q.data;
@@ -35,6 +38,8 @@ export default function AccountOverview() {
   return (
     <div className="space-y-6">
       <h1 className="text-[30px] font-bold">{t("hello")}</h1>
+
+      {ws.mode === "business" && <CompanyGuide />}
 
       {d.unanswered > 0 && (
         <Link href="/inbox" className="flex items-center gap-3 rounded-[var(--radius-card)] bg-cobalt p-4 font-semibold text-on-cobalt">

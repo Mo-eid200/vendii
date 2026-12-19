@@ -1285,7 +1285,54 @@
     "verify": "Verifiko",
     "listingAgent": "Agjenti i këtij njoftimi",
     "noAgent": "Pa agjent",
-    "rental": "Qiraja"
+    "rental": "Qiraja",
+    "navGroup": {
+      "listings": {
+        "title": "Njoftimet",
+        "hint": "Çfarë ofron biznesi: publiko, importo dhe promovo."
+      },
+      "deals": {
+        "title": "Klientët & marrëveshjet",
+        "hint": "Kush të ka shkruar, dhe çdo ofertë, vizitë dhe qira në proces."
+      },
+      "company": {
+        "title": "Biznesi yt",
+        "hint": "Kush jeni, kush punon me ju dhe kë punësoni."
+      },
+      "account": {
+        "title": "Plani & cilësimet",
+        "hint": "Plani, faturat dhe si funksionojnë bisedat."
+      }
+    },
+    "navHint": {
+      "overview": "Shifrat me një shikim, dhe çfarë kërkon vëmendjen tënde.",
+      "inbox": "Përgjigjju atyre që i shkruajnë biznesit.",
+      "companyListings": "Publiko njoftime në emër të biznesit dhe zgjidh kush nga ekipi e ndjek secilin.",
+      "projects": "Nis një projekt të ri vetëm me emrin, pastaj plotëso detajet.",
+      "feeds": "Lidh eksportin tënd XML ose CSV: njoftimet e reja shfaqen dhe ndryshimet ndjekin çdo disa orë.",
+      "marketing": "Porosit banera dhe fushata në rrjetet sociale për të reklamuar biznesin në VENDII.",
+      "leads": "Të gjithë ata që shkruan për një njoftim ose rezervuan vizitë, në një listë që e ndjek ekipi.",
+      "deals": "Ofertat që bëre ose more, çfarë po bëjnë agjentët e tu, dhe çfarë të pret.",
+      "viewings": "Prano ose ndrysho vizitat që kërkojnë blerësit dhe qiramarrësit.",
+      "rentals": "Kërkesat për qëndrim dhe aplikimet për qira që erdhën për pronat e tua.",
+      "mediation": "Rastet ku një ndërmjetës i VENDII ndjek shitjen ose qiranë e njoftimeve të tua.",
+      "company": "Të dhënat e biznesit, email-i në domenin tënd dhe telefoni që shohin klientët.",
+      "companyProfile": "Faqja jote publike: logo, kopertina, historia, orari dhe lidhjet.",
+      "team": "Shto kolegë me email, ndrysho rolin e tyre ose hiqi.",
+      "performance": "Kush publikoi çfarë, çfarë u shit ose u dha me qira, dhe si u përgjigjën blerësit.",
+      "hiring": "Publiko punë dhe kalo aplikantët nëpër fazat e punësimit.",
+      "workspace": "Biseda e ekipit brenda VENDII, me të njëjtën hyrje.",
+      "businessPlan": "Plani yt, sa ke në dispozicion këtë muaj, dhe planet ku mund të kalosh.",
+      "invoices": "Çdo faturë dhe notë krediti, dhe të dhënat e shtypura në to.",
+      "assistant": "U përgjigjet klientëve për biznesin kur mungon, vetëm nga ajo që shkruan këtu.",
+      "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat."
+    },
+    "guide": {
+      "title": "Si funksionon hapësira e biznesit",
+      "body": "Gjithçka është në katër grupe. Çdo rresht thotë çfarë bën aty.",
+      "hide": "Fshih",
+      "show": "Shfaq"
+    }
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -2058,7 +2105,7 @@
   "business": {
     "back": "Kthehu te paneli",
     "newTitle": "Hap një llogari biznesi",
-    "newIntro": "Llogaria e biznesit qëndron pranë asaj personale, me të njëjtin hyrje. Gjithçka që publikon prej saj shfaqet me emrin e biznesit.",
+    "newIntro": "Llogaria e biznesit qëndron pranë asaj personale, me të njëjtën hyrje. Gjithçka që publikon prej saj shfaqet me emrin e biznesit.",
     "perk1": "Njoftime, oferta dhe biseda me emrin e biznesit",
     "perk2": "Kolegët punojnë nga e njëjta llogari me hyrjen e tyre",
     "perk3": "Email i verifikuar biznesi dhe faqe publike",
