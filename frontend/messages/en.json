@@ -1463,7 +1463,8 @@
       "businessPlan": "Your plan, this month's allowances, and the plans you can move to.",
       "invoices": "Every invoice and credit note, and the details printed on them.",
       "assistant": "Answers clients for the company when you're away, only from what you write here.",
-      "messenger": "Status, read receipts, sounds and desktop alerts for chats."
+      "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
+      "security": "Two-step sign-in and the ways you sign in, for your own login."
     },
     "guide": {
       "title": "How your company space works",
@@ -1710,7 +1711,7 @@
   "security": {
     "title": "Security & privacy",
     "mfaTitle": "Two-step sign-in",
-    "mfaBody": "Ask for a code from an authenticator app when you sign in. VENDII staff need it to open the owner dashboard.",
+    "mfaBody": "Optional for every account. When it's on, signing in also asks for a code from an authenticator app on your phone, so a stolen password alone can't open your account.",
     "on": "On",
     "turnOn": "Turn on",
     "step1": "Install an authenticator app on your phone, like Google Authenticator, Microsoft Authenticator, 1Password or Authy.",
@@ -1747,7 +1748,9 @@
     "recoveryFileTitle": "VENDII recovery codes",
     "newKeyHint": "Shared this screen with someone?",
     "newKey": "Get a new key",
-    "keyAccount": "The entry is named VENDII ({email})."
+    "keyAccount": "The entry is named VENDII ({email}).",
+    "mfaStaff": "VENDII staff need it to open the owner dashboard.",
+    "personalOnly": "To download your data or close your account, switch to your personal account."
   },
   "footer": {
     "advertise": "Advertise",
