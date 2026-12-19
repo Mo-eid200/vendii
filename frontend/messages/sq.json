@@ -633,7 +633,8 @@
       "visit": "A mund ta shoh?",
       "price": "A negociohet çmimi?",
       "details": "Mund të dërgoni më shumë foto?"
-    }
+    },
+    "settings": "Cilësimet e mesazheve"
   },
   "errors": {
     "generic": "Diçka shkoi keq. Provo përsëri.",
@@ -1182,8 +1183,8 @@
       "security": "Siguria & privatësia",
       "deals": "Oferta & marrëveshje",
       "assistant": "Asistenti",
-      "messenger": "Cilësimet e bisedave",
-      "workspace": "Hapësira e ekipit",
+      "messenger": "Cilësimet e mesazheve",
+      "workspace": "Biseda e ekipit",
       "plan": "Plani dhe përdorimi",
       "inbox": "Mesazhet",
       "companyListings": "Njoftimet e biznesit",
@@ -1935,7 +1936,7 @@
       "never": "Mos e pastro"
     },
     "save": "Ruaj",
-    "settings": "Cilësimet e bisedave"
+    "settings": "Cilësimet e mesazheve"
   },
   "header": {
     "pushOffer": "Merrni njoftime për mesazhe dhe oferta në këtë pajisje",
@@ -1950,7 +1951,7 @@
     "notificationGeneric": "Aktivitet i ri"
   },
   "messenger": {
-    "title": "Cilësimet e bisedave",
+    "title": "Cilësimet e mesazheve",
     "subtitle": "Statusi juaj, kush sheh çfarë dhe si njoftoheni për mesazhet e reja.",
     "status": "Statusi juaj",
     "privacy": "Privatësia",
@@ -2053,7 +2054,7 @@
     "negotiationsUnlimited": "Negociata me agjent pa kufi",
     "credits": "{n} kredite AI në muaj (përgjigje dhe përkthime)",
     "creditsUnlimited": "Kredite AI pa kufi",
-    "workspace": "Hapësira e ekipit",
+    "workspace": "Biseda e ekipit",
     "workspacePlan": {
       "free": "Hapësirë pune për deri në 5 persona",
       "business": "Hapësirë pune për deri në 50 persona, me WhatsApp, Telegram dhe thirrje",
@@ -2149,7 +2150,7 @@
     }
   },
   "workspace": {
-    "title": "Hapësira e ekipit",
+    "title": "Biseda e ekipit",
     "whichBusiness": "Cili biznes",
     "noBusinessTitle": "Biseda e ekipit është për bizneset",
     "noBusinessBody": "Me një llogari biznesi, ekipi juaj bisedon bashkë, u përgjigjet klientëve në WhatsApp dhe Telegram, dhe telefonon me përkthim të drejtpërdrejtë, të gjitha me hyrjen në VENDII.",
@@ -2164,7 +2165,7 @@
     },
     "paused": "Hapësira është ndalur: plani i biznesit nuk e përfshin, ose llogaria është pezulluar.",
     "checkPlan": "Kontrollo planin",
-    "notOnThisServer": "Hapësira e ekipit nuk është konfiguruar ende në këtë server.",
+    "notOnThisServer": "Biseda e ekipit nuk është konfiguruar ende në këtë server.",
     "notIncluded": "Plani aktual nuk përfshin hapësirën e ekipit.",
     "turnOn": "Aktivizo hapësirën",
     "turningOn": "Po konfigurohet…",
