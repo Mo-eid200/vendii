@@ -44,21 +44,40 @@ async def store_mandate(conn: AsyncConnection, nid: uuid.UUID, m: dict[str, Any]
     await db.execute(
         conn,
         "INSERT INTO negotiation.mandates (id, negotiation_id, account_id, side, granted_by_user_id, reservation_amount_enc, "
-        "opening_amount, strategy, concession_beta, min_step_amount, auto_accept) VALUES (:id, :n, :a, :s, :u, :enc, :open, "
-        ":strat, :beta, :step, false) ON CONFLICT (negotiation_id, side) DO NOTHING",
+        "opening_amount, strategy, concession_beta, min_step_amount, auto_accept, reply_delay_minutes) VALUES (:id, :n, :a, "
+        ":s, :u, :enc, :open, :strat, :beta, :step, false, :delay) ON CONFLICT (negotiation_id, side) DO NOTHING",
         {"id": mid, "n": nid, "a": m["account_id"], "s": m["side"], "u": m["user_id"],
          "enc": security.seal_amount(_key(), m["reservation"], context=str(mid)), "open": m["opening"],
-         "strat": m["strategy"], "beta": engine.beta_for(m["strategy"]), "step": m.get("min_step", 0)})
+         "strat": m["strategy"], "beta": engine.beta_for(m["strategy"]), "step": m.get("min_step", 0),
+         "delay": m.get("reply_delay", 0)})
     await db.execute(conn, f"UPDATE negotiation.negotiations SET {m['side']}_mode = 'agent' WHERE id = :n", {"n": nid})
     return mid
 
 
 # --- seller agent on a listing ----------------------------------------------------------------------------------
 
+# The seller's report: every negotiation on the listing, with the buyer's best and lowest offers and the seller side's
+# latest answer, best offer first. Only the listing's owner reads it (listing_agent checks that).
+LISTING_REPORT_SQL = """
+SELECT n.id, n.status, n.round, n.max_rounds, n.agreed_amount, n.currency, n.seller_mode, n.opened_at,
+       b.display_name AS counterpart_name,
+       (SELECT max(o.amount) FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'buyer') AS best_offer,
+       (SELECT min(o.amount) FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'buyer') AS lowest_offer,
+       (SELECT o.amount FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'seller'
+         ORDER BY o.created_at DESC, o.id DESC LIMIT 1) AS my_last_offer,
+       (SELECT count(*) FROM negotiation.offers o WHERE o.negotiation_id = n.id) AS offers
+  FROM negotiation.negotiations n
+  JOIN identity.accounts b ON b.id = n.buyer_account_id
+ WHERE n.listing_id = :l
+ ORDER BY best_offer DESC NULLS LAST, n.opened_at DESC
+ LIMIT 50
+"""
+
 class ListingAgentIn(BaseModel):
     floor_amount: int = Field(gt=0, description="lowest price you accept; sealed, never shown to anyone")
     strategy: Strategy = "balanced"
     min_step_amount: int = Field(default=0, ge=0)
+    reply_delay_minutes: int = Field(default=0, ge=0, le=1440)
 
 
 async def _own_listing(conn: AsyncConnection, ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
@@ -83,13 +102,13 @@ async def set_listing_agent(settings: Settings, ctx: RequestContext, listing_id:
         await db.execute(
             conn,
             "INSERT INTO negotiation.listing_agents (listing_id, account_id, granted_by_user_id, reservation_amount_enc, "
-            "strategy, min_step_amount, status) VALUES (:l, :a, :u, :enc, :s, :step, 'active') "
+            "strategy, min_step_amount, reply_delay_minutes, status) VALUES (:l, :a, :u, :enc, :s, :step, :delay, 'active') "
             "ON CONFLICT (listing_id) DO UPDATE SET reservation_amount_enc = EXCLUDED.reservation_amount_enc, "
             "strategy = EXCLUDED.strategy, min_step_amount = EXCLUDED.min_step_amount, status = 'active', "
-            "granted_by_user_id = EXCLUDED.granted_by_user_id",
+            "reply_delay_minutes = EXCLUDED.reply_delay_minutes, granted_by_user_id = EXCLUDED.granted_by_user_id",
             {"l": listing_id, "a": row["account_id"], "u": ctx.actor.require_user(),
              "enc": security.seal_amount(_key(settings), body.floor_amount, context=f"listing-agent:{listing_id}"),
-             "s": body.strategy, "step": body.min_step_amount})
+             "s": body.strategy, "step": body.min_step_amount, "delay": body.reply_delay_minutes})
         # Negotiations already running on this listing get the agent too.
         running = await db.fetch_all(conn, "SELECT id FROM negotiation.negotiations WHERE listing_id = :l AND status = 'open' "
                                            "AND seller_mode <> 'agent' AND pending_offer_id IS NULL", {"l": listing_id})
@@ -105,9 +124,14 @@ async def set_listing_agent(settings: Settings, ctx: RequestContext, listing_id:
 async def listing_agent(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, Any]:
     async with db.transaction(ctx) as conn:
         await _own_listing(conn, ctx, listing_id)
-        a = await db.fetch_one(conn, "SELECT strategy, min_step_amount, status, negotiations_started, updated_at "
-                                     "FROM negotiation.listing_agents WHERE listing_id = :l", {"l": listing_id})
-    return {"active": bool(a and a["status"] == "active"), **(a or {})}
+        a = await db.fetch_one(conn, "SELECT strategy, min_step_amount, reply_delay_minutes, status, negotiations_started, "
+                                     "updated_at FROM negotiation.listing_agents WHERE listing_id = :l", {"l": listing_id})
+        offers = await db.fetch_all(conn, LISTING_REPORT_SQL, {"l": listing_id})
+    seen = [r for r in offers if r["best_offer"] is not None]
+    report = {"negotiations": offers,
+              "highest_offer": max((r["best_offer"] for r in seen), default=None),
+              "lowest_offer": min((r["lowest_offer"] for r in seen), default=None)}
+    return {"active": bool(a and a["status"] == "active"), **(a or {}), "report": report}
 
 
 async def stop_listing_agent(ctx: RequestContext, listing_id: uuid.UUID) -> None:
@@ -124,7 +148,7 @@ async def attach_listing_agent(conn: AsyncConnection, nid: uuid.UUID, listing_id
     floor = security.open_amount(_key(), bytes(a["reservation_amount_enc"]), context=f"listing-agent:{listing_id}")
     mid = await store_mandate(conn, nid, {"side": "seller", "account_id": a["account_id"], "user_id": a["granted_by_user_id"],
                                     "reservation": floor, "opening": max(list_price, floor), "strategy": a["strategy"],
-                                    "min_step": a["min_step_amount"]})
+                                    "min_step": a["min_step_amount"], "reply_delay": a["reply_delay_minutes"]})
     del floor
     if mid is None:  # allowance used up: the seller negotiates this one by hand (they were notified)
         return False
@@ -142,18 +166,28 @@ class HuntIn(BaseModel):
     opening_discount_pct: float = Field(default=12, ge=0, le=50)
     strategy: Strategy = "balanced"
     max_open: int = Field(default=3, ge=1, le=10)
+    reply_delay_minutes: int = Field(default=0, ge=0, le=1440)
 
 
 class HuntPatch(BaseModel):
     status: Literal["active", "paused", "ended"] | None = None
     strategy: Strategy | None = None
     max_amount: int | None = Field(default=None, gt=0)
+    reply_delay_minutes: int | None = Field(default=None, ge=0, le=1440)
 
 
 HUNT_COLS = ("h.id, h.saved_search_id, s.name AS search_name, s.natural_query, h.currency, h.opening_discount_bps, "
-             "h.strategy, h.max_open, h.status, h.negotiations_started, h.created_at, "
+             "h.strategy, h.max_open, h.status, h.negotiations_started, h.created_at, h.reply_delay_minutes, "
              "(SELECT count(*) FROM negotiation.negotiations n WHERE n.hunt_id = h.id AND n.status = 'open') AS open_now, "
-             "(SELECT count(*) FROM negotiation.negotiations n WHERE n.hunt_id = h.id AND n.status = 'agreed') AS agreed")
+             "(SELECT count(*) FROM negotiation.negotiations n WHERE n.hunt_id = h.id AND n.status = 'agreed') AS agreed, "
+             # The report for the buyer: the sellers' latest prices across this hunt's negotiations, best first.
+             "(SELECT min(x.amount) FROM (SELECT (SELECT o.amount FROM negotiation.offers o WHERE o.negotiation_id = n.id "
+             "AND o.from_side = 'seller' ORDER BY o.created_at DESC, o.id DESC LIMIT 1) AS amount "
+             "FROM negotiation.negotiations n WHERE n.hunt_id = h.id) x) AS best_price, "
+             "(SELECT max(x.amount) FROM (SELECT (SELECT o.amount FROM negotiation.offers o WHERE o.negotiation_id = n.id "
+             "AND o.from_side = 'seller' ORDER BY o.created_at DESC, o.id DESC LIMIT 1) AS amount "
+             "FROM negotiation.negotiations n WHERE n.hunt_id = h.id) x) AS highest_price, "
+             "(SELECT count(*) FROM negotiation.negotiations n WHERE n.hunt_id = h.id) AS negotiations_total")
 
 
 async def create_hunt(settings: Settings, ctx: RequestContext, body: HuntIn) -> dict[str, Any]:
@@ -171,13 +205,15 @@ async def create_hunt(settings: Settings, ctx: RequestContext, body: HuntIn) -> 
         await db.execute(
             conn,
             "INSERT INTO negotiation.hunts (id, account_id, user_id, saved_search_id, currency, max_amount_enc, "
-            "opening_discount_bps, strategy, max_open) VALUES (:id, :a, :u, :s, :c, :enc, :d, :st, :mo) "
+            "opening_discount_bps, strategy, max_open, reply_delay_minutes) VALUES (:id, :a, :u, :s, :c, :enc, :d, :st, :mo, "
+            ":delay) "
             "ON CONFLICT (saved_search_id) DO UPDATE SET status = 'active', max_amount_enc = EXCLUDED.max_amount_enc, "
             "opening_discount_bps = EXCLUDED.opening_discount_bps, strategy = EXCLUDED.strategy, max_open = EXCLUDED.max_open, "
-            "currency = EXCLUDED.currency",
+            "currency = EXCLUDED.currency, reply_delay_minutes = EXCLUDED.reply_delay_minutes",
             {"id": hid, "a": acc, "u": user, "s": body.saved_search_id, "c": body.currency.upper(),
              "enc": security.seal_amount(_key(settings), body.max_amount, context=f"hunt:{body.saved_search_id}"),
-             "d": round(body.opening_discount_pct * 100), "st": body.strategy, "mo": min(body.max_open, cap)})
+             "d": round(body.opening_discount_pct * 100), "st": body.strategy, "mo": min(body.max_open, cap),
+             "delay": body.reply_delay_minutes})
         hid = await db.fetch_val(conn, "SELECT id FROM negotiation.hunts WHERE saved_search_id = :s", {"s": body.saved_search_id})
         await emit(conn, ctx, event_type="hunt.started", aggregate_type="hunt", aggregate_id=hid,
                    payload={"saved_search_id": str(body.saved_search_id)})
@@ -206,6 +242,8 @@ async def update_hunt(settings: Settings, ctx: RequestContext, hunt_id: uuid.UUI
             sets["status"] = patch.status
         if patch.strategy:
             sets["strategy"] = patch.strategy
+        if patch.reply_delay_minutes is not None:
+            sets["reply_delay_minutes"] = patch.reply_delay_minutes
         if patch.max_amount:
             sets["max_amount_enc"] = security.seal_amount(_key(settings), patch.max_amount,
                                                           context=f"hunt:{h['saved_search_id']}")
@@ -265,10 +303,12 @@ async def hunt_matched(settings: Settings, hunt_id: uuid.UUID, listing_id: uuid.
                          trace_id=f"hunt-{hunt_id}", country="AL")
     try:
         await open_negotiation(ctx, OpenIn(listing_id=listing_id, amount=opening,
-                                           message="Hello! I made an offer through my VENDII agent."),
+                                           message="Hello! This offer comes from my VENDII AI assistant. It negotiates "
+                                                   "for me, and I confirm any final price myself."),
                                hunt_id=hunt_id,
                                buyer_mandate={"side": "buyer", "account_id": h["account_id"], "user_id": h["user_id"],
-                                              "reservation": reservation, "opening": opening, "strategy": h["strategy"]})
+                                              "reservation": reservation, "opening": opening, "strategy": h["strategy"],
+                                              "reply_delay": h["reply_delay_minutes"]})
     except (Conflict, NotFound, ValidationFailed, Forbidden) as exc:
         log.info(f"hunt_skip hunt_id={hunt_id} listing_id={listing_id} reason={exc}")
         return "skipped"

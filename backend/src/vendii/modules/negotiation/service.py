@@ -42,7 +42,7 @@ class MandateIn(BaseModel):
     opening_amount: int = Field(gt=0)
     strategy: Literal["firm", "balanced", "flexible"] = "balanced"
     min_step_amount: int = Field(default=0, ge=0)
-    auto_accept: bool = False
+    reply_delay_minutes: int = Field(default=0, ge=0, le=1440, description="wait this long before each answer")
 
 
 async def _lock(conn: AsyncConnection, negotiation_id: uuid.UUID) -> dict[str, Any]:
@@ -231,10 +231,43 @@ async def _finalize(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any
     await audit(conn, ctx, action="offer.accept", target_type="offer", target_id=offer_id,
                 after={"amount": offer["amount"], "currency": offer["currency"]})
     deal_id = await deals.create_from_negotiation(conn, ctx, nid)
+    await _hand_back_to_people(conn, ctx, n, offer, deal_id)
     await emit(conn, ctx, event_type="negotiation.agreed", aggregate_type="negotiation", aggregate_id=nid,
                payload={"offer_id": str(offer_id), "amount": offer["amount"], "currency": offer["currency"],
                         "deal_id": str(deal_id)})
     return {"status": "accepted", "deal_id": deal_id}
+
+
+async def _hand_back_to_people(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any], offer: dict[str, Any],
+                               deal_id: uuid.UUID) -> None:
+    """The price is agreed: from here the two people settle the rest themselves, in their own chat.
+
+    Both sides' reply assistants pause in that conversation (each person can switch theirs back on there), and a
+    system line in the chat says the price is agreed and the rest is theirs to arrange. The app translates the line
+    from its payload, so it reads in each person's language.
+    """
+    conv = n.get("conversation_id")
+    if conv is None:
+        return
+    await db.execute(conn, "UPDATE messaging.participants SET agent_paused = true WHERE conversation_id = :c AND left_at IS NULL",
+                     {"c": conv})
+    msg_id = uuid7()
+    await db.execute(
+        conn,
+        "INSERT INTO messaging.messages (id, conversation_id, sender_account_id, sent_by, kind, payload) "
+        "VALUES (:id, :c, NULL, 'system', 'agreement', CAST(:p AS jsonb))",
+        {"id": msg_id, "c": conv,
+         "p": db.jsonb({"event": "deal_agreed", "amount": offer["amount"], "currency": offer["currency"],
+                        "negotiation_id": str(n["id"]), "deal_id": str(deal_id)})})
+    await db.execute(conn, "UPDATE messaging.conversations SET last_message_at = now(), last_message_preview = :p WHERE id = :c",
+                     {"p": AGREED_PREVIEW, "c": conv})
+    await db.execute(conn, "UPDATE messaging.participants SET unread_count = unread_count + 1 "
+                           "WHERE conversation_id = :c AND left_at IS NULL", {"c": conv})
+    await emit(conn, ctx, event_type="message.created", aggregate_type="conversation", aggregate_id=conv,
+               payload={"message_id": str(msg_id), "kind": "agreement", "risk_flags": []})
+
+
+AGREED_PREVIEW = "🤝"  # the inbox shows "Price agreed" in the reader's language for this preview
 
 
 async def confirm(ctx: RequestContext, nid: uuid.UUID, decision: Literal["confirm", "decline"]) -> dict[str, Any]:
@@ -277,15 +310,15 @@ async def set_mandate(settings: Settings, ctx: RequestContext, nid: uuid.UUID, b
         await db.execute(
             conn,
             "INSERT INTO negotiation.mandates (id, negotiation_id, account_id, side, granted_by_user_id, "
-            "reservation_amount_enc, opening_amount, strategy, concession_beta, min_step_amount, auto_accept) "
-            "VALUES (:id, :n, :a, :s, :u, :enc, :open, :strat, :beta, :step, :auto)",
+            "reservation_amount_enc, opening_amount, strategy, concession_beta, min_step_amount, auto_accept, "
+            "reply_delay_minutes) VALUES (:id, :n, :a, :s, :u, :enc, :open, :strat, :beta, :step, false, :delay)",
             {"id": mid, "n": nid, "a": ctx.actor.account_id, "s": side, "u": ctx.actor.user_id, "enc": sealed,
              "open": body.opening_amount, "strat": body.strategy, "beta": engine.beta_for(body.strategy),
-             "step": body.min_step_amount, "auto": body.auto_accept})
+             "step": body.min_step_amount, "delay": body.reply_delay_minutes})
         await db.execute(conn, f"UPDATE negotiation.negotiations SET {side}_mode = 'agent' WHERE id = :n", {"n": nid})
         await _timeline(conn, nid, "agent_enabled", side, "human")
         await audit(conn, ctx, action="negotiation.mandate_set", target_type="negotiation", target_id=nid,
-                    after={"side": side, "strategy": body.strategy, "auto_accept": body.auto_accept})
+                    after={"side": side, "strategy": body.strategy, "reply_delay_minutes": body.reply_delay_minutes})
         await emit(conn, ctx, event_type="negotiation.agent_enabled", aggregate_type="negotiation", aggregate_id=nid,
                    payload={"side": side})
     return {"mandate_id": mid, "side": side, "strategy": body.strategy}
@@ -318,6 +351,18 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
                                         "ORDER BY created_at DESC, id DESC LIMIT 1", {"n": nid})
         if last and last["from_side"] == side:
             return "not_our_turn"
+        if m["reply_delay_minutes"]:
+            # The owner asked the agent to take its time: the first call books the answer, the worker's
+            # negotiation_agents job comes back when it is due (see tick).
+            due = m["next_step_at"]
+            if due is None:
+                await db.execute(conn, "UPDATE negotiation.mandates SET next_step_at = now() + make_interval(mins => :d) "
+                                       "WHERE id = :id", {"d": m["reply_delay_minutes"], "id": m["id"]})
+                return "scheduled"
+            if due > await db.fetch_val(conn, "SELECT now()"):
+                return "scheduled"
+        await db.execute(conn, "UPDATE negotiation.mandates SET next_step_at = NULL WHERE id = :id AND next_step_at IS NOT NULL",
+                         {"id": m["id"]})
         own = await db.fetch_one(conn, "SELECT max(round) AS r, (array_agg(amount ORDER BY round DESC))[1] AS amt "
                                        "FROM negotiation.offers WHERE negotiation_id = :n AND from_side = :s",
                                  {"n": nid, "s": side})
@@ -326,7 +371,7 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
                                            bytes(m["reservation_amount_enc"]), context=str(m["id"]))
         mandate = engine.Mandate(side=side, reservation=reservation, opening=m["opening_amount"],
                                  beta=float(m["concession_beta"]), min_step=m["min_step_amount"],
-                                 jitter_bps=m["jitter_bps"], auto_accept=m["auto_accept"],
+                                 jitter_bps=m["jitter_bps"],
                                  near_deal_gap_bps=m["near_deal_gap_bps"],
                                  rounding=engine.nice_step(n["list_amount"] or m["opening_amount"]))
         del reservation
@@ -339,9 +384,9 @@ async def agent_step(settings: Settings, nid: uuid.UUID, side: Literal["buyer", 
             assert d.amount is not None
             await _make_offer(conn, actor_ctx, nid, side, d.amount, {}, made_by="agent")
         elif d.action in {"request_approval", "accept"}:
-            # The price is inside this side's mandate. Both humans still confirm unless they pre-approved (auto_accept).
+            # The price is inside this side's mandate. Both humans still confirm: an agent never closes a deal.
             assert last is not None
-            await _agree(conn, actor_ctx, n, last, confirmed_by=side if d.action == "accept" else None)
+            await _agree(conn, actor_ctx, n, last, confirmed_by=None)
         elif d.action == "escalate":
             # Gap is small: propose the midpoint as a final offer. If the other side takes it, both humans confirm.
             assert d.amount is not None
@@ -417,7 +462,23 @@ async def view(ctx: RequestContext, nid: uuid.UUID) -> dict[str, Any]:
         timeline = await db.fetch_all(conn, "SELECT event, actor_side, actor_kind, offer_id, data, created_at "
                                             "FROM negotiation.timeline WHERE negotiation_id = :n ORDER BY created_at",
                                       {"n": nid})
-        mine = await db.fetch_one(conn, "SELECT strategy, status, auto_accept, opening_amount FROM negotiation.mandates "
+        mine = await db.fetch_one(conn, "SELECT strategy, status, opening_amount, reply_delay_minutes, next_step_at "
+                                        "FROM negotiation.mandates "
                                         "WHERE negotiation_id = :n AND side = :s", {"n": nid, "s": side})
     return {**n, "needs_me": _needs_me(n), "conversation_id": raw["conversation_id"], "offers": offers,
             "timeline": timeline, "my_agent": mine}
+
+
+async def tick(conn: AsyncConnection) -> None:
+    """Worker job: agents whose owner set a reply delay answer once their time comes."""
+    from vendii.config import get_settings
+
+    due = await db.fetch_all(conn, "SELECT m.negotiation_id, m.side FROM negotiation.mandates m JOIN negotiation.negotiations n "
+                                   "ON n.id = m.negotiation_id WHERE m.status = 'active' AND m.next_step_at <= now() "
+                                   "AND n.status = 'open' ORDER BY m.next_step_at LIMIT 100")
+    settings = get_settings()
+    for r in due:
+        await agent_step(settings, r["negotiation_id"], r["side"])
+        # Whatever the step decided (answered, not its turn any more, owner took over), this booking is spent.
+        await db.execute(conn, "UPDATE negotiation.mandates SET next_step_at = NULL WHERE negotiation_id = :n AND side = :s "
+                               "AND next_step_at <= now()", {"n": r["negotiation_id"], "s": r["side"]})

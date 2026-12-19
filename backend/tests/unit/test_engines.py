@@ -115,19 +115,19 @@ def test_jitter_is_deterministic_per_negotiation():
 
 
 def test_full_agent_vs_agent_negotiation_reaches_a_deal_inside_the_zopa():
-    buyer = Mandate(side="buyer", reservation=150_000_00, opening=120_000_00, beta=1.0, auto_accept=True,
+    buyer = Mandate(side="buyer", reservation=150_000_00, opening=120_000_00, beta=1.0,
                     near_deal_gap_bps=0)
-    seller = Mandate(side="seller", reservation=140_000_00, opening=165_000_00, beta=1.0, auto_accept=True,
+    seller = Mandate(side="seller", reservation=140_000_00, opening=165_000_00, beta=1.0,
                      near_deal_gap_bps=0)
     b_last = s_last = None
     for rnd in range(12):
         d = decide(buyer, State(rnd, 12, b_last, s_last, seed="n"))
-        if d.action == "accept":
+        if d.action == "request_approval":
             deal = d.amount
             break
         b_last = d.amount
         d = decide(seller, State(rnd, 12, s_last, b_last, seed="n"))
-        if d.action == "accept":
+        if d.action == "request_approval":
             deal = d.amount
             break
         s_last = d.amount
@@ -147,7 +147,7 @@ def test_deadline_and_approval():
     d = decide(BUYER, State(1, 12, 120_000_00, 160_000_00, deadline=now - timedelta(seconds=1), now=now))
     assert d.action == "walk_away" and d.reason == "deadline"
     d = decide(BUYER, State(3, 12, 130_000_00, 125_000_00))
-    assert d.action == "request_approval" and d.amount == 125_000_00  # auto_accept is off by default
+    assert d.action == "request_approval" and d.amount == 125_000_00  # the owner always confirms
 
 
 def test_near_deal_escalates_to_humans():

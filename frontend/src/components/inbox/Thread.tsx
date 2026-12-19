@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Archive, ArrowDown, ArrowLeft, BellOff, BellRing, Bot, EllipsisVertical, Home, MessagesSquare, Pause, Pin, PinOff, Play,
+  Archive, ArrowDown, ArrowLeft, BellOff, BellRing, Bot, EllipsisVertical, Handshake, Home, MessagesSquare, Pause, Pin, PinOff, Play,
   ShieldAlert, X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,7 +10,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Avatar } from "@/components/Avatar";
 import { Link } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
-import { intlLocale } from "@/lib/format";
+import { formatMoney, intlLocale } from "@/lib/format";
 import { setViewing, usePresence, usePresenceFor, useTyping } from "@/lib/live";
 import { uploadMedia } from "@/lib/media";
 import { usePresence as usePresenceAnim } from "@/lib/motion";
@@ -216,8 +216,10 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
                     </span>
                   </li>
                 )}
-                <Bubble m={m} mine={m.sender_account_id === me} first={first} last={last} read={readPtr} delivered={deliveredPtr}
-                        animate={i >= shown.length - 3} onRetry={() => retry(m)} />
+                {m.sent_by === "system" ? <SystemLine m={m} /> : (
+                  <Bubble m={m} mine={m.sender_account_id === me} first={first} last={last} read={readPtr} delivered={deliveredPtr}
+                          animate={i >= shown.length - 3} onRetry={() => retry(m)} />
+                )}
               </Fragment>
             );
           })}
@@ -252,6 +254,29 @@ function lastSeen(iso: string, locale: string, t: ReturnType<typeof useTranslati
   if (d <= 0) return t("lastSeen.today", { time });
   if (d === 1) return t("lastSeen.yesterday", { time });
   return t("lastSeen.date", { date: new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "short" }).format(new Date(iso)) });
+}
+
+/** A line from VENDII itself, centred in the chat: today, "price agreed, the rest is yours to arrange". */
+function SystemLine({ m }: { m: Message }) {
+  const t = useTranslations("inbox");
+  const locale = useLocale();
+  const p = m.payload ?? {};
+  if (p.event !== "deal_agreed") return null;
+  const amount = typeof p.amount === "number" && typeof p.currency === "string"
+    ? formatMoney({ amount: p.amount, currency: p.currency }, locale) ?? "" : "";
+  return (
+    <li className="my-4 flex justify-center">
+      <div className="max-w-md rounded-[var(--radius-card)] bg-trust-tint px-4 py-3 text-center text-sm ring-1 ring-trust/30">
+        <p className="flex items-center justify-center gap-1.5 font-bold text-trust"><Handshake size={16} /> {t("system.dealAgreed", { amount })}</p>
+        <p className="mt-1 text-ink-soft">{t("system.dealAgreedBody")}</p>
+        {typeof p.negotiation_id === "string" && (
+          <Link href={`/account/deals/${p.negotiation_id}`} className="mt-2 inline-block font-semibold text-cobalt hover:underline">
+            {t("system.openDeal")}
+          </Link>
+        )}
+      </div>
+    </li>
+  );
 }
 
 function Bubble({ m, mine, first, last, read, delivered, animate, onRetry }: {

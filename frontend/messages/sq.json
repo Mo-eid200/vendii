@@ -514,6 +514,12 @@
     }
   },
   "inbox": {
+    "system": {
+      "dealAgreed": "Çmimi u ra dakord: {amount}",
+      "dealAgreedShort": "Çmimi u ra dakord",
+      "dealAgreedBody": "Rregulloni pjesën tjetër bashkë këtu. Përgjigjet automatike janë ndalur në këtë bisedë për të dy; mund ta rindizni tuajën.",
+      "openDeal": "Hap marrëveshjen"
+    },
     "title": "Mesazhet",
     "empty": "Ende pa biseda. Shkruani një shitësi nga çdo njoftim.",
     "placeholder": "Shkruaj një mesazh…",
@@ -1916,7 +1922,36 @@
     "openBelow": "Nis {pct}% nën çmimin e kërkuar",
     "startHunt": "Nis kërkimin",
     "errorGeneric": "Diçka shkoi keq. Provoni sërish.",
-    "proposed": "I propozuar"
+    "proposed": "I propozuar",
+    "replyDelay": "Përgjigjet pas",
+    "replyDelayHint": "Agjenti pret kaq kohë para çdo përgjigjeje, që të mos përgjigjet si makinë.",
+    "delay": {
+      "0": "Menjëherë",
+      "15": "15 minuta",
+      "60": "1 orë",
+      "180": "3 orë",
+      "720": "12 orë",
+      "1440": "1 ditë"
+    },
+    "agentDelayLine": "Përgjigjet pas {delay}.",
+    "agentNextAt": "Përgjigjja tjetër: {time}.",
+    "aiDisclosureTitle": "{name} po negocion përmes një asistenti AI të VENDII",
+    "aiDisclosureBody": "Ai u përgjigjet ofertave në emër të tyre, por nuk mund ta mbyllë marrëveshjen: {name} e konfirmon çmimin final.",
+    "reportTitle": "Ofertat deri tani",
+    "reportLow": "Oferta e tyre më e ulët",
+    "reportHigh": "Oferta e tyre më e lartë",
+    "reportYourLast": "Oferta juaj e fundit",
+    "reportRounds": "Raundet",
+    "reportRoundsValue": "{n} nga {max}",
+    "listingReportTitle": "Ofertat për këtë njoftim",
+    "listingReportEmpty": "Ende asnjë ofertë.",
+    "listingReportHigh": "Oferta më e lartë",
+    "listingReportLow": "Oferta më e ulët",
+    "listingReportOffers": "{n, plural, one {# ofertë} other {# oferta}}",
+    "listingReportBest": "Më e mira: {amount}",
+    "listingReportYours": "Ana juaj: {amount}",
+    "huntReport": "{n, plural, one {# negociatë} other {# negociata}}, çmimi më i mirë deri tani {price}",
+    "huntReportNoPrice": "{n, plural, one {# negociatë} other {# negociata}}"
   },
   "status": {
     "title": "Statusi",

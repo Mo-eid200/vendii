@@ -514,6 +514,12 @@
     }
   },
   "inbox": {
+    "system": {
+      "dealAgreed": "Price agreed: {amount}",
+      "dealAgreedShort": "Price agreed",
+      "dealAgreedBody": "Arrange the rest together here. Automatic replies are paused in this chat for both of you; you can switch yours back on.",
+      "openDeal": "Open the deal"
+    },
     "title": "Messages",
     "empty": "No conversations yet. Message a seller from any listing.",
     "placeholder": "Write a message…",
@@ -2050,7 +2056,36 @@
     "openBelow": "Start {pct}% below the asking price",
     "startHunt": "Start hunting",
     "errorGeneric": "Something went wrong. Try again.",
-    "proposed": "Proposed"
+    "proposed": "Proposed",
+    "replyDelay": "Reply after",
+    "replyDelayHint": "The agent waits this long before each answer, so it takes its time like a person would.",
+    "delay": {
+      "0": "Right away",
+      "15": "15 minutes",
+      "60": "1 hour",
+      "180": "3 hours",
+      "720": "12 hours",
+      "1440": "1 day"
+    },
+    "agentDelayLine": "It answers after {delay}.",
+    "agentNextAt": "Next answer: {time}.",
+    "aiDisclosureTitle": "{name} is negotiating through a VENDII AI assistant",
+    "aiDisclosureBody": "It answers offers on their behalf, but it can't close a deal: {name} confirms any final price.",
+    "reportTitle": "Offers so far",
+    "reportLow": "Their lowest offer",
+    "reportHigh": "Their highest offer",
+    "reportYourLast": "Your last offer",
+    "reportRounds": "Rounds",
+    "reportRoundsValue": "{n} of {max}",
+    "listingReportTitle": "Offers on this listing",
+    "listingReportEmpty": "No offers yet.",
+    "listingReportHigh": "Highest offer",
+    "listingReportLow": "Lowest offer",
+    "listingReportOffers": "{n, plural, one {# offer} other {# offers}}",
+    "listingReportBest": "Best: {amount}",
+    "listingReportYours": "Your side: {amount}",
+    "huntReport": "{n, plural, one {# negotiation} other {# negotiations}}, best price so far {price}",
+    "huntReportNoPrice": "{n, plural, one {# negotiation} other {# negotiations}}"
   },
   "status": {
     "title": "Status",

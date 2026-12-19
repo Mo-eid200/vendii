@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { ProblemNote } from "@/components/billing/bits";
 import { DealReviews } from "@/components/deals/DealReviews";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
+import { DelayPicker, delayLabel } from "@/components/deals/DelayPicker";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
@@ -66,6 +67,17 @@ export default function NegotiationRoom() {
         <Link href={{ pathname: "/inbox", query: { c: n.conversation_id } }} className="btn-outline"><MessageCircle size={17} /> {t("openChat")}</Link>
       </header>
 
+      {/* Plain disclosure: the other person is talking to an AI assistant, which can't close the deal. */}
+      {(n[`${them}_mode`] === "agent" || n.offers.some((o) => o.from_side === them && o.made_by === "agent")) && (
+        <div className="panel flex items-start gap-3 border-cobalt/30 bg-cobalt-tint p-4" role="note">
+          <Bot size={20} className="mt-0.5 shrink-0 text-cobalt" />
+          <div className="text-sm">
+            <p className="font-bold">{t("aiDisclosureTitle", { name: n.counterpart_name })}</p>
+            <p className="text-ink-soft">{t("aiDisclosureBody", { name: n.counterpart_name })}</p>
+          </div>
+        </div>
+      )}
+
       <GapTrack n={n} money={money} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -86,6 +98,8 @@ export default function NegotiationRoom() {
           )}
 
           {n.deal_id && <DealReviews dealId={n.deal_id} counterpartName={n.counterpart_name} />}
+
+          <ReportCard n={n} me={me} them={them} money={money} />
 
           {n.status === "open" && pending && (
             <ConfirmCard n={n} pending={pending} me={me} money={money}
@@ -254,12 +268,15 @@ function RespondCard({ offer, money, currency, final, onAccept, onReject, onCoun
 
 function AgentCard({ n, me, currency, money, onStart, onStop }: {
   n: NegotiationView; me: Side; currency: string; money: Money;
-  onStart(body: { reservation_amount: number; opening_amount: number; strategy: Strategy }): void; onStop(): void;
+  onStart(body: { reservation_amount: number; opening_amount: number; strategy: Strategy; reply_delay_minutes: number }): void;
+  onStop(): void;
 }) {
   const t = useTranslations("deals");
+  const locale = useLocale();
   const on = n[`${me}_mode`] === "agent";
   const [limit, setLimit] = useState("");
   const [strategy, setStrategy] = useState<Strategy>("balanced");
+  const [delay, setDelay] = useState(0);
   const ownLast = [...n.offers].reverse().find((o) => o.from_side === me)?.amount;
   const opening = ownLast ?? n.price_amount ?? 0;
   if (on) {
@@ -267,6 +284,12 @@ function AgentCard({ n, me, currency, money, onStart, onStop }: {
       <div className="panel space-y-3 p-5">
         <p className="flex items-center gap-2 font-bold"><Bot size={19} className="text-cobalt" /> {t("agentWorking")}</p>
         <p className="text-sm text-ink-soft">{t("agentWorkingBody", { strategy: t(`strategyName.${n.my_agent?.strategy ?? "balanced"}`) })}</p>
+        {!!n.my_agent?.reply_delay_minutes && (
+          <p className="text-sm text-ink-soft">
+            {t("agentDelayLine", { delay: delayLabel(t, n.my_agent.reply_delay_minutes) })}
+            {n.my_agent.next_step_at && <> {t("agentNextAt", { time: new Date(n.my_agent.next_step_at).toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" }) })}</>}
+          </p>
+        )}
         <p className="flex items-center gap-1.5 text-xs text-ink-faint"><Lock size={13} /> {t("limitSealed")}</p>
         <button type="button" className="btn-outline w-full" onClick={onStop}>{t("takeOver")}</button>
       </div>
@@ -275,7 +298,8 @@ function AgentCard({ n, me, currency, money, onStart, onStop }: {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const amount = toMinor(limit, currency);
-    if (amount) onStart({ reservation_amount: amount, opening_amount: me === "buyer" ? Math.min(opening, amount) : Math.max(opening, amount), strategy });
+    if (amount) onStart({ reservation_amount: amount, opening_amount: me === "buyer" ? Math.min(opening, amount) : Math.max(opening, amount),
+                          strategy, reply_delay_minutes: delay });
   };
   return (
     <form onSubmit={submit} className="panel space-y-4 p-5">
@@ -290,8 +314,36 @@ function AgentCard({ n, me, currency, money, onStart, onStop }: {
         <p className="hint flex items-center gap-1.5"><Lock size={12} /> {t("limitSealed")}</p>
       </div>
       <StrategyPicker value={strategy} onChange={setStrategy} />
+      <DelayPicker id="delay" value={delay} onChange={setDelay} />
       <button type="submit" className="btn-primary w-full"><Bot size={17} /> {t("startAgent")}</button>
       <p className="text-xs text-ink-faint">{t("agentNeverCloses")}</p>
     </form>
+  );
+}
+
+/** The owner's summary of the talks so far: the other side's lowest and highest offers, your last one, the rounds. */
+function ReportCard({ n, me, them, money }: { n: NegotiationView; me: Side; them: Side; money: Money }) {
+  const t = useTranslations("deals");
+  const theirs = n.offers.filter((o) => o.from_side === them).map((o) => o.amount);
+  if (!theirs.length) return null;
+  const mineLast = [...n.offers].reverse().find((o) => o.from_side === me)?.amount;
+  const rows: [string, string][] = [
+    [t("reportLow"), money(Math.min(...theirs))],
+    [t("reportHigh"), money(Math.max(...theirs))],
+    [t("reportYourLast"), money(mineLast)],
+    [t("reportRounds"), t("reportRoundsValue", { n: n.round, max: n.max_rounds })],
+  ];
+  return (
+    <section className="panel p-5" aria-label={t("reportTitle")}>
+      <h2 className="mb-3 font-bold">{t("reportTitle")}</h2>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-ink-soft">{k}</dt>
+            <dd className="font-semibold tabular">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

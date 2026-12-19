@@ -514,6 +514,12 @@
     }
   },
   "inbox": {
+    "system": {
+      "dealAgreed": "اتفقتوا على السعر: {amount}",
+      "dealAgreedShort": "اتفقتوا على السعر",
+      "dealAgreedBody": "كمّلوا الترتيبات مع بعض هنا. الرد الآلي واقف في المحادثة دي للطرفين، وكل واحد يقدر يرجّع بتاعه.",
+      "openDeal": "افتح الصفقة"
+    },
     "title": "الرسائل",
     "empty": "لا توجد محادثات بعد. راسل أي بائع من صفحة إعلانه.",
     "placeholder": "اكتب رسالة…",
@@ -2050,7 +2056,36 @@
     "openBelow": "ابدأ أقل من السعر المطلوب بـ {pct}%",
     "startHunt": "ابدأ البحث",
     "errorGeneric": "حصلت مشكلة. جرّب تاني.",
-    "proposed": "السعر المقترح"
+    "proposed": "السعر المقترح",
+    "replyDelay": "يرد بعد",
+    "replyDelayHint": "الوكيل بيستنى المدة دي قبل كل رد، علشان ياخد وقته زي أي حد.",
+    "delay": {
+      "0": "على طول",
+      "15": "ربع ساعة",
+      "60": "ساعة",
+      "180": "3 ساعات",
+      "720": "12 ساعة",
+      "1440": "يوم"
+    },
+    "agentDelayLine": "بيرد بعد {delay}.",
+    "agentNextAt": "الرد الجاي: {time}.",
+    "aiDisclosureTitle": "التفاوض مع {name} شغال من خلال مساعد ذكاء اصطناعي من VENDII",
+    "aiDisclosureBody": "المساعد بيرد على العروض نيابةً عن {name}، بس مايقدرش يقفل صفقة، والسعر النهائي لازم {name} يأكده.",
+    "reportTitle": "العروض لحد دلوقتي",
+    "reportLow": "أقل عرض منهم",
+    "reportHigh": "أعلى عرض منهم",
+    "reportYourLast": "آخر عرض منك",
+    "reportRounds": "الجولات",
+    "reportRoundsValue": "{n} من {max}",
+    "listingReportTitle": "العروض على الإعلان ده",
+    "listingReportEmpty": "مفيش عروض لسه.",
+    "listingReportHigh": "أعلى عرض",
+    "listingReportLow": "أقل عرض",
+    "listingReportOffers": "{n, plural, one {عرض واحد} two {عرضين} few {# عروض} many {# عرض} other {# عرض}}",
+    "listingReportBest": "الأحسن: {amount}",
+    "listingReportYours": "ردك: {amount}",
+    "huntReport": "{n, plural, one {تفاوض واحد} two {تفاوضين} few {# مفاوضات} many {# مفاوضة} other {# مفاوضة}}، وأحسن سعر لحد دلوقتي {price}",
+    "huntReportNoPrice": "{n, plural, one {تفاوض واحد} two {تفاوضين} few {# مفاوضات} many {# مفاوضة} other {# مفاوضة}}"
   },
   "status": {
     "title": "الحالة",

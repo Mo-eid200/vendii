@@ -6,11 +6,12 @@ import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
+import { DelayPicker, delayLabel } from "@/components/deals/DelayPicker";
 import { Link } from "@/i18n/routing";
 import { ProblemNote } from "@/components/billing/bits";
 import { api } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
-import type { Listing, Strategy } from "@/lib/types";
+import type { Listing, ListingAgentInfo, Strategy } from "@/lib/types";
 
 /** The seller's agent: answers every offer on this listing, never below the sealed lowest price. */
 export default function ListingAgentPage() {
@@ -21,10 +22,11 @@ export default function ListingAgentPage() {
   const listing = useQuery({ queryKey: ["listing-edit", id], queryFn: () => api<Listing>(`/v1/listings/${id}`) });
   const agent = useQuery({
     queryKey: ["listing-agent", id],
-    queryFn: () => api<{ active: boolean; strategy?: Strategy; negotiations_started?: number }>(`/v1/listings/${id}/agent`),
+    queryFn: () => api<ListingAgentInfo>(`/v1/listings/${id}/agent`),
   });
   const [floor, setFloor] = useState("");
   const [strategy, setStrategy] = useState<Strategy>("balanced");
+  const [delay, setDelay] = useState(0);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const cur = listing.data?.price.currency ?? "EUR";
@@ -38,7 +40,7 @@ export default function ListingAgentPage() {
     const amount = toMinor(floor, cur);
     if (!amount) return;
     try {
-      await api(`/v1/listings/${id}/agent`, { method: "PUT", body: { floor_amount: amount, strategy } });
+      await api(`/v1/listings/${id}/agent`, { method: "PUT", body: { floor_amount: amount, strategy, reply_delay_minutes: delay } });
       setFloor("");
       setSaved(true);
       await qc.invalidateQueries({ queryKey: ["listing-agent", id] });
@@ -67,6 +69,7 @@ export default function ListingAgentPage() {
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-trust" />
           <p className="min-w-0 flex-1 text-sm">
             <b>{t("sellerAgentOn")}</b> {t("sellerAgentStats", { strategy: t(`strategyName.${agent.data.strategy ?? "balanced"}`), n: agent.data.negotiations_started ?? 0 })}
+            {!!agent.data.reply_delay_minutes && <> {t("agentDelayLine", { delay: delayLabel(t, agent.data.reply_delay_minutes) })}</>}
           </p>
           <button type="button" className="chip" onClick={() => void stop()}>{t("pause")}</button>
         </div>
@@ -88,10 +91,56 @@ export default function ListingAgentPage() {
           <p className="label">{t("strategy")}</p>
           <StrategyPicker value={strategy} onChange={setStrategy} />
         </div>
+        <DelayPicker id="delay" value={delay} onChange={setDelay} />
         <ProblemNote error={error} fallback={t("errorGeneric")} />
         {saved && <p className="rounded-lg bg-trust-tint p-3 text-sm text-trust" role="status">{t("sellerAgentSaved")}</p>}
         <button type="submit" className="btn-primary w-full"><Bot size={17} /> {agent.data?.active ? t("updateAgent") : t("startAgent")}</button>
       </form>
+
+      {agent.data && <ListingReport report={agent.data.report} money={money} />}
     </div>
+  );
+}
+
+/** Every negotiation on this listing, best offer first, with the highest and lowest offers across all of them. */
+function ListingReport({ report, money }: { report: ListingAgentInfo["report"]; money: (a: number | null) => string | null }) {
+  const t = useTranslations("deals");
+  const status = (s: string) => (s === "open" ? t("open") : t(`status.${s}`));
+  return (
+    <section className="panel space-y-4 p-5 sm:p-6" aria-label={t("listingReportTitle")}>
+      <h2 className="text-lg font-bold">{t("listingReportTitle")}</h2>
+      {report.negotiations.length === 0 ? (
+        <p className="text-sm text-ink-soft">{t("listingReportEmpty")}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[var(--radius-control)] bg-canvas p-3">
+              <p className="text-xs text-ink-soft">{t("listingReportHigh")}</p>
+              <p className="text-xl font-bold tabular">{money(report.highest_offer)}</p>
+            </div>
+            <div className="rounded-[var(--radius-control)] bg-canvas p-3">
+              <p className="text-xs text-ink-soft">{t("listingReportLow")}</p>
+              <p className="text-xl font-bold tabular">{money(report.lowest_offer)}</p>
+            </div>
+          </div>
+          <ul className="divide-y divide-line">
+            {report.negotiations.map((r) => (
+              <li key={r.id}>
+                <Link href={`/account/deals/${r.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 hover:bg-canvas">
+                  <span className="min-w-0 flex-1 font-semibold">
+                    {r.counterpart_name}
+                    {r.seller_mode === "agent" && <Bot size={13} className="ms-1 inline text-cobalt" aria-label={t("yourAgent")} />}
+                  </span>
+                  <span className="text-sm text-ink-soft">{t("listingReportOffers", { n: r.offers })}</span>
+                  <span className="text-sm tabular">{t("listingReportBest", { amount: money(r.agreed_amount ?? r.best_offer) ?? "—" })}</span>
+                  <span className="text-sm tabular text-ink-soft">{t("listingReportYours", { amount: money(r.my_last_offer) ?? "—" })}</span>
+                  <span className="chip h-7 cursor-default text-xs">{status(r.status)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
