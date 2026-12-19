@@ -11,6 +11,7 @@ import type { Hunt, Strategy } from "@/lib/types";
 import { Collapse } from "@/components/motion/Collapse";
 import { StrategyPicker } from "./StrategyPicker";
 import { DelayPicker } from "./DelayPicker";
+import { AgentAllowance } from "./AgentAllowance";
 
 /** On a saved search: let an agent negotiate on new matches, up to a sealed budget. */
 export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hunt?: Hunt }) {
@@ -79,6 +80,7 @@ export function HuntButton({ savedSearchId, hunt }: { savedSearchId: string; hun
           </div>
           <StrategyPicker value={strategy} onChange={setStrategy} />
           <DelayPicker id={`delay-${savedSearchId}`} value={delay} onChange={setDelay} />
+          <AgentAllowance />
           <ProblemNote error={error} fallback={t("errorGeneric")} />
           <button type="submit" className="btn-primary w-full"><Radar size={16} /> {t("startHunt")}</button>
           <p className="text-xs text-ink-faint">{t("agentNeverCloses")}</p>

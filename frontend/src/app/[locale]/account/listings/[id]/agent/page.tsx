@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
 import { DelayPicker, delayLabel } from "@/components/deals/DelayPicker";
+import { AgentAllowance } from "@/components/deals/AgentAllowance";
 import { Link } from "@/i18n/routing";
 import { ProblemNote } from "@/components/billing/bits";
 import { api } from "@/lib/api";
@@ -92,6 +93,7 @@ export default function ListingAgentPage() {
           <StrategyPicker value={strategy} onChange={setStrategy} />
         </div>
         <DelayPicker id="delay" value={delay} onChange={setDelay} />
+        <AgentAllowance />
         <ProblemNote error={error} fallback={t("errorGeneric")} />
         {saved && <p className="rounded-lg bg-trust-tint p-3 text-sm text-trust" role="status">{t("sellerAgentSaved")}</p>}
         <button type="submit" className="btn-primary w-full"><Bot size={17} /> {agent.data?.active ? t("updateAgent") : t("startAgent")}</button>

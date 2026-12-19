@@ -143,7 +143,7 @@ def test_buying_pro_raises_limits_renewing_extends_and_expiry_falls_back_to_free
     c = ctx(BUYER, B_ACC)
     mine = run(billing.mine(c))
     assert mine["plan"]["key"] == "free" and mine["meters"]["agent_negotiations"]["limit"] == 3
-    assert {o["key"] for o in mine["options"]} == {"free", "pro"}
+    assert {o["key"] for o in mine["options"]} == {"free", "agent", "pro"}
     out = run(billing.subscribe(SETTINGS, c, "pro", "en"))
     assert out["provider"] == "test" and out["redirect_url"] is None
     run(billing.pay_test(SETTINGS, c, out["subscription_id"]))
@@ -163,6 +163,18 @@ def test_buying_pro_raises_limits_renewing_extends_and_expiry_falls_back_to_free
     assert run(_tick()) >= 1
     assert run(billing.mine(c))["plan"]["key"] == "free"
     assert s.run(f"SELECT count(*) FROM notify.notifications WHERE account_id = '{B_ACC}' AND kind = 'plan_ended'") == "1"
+
+
+def test_agent_plan_gives_20_negotiations_and_sits_between_free_and_pro(s) -> None:
+    c = ctx(BUYER, B_ACC)
+    options = run(billing.mine(c))["options"]
+    assert [o["key"] for o in options] == ["free", "agent", "pro"]  # the next step up after Free is the small one
+    agent = next(o for o in options if o["key"] == "agent")
+    assert agent["agent_negotiations"] == 20 and agent["price_amount"] > 0
+    out = run(billing.subscribe(SETTINGS, c, "agent", "en"))
+    run(billing.pay_test(SETTINGS, c, out["subscription_id"]))
+    mine = run(billing.mine(c))
+    assert mine["plan"]["key"] == "agent" and mine["meters"]["agent_negotiations"] == {"used": 0, "limit": 20, "left": 20}
 
 
 async def _tick():
