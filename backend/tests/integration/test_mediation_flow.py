@@ -348,9 +348,16 @@ def test_tick_lapses_and_deletes_old_papers(s) -> None:
     assert s.query(f"SELECT status FROM media.assets WHERE id = '{DOC_BUYER}'", None)[0]["status"] == "deleted"
 
 
+def test_the_starting_worldwide_rates_are_in_place(s) -> None:
+    rows = s.query("SELECT transaction, fee_percent::text AS p, min_fee, max_fee, paid_by FROM listing.mediation_fees "
+                   "WHERE country_code IS NULL AND is_active ORDER BY transaction", None)
+    assert [(r["transaction"], float(r["p"]), r["min_fee"], r["max_fee"], r["paid_by"]) for r in rows] == [
+        ("rent", 50.0, 10000, None, "buyer"), ("sale", 1.5, 30000, 500000, "buyer")]
+
+
 def test_a_worldwide_rule_covers_countries_without_their_own(s) -> None:
     s.run("""
-      UPDATE listing.mediation_fees SET is_active = false WHERE country_code = 'AL';
+      UPDATE listing.mediation_fees SET is_active = false WHERE country_code = 'AL' OR country_code IS NULL;
       INSERT INTO listing.mediation_fees (country_code, transaction, currency, fee_kind, fee_percent, min_fee, max_fee,
         paid_by) VALUES (NULL, 'sale', 'EUR', 'percent', 2, 100000, 500000, 'buyer');""")
     q = run(md.quote(BUYER_CTX, SALE))  # 2% of 150,000.00, between the floor and the cap
