@@ -7,13 +7,14 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from vendii import __version__
 from vendii.config import get_settings
 from vendii.core import db
+from vendii.core.deps import EDGE_KEY_HEADER, came_through_edge
 from vendii.core.http import IdempotencyMiddleware, RequestContextMiddleware, install_error_handlers
 from vendii.core.logging import configure_logging
 from vendii.core.redis import close_redis, init_redis, redis
@@ -96,6 +97,17 @@ def create_app() -> FastAPI:
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/v1/edge-check", include_in_schema=False)
+    async def edge_check(request: Request, response: Response) -> dict[str, bool]:
+        """Whether this request came through the web edge with its shared secret, for checking the setup by
+        opening it on the site and on the API host. Before VENDII_EDGE_KEY is set here it reports whether the
+        edge sent a key at all, so the edge can be confirmed before the API starts relying on it."""
+        response.headers["Cache-Control"] = "no-store"
+        if settings.edge_key.get_secret_value():
+            return {"edge": came_through_edge(request, settings)}
+        given = request.headers.get(EDGE_KEY_HEADER, "")
+        return {"edge": len(given) >= 32 and not given.startswith("$")}
 
     @app.get("/readyz", include_in_schema=False)
     async def readyz() -> dict[str, Any]:

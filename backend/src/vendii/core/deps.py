@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from typing import Annotated
 
@@ -19,11 +20,31 @@ from vendii.core.security import decode_access_token, hmac_id
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
+EDGE_KEY_HEADER = "x-vendii-edge-key"
+
+
+def came_through_edge(request: Request, settings: Settings) -> bool:
+    """Whether the request carries the web edge's shared secret. With no secret configured, every request
+    is taken at its word (the behaviour before the secret existed)."""
+    expected = settings.edge_key.get_secret_value()
+    if not expected:
+        return True
+    given = request.headers.get(EDGE_KEY_HEADER, "")
+    return hmac.compare_digest(given.encode(), expected.encode())
+
+
 def client_ip(request: Request, settings: Settings) -> str:
-    if settings.trusted_proxies > 0:
+    """The visitor's address. X-Forwarded-For is read `trusted_proxies` hops from the right, each proxy having
+    appended the address it saw. The outermost of those proxies is the web edge, so a request that skipped it
+    (sent straight to the API host, without the edge's secret) is read one hop closer: the entry the API's own
+    load balancer appended, which the sender cannot forge."""
+    hops = settings.trusted_proxies
+    if hops > 0 and not came_through_edge(request, settings):
+        hops -= 1
+    if hops > 0:
         fwd = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-        if len(fwd) >= settings.trusted_proxies:
-            return str(fwd[-settings.trusted_proxies])
+        if len(fwd) >= hops:
+            return str(fwd[-hops])
     return request.client.host if request.client else "0.0.0.0"  # noqa: S104 - placeholder, never bound
 
 
