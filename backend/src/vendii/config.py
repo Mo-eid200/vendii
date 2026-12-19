@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # insisting on JSON before our validator sees the value.
     web_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:3000"])
     trusted_proxies: int = 0
+    # Shared secret the web edge (Vercel) sets as X-Vendii-Edge-Key on every request it proxies to the API.
+    # When set, the hop that X-Forwarded-For says came through the edge is only believed for requests that
+    # carry it; a request sent straight to the API host is read one hop closer, so it cannot name its own IP.
+    edge_key: SecretStr = SecretStr("")
 
     # Data stores
     database_url: str = "postgresql+asyncpg://vendii:vendii@localhost:5432/vendii"
@@ -164,6 +168,12 @@ class Settings(BaseSettings):
         if self.trusted_proxies == 0:
             out.append("VENDII_TRUSTED_PROXIES is 0: behind a load balancer every visitor shares its address, so "
                        "rate limits and sign-in lockouts act on all of them at once")
+        edge = self.edge_key.get_secret_value()
+        if self.trusted_proxies >= 2 and not edge:
+            out.append("VENDII_EDGE_KEY is empty: requests sent straight to the API host can put any address in "
+                       "X-Forwarded-For and get around per-IP rate limits")
+        elif edge and len(edge) < 32:
+            out.append("VENDII_EDGE_KEY is shorter than 32 characters")
         if self.s3_access_key_id == "vendii" or self.s3_secret_access_key.get_secret_value() == "vendii-secret":
             out.append("object storage uses the local MinIO credentials (VENDII_S3_ACCESS_KEY_ID / "
                        "VENDII_S3_SECRET_ACCESS_KEY)")

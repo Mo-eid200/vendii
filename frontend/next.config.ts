@@ -32,6 +32,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   images: { remotePatterns: mediaPatterns() },
   async rewrites() {
+    // On Vercel, vercel.json stamps these proxied requests with X-Vendii-Edge-Key (VENDII_EDGE_KEY), so the
+    // API believes the visitor address only for requests that really came through this site.
     if (!API_UPSTREAM || process.env.NEXT_PUBLIC_API_SAME_ORIGIN === "false") return [];
     return [{ source: "/v1/:path*", destination: `${API_UPSTREAM}/v1/:path*` }];
   },
