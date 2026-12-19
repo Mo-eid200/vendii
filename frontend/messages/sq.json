@@ -1362,7 +1362,8 @@
       "businessPlan": "Plani yt, sa ke në dispozicion këtë muaj, dhe planet ku mund të kalosh.",
       "invoices": "Çdo faturë dhe notë krediti, dhe të dhënat e shtypura në to.",
       "assistant": "U përgjigjet klientëve për biznesin kur mungon, vetëm nga ajo që shkruan këtu.",
-      "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat."
+      "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
+      "security": "Hyrja me dy hapa dhe mënyrat e hyrjes, për llogarinë tënde."
     },
     "guide": {
       "title": "Si funksionon hapësira e biznesit",
@@ -1609,7 +1610,7 @@
   "security": {
     "title": "Siguria & privatësia",
     "mfaTitle": "Hyrje me dy hapa",
-    "mfaBody": "Kërko një kod nga aplikacioni i autentikimit kur hyn. Stafi i VENDII ka nevojë për të për të hapur panelin e pronarit.",
+    "mfaBody": "Opsionale për çdo llogari. Kur është aktive, hyrja kërkon edhe një kod nga aplikacioni i autentikimit në telefon, që një fjalëkalim i vjedhur vetëm të mos e hapë llogarinë.",
     "on": "Aktive",
     "turnOn": "Aktivizo",
     "step1": "Instalo në telefon një aplikacion autentikimi, si Google Authenticator, Microsoft Authenticator, 1Password ose Authy.",
@@ -1646,7 +1647,9 @@
     "recoveryFileTitle": "Kodet e rikuperimit për VENDII",
     "newKeyHint": "E ndave këtë ekran me dikë?",
     "newKey": "Merr një çelës të ri",
-    "keyAccount": "Llogaria shfaqet në aplikacion si VENDII ({email})."
+    "keyAccount": "Llogaria shfaqet në aplikacion si VENDII ({email}).",
+    "mfaStaff": "Stafi i VENDII ka nevojë për të për të hapur panelin e pronarit.",
+    "personalOnly": "Për të shkarkuar të dhënat ose për të mbyllur llogarinë, kalo te llogaria personale."
   },
   "footer": {
     "advertise": "Reklamo",

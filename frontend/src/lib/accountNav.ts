@@ -102,6 +102,8 @@ export const BUSINESS: NavGroup[] = [
       { href: "/account/invoices", key: "invoices", icon: ReceiptText, roles: ADMINS },
       { href: "/account/assistant", key: "assistant", icon: Bot, roles: MANAGER_ROLES },
       { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
+      // Each person's own sign-in (two-step sign-in, Google/Apple/Microsoft), whatever their role in the company.
+      { href: "/account/security", key: "security", icon: ShieldCheck },
     ],
   },
 ];

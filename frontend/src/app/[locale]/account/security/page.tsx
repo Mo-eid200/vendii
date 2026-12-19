@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useWorkspace } from "@/lib/workspace";
 import { QrCode } from "@/components/account/QrCode";
 import { SignInMethods } from "@/components/account/SignInMethods";
 
@@ -20,6 +21,10 @@ function accountOf(uri: string): string {
 export default function Security() {
   const t = useTranslations("security");
   const { signIn, signOut } = useAuth();
+  const ws = useWorkspace();
+  // Two-step sign-in belongs to the person, so it shows the same in the personal and the company menu. Downloading
+  // data and closing the account are about the personal account, so they stay there.
+  const personal = ws.mode === "personal";
   const router = useRouter();
   const dash = useQuery({ queryKey: ["dashboard"], queryFn: () => api<{ verification: { mfa_enabled: boolean } }>("/v1/me/dashboard") });
   const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
@@ -100,6 +105,7 @@ export default function Security() {
           <div className="me-auto">
             <h2 className="text-lg font-bold">{t("mfaTitle")}</h2>
             <p className="text-sm text-ink-soft">{t("mfaBody")}</p>
+            {ws.isStaff && <p className="mt-1 text-sm text-ink-soft">{t("mfaStaff")}</p>}
           </div>
           {mfaOn && <span className="badge-trust"><ShieldCheck size={14} /> {t("on")}</span>}
         </div>
@@ -161,6 +167,7 @@ export default function Security() {
       </section>
 
       <SignInMethods />
+      {personal ? (<>
       <section className="panel space-y-3 p-5 sm:p-6">
         <h2 className="text-lg font-bold">{t("exportTitle")}</h2>
         <p className="text-sm text-ink-soft">{t("exportBody")}</p>
@@ -176,6 +183,9 @@ export default function Security() {
         </form>
         <p className="text-xs text-ink-soft">{t("typeDelete")}</p>
       </section>
+      </>) : (
+        <p className="text-sm text-ink-soft">{t("personalOnly")}</p>
+      )}
       {msg && !setup && <p className="text-sm text-danger" role="alert">{msg}</p>}
     </div>
   );
