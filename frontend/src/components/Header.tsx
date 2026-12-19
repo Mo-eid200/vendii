@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useAuthPanel } from "@/lib/authPanel";
 import type { MyProfile } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 import { Avatar } from "./Avatar";
@@ -24,6 +25,7 @@ const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "
 export function Header({ theme = "system" }: { theme?: Theme }) {
   const t = useTranslations("nav");
   const { session, ready, signOut } = useAuth();
+  const authPanel = useAuthPanel();
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -131,7 +133,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
               </div>
             </>
           ) : (
-            <Link href="/login" className="btn-ghost h-9 px-3 text-sm">{t("login")}</Link>
+            <button type="button" onClick={() => authPanel.open()} className="btn-ghost h-9 px-3 text-sm">{t("login")}</button>
           )}
           <Link href="/sell" className="btn-primary h-10 px-4 text-sm">
             <Plus size={17} /> <span className="hidden sm:inline">{t("sell")}</span>

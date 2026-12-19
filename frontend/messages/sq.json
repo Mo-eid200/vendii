@@ -490,6 +490,27 @@
       "back": "Kthehu te hyrja",
       "noAccount": "Nuk ka llogari me këtë email.",
       "suspended": "Kjo llogari është pezulluar. Kontakto mbështetjen."
+    },
+    "panel": {
+      "tabs": "Hyr ose krijo llogari",
+      "signin": "Hyr",
+      "register": "Krijo llogari",
+      "signinTitle": "Mirë se u ktheve",
+      "signinIntro": "Hyr për të menaxhuar njoftimet, mesazhet dhe marrëveshjet.",
+      "registerTitle": "Krijo llogarinë tënde në VENDII",
+      "registerIntro": "Zgjidh llojin e llogarisë. Secila ka menunë e vet.",
+      "typeLabel": "Lloji i llogarisë",
+      "individual": "Individ",
+      "individualBody": "Bli, shit ose merr me qira në emrin tënd, dhe kërko punë.",
+      "business": "Biznes",
+      "businessBody": "Një kompani, agjenci ose tregtar, me ekip dhe faqen e vet.",
+      "businessNext": "Të dhënat e biznesit i shton menjëherë pas këtij hapi.",
+      "close": "Mbyll",
+      "sideTitle": "Shtëpi, automjete dhe punë, nga njerëz dhe biznese që mund t'i verifikosh.",
+      "side1": "Shitës, biznese dhe njoftime të verifikuara.",
+      "side2": "Bisedat, ofertat dhe vizitat në një vend.",
+      "side3": "Llogari biznesi me ekip, role dhe faqen e vet.",
+      "side4": "Falas për të filluar, si individ ose biznes."
     }
   },
   "inbox": {
@@ -1302,6 +1323,22 @@
       "account": {
         "title": "Plani & cilësimet",
         "hint": "Plani, faturat dhe si funksionojnë bisedat."
+      },
+      "buySell": {
+        "title": "Blerje & shitje",
+        "hint": "Njoftimet e tua, dhe ofertat, vizitat dhe qiratë rreth tyre."
+      },
+      "saved": {
+        "title": "Të ruajturat & ndjekjet",
+        "hint": "Njoftimet që ruajte dhe faqet e bizneseve që ndjek."
+      },
+      "jobs": {
+        "title": "Punë",
+        "hint": "Punët që të përshtaten, ku janë aplikimet e tua, dhe profili profesional."
+      },
+      "settings": {
+        "title": "Llogaria & cilësimet",
+        "hint": "Profili, siguria, email-et, plani dhe bisedat."
       }
     },
     "navHint": {
@@ -1332,6 +1369,28 @@
       "body": "Gjithçka është në katër grupe. Çdo rresht thotë çfarë bën aty.",
       "hide": "Fshih",
       "show": "Shfaq"
+    },
+    "navHintPersonal": {
+      "overview": "Shifrat me një shikim, dhe çfarë kërkon vëmendjen tënde.",
+      "inbox": "Bisedat me blerës, shitës dhe biznese.",
+      "listings": "Publiko, ndrysho dhe rinovo njoftimet e tua.",
+      "deals": "Ofertat që bëre ose more, dhe çfarë të pret.",
+      "viewings": "Vizitat që kërkove, dhe ato që të tjerët kërkuan për njoftimet e tua.",
+      "rentals": "Kërkesat e tua për qëndrim dhe qira, dhe ato për pronat që jep me qira.",
+      "mediation": "Rastet ku një ndërmjetës i VENDII ndjek një shitje ose qira me ty.",
+      "saved": "Njoftimet që ruajte për t'u kthyer.",
+      "following": "Faqet e bizneseve që ndjek, me punët e hapura dhe njoftimet aktive.",
+      "jobsForYou": "Punët e hapura, renditur sipas sa i përshtaten profilit tënd.",
+      "applications": "Çdo punë ku aplikove, dhe faza ku ndodhet.",
+      "career": "CV-ja dhe çfarë kërkon, për të të lidhur me punët.",
+      "profile": "Profili yt publik: foto, historia, orari dhe lidhjet.",
+      "verification": "Konfirmo email-in dhe telefonin që të tjerët të të besojnë.",
+      "security": "Hyrja me dy hapa, një kopje e të dhënave dhe mbyllja e llogarisë.",
+      "notifications": "Zgjidh cilat email-e të dërgon VENDII.",
+      "plan": "Plani yt dhe çfarë përfshin këtë muaj.",
+      "invoices": "Çdo faturë dhe notë krediti, dhe të dhënat e shtypura në to.",
+      "assistant": "Përgjigjet për ty kur mungon, vetëm nga ajo që shkruan këtu.",
+      "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat."
     }
   },
   "assist": {

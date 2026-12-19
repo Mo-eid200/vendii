@@ -490,6 +490,27 @@
       "back": "Back to sign in",
       "noAccount": "There's no account with this email.",
       "suspended": "This account is suspended. Contact support."
+    },
+    "panel": {
+      "tabs": "Sign in or create an account",
+      "signin": "Sign in",
+      "register": "Create account",
+      "signinTitle": "Welcome back",
+      "signinIntro": "Sign in to manage your listings, messages and deals.",
+      "registerTitle": "Create your VENDII account",
+      "registerIntro": "Choose the kind of account. Each one has its own menu.",
+      "typeLabel": "Account type",
+      "individual": "Individual",
+      "individualBody": "Buy, sell or rent as yourself, and look for jobs.",
+      "business": "Business",
+      "businessBody": "A company, agency or dealer, with a team and its own page.",
+      "businessNext": "You'll add the company's details right after this step.",
+      "close": "Close",
+      "sideTitle": "Homes, vehicles and jobs, from people and businesses you can check.",
+      "side1": "Verified sellers, companies and listings.",
+      "side2": "Chat, offers and viewings in one place.",
+      "side3": "Company accounts with a team, roles and their own page.",
+      "side4": "Free to start, as a person or a business."
     }
   },
   "inbox": {
@@ -1403,6 +1424,22 @@
       "account": {
         "title": "Plan & settings",
         "hint": "Your plan, invoices and how chats work."
+      },
+      "buySell": {
+        "title": "Buying & selling",
+        "hint": "Your listings, and the offers, viewings and rentals around them."
+      },
+      "saved": {
+        "title": "Saved & following",
+        "hint": "Listings you kept and the business pages you follow."
+      },
+      "jobs": {
+        "title": "Jobs",
+        "hint": "Jobs that fit you, where your applications stand, and your career profile."
+      },
+      "settings": {
+        "title": "Account & settings",
+        "hint": "Your profile, security, emails, plan and chats."
       }
     },
     "navHint": {
@@ -1433,6 +1470,28 @@
       "body": "Everything is in four groups. Each line says what you do there.",
       "hide": "Hide",
       "show": "Show"
+    },
+    "navHintPersonal": {
+      "overview": "Your numbers at a glance, and what needs your attention.",
+      "inbox": "Your conversations with buyers, sellers and companies.",
+      "listings": "Post, edit and renew your listings.",
+      "deals": "Offers you made or received, and what is waiting for you.",
+      "viewings": "Viewings you asked for, and the ones people asked for on your listings.",
+      "rentals": "Your stay requests and lease applications, and the ones for homes you let.",
+      "mediation": "Cases where a VENDII mediator handles a sale or a lease with you.",
+      "saved": "Listings you saved to come back to.",
+      "following": "Business pages you follow, with their open jobs and live listings.",
+      "jobsForYou": "Open jobs ranked by how well they fit your career profile.",
+      "applications": "Every job you applied to, and the stage it is at.",
+      "career": "Your CV and what you are looking for, used to match you to jobs.",
+      "profile": "Your public profile: photo, story, hours and links.",
+      "verification": "Confirm your email and phone so people know they can trust you.",
+      "security": "Two-step sign-in, a copy of your data, and closing your account.",
+      "notifications": "Choose which emails VENDII sends you.",
+      "plan": "Your plan and what it includes this month.",
+      "invoices": "Every invoice and credit note, and the details printed on them.",
+      "assistant": "Answers for you when you're away, only from what you write here.",
+      "messenger": "Status, read receipts, sounds and desktop alerts for chats."
     }
   },
   "assist": {

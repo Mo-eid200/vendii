@@ -236,6 +236,27 @@
       "back": "Torna all'accesso",
       "noAccount": "Non esiste un account con questa email.",
       "suspended": "Questo account è sospeso. Contatta l'assistenza."
+    },
+    "panel": {
+      "tabs": "Accedi o crea un account",
+      "signin": "Accedi",
+      "register": "Crea account",
+      "signinTitle": "Bentornato",
+      "signinIntro": "Accedi per gestire annunci, messaggi e trattative.",
+      "registerTitle": "Crea il tuo account VENDII",
+      "registerIntro": "Scegli il tipo di account. Ognuno ha il suo menu.",
+      "typeLabel": "Tipo di account",
+      "individual": "Privato",
+      "individualBody": "Compra, vendi o affitta a tuo nome, e cerca lavoro.",
+      "business": "Azienda",
+      "businessBody": "Un'azienda, agenzia o concessionario, con un team e una pagina propria.",
+      "businessNext": "Aggiungerai i dati dell'azienda subito dopo questo passaggio.",
+      "close": "Chiudi",
+      "sideTitle": "Case, veicoli e lavoro, da persone e aziende che puoi verificare.",
+      "side1": "Venditori, aziende e annunci verificati.",
+      "side2": "Chat, offerte e visite in un unico posto.",
+      "side3": "Account aziendali con team, ruoli e una pagina propria.",
+      "side4": "Gratis per iniziare, da privato o da azienda."
     }
   },
   "legal": {
@@ -413,6 +434,22 @@
       "account": {
         "title": "Piano e impostazioni",
         "hint": "Il piano, le fatture e come funzionano le chat."
+      },
+      "buySell": {
+        "title": "Compravendita",
+        "hint": "I tuoi annunci, e le offerte, visite e affitti collegati."
+      },
+      "saved": {
+        "title": "Salvati e seguiti",
+        "hint": "Gli annunci che hai salvato e le pagine aziendali che segui."
+      },
+      "jobs": {
+        "title": "Lavoro",
+        "hint": "Le offerte adatte a te, lo stato delle candidature e il profilo professionale."
+      },
+      "settings": {
+        "title": "Account e impostazioni",
+        "hint": "Profilo, sicurezza, email, piano e chat."
       }
     },
     "navHint": {
@@ -443,6 +480,28 @@
       "body": "Tutto è in quattro gruppi. Ogni riga dice cosa fai lì.",
       "hide": "Nascondi",
       "show": "Mostra"
+    },
+    "navHintPersonal": {
+      "overview": "I tuoi numeri a colpo d'occhio, e cosa richiede la tua attenzione.",
+      "inbox": "Le conversazioni con acquirenti, venditori e aziende.",
+      "listings": "Pubblica, modifica e rinnova i tuoi annunci.",
+      "deals": "Le offerte fatte o ricevute, e cosa aspetta te.",
+      "viewings": "Le visite che hai chiesto, e quelle chieste sui tuoi annunci.",
+      "rentals": "Le tue richieste di soggiorno e locazione, e quelle per gli immobili che affitti.",
+      "mediation": "Pratiche in cui un mediatore VENDII segue con te una vendita o un affitto.",
+      "saved": "Gli annunci salvati per tornarci dopo.",
+      "following": "Le pagine aziendali che segui, con offerte di lavoro aperte e annunci attivi.",
+      "jobsForYou": "Offerte aperte ordinate per quanto si adattano al tuo profilo.",
+      "applications": "Ogni lavoro per cui ti sei candidato, e la fase in cui si trova.",
+      "career": "Il tuo CV e cosa cerchi, per abbinarti alle offerte.",
+      "profile": "Il tuo profilo pubblico: foto, storia, orari e link.",
+      "verification": "Conferma email e telefono perché gli altri possano fidarsi di te.",
+      "security": "Accesso in due passaggi, una copia dei tuoi dati e chiusura dell'account.",
+      "notifications": "Scegli quali email ti invia VENDII.",
+      "plan": "Il tuo piano e cosa include questo mese.",
+      "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
+      "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
+      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat."
     }
   },
   "header": {
