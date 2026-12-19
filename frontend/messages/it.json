@@ -396,7 +396,54 @@
     "verify": "Verifica",
     "listingAgent": "Agente di questo annuncio",
     "noAgent": "Nessun agente",
-    "rental": "Affitto"
+    "rental": "Affitto",
+    "navGroup": {
+      "listings": {
+        "title": "Annunci",
+        "hint": "Cosa offre l'azienda: pubblica, importa e promuovi."
+      },
+      "deals": {
+        "title": "Clienti e trattative",
+        "hint": "Chi ti ha contattato, e ogni offerta, visita e affitto in corso."
+      },
+      "company": {
+        "title": "La tua azienda",
+        "hint": "Chi siete, chi lavora con voi e chi assumete."
+      },
+      "account": {
+        "title": "Piano e impostazioni",
+        "hint": "Il piano, le fatture e come funzionano le chat."
+      }
+    },
+    "navHint": {
+      "overview": "I tuoi numeri a colpo d'occhio, e cosa richiede la tua attenzione.",
+      "inbox": "Rispondi a chi scrive all'azienda.",
+      "companyListings": "Pubblica annunci a nome dell'azienda e scegli chi del team segue ciascuno.",
+      "projects": "Avvia un nuovo progetto con il solo nome, poi completa i dettagli.",
+      "feeds": "Collega il tuo export XML o CSV: i nuovi annunci compaiono e le modifiche seguono ogni poche ore.",
+      "marketing": "Ordina banner e campagne social per pubblicizzare l'azienda su VENDII.",
+      "leads": "Chi ha scritto su un annuncio o prenotato una visita, in un'unica lista che il team segue.",
+      "deals": "Le offerte fatte o ricevute, cosa fanno i tuoi agenti, e cosa aspetta te.",
+      "viewings": "Accetta o sposta le visite richieste da acquirenti e inquilini.",
+      "rentals": "Richieste di soggiorno e domande di locazione arrivate per i tuoi immobili.",
+      "mediation": "Pratiche in cui un mediatore VENDII segue la vendita o l'affitto dei tuoi annunci.",
+      "company": "Dati dell'azienda, email sul tuo dominio e il telefono mostrato ai clienti.",
+      "companyProfile": "La tua pagina pubblica: logo, copertina, storia, orari e link.",
+      "team": "Aggiungi colleghi via email, cambia il loro ruolo o rimuovili.",
+      "performance": "Chi ha pubblicato cosa, cosa è stato venduto o affittato, e come hanno risposto gli acquirenti.",
+      "hiring": "Pubblica offerte di lavoro e sposta i candidati tra le fasi di selezione.",
+      "workspace": "La chat del tuo team dentro VENDII, con lo stesso accesso.",
+      "businessPlan": "Il tuo piano, cosa resta questo mese, e i piani a cui puoi passare.",
+      "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
+      "assistant": "Risponde ai clienti per l'azienda quando non ci sei, solo da quello che scrivi qui.",
+      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat."
+    },
+    "guide": {
+      "title": "Come funziona lo spazio aziendale",
+      "body": "Tutto è in quattro gruppi. Ogni riga dice cosa fai lì.",
+      "hide": "Nascondi",
+      "show": "Mostra"
+    }
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",

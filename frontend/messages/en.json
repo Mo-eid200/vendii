@@ -1386,7 +1386,54 @@
     "verify": "Verify",
     "listingAgent": "Agent for this listing",
     "noAgent": "No agent",
-    "rental": "Rental"
+    "rental": "Rental",
+    "navGroup": {
+      "listings": {
+        "title": "Listings",
+        "hint": "What the company offers: post, import and promote."
+      },
+      "deals": {
+        "title": "Clients & deals",
+        "hint": "People who reached out, and every offer, viewing and rental in progress."
+      },
+      "company": {
+        "title": "Your company",
+        "hint": "Who you are, who works with you, and who you hire."
+      },
+      "account": {
+        "title": "Plan & settings",
+        "hint": "Your plan, invoices and how chats work."
+      }
+    },
+    "navHint": {
+      "overview": "Your numbers at a glance, and what needs your attention.",
+      "inbox": "Reply to the people who write to the company.",
+      "companyListings": "Post listings under the company name and choose who on the team handles each one.",
+      "projects": "Start a new-build project with just its name, then fill in the details.",
+      "feeds": "Connect your own XML or CSV export: new listings appear and changes follow every few hours.",
+      "marketing": "Order banners and social media campaigns to advertise the company on VENDII.",
+      "leads": "Everyone who wrote about or booked a viewing of your listings, in one list the team works through.",
+      "deals": "Offers you made or received, what your agents are doing, and what is waiting for you.",
+      "viewings": "Accept or move the viewings that buyers and tenants ask for.",
+      "rentals": "Stay requests and lease applications that came in for your homes.",
+      "mediation": "Cases where a VENDII mediator handles a sale or a lease of your listings.",
+      "company": "Company details, company email on your own domain, and the phone shown to clients.",
+      "companyProfile": "Your public page: logo, cover, story, hours and links.",
+      "team": "Add colleagues by email, change their role, or remove them.",
+      "performance": "Who posted what, what sold or rented, and how buyers answered.",
+      "hiring": "Post jobs and move applicants through your hiring stages.",
+      "workspace": "Your team's chat inside VENDII, with the same sign-in.",
+      "businessPlan": "Your plan, this month's allowances, and the plans you can move to.",
+      "invoices": "Every invoice and credit note, and the details printed on them.",
+      "assistant": "Answers clients for the company when you're away, only from what you write here.",
+      "messenger": "Status, read receipts, sounds and desktop alerts for chats."
+    },
+    "guide": {
+      "title": "How your company space works",
+      "body": "Everything is in four groups. Each line says what you do there.",
+      "hide": "Hide",
+      "show": "Show"
+    }
   },
   "assist": {
     "title": "Listing coach",

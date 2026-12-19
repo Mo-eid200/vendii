@@ -1,66 +1,14 @@
 "use client";
 
-import { BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ChevronDown, ClipboardList, Construction, CreditCard, Gauge, Handshake, IdCard, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, Plus, ReceiptText, Rss, ShieldCheck, Sparkles, Target, UserRound, UserRoundSearch, UsersRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Building2, ChevronDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
+import { BUSINESS, PERSONAL, visibleNav } from "@/lib/accountNav";
 import { mediaUrl } from "@/lib/media";
 import { useRequireAuth } from "@/lib/useRequireAuth";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
-import { MANAGER_ROLES, SELLER_ROLES } from "@/lib/agency";
-import { PROJECT_ORG_KINDS } from "@/lib/projects";
 import { useWorkspace, type BusinessSummary } from "@/lib/workspace";
-
-type NavItem = { href: string; key: string; icon: LucideIcon; manage?: boolean; roles?: readonly string[]; kinds?: readonly string[] };
-
-/** What you can do as yourself. */
-const PERSONAL: NavItem[] = [
-  { href: "/account", key: "overview", icon: Gauge },
-  { href: "/account/listings", key: "listings", icon: LayoutList },
-  { href: "/inbox", key: "inbox", icon: MessagesSquare },
-  { href: "/account/deals", key: "deals", icon: Handshake },
-  { href: "/account/viewings", key: "viewings", icon: CalendarClock },
-  { href: "/account/rentals", key: "rentals", icon: KeyRound },
-  { href: "/account/mediation", key: "mediation", icon: Handshake },
-  { href: "/account/saved", key: "saved", icon: Bookmark },
-  { href: "/account/following", key: "following", icon: Rss },
-  { href: "/account/jobs", key: "jobsForYou", icon: Sparkles },
-  { href: "/account/applications", key: "applications", icon: ClipboardList },
-  { href: "/account/career", key: "career", icon: IdCard },
-  { href: "/account/assistant", key: "assistant", icon: Bot },
-  { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
-  { href: "/account/plan", key: "plan", icon: CreditCard },
-  { href: "/account/invoices", key: "invoices", icon: ReceiptText },
-  { href: "/account/profile", key: "profile", icon: UserRound },
-  { href: "/account/verification", key: "verification", icon: BadgeCheck },
-  { href: "/account/security", key: "security", icon: ShieldCheck },
-  { href: "/account/notifications", key: "notifications", icon: Bell },
-];
-
-/** What a business can do: everything a person can, published under the company, plus the company itself. */
-const BUSINESS: NavItem[] = [
-  { href: "/account", key: "overview", icon: Gauge },
-  { href: "/account/listings", key: "companyListings", icon: LayoutList },
-  { href: "/inbox", key: "inbox", icon: MessagesSquare },
-  { href: "/account/deals", key: "deals", icon: Handshake },
-  { href: "/account/viewings", key: "viewings", icon: CalendarClock },
-  { href: "/account/rentals", key: "rentals", icon: KeyRound },
-  { href: "/account/mediation", key: "mediation", icon: Handshake },
-  { href: "/account/hiring", key: "hiring", icon: UserRoundSearch },
-  { href: "/account/business/leads", key: "leads", icon: Target, roles: SELLER_ROLES },
-  { href: "/account/business/performance", key: "performance", icon: BarChart3, roles: SELLER_ROLES },
-  { href: "/account/business/feeds", key: "feeds", icon: Rss, roles: MANAGER_ROLES },
-  { href: "/account/business/projects", key: "projects", icon: Construction, roles: MANAGER_ROLES, kinds: PROJECT_ORG_KINDS },
-  { href: "/account/business", key: "company", icon: Building2 },
-  { href: "/account/business/team", key: "team", icon: UsersRound },
-  { href: "/account/profile", key: "companyProfile", icon: UserRound },
-  { href: "/account/assistant", key: "assistant", icon: Bot },
-  { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
-  { href: "/account/workspace", key: "workspace", icon: Briefcase },
-  { href: "/account/marketing", key: "marketing", icon: Megaphone },
-  { href: "/account/plan", key: "businessPlan", icon: CreditCard, manage: true },
-  { href: "/account/invoices", key: "invoices", icon: ReceiptText, manage: true },
-];
 
 /** Dashboard: one sign-in, two modes (personal / business), and the platform console for staff. */
 export default function AccountLayout({ children }: { children: ReactNode }) {
@@ -71,8 +19,8 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   if (!ready || !session || !ws.ready) return <div className="container-page py-16"><div className="skeleton h-40" /></div>;
 
   const business = ws.mode === "business";
-  const nav = (business ? BUSINESS : PERSONAL).filter((n) => (!n.manage || ws.canManageBusiness)
-    && (!n.roles || n.roles.includes(ws.business?.role ?? "")) && (!n.kinds || n.kinds.includes(ws.business?.kind ?? "")));
+  const groups = visibleNav(business ? BUSINESS : PERSONAL,
+                           { canManage: ws.canManageBusiness, role: ws.business?.role ?? null, kind: ws.business?.kind ?? null });
   const isOn = (href: string) => {
     if (href === "/account") return pathname === href;
     if (href === "/account/business") return pathname === href;
@@ -90,17 +38,26 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
 
         <nav>
           <ul className="scroller lg:flex-col lg:gap-1 lg:overflow-visible">
-            {nav.map(({ href, key, icon: Icon }) => {
-              const on = isOn(href);
-              return (
-                <li key={key} className="shrink-0">
-                  <Link href={href} aria-current={on ? "page" : undefined}
-                        className={`flex h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-[15px] font-medium transition-colors ${on ? "bg-surface text-ink shadow-[var(--shadow-card)]" : "text-ink-soft hover:bg-surface/60 hover:text-ink"}`}>
-                    <Icon size={18} className={on ? "text-cobalt" : ""} /> {t(`nav.${key}`)}
-                  </Link>
+            {groups.flatMap((g) => [
+              // On a phone the menu is one row that scrolls sideways, so the headings show from the large layout up.
+              g.key && (
+                <li key={`group-${g.key}`} className="hidden px-3.5 pb-1 pt-4 lg:block">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-ink-faint">{t(`navGroup.${g.key}.title`)}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-ink-faint">{t(`navGroup.${g.key}.hint`)}</span>
                 </li>
-              );
-            })}
+              ),
+              ...g.items.map(({ href, key, icon: Icon }) => {
+                const on = isOn(href);
+                return (
+                  <li key={key} className="shrink-0">
+                    <Link href={href} aria-current={on ? "page" : undefined} title={business ? t(`navHint.${key}`) : undefined}
+                          className={`flex h-11 items-center gap-3 rounded-[var(--radius-control)] px-3.5 text-[15px] font-medium transition-colors ${on ? "bg-surface text-ink shadow-[var(--shadow-card)]" : "text-ink-soft hover:bg-surface/60 hover:text-ink"}`}>
+                      <Icon size={18} className={on ? "text-cobalt" : ""} /> {t(`nav.${key}`)}
+                    </Link>
+                  </li>
+                );
+              }),
+            ])}
             {!business && !ws.businesses.length && (
               <li className="hidden lg:mt-3 lg:block">
                 <Link href="/account/business/new" className="panel flex items-start gap-3 p-3.5 hover:border-cobalt">
