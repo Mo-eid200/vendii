@@ -360,7 +360,13 @@
       "price": "Il prezzo è trattabile?",
       "details": "Puoi inviare altre foto?"
     },
-    "back": "Torna alla dashboard"
+    "back": "Torna alla dashboard",
+    "system": {
+      "dealAgreed": "Prezzo concordato: {amount}",
+      "dealAgreedShort": "Prezzo concordato",
+      "dealAgreedBody": "Organizzate il resto insieme qui. Le risposte automatiche sono in pausa in questa chat per entrambi; puoi riattivare la tua.",
+      "openDeal": "Apri l'accordo"
+    }
   },
   "status": {
     "title": "Stato",

@@ -153,6 +153,8 @@ async def notifier(settings: Settings, ev: Event) -> None:
             for r in recipients:
                 await push_realtime(r["account_id"], {"type": "message", "conversation_id": str(ev.aggregate_id),
                                                       **ev.payload})
+                if ev.payload.get("kind") == "agreement":
+                    continue  # the "price agreed" line: both people already get the deal_agreed notice and email
                 fresh = await notify(conn, account_id=r["account_id"], kind="new_message", title_key="notify.new_message",
                                      link=f"/inbox?c={ev.aggregate_id}", dedupe_window_s=600)
                 if fresh:  # one email per conversation burst, not one per message

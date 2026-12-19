@@ -633,6 +633,12 @@
       "visit": "Can I come and see it?",
       "price": "Is the price negotiable?",
       "details": "Can you send more photos?"
+    },
+    "system": {
+      "dealAgreed": "Price agreed: {amount}",
+      "dealAgreedShort": "Price agreed",
+      "dealAgreedBody": "Arrange the rest together here. Automatic replies are paused in this chat for both of you; you can switch yours back on.",
+      "openDeal": "Open the deal"
     }
   },
   "errors": {

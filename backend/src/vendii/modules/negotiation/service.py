@@ -231,10 +231,43 @@ async def _finalize(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any
     await audit(conn, ctx, action="offer.accept", target_type="offer", target_id=offer_id,
                 after={"amount": offer["amount"], "currency": offer["currency"]})
     deal_id = await deals.create_from_negotiation(conn, ctx, nid)
+    await _hand_back_to_people(conn, ctx, n, offer, deal_id)
     await emit(conn, ctx, event_type="negotiation.agreed", aggregate_type="negotiation", aggregate_id=nid,
                payload={"offer_id": str(offer_id), "amount": offer["amount"], "currency": offer["currency"],
                         "deal_id": str(deal_id)})
     return {"status": "accepted", "deal_id": deal_id}
+
+
+async def _hand_back_to_people(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any], offer: dict[str, Any],
+                               deal_id: uuid.UUID) -> None:
+    """The price is agreed: from here the two people settle the rest themselves, in their own chat.
+
+    Both sides' reply assistants pause in that conversation (each person can switch theirs back on there), and a
+    system line in the chat says the price is agreed and the rest is theirs to arrange. The app translates the line
+    from its payload, so it reads in each person's language.
+    """
+    conv = n.get("conversation_id")
+    if conv is None:
+        return
+    await db.execute(conn, "UPDATE messaging.participants SET agent_paused = true WHERE conversation_id = :c AND left_at IS NULL",
+                     {"c": conv})
+    msg_id = uuid7()
+    await db.execute(
+        conn,
+        "INSERT INTO messaging.messages (id, conversation_id, sender_account_id, sent_by, kind, payload) "
+        "VALUES (:id, :c, NULL, 'system', 'agreement', CAST(:p AS jsonb))",
+        {"id": msg_id, "c": conv,
+         "p": db.jsonb({"event": "deal_agreed", "amount": offer["amount"], "currency": offer["currency"],
+                        "negotiation_id": str(n["id"]), "deal_id": str(deal_id)})})
+    await db.execute(conn, "UPDATE messaging.conversations SET last_message_at = now(), last_message_preview = :p WHERE id = :c",
+                     {"p": AGREED_PREVIEW, "c": conv})
+    await db.execute(conn, "UPDATE messaging.participants SET unread_count = unread_count + 1 "
+                           "WHERE conversation_id = :c AND left_at IS NULL", {"c": conv})
+    await emit(conn, ctx, event_type="message.created", aggregate_type="conversation", aggregate_id=conv,
+               payload={"message_id": str(msg_id), "kind": "agreement", "risk_flags": []})
+
+
+AGREED_PREVIEW = "🤝"  # the inbox shows "Price agreed" in the reader's language for this preview
 
 
 async def confirm(ctx: RequestContext, nid: uuid.UUID, decision: Literal["confirm", "decline"]) -> dict[str, Any]:

@@ -110,7 +110,9 @@ function Row({ c, me, active }: { c: Conversation; me: string; active: boolean }
               <>
                 {mine && c.last_message_id && <Ticks id={c.last_message_id} read={c.peer_read_id} delivered={c.peer_delivered_id} />}
                 {c.last_sent_by === "agent" && <Bot size={14} className="shrink-0 text-cobalt" aria-label={t("byAssistant")} />}
-                <span className={`min-w-0 flex-1 truncate text-sm ${c.unread_count ? "text-ink" : "text-ink-soft"}`}>{c.last_message_preview}</span>
+                <span className={`min-w-0 flex-1 truncate text-sm ${c.unread_count ? "text-ink" : "text-ink-soft"}`}>
+                  {c.last_message_preview === "🤝" ? `🤝 ${t("system.dealAgreedShort")}` : c.last_message_preview}
+                </span>
               </>
             )}
             {c.agents_talking && <span className="shrink-0 rounded-full bg-cobalt-tint px-1.5 text-[11px] font-semibold text-cobalt">{t("assistantsTalking")}</span>}

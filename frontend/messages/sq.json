@@ -633,6 +633,12 @@
       "visit": "A mund ta shoh?",
       "price": "A negociohet çmimi?",
       "details": "Mund të dërgoni më shumë foto?"
+    },
+    "system": {
+      "dealAgreed": "Çmimi u ra dakord: {amount}",
+      "dealAgreedShort": "Çmimi u ra dakord",
+      "dealAgreedBody": "Rregulloni pjesën tjetër bashkë këtu. Përgjigjet automatike janë ndalur në këtë bisedë për të dy; mund ta rindizni tuajën.",
+      "openDeal": "Hap marrëveshjen"
     }
   },
   "errors": {

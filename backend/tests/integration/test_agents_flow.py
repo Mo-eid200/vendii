@@ -99,6 +99,12 @@ def test_agents_meet_inside_both_limits_and_both_people_confirm(s) -> None:
     assert run(service.my_negotiations(ctx(BUYER, BUYER_ACC)))[0]["needs_me"] is False
     out = run(service.confirm(ctx(SELLER, SELLER_ACC), uuid.UUID(nid), "confirm"))
     assert out["status"] == "accepted" and out["deal_id"]
+    # the two people take it from here: their reply assistants pause in the chat and a "price agreed" line appears
+    conv = s.run(f"SELECT conversation_id FROM negotiation.negotiations WHERE id = '{nid}'")
+    assert s.run(f"SELECT bool_and(agent_paused) FROM messaging.participants WHERE conversation_id = '{conv}'") == "t"
+    line = s.run(f"SELECT payload->>'amount' FROM messaging.messages WHERE conversation_id = '{conv}' AND kind = 'agreement' "
+                 "AND sent_by = 'system'")
+    assert line == str(price)
     assert s.run(f"SELECT agreed_amount FROM negotiation.negotiations WHERE id = '{nid}'") == str(price)
     events = s.run(f"SELECT string_agg(DISTINCT event_type, ',') FROM core.outbox_events WHERE aggregate_id = '{nid}'")
     assert "negotiation.confirmation_needed" in events and "negotiation.agreed" in events
