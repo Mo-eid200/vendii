@@ -795,11 +795,14 @@ RESOURCES_RAW: list[Resource] = [
     # the band empty); sale fees go by price band (from is included, up to is not). Bands of active rules never overlap.
     Resource("mediation_fees", "listing.mediation_fees",
              T("Mediation fees", "رسوم الوساطة", "Tarifat e ndërmjetësimit"), "deals", "finance",
-             label_sql="t.country_code || ' ' || t.transaction || ' ' || CASE WHEN t.fee_kind = 'percent' "
+             label_sql="coalesce(t.country_code, '*') || ' ' || t.transaction || ' ' || CASE WHEN t.fee_kind = 'percent' "
                        "THEN t.fee_percent || '%' ELSE t.fee_amount || ' ' || t.currency END",
              default_sort="country_code", fields=[
                  ID,
-                 tref("country_code", "countries", required=True, list=True, filter=True),
+                 tref("country_code", "countries", list=True, filter=True,
+                      help=T("Leave empty for every country that has no rule of its own.",
+                             "اتركها فارغة لتطبيق القاعدة على كل دولة ليس لها قاعدة خاصة.",
+                             "Lëreni bosh për çdo vend që nuk ka rregullin e vet.")),
                  F("transaction", "enum", options=("sale", "rent"), required=True, list=True, filter=True,
                    label=T("For", "نوع العملية", "Për")),
                  tref("currency", "currencies", required=True, list=True),
