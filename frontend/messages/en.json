@@ -1716,7 +1716,7 @@
     "step1": "Install an authenticator app on your phone, like Google Authenticator, Microsoft Authenticator, 1Password or Authy.",
     "openApp": "Open in app",
     "step2": "Can't scan? Add this key by hand:",
-    "step3": "Type the 6-digit code it shows.",
+    "step3": "Type the 6-digit code the app shows, then press Confirm.",
     "code": "Code",
     "confirm": "Confirm",
     "wrongCode": "That code didn't work.",
@@ -1736,7 +1736,7 @@
     "notConnected": "Not connected",
     "connect": "Connect",
     "disconnect": "Disconnect",
-    "stepScan": "In the app, add an account and scan this code.",
+    "stepScan": "In the app, add an account and scan the QR code.",
     "qrLabel": "QR code to add VENDII to your authenticator app",
     "copy": "Copy",
     "copied": "Copied",
@@ -1744,7 +1744,10 @@
     "downloadCodes": "Download as a file",
     "copyCodes": "Copy codes",
     "savedCodes": "I've saved them",
-    "recoveryFileTitle": "VENDII recovery codes"
+    "recoveryFileTitle": "VENDII recovery codes",
+    "newKeyHint": "Shared this screen with someone?",
+    "newKey": "Get a new key",
+    "keyAccount": "The entry is named VENDII ({email})."
   },
   "footer": {
     "advertise": "Advertise",

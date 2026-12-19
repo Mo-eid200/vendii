@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { qrMatrix } from "./qr";
+import { qrFits, qrMatrix } from "./qr";
 
 const finderAt = (m: boolean[][], x0: number, y0: number) => {
   for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
@@ -21,6 +21,16 @@ describe("qrMatrix", () => {
   it("is the same every time and refuses text it cannot hold", () => {
     expect(qrMatrix("VENDII")).toEqual(qrMatrix("VENDII"));
     expect(qrMatrix("s".repeat(213)).length).toBe(57);
-    expect(() => qrMatrix("s".repeat(214))).toThrow();
+    expect(qrMatrix("s".repeat(412)).length).toBe(77);
+    expect(() => qrMatrix("s".repeat(413))).toThrow();
+  });
+  it("uses the highest error correction when the link fits, so the VENDII mark can sit in the middle", () => {
+    // The link the API makes: issuer, the account's email, the key and the code settings.
+    const uri = "otpauth://totp/VENDII:admin%40vendii.net?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=VENDII"
+      + "&algorithm=SHA1&digits=6&period=30";
+    expect(qrFits(uri, "H")).toBe(true);
+    expect(qrMatrix(uri, "H").length).toBeGreaterThan(qrMatrix(uri, "M").length);
+    expect(qrFits("x".repeat(221), "H")).toBe(false);
+    expect(qrFits("x".repeat(221), "M")).toBe(true);
   });
 });

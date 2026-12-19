@@ -2892,7 +2892,7 @@
   "security": {
     "mfaBody": "Chiedi un codice dall'app di autenticazione quando accedi. Lo staff VENDII ne ha bisogno per aprire il pannello del titolare.",
     "step1": "Installa sul telefono un'app di autenticazione, come Google Authenticator, Microsoft Authenticator, 1Password o Authy.",
-    "stepScan": "Nell'app, aggiungi un account e inquadra questo codice.",
+    "stepScan": "Nell'app, aggiungi un account e inquadra il codice QR.",
     "step2": "Non riesci a inquadrarlo? Aggiungi questa chiave a mano:",
     "qrLabel": "Codice QR per aggiungere VENDII all'app di autenticazione",
     "copy": "Copia",
@@ -2907,11 +2907,14 @@
     "on": "Attivo",
     "turnOn": "Attiva",
     "openApp": "Apri nell'app",
-    "step3": "Scrivi il codice di 6 cifre che mostra.",
+    "step3": "Scrivi il codice di 6 cifre che mostra l'app, poi premi Conferma.",
     "code": "Codice",
     "confirm": "Conferma",
     "wrongCode": "Quel codice non va bene.",
     "recoveryTitle": "Salva i codici di recupero",
-    "recoveryBody": "Ognuno funziona una volta se perdi il telefono. Non li mostreremo più."
+    "recoveryBody": "Ognuno funziona una volta se perdi il telefono. Non li mostreremo più.",
+    "newKeyHint": "Hai condiviso questa schermata con qualcuno?",
+    "newKey": "Genera una nuova chiave",
+    "keyAccount": "Nell'app compare come VENDII ({email})."
   }
 }

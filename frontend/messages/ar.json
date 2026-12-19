@@ -1716,7 +1716,7 @@
     "step1": "نزّل تطبيق تحقق على موبايلك، زي Google Authenticator أو Microsoft Authenticator أو 1Password أو Authy.",
     "openApp": "افتح في التطبيق",
     "step2": "مش عارف تعمل scan؟ ضيف المفتاح ده بإيدك:",
-    "step3": "اكتب الكود اللي بيظهر (6 أرقام).",
+    "step3": "اكتب الكود اللي بيظهر في التطبيق (6 أرقام)، وبعدين دوس «تأكيد».",
     "code": "الكود",
     "confirm": "تأكيد",
     "wrongCode": "الكود ده مش صح.",
@@ -1736,7 +1736,7 @@
     "notConnected": "غير مربوط",
     "connect": "ربط",
     "disconnect": "إلغاء الربط",
-    "stepScan": "من التطبيق، ضيف حساب واعمل scan للكود ده.",
+    "stepScan": "من التطبيق، ضيف حساب واعمل scan لكود الـ QR.",
     "qrLabel": "كود QR علشان تضيف VENDII لتطبيق التحقق",
     "copy": "نسخ",
     "copied": "اتنسخ",
@@ -1744,7 +1744,10 @@
     "downloadCodes": "نزّلهم في ملف",
     "copyCodes": "انسخ الأكواد",
     "savedCodes": "حفظتهم",
-    "recoveryFileTitle": "أكواد الاسترجاع لحساب VENDII"
+    "recoveryFileTitle": "أكواد الاسترجاع لحساب VENDII",
+    "newKeyHint": "حد شاف الشاشة دي أو خدتلها صورة؟",
+    "newKey": "هات مفتاح جديد",
+    "keyAccount": "الحساب هيظهر في التطبيق باسم VENDII ({email})."
   },
   "footer": {
     "advertise": "أعلن معنا",

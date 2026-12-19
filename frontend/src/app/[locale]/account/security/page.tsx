@@ -10,6 +10,12 @@ import { useAuth } from "@/lib/auth";
 import { QrCode } from "@/components/account/QrCode";
 import { SignInMethods } from "@/components/account/SignInMethods";
 
+/** The account the authenticator entry is named after: the part of the otpauth:// link after "VENDII:". */
+function accountOf(uri: string): string {
+  const label = decodeURIComponent(uri.replace(/^otpauth:\/\/totp\//, "").split("?")[0] ?? "");
+  return label.includes(":") ? label.slice(label.indexOf(":") + 1) : label;
+}
+
 /** Two-step sign-in, a copy of your data, and closing your account. */
 export default function Security() {
   const t = useTranslations("security");
@@ -35,6 +41,17 @@ export default function Security() {
       setSetup(null);
     } catch (err) {
       setMsg(err instanceof ApiError ? err.problem.title : t("wrongCode"));
+    }
+  }
+
+  /** A new key each time: setting up again replaces a key that was never confirmed, so an old one stops working. */
+  async function startSetup() {
+    setMsg(null);
+    setCode("");
+    try {
+      setSetup(await api<{ secret: string; otpauth_uri: string }>("/v1/me/mfa/totp/setup", { method: "POST", body: {} }));
+    } catch (err) {
+      setMsg(err instanceof ApiError ? err.problem.title : t("failed"));
     }
   }
 
@@ -87,32 +104,39 @@ export default function Security() {
           {mfaOn && <span className="badge-trust"><ShieldCheck size={14} /> {t("on")}</span>}
         </div>
         {!mfaOn && !setup && (
-          <button className="btn-primary" onClick={async () => setSetup(await api("/v1/me/mfa/totp/setup", { method: "POST", body: {} }))}>{t("turnOn")}</button>
+          <button className="btn-primary" onClick={() => void startSetup()}>{t("turnOn")}</button>
         )}
         {setup && (
-          <form onSubmit={confirmMfa} className="space-y-4">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <QrCode value={setup.otpauth_uri} label={t("qrLabel")} />
+          <form onSubmit={confirmMfa} className="flex flex-col gap-6 sm:flex-row sm:items-start">
+            <QrCode value={setup.otpauth_uri} label={t("qrLabel")} />
+            <div className="min-w-0 flex-1 space-y-4">
               <ol className="list-decimal space-y-3 ps-5 text-sm">
                 <li>{t("step1")}</li>
-                <li>{t("stepScan")} <a className="font-semibold text-cobalt underline sm:hidden" href={setup.otpauth_uri}>{t("openApp")}</a></li>
                 <li>
-                  {t("step2")}
+                  {t("stepScan")}{" "}
+                  <a className="font-semibold text-cobalt sm:hidden" href={setup.otpauth_uri}>{t("openApp")}</a>
+                  <span className="mt-2 block text-ink-soft">{t("step2")}</span>
                   <span className="mt-1.5 flex flex-wrap items-center gap-2">
                     <code className="rounded bg-canvas px-2 py-1 font-mono text-[13px] tracking-wider break-all" dir="ltr">{setup.secret}</code>
                     <button type="button" className="btn-ghost h-8 px-2 text-xs" onClick={() => void copy(setup.secret, "key")}>
                       {copied === "key" ? <Check size={14} /> : <Copy size={14} />} {copied === "key" ? t("copied") : t("copy")}
                     </button>
                   </span>
+                  <span className="mt-1 block text-xs text-ink-faint">{t("keyAccount", { email: accountOf(setup.otpauth_uri) })}</span>
                 </li>
                 <li>{t("step3")}</li>
               </ol>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <input className="field w-40 text-center tracking-[0.4em] tabular" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                     value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-label={t("code")} dir="ltr" autoFocus />
-              <button className="btn-primary" disabled={code.length !== 6}>{t("confirm")}</button>
-              <button type="button" className="btn-ghost" onClick={() => { setSetup(null); setCode(""); setMsg(null); }}>{t("cancel")}</button>
+              <div className="flex flex-wrap gap-2">
+                <input className="field w-40 text-center tracking-[0.4em] tabular" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                       value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} aria-label={t("code")} dir="ltr" autoFocus />
+                <button className="btn-primary" disabled={code.length !== 6}>{t("confirm")}</button>
+                <button type="button" className="btn-ghost" onClick={() => { setSetup(null); setCode(""); setMsg(null); }}>{t("cancel")}</button>
+              </div>
+              {msg && <p className="text-sm text-danger" role="alert">{msg}</p>}
+              <p className="border-t border-line pt-3 text-sm text-ink-soft">
+                {t("newKeyHint")}{" "}
+                <button type="button" className="font-semibold text-cobalt" onClick={() => void startSetup()}>{t("newKey")}</button>
+              </p>
             </div>
           </form>
         )}
@@ -152,7 +176,7 @@ export default function Security() {
         </form>
         <p className="text-xs text-ink-soft">{t("typeDelete")}</p>
       </section>
-      {msg && <p className="text-sm text-danger" role="alert">{msg}</p>}
+      {msg && !setup && <p className="text-sm text-danger" role="alert">{msg}</p>}
     </div>
   );
 }
