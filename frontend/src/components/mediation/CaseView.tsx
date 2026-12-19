@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
-import { formatMoney, fromMinor, relativeTime, toMinor } from "@/lib/format";
+import { formatMoney, formatPercent, fromMinor, relativeTime, toMinor } from "@/lib/format";
 import { mediaUrl, uploadMedia } from "@/lib/media";
 import type { MediationCase, MediationMessage, MediationStage } from "@/lib/types";
 
@@ -51,6 +51,7 @@ export function CaseView({ data, base, onChange }: { data: MediationCase; base: 
 
   const cover = mediaUrl(data.listing.cover_key);
   const fee = money(data.fee.amount, data.fee.currency);
+  const share = data.fee.percent != null ? t("fee.percent", { percent: formatPercent(data.fee.percent, locale), kind: data.kind }) : null;
   return (
     <div className="space-y-5">
       <header className="flex gap-4">
@@ -82,7 +83,7 @@ export function CaseView({ data, base, onChange }: { data: MediationCase; base: 
         <Fact label={t(data.kind === "sale" ? "party.seller" : "party.landlord")} value={data.owner.name} />
         {data.broker && <Fact label={t("party.broker")} value={data.broker.name} />}
         <Fact label={t("party.mediator")} value={data.mediator?.name ?? t("party.notYet")} />
-        <Fact label={t("fee.label")} value={fee ? `${fee} · ${t(`fee.paidBy.${data.fee.paid_by}`)}` : null}
+        <Fact label={t("fee.label")} value={fee ? `${fee}${share ? ` (${share})` : ""} · ${t(`fee.paidBy.${data.fee.paid_by}`)}` : null}
               extra={<span className={`ms-2 rounded-full px-2 py-0.5 text-xs font-semibold ${data.fee.status === "due" ? "bg-signal-tint" : "bg-trust-tint text-trust"}`}>
                 {t(`fee.status.${data.fee.status}`)}</span>} />
         {data.agreed_amount != null && <Fact label={t("agreed.label")} value={money(data.agreed_amount, data.price.currency)} />}

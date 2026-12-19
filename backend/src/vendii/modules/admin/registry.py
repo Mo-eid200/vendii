@@ -795,7 +795,8 @@ RESOURCES_RAW: list[Resource] = [
     # the band empty); sale fees go by price band (from is included, up to is not). Bands of active rules never overlap.
     Resource("mediation_fees", "listing.mediation_fees",
              T("Mediation fees", "رسوم الوساطة", "Tarifat e ndërmjetësimit"), "deals", "finance",
-             label_sql="t.country_code || ' ' || t.transaction || ' ' || t.fee_amount || ' ' || t.currency",
+             label_sql="t.country_code || ' ' || t.transaction || ' ' || CASE WHEN t.fee_kind = 'percent' "
+                       "THEN t.fee_percent || '%' ELSE t.fee_amount || ' ' || t.currency END",
              default_sort="country_code", fields=[
                  ID,
                  tref("country_code", "countries", required=True, list=True, filter=True),
@@ -810,8 +811,27 @@ RESOURCES_RAW: list[Resource] = [
                    label=T("Price up to", "السعر حتى", "Çmimi deri"),
                    help=T("Leave empty for no upper limit. Not included.", "اتركه فارغًا بلا حد أعلى. خارج الشريحة.",
                           "Lëreni bosh pa kufi të sipërm. Nuk përfshihet.")),
-                 F("fee_amount", "money", required=True, min=0, list=True,
-                   label=T("Fee", "قيمة الرسوم", "Tarifa")),
+                 F("fee_kind", "enum", options=("fixed", "percent"), required=True, list=True, filter=True,
+                   label=T("Fee type", "نوع الرسوم", "Lloji i tarifës"),
+                   help=T("A fixed amount, or a percentage of the price.", "مبلغ ثابت، أو نسبة من السعر.",
+                          "Një shumë fikse, ose përqindje e çmimit.")),
+                 F("fee_amount", "money", min=0, list=True,
+                   label=T("Fixed fee", "الرسوم الثابتة", "Tarifa fikse"),
+                   help=T("For a fixed fee only.", "للرسوم الثابتة فقط.", "Vetëm për tarifë fikse.")),
+                 F("fee_percent", "number", min=0.01, max=100, list=True,
+                   label=T("Fee %", "النسبة %", "Tarifa %"),
+                   help=T("For a percentage only, e.g. 2.5 for 2.5% of the price (of the monthly rent for a "
+                          "rental). Worked out again on the agreed price.",
+                          "للنسبة فقط، مثلًا 2.5 تعني 2.5% من السعر (ومن الإيجار الشهري في الإيجار). "
+                          "تُحسب من جديد على السعر المتفق عليه.",
+                          "Vetëm për përqindje, p.sh. 2.5 për 2.5% të çmimit (të qirasë mujore për qira). "
+                          "Rillogaritet mbi çmimin e rënë dakord.")),
+                 F("min_fee", "money", min=0,
+                   label=T("Lowest fee", "أقل رسوم", "Tarifa më e ulët"),
+                   help=T("Optional, for a percentage.", "اختياري، للنسبة.", "Opsionale, për përqindje.")),
+                 F("max_fee", "money", min=0,
+                   label=T("Highest fee", "أعلى رسوم", "Tarifa më e lartë"),
+                   help=T("Optional, for a percentage.", "اختياري، للنسبة.", "Opsionale, për përqindje.")),
                  F("paid_by", "enum", options=("buyer", "seller", "split"), required=True, list=True, filter=True,
                    label=T("Paid by", "يدفعها", "E paguan")),
                  F("note", "text", max_length=300, label=T("Note shown to clients", "ملاحظة تظهر للعملاء",

@@ -3654,7 +3654,11 @@
       "record": "Record the fee",
       "receipt": "Receipt number",
       "waiveReason": "Why it is waived",
-      "save": "Save fee"
+      "save": "Save fee",
+      "percent": "{percent} of the {kind, select, rent {monthly rent} other {price}}",
+      "floor": "at least {amount}",
+      "cap": "at most {amount}",
+      "percentHint": "Shown here on the asking price. The fee is worked out on the price the two sides agree."
     },
     "agreed": {
       "label": "Agreed price",
@@ -3758,7 +3762,8 @@
       "agreed": "Agreed price recorded: {amount}",
       "document": "New paper from {side, select, client {the buyer or tenant} listing {the seller's side} other {the mediator}}: “{label}”",
       "document_removed": "“{label}” was removed",
-      "unknown": "Update"
+      "unknown": "Update",
+      "fee_changed": "Fee updated to {amount}, on the agreed price"
     },
     "errors": {
       "not_open": "This case is closed.",

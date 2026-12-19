@@ -2441,7 +2441,11 @@
       "record": "Registra il compenso",
       "receipt": "Numero della ricevuta",
       "waiveReason": "Perché viene condonato",
-      "save": "Salva compenso"
+      "save": "Salva compenso",
+      "percent": "{percent} {kind, select, rent {del canone mensile} other {del prezzo}}",
+      "floor": "almeno {amount}",
+      "cap": "al massimo {amount}",
+      "percentHint": "Qui è calcolato sul prezzo richiesto. Il compenso si calcola sul prezzo concordato tra le due parti."
     },
     "agreed": {
       "label": "Prezzo concordato",
@@ -2545,7 +2549,8 @@
       "agreed": "Prezzo concordato registrato: {amount}",
       "document": "Nuovo documento da {side, select, client {l'acquirente o l'inquilino} listing {la parte venditrice} other {il mediatore}}: “{label}”",
       "document_removed": "“{label}” è stato rimosso",
-      "unknown": "Aggiornamento"
+      "unknown": "Aggiornamento",
+      "fee_changed": "Compenso aggiornato a {amount}, sul prezzo concordato"
     },
     "errors": {
       "not_open": "Questa pratica è chiusa.",

@@ -7,7 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPercent } from "@/lib/format";
 import type { MediationCase, MediationQuote } from "@/lib/types";
 
 const ERRORS = new Set(["own_listing", "case_exists", "too_many_cases", "no_fee", "not_mediated", "listing_closed", "mediation_off"]);
@@ -52,6 +52,11 @@ export function MediationPanel({ listingId, code }: { listingId: string; code: s
   }
   if (!data.available || !data.fee || !data.kind) return null;
   const fee = formatMoney({ amount: data.fee.amount, currency: data.fee.currency }, locale) ?? "";
+  const share = data.fee.percent != null ? t("fee.percent", { percent: formatPercent(data.fee.percent, locale), kind: data.kind }) : null;
+  const limits = [
+    data.fee.min != null ? t("fee.floor", { amount: formatMoney({ amount: data.fee.min, currency: data.fee.currency }, locale) ?? "" }) : null,
+    data.fee.max != null ? t("fee.cap", { amount: formatMoney({ amount: data.fee.max, currency: data.fee.currency }, locale) ?? "" }) : null,
+  ].filter(Boolean).join(" · ");
 
   function toggle() {
     if (!session) return router.push({ pathname: "/login", query: { next: `/l/${code}` } });
@@ -80,8 +85,10 @@ export function MediationPanel({ listingId, code }: { listingId: string; code: s
       <p className="flex items-center gap-2 font-semibold"><Handshake size={18} className="text-cobalt" /> {t(`panel.title.${data.kind}`)}</p>
       <p className="text-sm text-ink-soft">{t(`panel.what.${data.kind}`)}</p>
       <p className="text-sm">
+        {share && <><span className="font-semibold">{share}</span> · </>}
         <span className="font-semibold tabular">{fee}</span> · {t(`fee.paidBy.${data.fee.paid_by}`)}
       </p>
+      {share && <p className="text-xs text-ink-soft">{limits ? `${limits}. ` : ""}{t("fee.percentHint")}</p>}
       {data.fee.note && <p className="text-xs text-ink-soft" dir="auto">{data.fee.note}</p>}
       <p className="flex items-start gap-1.5 text-xs text-ink-soft"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-trust" /> {t("promise")}</p>
       {!open
