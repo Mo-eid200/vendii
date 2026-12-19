@@ -326,6 +326,14 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 @keyframes shimmer  { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @keyframes progress-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
 [dir="rtl"] { --drawer-from: -100%; }
+/* The sign-in panel always comes in from the left edge, in every language. */
+@keyframes auth-in  { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes auth-out { from { transform: none; } to { transform: translateX(-100%); } }
+.auth-panel { animation: auth-in var(--d-slow) var(--ease-out) both; }
+.auth-panel[data-state="closed"] { animation: auth-out 220ms var(--ease-out) both; }
+.auth-scrim { animation: fade-in var(--d-base) var(--ease-out) both; }
+.auth-scrim[data-state="closed"] { animation: fade-out 220ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .auth-panel, .auth-scrim { animation: none; } }
 
 /* Popovers and menus: open with a small spring, close faster than they open. */
 .motion-pop { transform-origin: var(--origin, top right); }

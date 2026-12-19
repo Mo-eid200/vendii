@@ -27,7 +27,7 @@ export function CompanyGuide() {
   }
 
   const groups = visibleNav(BUSINESS, {
-    canManage: ws.canManageBusiness, role: ws.business?.role ?? null, kind: ws.business?.kind ?? null,
+    role: ws.business?.role ?? null, kind: ws.business?.kind ?? null,
   }).filter((g) => g.key !== null);
 
   return (
