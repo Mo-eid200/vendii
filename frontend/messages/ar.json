@@ -2085,7 +2085,11 @@
     "listingReportBest": "الأحسن: {amount}",
     "listingReportYours": "ردك: {amount}",
     "huntReport": "{n, plural, one {تفاوض واحد} two {تفاوضين} few {# مفاوضات} many {# مفاوضة} other {# مفاوضة}}، وأحسن سعر لحد دلوقتي {price}",
-    "huntReportNoPrice": "{n, plural, one {تفاوض واحد} two {تفاوضين} few {# مفاوضات} many {# مفاوضة} other {# مفاوضة}}"
+    "huntReportNoPrice": "{n, plural, one {تفاوض واحد} two {تفاوضين} few {# مفاوضات} many {# مفاوضة} other {# مفاوضة}}",
+    "allowanceLeft": "فاضل {left} من {limit} مفاوضة للوكيل الشهر ده",
+    "allowanceUnlimited": "مفاوضات الوكيل مالهاش حد في باقتك",
+    "allowanceMore": "زوّد العدد",
+    "allowanceUpgrade": "رقّي باقتك"
   },
   "status": {
     "title": "الحالة",

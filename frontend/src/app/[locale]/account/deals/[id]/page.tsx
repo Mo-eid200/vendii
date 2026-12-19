@@ -9,6 +9,7 @@ import { ProblemNote } from "@/components/billing/bits";
 import { DealReviews } from "@/components/deals/DealReviews";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
 import { DelayPicker, delayLabel } from "@/components/deals/DelayPicker";
+import { AgentAllowance } from "@/components/deals/AgentAllowance";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney, toMinor } from "@/lib/format";
@@ -315,6 +316,7 @@ function AgentCard({ n, me, currency, money, onStart, onStop }: {
       </div>
       <StrategyPicker value={strategy} onChange={setStrategy} />
       <DelayPicker id="delay" value={delay} onChange={setDelay} />
+      <AgentAllowance />
       <button type="submit" className="btn-primary w-full"><Bot size={17} /> {t("startAgent")}</button>
       <p className="text-xs text-ink-faint">{t("agentNeverCloses")}</p>
     </form>

@@ -1951,7 +1951,11 @@
     "listingReportBest": "Më e mira: {amount}",
     "listingReportYours": "Ana juaj: {amount}",
     "huntReport": "{n, plural, one {# negociatë} other {# negociata}}, çmimi më i mirë deri tani {price}",
-    "huntReportNoPrice": "{n, plural, one {# negociatë} other {# negociata}}"
+    "huntReportNoPrice": "{n, plural, one {# negociatë} other {# negociata}}",
+    "allowanceLeft": "Ju kanë mbetur {left} nga {limit} negociata me agjent këtë muaj",
+    "allowanceUnlimited": "Pa kufi për negociatat me agjent në planin tuaj",
+    "allowanceMore": "Merr më shumë",
+    "allowanceUpgrade": "Përmirëso planin"
   },
   "status": {
     "title": "Statusi",

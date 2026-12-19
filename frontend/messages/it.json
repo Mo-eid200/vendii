@@ -297,7 +297,11 @@
     "listingReportBest": "Migliore: {amount}",
     "listingReportYours": "La tua parte: {amount}",
     "huntReport": "{n, plural, one {# trattativa} other {# trattative}}, miglior prezzo finora {price}",
-    "huntReportNoPrice": "{n, plural, one {# trattativa} other {# trattative}}"
+    "huntReportNoPrice": "{n, plural, one {# trattativa} other {# trattative}}",
+    "allowanceLeft": "Ti restano {left} di {limit} trattative dell'agente questo mese",
+    "allowanceUnlimited": "Nessun limite alle trattative dell'agente nel tuo piano",
+    "allowanceMore": "Ottieni di più",
+    "allowanceUpgrade": "Passa a un piano superiore"
   },
   "brand": {
     "description": "Il marketplace di case, veicoli e lavoro in Albania. Compra, vendi, affitta e assumi con persone affidabili. Un prodotto di OpenQCore."

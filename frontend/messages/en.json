@@ -2085,7 +2085,11 @@
     "listingReportBest": "Best: {amount}",
     "listingReportYours": "Your side: {amount}",
     "huntReport": "{n, plural, one {# negotiation} other {# negotiations}}, best price so far {price}",
-    "huntReportNoPrice": "{n, plural, one {# negotiation} other {# negotiations}}"
+    "huntReportNoPrice": "{n, plural, one {# negotiation} other {# negotiations}}",
+    "allowanceLeft": "{left} of {limit} agent negotiations left this month",
+    "allowanceUnlimited": "No limit on agent negotiations on your plan",
+    "allowanceMore": "Get more",
+    "allowanceUpgrade": "Upgrade your plan"
   },
   "status": {
     "title": "Status",
