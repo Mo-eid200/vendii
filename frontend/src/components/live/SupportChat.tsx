@@ -52,8 +52,9 @@ export function SupportChat() {
 
   return (
     <>
-      {/* Q-pip draws its own round button; ours replaces it so it matches the site and can hide per page. */}
-      <style>{`[id^="wasl-"][id$="-btn"]{display:none!important}`}</style>
+      {/* Q-pip draws its own round button; ours replaces it so it matches the site and can hide per page.
+          Q-pip 4.2+ names it qpip-…-btn; older servers used wasl-…-btn. */}
+      <style>{`[id^="qpip-"][id$="-btn"],[id^="wasl-"][id$="-btn"]{display:none!important}`}</style>
       <button type="button" onClick={() => void toggle()} aria-expanded={open} aria-label={open ? t("close") : t("open")}
               className={`motion-pop fixed bottom-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-cobalt px-4 font-semibold text-on-cobalt shadow-[var(--shadow-pop,var(--shadow-card))] transition-transform duration-[var(--d-fast)] hover:scale-[1.03] active:scale-95 ${rtl ? "left-5" : "right-5"}`}>
         {open ? <X size={19} /> : <LifeBuoy size={19} className={loading ? "animate-spin" : ""} />}

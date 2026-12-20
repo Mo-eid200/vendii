@@ -1,0 +1,169 @@
+# Q-pip for VENDII: the Help chat and the team workspace
+
+VENDII's **Help** button (support chat with VENDII's own team) and the **team workspace** of business accounts run on
+[OpenQCore Q-pip](https://github.com/Mo-eid200/Q-PIP). The VENDII side is already built
+(`backend/src/vendii/modules/integrations/`, `frontend/src/components/live/SupportChat.tsx`,
+`frontend/src/app/[locale]/account/workspace/`). It switches on as soon as a Q-pip server is reachable.
+
+```
+vendii.net (Vercel) ──embed.js──► chat.vendii.net (Q-pip, VM in vendii-prod)
+vendii-api (Cloud Run) ──X-Platform-Key──► chat.vendii.net/api/v1/integrations/*   companies, plans, people
+chat.vendii.net ──signed webhook──► vendii-api /v1/integrations/qpip/webhook       read receipts, notifications
+chat.vendii.net ──► OpenQCore API                                                  translation, AI replies
+```
+
+Q-pip never reads VENDII's database. VENDII creates one Q-pip company per business account, signs people in with
+single-use SSO tokens, and keeps the plan and status in step. Q-pip keeps its own data (SQLite on its disk).
+
+## Why a VM and not Cloud Run
+
+Q-pip stores its database and files on local disk. Cloud Run wipes the disk whenever an instance restarts, so the
+chats would disappear. A small Compute Engine VM in the same project keeps them on a persistent disk with daily
+snapshots. Moving Q-pip to PostgreSQL (Neon) for Cloud Run is on its roadmap for when one server is no longer enough.
+
+## 1. Create the server (Cloud Shell, once)
+
+Open [Cloud Shell](https://shell.cloud.google.com) in the `vendii-prod` project and run:
+
+```bash
+gcloud config set project vendii-prod
+REGION=europe-west3; ZONE=europe-west3-a
+gcloud services enable compute.googleapis.com
+
+# A fixed public address, so DNS never has to change.
+gcloud compute addresses create qpip-ip --region "$REGION"
+gcloud compute addresses describe qpip-ip --region "$REGION" --format='value(address)'   # note this IP
+
+# Daily disk snapshots, kept 14 days.
+gcloud compute resource-policies create snapshot-schedule qpip-daily --region "$REGION" \
+  --daily-schedule --start-time 02:00 --max-retention-days 14 --on-source-disk-delete keep-auto-snapshots \
+  --storage-location "$REGION"
+
+# The server: 2 vCPU (shared), 2 GB RAM, 20 GB disk, Debian 12, Shielded VM.
+gcloud compute instances create qpip --zone "$ZONE" --machine-type e2-small \
+  --image-family debian-12 --image-project debian-cloud \
+  --boot-disk-size 20GB --boot-disk-type pd-balanced --boot-disk-auto-delete=no \
+  --address qpip-ip --tags qpip \
+  --shielded-secure-boot --shielded-vtpm --shielded-integrity-monitoring
+gcloud compute disks add-resource-policies qpip --zone "$ZONE" --resource-policies qpip-daily
+
+# Web traffic only (SSH keeps using the project's existing rule).
+gcloud compute firewall-rules create qpip-web --network default --direction INGRESS \
+  --allow tcp:80,tcp:443 --target-tags qpip
+```
+
+`--boot-disk-auto-delete=no` keeps the data disk even if the VM is deleted by mistake.
+
+## 2. DNS (Cloudflare)
+
+Add an **A** record `chat` → the IP from step 1, **DNS only** (grey cloud) so the server can get its HTTPS certificate.
+Check it before going on: `dig +short chat.vendii.net` shows the IP.
+
+## 3. Settings for the Q-pip server
+
+Connect to the server and make the two keys (keep both in your password manager):
+
+```bash
+gcloud compute ssh qpip --zone europe-west3-a
+# on the server:
+openssl rand -hex 32        # → PLATFORM_API_KEY, shared with VENDII
+openssl rand -base64 32     # → BACKUP_ENCRYPTION_KEY, keep a copy away from the server
+```
+
+Write the settings **before** installing, so the first start already uses them (the owner account is created then):
+
+```bash
+sudo install -d -m 755 /opt/qpip
+sudo tee /opt/qpip/.env > /dev/null <<'EOF'
+QPIP_MODE=saas
+PUBLIC_URL=https://chat.vendii.net
+DATA_DIR=/var/lib/qpip
+TRUST_PROXY=1
+HSTS=1
+OWNER_EMAIL=<your owner email>
+OWNER_PASSWORD=<a strong password>
+OWNER_REQUIRE_2FA=1
+PLATFORM_API_KEY=<the hex value>
+OPENQCORE_API_KEY=<an OpenQCore key for Q-pip>
+FRAME_ANCESTORS="https://vendii.net https://www.vendii.net"
+BACKUP_ENCRYPTION_KEY=<the base64 value>
+VAPID_SUBJECT=mailto:support@vendii.net
+EOF
+sudo chmod 600 /opt/qpip/.env
+```
+
+`FRAME_ANCESTORS` must name the sites: the business dashboard inside **Account → Workspace** only loads inside the
+sites listed there.
+
+## 4. Install Q-pip on the server
+
+The Q-pip repository is private, so the server gets a read-only deploy key:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+ssh-keygen -t ed25519 -f ~/.ssh/qpip_deploy -N "" -C "qpip@vendii-prod"
+cat ~/.ssh/qpip_deploy.pub
+```
+
+On GitHub: **Mo-eid200/Q-PIP → Settings → Deploy keys → Add deploy key**, paste the key, leave **Allow write access**
+off. Then, still on the server:
+
+```bash
+git config --global core.sshCommand "ssh -i ~/.ssh/qpip_deploy -o StrictHostKeyChecking=accept-new"
+git clone git@github.com:Mo-eid200/Q-PIP.git ~/Q-PIP
+cd ~/Q-PIP && sudo bash deploy/install.sh chat.vendii.net saas
+curl -fsS https://chat.vendii.net/api/v1/health
+```
+
+This installs Node.js 22, the `qpip` service, nginx with a Let's Encrypt certificate and WebSockets, and a nightly
+encrypted backup. It keeps the `.env` you wrote. Data lives in `/var/lib/qpip`.
+
+Open `https://chat.vendii.net/owner/`, sign in as the owner and turn on two-step sign-in (the console asks for it).
+
+## 5. VENDII's support company
+
+In the owner console: **Companies → New company**, name `VENDII Support`, admin email `support@vendii.net`, plan
+`Enterprise`. Copy its company id (`t_…`). Then:
+
+- In that company's dashboard (**/admin/**): **Integrations → Allowed websites** → `https://vendii.net`
+  and `https://www.vendii.net`, and add the support team under **People**.
+- In VENDII's owner dashboard: **Settings → `qpip.support_tenant_id`** → the company id. The Help button appears.
+
+## 6. Settings on VENDII
+
+Use the same names in your local `.env` (with the local values from `.env.example`) and on Cloud Run, so the two never
+drift apart. On Cloud Run:
+
+```bash
+gcloud run services update vendii-api --region europe-west3 --update-env-vars \
+VENDII_QPIP_BASE_URL=https://chat.vendii.net,\
+VENDII_QPIP_PUBLIC_URL=https://chat.vendii.net,\
+VENDII_QPIP_PLATFORM_KEY=<the same PLATFORM_API_KEY>,\
+VENDII_QPIP_WEBHOOK_URL=https://<vendii-api address>/v1/integrations/qpip/webhook,\
+VENDII_INTEGRATIONS_ENC_KEY=<python -c "import os,base64;print(base64.urlsafe_b64encode(os.urandom(32)).decode())">
+```
+
+`VENDII_INTEGRATIONS_ENC_KEY` seals the workspaces' secrets in VENDII's database: set it once and never change it
+without re-sealing, or existing workspaces can't be opened.
+
+## 7. Check it
+
+1. vendii.net → **Help** → write a message → it arrives in the support company's inbox at `chat.vendii.net/app/`.
+2. A business account on a plan with the workspace → **Account → Workspace → Turn on** → the team chat opens, and the
+   **Dashboard** view loads inside VENDII.
+
+## Updating Q-pip
+
+```bash
+gcloud compute ssh qpip --zone europe-west3-a
+cd ~/Q-PIP && git pull && sudo bash deploy/install.sh chat.vendii.net saas && sudo systemctl restart qpip
+```
+
+The installer keeps `/opt/qpip/.env`. Database changes run by themselves on start, and every open chat reloads to the
+new version.
+
+## Restoring
+
+Daily disk snapshots: **Compute Engine → Snapshots**, create a disk from the one you want and attach it to a new VM.
+Nightly encrypted backups are in `/var/lib/qpip/backups`; `npm run restore` in `/opt/qpip` decrypts them (see Q-pip's
+`docs/guide/self-hosting.md`).

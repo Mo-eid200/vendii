@@ -114,11 +114,18 @@ async def translate(settings: Settings, text: str, target: str, *, company: uuid
 
 
 def sso_token(secret: str, *, user_id: uuid.UUID | str, name: str, email: str | None, role: str, lang: str,
-              now: int | None = None) -> str:
-    """Short-lived HS256 token the browser trades for a Q-pip session (POST /auth/sso)."""
+              tenant_id: str | None = None, now: int | None = None) -> str:
+    """Short-lived HS256 token the browser trades for a Q-pip session (POST /auth/sso).
+
+    Single use: Q-pip remembers each `jti` until the token expires and refuses it a second time, so a token
+    copied from a browser or a log is worthless. `aud` is the workspace's company id, so a token signed for one
+    business can't be used at another even if two secrets ever matched.
+    """
     iat = int(time.time()) if now is None else now
     claims: dict[str, Any] = {"sub": person_ref(user_id), "name": name[:120], "role": role, "lang": lang,
-                              "iat": iat, "exp": iat + SSO_TTL_S}
+                              "iat": iat, "exp": iat + SSO_TTL_S, "jti": uuid.uuid4().hex}
+    if tenant_id:
+        claims["aud"] = tenant_id
     if email:
         claims["email"] = email
     return jwt.encode(claims, secret, algorithm="HS256")
