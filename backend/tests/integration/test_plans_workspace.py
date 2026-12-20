@@ -233,12 +233,13 @@ def test_workspace_sso_roles_webhook_to_bell_and_member_removal(s, fake_qpip) ->
     assert "sso-secret" not in s.run("SELECT encode(sso_secret_enc, 'escape') FROM integrations.qpip_workspaces")
 
     tok = run(workspace.token(SETTINGS, ctx(MEMBER, M_ACC), ORG_ACC))
-    claims = jwt.decode(tok["token"], "sso-secret-0123456789abcdef-0123456789", algorithms=["HS256"])
+    claims = jwt.decode(tok["token"], "sso-secret-0123456789abcdef-0123456789", algorithms=["HS256"], audience=tok["tenant_id"])
     assert claims["sub"] == f"user:{MEMBER}" and claims["role"] == "employee" and claims["lang"] == "ar"
     assert claims["exp"] - claims["iat"] == 300
     owner_claims = jwt.decode(run(workspace.token(SETTINGS, ctx(OWNER, O_ACC), ORG_ACC))["token"],
-                              "sso-secret-0123456789abcdef-0123456789", algorithms=["HS256"])
+                              "sso-secret-0123456789abcdef-0123456789", algorithms=["HS256"], audience=tok["tenant_id"])
     assert owner_claims["role"] == "admin"
+    assert owner_claims["jti"] != claims["jti"], "every SSO token is single use"
     with pytest.raises(NotFound):  # not in the business
         run(workspace.token(SETTINGS, ctx(BUYER, B_ACC), ORG_ACC))
 
