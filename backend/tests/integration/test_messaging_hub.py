@@ -187,6 +187,25 @@ def test_a_wrong_support_company_id_says_which_setting_to_fix(s, q) -> None:
     assert s.run("SELECT count(*) FROM integrations.qpip_hub") == "0", "no second company made behind the owner's back"
 
 
+def test_a_support_company_id_pasted_on_the_hub_page_wins_and_is_kept(s, q) -> None:
+    s.run("UPDATE admin.settings SET value = '\"t_missing\"' WHERE key = 'qpip.support_tenant_id'")
+    with pytest.raises(ValidationFailed) as e:
+        run(hub.connect(SETTINGS, ctx(STAFF, mfa=True), support_tenant_id="not an id"))
+    assert e.value.code == "support_company_id_invalid" and not q["calls"]
+    out = run(hub.connect(SETTINGS, ctx(STAFF, mfa=True), support_tenant_id='  "t_KPlgNUjcKORj_ZVd" '))
+    assert out["connected"] and out["tenant_id"] == "t_KPlgNUjcKORj_ZVd"
+    put = next(c for c in q["calls"] if c[0] == "PUT" and c[1].endswith("vendii:hub"))
+    assert put[2]["adopt_tenant_id"] == "t_KPlgNUjcKORj_ZVd", "the pasted id beats the stale setting"
+    assert s.run("SELECT value #>> '{}' FROM admin.settings WHERE key = 'qpip.support_tenant_id'") == "t_KPlgNUjcKORj_ZVd"
+
+
+def test_an_empty_box_on_the_hub_page_makes_a_new_company_whatever_the_setting_says(s, q) -> None:
+    s.run("UPDATE admin.settings SET value = '\"t_missing\"' WHERE key = 'qpip.support_tenant_id'")
+    out = run(hub.connect(SETTINGS, ctx(STAFF, mfa=True), support_tenant_id="  "))
+    put = next(c for c in q["calls"] if c[0] == "PUT" and c[1].endswith("vendii:hub"))
+    assert not put[2].get("adopt_tenant_id") and out["tenant_id"] == "t_hub"
+
+
 def test_who_signs_in_as_what(s, q) -> None:
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
 

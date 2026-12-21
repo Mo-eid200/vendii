@@ -186,8 +186,10 @@ Everyone's settings live in the **Communications center** in the side menu:
 
 Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.write`):
 
-1. **Connect the hub.** If `qpip.support_tenant_id` already points at the "VENDII Support" company from step 5, that
-   company is kept (its people and history stay) and becomes the hub. The Help button keeps working for visitors.
+1. **Connect the hub.** Paste the "VENDII Support" company id from step 5 (`t_…`) in **Support company id in
+   Q-pip** on the same page, then press Connect: that company is kept (its people and history stay), becomes the hub,
+   and its id is saved to `qpip.support_tenant_id`, so the Help button keeps working for visitors. The box starts
+   with the current setting; left empty, Connect makes a new company.
 2. **Sync agents**, then tick who answers in each support team.
 3. **Where new listing chats open:** VENDII messenger (default) or Messaging hub. Existing chats stay where they are.
 4. **Messages bar:** the LinkedIn-style bar for signed-in people, with VENDII first and each business team space

@@ -113,6 +113,11 @@ class HubSettingsIn(BaseModel):
     dock: bool | None = None
 
 
+class ConnectIn(BaseModel):
+    # The id of VENDII's support company in Q-pip (t_...), when it was made there by hand and should be kept.
+    support_tenant_id: str | None = Field(default=None, max_length=80)
+
+
 class TeamIn(BaseModel):
     description: str | None = Field(default=None, max_length=300)
     members: list[uuid.UUID] = Field(default_factory=list, max_length=200)
@@ -125,9 +130,9 @@ async def admin_status(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
 
 
 @router.post("/v1/admin/messaging/connect", dependencies=[limit("hub_connect", per_ip=20, window_s=600)])
-async def admin_connect(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+async def admin_connect(ctx: Staff, settings: SettingsDep, body: ConnectIn | None = None) -> dict[str, Any]:
     _need(ctx, "messaging.write")
-    return await hub.connect(settings, ctx)
+    return await hub.connect(settings, ctx, support_tenant_id=body.support_tenant_id if body else None)
 
 
 @router.post("/v1/admin/messaging/sync-staff", dependencies=[limit("hub_sync", per_ip=30, window_s=600)])

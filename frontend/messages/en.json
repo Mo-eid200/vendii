@@ -4187,6 +4187,8 @@
       "repair": "Check and repair",
       "connect": "Connect the hub",
       "connectAdopt": "Connect, keeping the support company",
+      "supportId": "Support company id in Q-pip",
+      "supportIdHint": "Paste the id of VENDII's support company from Q-pip (it starts with t_). Leave it empty to create a new company.",
       "done": "The hub is ready",
       "syncStaff": "Sync agents",
       "syncDone": "Agents are up to date"

@@ -2990,6 +2990,8 @@
       "repair": "Controlla e ripara",
       "connect": "Collega il centro",
       "connectAdopt": "Collega mantenendo l'azienda di assistenza",
+      "supportId": "ID dell'azienda di assistenza in Q-pip",
+      "supportIdHint": "Incolla l'ID dell'azienda di assistenza di VENDII da Q-pip (inizia con t_). Lascialo vuoto per creare una nuova azienda.",
       "done": "Il centro è pronto",
       "syncStaff": "Sincronizza agenti",
       "syncDone": "Agenti aggiornati"

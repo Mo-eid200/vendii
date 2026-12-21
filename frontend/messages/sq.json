@@ -4053,6 +4053,8 @@
       "repair": "Kontrollo dhe riparo",
       "connect": "Lidh qendrën",
       "connectAdopt": "Lidh duke mbajtur kompaninë e mbështetjes",
+      "supportId": "ID-ja e kompanisë së mbështetjes në Q-pip",
+      "supportIdHint": "Ngjit ID-në e kompanisë së mbështetjes së VENDII nga Q-pip (fillon me t_). Lëre bosh për të krijuar një kompani të re.",
       "done": "Qendra është gati",
       "syncStaff": "Sinkronizo agjentët",
       "syncDone": "Agjentët janë të përditësuar"

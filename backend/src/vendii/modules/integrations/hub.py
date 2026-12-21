@@ -19,6 +19,7 @@ How it is split and linked:
 
 from __future__ import annotations
 
+import re
 import uuid
 from typing import Any
 
@@ -41,6 +42,8 @@ OPEN_STATUSES = {"active", "reserved", "under_offer"}
 CLOSE_REASON = {"sold": "sold", "rented": "rented", "expired": "expired", "archived": "ended", "rejected": "removed"}
 CLOSED_SQL = "(l.deleted_at IS NOT NULL OR l.status IN ('sold','rented','archived','expired','rejected'))"
 BATCH = 50
+# Q-pip company ids: "t_" and a random URL-safe tail.
+_TENANT_ID = re.compile(r"t_[A-Za-z0-9_-]{4,64}")
 
 SUPPORT_TEAMS: list[dict[str, str]] = [
     {"name": "General support", "description": "Accounts, listings and how VENDII works"},
@@ -118,14 +121,35 @@ async def status(settings: Settings) -> dict[str, Any]:
     return out
 
 
-async def connect(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
-    """Create the hub, or link the support company made by hand, then set up teams and staff. Safe to repeat."""
+def _tenant_ref(value: Any) -> str | None:
+    """A Q-pip company id as people paste it: trimmed, without the quotes a JSON setting may leave around it."""
+    ref = str(value or "").strip().strip('"').strip("'").strip()
+    if not ref:
+        return None
+    if not _TENANT_ID.fullmatch(ref):
+        raise ValidationFailed("A Q-pip company id looks like t_ followed by letters and digits.",
+                               code="support_company_id_invalid")
+    return ref
+
+
+async def connect(settings: Settings, ctx: RequestContext, *, support_tenant_id: str | None = None) -> dict[str, Any]:
+    """Create the hub, or link the support company made by hand, then set up teams and staff. Safe to repeat.
+
+    The support company's id can come with the request (pasted on the hub page) or from qpip.support_tenant_id;
+    the page's box wins (left empty, a new company is made) and, once Q-pip accepts it, is what the setting keeps.
+    """
     uid = ctx.actor.require_user()
     if not settings.qpip_enabled:
         raise NotAvailable("Q-pip is not set up on this server", code="workspace_unavailable")
+    pasted = _tenant_ref(support_tenant_id)
     async with db.read_only() as conn:
         hub = await _row(conn)
-        adopt = None if hub else (str(await setting(conn, "qpip.support_tenant_id", "") or "").strip() or None)
+        if hub:
+            adopt = None
+        elif support_tenant_id is not None:  # sent from the hub page, even empty: an empty box means a new company
+            adopt = pasted
+        else:
+            adopt = _tenant_ref(await setting(conn, "qpip.support_tenant_id", ""))
         me = await db.fetch_one(conn, "SELECT u.email::text AS email, u.locale, a.display_name FROM identity.users u "
                                       "LEFT JOIN identity.accounts a ON a.user_id = u.id AND a.kind = 'individual' "
                                       "WHERE u.id = :u", {"u": uid})
