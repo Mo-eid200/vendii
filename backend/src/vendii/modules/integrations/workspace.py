@@ -162,7 +162,7 @@ async def token(settings: Settings, ctx: RequestContext, account_id: uuid.UUID) 
     secret = _open(settings, ws["sso_secret_enc"], f"qpip-sso:{account_id}")
     tok = qpip.sso_token(secret, user_id=uid, name=me["display_name"] or (me["email"] or "VENDII user"),
                          email=me["email"] if me["email_verified_at"] else None, role=ROLE_MAP.get(acc["role"], "employee"),
-                         lang=me["locale"] or "en")
+                         lang=me["locale"] or "en", tenant_id=ws["tenant_id"])
     del secret
     return {"tenant_id": ws["tenant_id"], "token": tok, "expires_in": qpip.SSO_TTL_S,
             "embed_base": settings.qpip_public_url.rstrip("/") or None}
