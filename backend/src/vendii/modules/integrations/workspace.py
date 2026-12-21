@@ -134,6 +134,10 @@ async def enable(settings: Settings, ctx: RequestContext, account_id: uuid.UUID)
              "u": uid})
         await audit(conn, ctx, action="workspace.enabled", target_type="account", target_id=account_id,
                     after={"tenant_id": tenant_id})
+    # Groups made before the workspace was on go to it now.
+    from vendii.modules.identity import groups
+
+    await groups.sync_account(settings, account_id)
     return (await _one(settings, ctx, account_id))
 
 

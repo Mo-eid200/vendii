@@ -15,7 +15,7 @@ from vendii.core.context import RequestContext
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
 from vendii.core.errors import DomainError
 from vendii.core.redis import redis
-from vendii.modules.identity import business, mfa, oauth, service
+from vendii.modules.identity import business, groups, mfa, oauth, service
 from vendii.modules.identity import schemas as s
 from vendii.modules.identity.service import IssuedSession, MfaChallenge
 
@@ -365,6 +365,27 @@ async def business_invite_resend(invite_id: uuid.UUID, ctx: UserCtx, settings: S
 @router.delete("/v1/business/invites/{invite_id}")
 async def business_invite_revoke(invite_id: uuid.UUID, ctx: UserCtx) -> dict[str, object]:
     return {"items": await business.revoke_invite(ctx, invite_id)}
+
+
+# A business's internal groups (departments, branches, project teams), sent to its team chat.
+@router.get("/v1/business/groups")
+async def business_groups(ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await groups.list_groups(settings, ctx)
+
+
+@router.post("/v1/business/groups", status_code=201, dependencies=[limit("biz_group", per_ip=120, window_s=3600)])
+async def business_group_create(body: groups.GroupIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await groups.save_group(settings, ctx, body)
+
+
+@router.put("/v1/business/groups/{group_id}", dependencies=[limit("biz_group", per_ip=120, window_s=3600)])
+async def business_group_save(group_id: uuid.UUID, body: groups.GroupIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await groups.save_group(settings, ctx, body, group_id)
+
+
+@router.delete("/v1/business/groups/{group_id}")
+async def business_group_archive(group_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return await groups.archive_group(settings, ctx, group_id)
 
 
 @router.post("/v1/team-invites/preview", dependencies=[limit("team_invite_look", per_ip=60, window_s=600)])

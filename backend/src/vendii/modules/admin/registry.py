@@ -354,6 +354,17 @@ RESOURCES_RAW: list[Resource] = [
                  F("removed_at", "datetime"),
                  F("work_email", "text", readonly=True, list=True, filter=True),
                  F("work_email_verified_at", "datetime", readonly=True)]),
+    Resource("organization_groups", "identity.organization_groups", T("Company groups", "مجموعات الشركات", "Grupet e kompanive"),
+             "users", "users", label_sql="t.name", can_create=False, can_delete=False, default_sort="-created_at", fields=[
+                 ID,
+                 ref("organization_id", "organizations", readonly=True, list=True, filter=True),
+                 F("name", "text", readonly=True, list=True, filter=True),
+                 F("description", "text", readonly=True),
+                 ref("created_by", "users", readonly=True),
+                 F("synced_at", "datetime", readonly=True, list=True),
+                 F("sync_error", "text", readonly=True, list=True),
+                 F("archived_at", "datetime", list=True),
+                 CREATED]),
     Resource("organization_invites", "identity.organization_invites",
              T("Team invitations", "دعوات الفرق", "Ftesat e ekipeve"), "users", "users",
              can_create=False, can_delete=False, default_sort="-created_at", fields=[
@@ -1312,7 +1323,7 @@ SECTIONS: list[tuple[str, dict[str, str]]] = [
 NAV_SECTION: dict[str, str] = {
     # People & accounts
     "users": "people", "accounts": "people", "organizations": "people", "organization_members": "people",
-    "organization_invites": "people",
+    "organization_invites": "people", "organization_groups": "people",
     "broker_profiles": "people", "delegations": "people", "verifications": "people", "blocks": "people",
     # Listings & projects
     "listings": "listings", "projects": "listings", "project_updates": "listings", "listing_media": "listings",
@@ -1356,7 +1367,8 @@ NAV_SECTION: dict[str, str] = {
 # Italian names for the tables (the declarations carry English, Arabic and Albanian).
 IT_TITLES: dict[str, str] = {
     "users": "Utenti", "accounts": "Account", "organizations": "Organizzazioni",
-    "organization_members": "Membri delle organizzazioni", "organization_invites": "Inviti ai team", "broker_profiles": "Profili degli agenti",
+    "organization_members": "Membri delle organizzazioni", "organization_invites": "Inviti ai team",
+    "organization_groups": "Gruppi aziendali", "broker_profiles": "Profili degli agenti",
     "delegations": "Deleghe", "verifications": "Verifiche", "blocks": "Blocchi tra utenti",
     "listings": "Annunci", "projects": "Nuovi progetti", "project_updates": "Aggiornamenti dei lavori",
     "listing_media": "Foto degli annunci", "status_history": "Storico degli stati", "price_history": "Storico dei prezzi",
