@@ -19,6 +19,8 @@ export interface QpipDock {
   /** Older Q-pip servers have no skins or status sync yet; the dock simply keeps its look then. */
   setSkin?(skin: string): void;
   setStatus?(status: DockStatus): void;
+  /** The chime for new messages (Q-pip 4.6.1+): follows the person's Sounds setting. */
+  setSound?(on: boolean): void;
   setLanguage(lang: string): void;
   logout(): void;
   destroy(): void;
@@ -28,7 +30,7 @@ interface QpipSDK {
   mount(target: Element, opts: Record<string, unknown>): QpipHandle;
   widget(opts: Record<string, unknown>): QpipWidget;
   dock?(opts: {
-    spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; skin?: string; lang?: string;
+    spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; skin?: string; sound?: boolean; lang?: string;
     onUnread?: (n: number) => void; onStatus?: (status: DockStatus) => void; onNavigate?: (t: { url: string; context?: { type: string; ref: string } }) => void;
     onReady?: (e: unknown) => void;
   }): QpipDock;
