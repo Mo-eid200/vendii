@@ -64,6 +64,8 @@ export default function MessagingAdminPage() {
   const perms = new Set(meta.data?.permissions ?? []);
   const canWrite = perms.has("*") || perms.has("messaging.write") || perms.has("messaging.*");
   const [busy, setBusy] = useState<string | null>(null);
+  // The support company's id in Q-pip (t_...), pasted before the first Connect; empty creates a new company.
+  const [supportId, setSupportId] = useState<string | null>(null);
 
   const status = useQuery({ queryKey: ["admin-messaging"], queryFn: () => api<HubStatus>("/v1/admin/messaging") });
   const connected = Boolean(status.data?.connected);
@@ -118,11 +120,22 @@ export default function MessagingAdminPage() {
               <Fact label={t("hub.listingChats")} value={s.listing_chats ? t("hub.openClosed", { open: s.listing_chats.open, closed: s.listing_chats.closed }) : "—"} />
             </dl>
             {s.last_error && <p className="rounded-md bg-danger/10 p-2 text-sm text-danger">{s.last_error}</p>}
+            {canWrite && s.available && !s.connected && (
+              <label className="block max-w-md space-y-1 text-sm">
+                <span className="font-semibold">{t("hub.supportId")}</span>
+                <input className="field h-10 font-mono" dir="ltr" placeholder="t_…" spellCheck={false} autoComplete="off"
+                       value={supportId ?? s.support_tenant_id ?? ""} onChange={(e) => setSupportId(e.target.value)} />
+                <span className="block text-xs text-ink-soft">{t("hub.supportIdHint")}</span>
+              </label>
+            )}
             {canWrite && s.available && (
               <div className="flex flex-wrap gap-2">
                 <button className="btn-primary h-10" disabled={busy !== null}
-                        onClick={() => void act("connect", () => api("/v1/admin/messaging/connect", { method: "POST", body: {} }), t("hub.done"))}>
-                  <Link2 size={16} /> {s.connected ? t("hub.repair") : (s.support_tenant_id ? t("hub.connectAdopt") : t("hub.connect"))}
+                        onClick={() => void act("connect", () => api("/v1/admin/messaging/connect", {
+                          method: "POST",
+                          body: s.connected || supportId === null ? {} : { support_tenant_id: supportId.trim() },
+                        }), t("hub.done"))}>
+                  <Link2 size={16} /> {s.connected ? t("hub.repair") : ((supportId ?? s.support_tenant_id ?? "").trim() ? t("hub.connectAdopt") : t("hub.connect"))}
                 </button>
                 {s.connected && (
                   <button className="btn-outline h-10" disabled={busy !== null}

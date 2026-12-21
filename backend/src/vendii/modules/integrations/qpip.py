@@ -66,7 +66,9 @@ async def _call(settings: Settings, method: str, path: str, body: dict[str, Any]
     if r.status_code >= 300:
         err = (data.get("error") or {}) if isinstance(data.get("error"), dict) else {}
         log.info(f"qpip_error path={path} status={r.status_code} code={err.get('code')}")
-        raise UpstreamFailed("the team workspace refused the request", code="workspace_failed",
+        # Say what Q-pip answered (its status and error code, never its message), so the owner can see why.
+        raise UpstreamFailed(f"Q-pip refused the request ({r.status_code} {err.get('code') or 'no code'})",
+                             code="workspace_failed",
                              details={"status": r.status_code, "qpip_code": err.get("code")})
     return data
 
