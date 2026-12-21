@@ -52,7 +52,7 @@ function Inbox() {
           {connected ? t("live") : t("connecting")}
         </span>
         {/* Status, read receipts, sounds and alerts live in the account; this is the quick way there. */}
-        <Link href="/account/messenger" className="btn-ghost ms-auto h-9 w-9 shrink-0 p-0" aria-label={t("settings")} title={t("settings")}>
+        <Link href="/account/communications" className="btn-ghost ms-auto h-9 w-9 shrink-0 p-0" aria-label={t("settings")} title={t("settings")}>
           <Settings2 size={18} />
         </Link>
       </div>

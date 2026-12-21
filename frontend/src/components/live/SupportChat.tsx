@@ -8,7 +8,7 @@ import { usePathname } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { loadQpip, qpipTheme, type QpipWidget } from "@/lib/qpip";
-import { useDockConfig } from "./MessagingDock";
+import { dockHidden, useDockConfig } from "./MessagingDock";
 
 // Places with their own chat or a composer at the bottom: no floating help button there.
 const HIDDEN = [/^\/inbox/, /^\/admin/, /^\/account\/workspace/, /^\/account\/deals\/./];
@@ -35,7 +35,7 @@ export function SupportChat() {
   useEffect(() => { if (open && HIDDEN.some((r) => r.test(pathname))) { widget.current?.close(); setOpen(false); } }, [pathname, open]);
 
   if (!cfg.data?.enabled || HIDDEN.some((r) => r.test(pathname))) return null;
-  if (session && dock.data?.enabled) return null;
+  if (session && dock.data?.enabled && !dockHidden()) return null;
 
   async function toggle() {
     if (widget.current) {

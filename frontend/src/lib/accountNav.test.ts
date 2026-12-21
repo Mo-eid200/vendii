@@ -8,30 +8,30 @@ describe("company menu", () => {
   it("gives the owner and admins every page, in four groups", () => {
     const owner = keys(BUSINESS, "owner");
     expect(owner).toEqual([
-      [null, ["overview", "inbox"]],
+      [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings", "projects", "feeds", "marketing"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["company", "companyProfile", "team", "performance", "hiring", "workspace"]],
-      ["account", ["businessPlan", "invoices", "assistant", "messenger", "security"]],
+      ["account", ["businessPlan", "invoices", "assistant", "security"]],
     ]);
     expect(keys(BUSINESS, "admin")).toEqual(owner);
   });
   it("gives managers the team's work, without the company's details, money or ads", () => {
     expect(keys(BUSINESS, "manager")).toEqual([
-      [null, ["overview", "inbox"]],
+      [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings", "projects", "feeds"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["companyProfile", "team", "performance", "hiring", "workspace"]],
-      ["account", ["assistant", "messenger", "security"]],
+      ["account", ["assistant", "security"]],
     ]);
   });
   it("gives agents and members the daily work only", () => {
     expect(keys(BUSINESS, "agent")).toEqual([
-      [null, ["overview", "inbox"]],
+      [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "mediation"]],
       ["company", ["team", "performance", "workspace"]],
-      ["account", ["messenger", "security"]],
+      ["account", ["security"]],
     ]);
     expect(keys(BUSINESS, "member")[2]).toEqual(["deals", ["deals", "viewings", "rentals", "mediation"]]);
   });

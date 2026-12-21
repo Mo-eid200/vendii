@@ -411,7 +411,8 @@
       "jobsForYou": "Lavori per te",
       "applications": "Le mie candidature",
       "career": "Profilo professionale",
-      "hiring": "Assunzioni"
+      "hiring": "Assunzioni",
+      "communications": "Centro comunicazioni"
     },
     "mode": {
       "label": "Account",
@@ -514,7 +515,8 @@
       "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
       "assistant": "Risponde ai clienti per l'azienda quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
-      "security": "Accesso in due passaggi e modi di accesso, per il tuo login."
+      "security": "Accesso in due passaggi e modi di accesso, per il tuo login.",
+      "communications": "Messaggi, barra dei messaggi, stato, privacy, avvisi e chi risponde agli acquirenti."
     },
     "guide": {
       "title": "Come funziona lo spazio aziendale",
@@ -542,7 +544,8 @@
       "plan": "Il tuo piano e cosa include questo mese.",
       "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
       "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
-      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat."
+      "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
+      "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi."
     }
   },
   "header": {
@@ -786,7 +789,7 @@
       "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII",
       "data": "Tutte le tabelle della piattaforma, divise per attività",
       "team": "Chi è nel team, i ruoli e i paesi di ognuno",
-      "messaging": "Assistenza, chat sugli annunci, agenti e team su Q-pip"
+      "messaging": "Assistenza VENDII, chat sugli annunci, agenti e team su Q-pip"
     },
     "emailNav": "Email",
     "verify": {
@@ -848,7 +851,7 @@
       "team": "Membri e ruoli del team, e il registro di tutto ciò che è stato fatto nel pannello.",
       "tech": "Assistenti di risposta, prompt e consumo IA, e la coda degli eventi."
     },
-    "messagingNav": "Messaggi"
+    "messagingNav": "Centro comunicazioni"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -2969,7 +2972,7 @@
     "unreachable": "I messaggi non sono raggiungibili ora. Riprova tra un minuto."
   },
   "messagingAdmin": {
-    "title": "Messaggi",
+    "title": "Centro comunicazioni",
     "intro": "Le conversazioni di VENDII funzionano su Q-pip: l'assistenza del nostro team, le chat tra acquirenti e venditori su un annuncio e la chat del team di ogni azienda. Configurale e seguile qui.",
     "failed": "Non ha funzionato. Riprova.",
     "saved": "Salvato",
@@ -3080,5 +3083,27 @@
   "inboxClosed": {
     "closed": "Questo annuncio è terminato, quindi la chat è chiusa. Puoi ancora leggerla.",
     "closedSold": "Questo annuncio è stato venduto, quindi la chat è chiusa. Puoi ancora leggerla."
+  },
+  "communications": {
+    "title": "Centro comunicazioni",
+    "subtitle": "Dove sono le tue conversazioni e come appari.",
+    "subtitleBusiness": "Dove sono le conversazioni di {name} e chi risponde.",
+    "messages": "Messaggi",
+    "messagesHint": "Assistenza da VENDII e chat sugli annunci.",
+    "olderChats": "Chat precedenti",
+    "olderChatsHint": "Chat di prima del centro messaggi.",
+    "inbox": "Posta",
+    "inboxHint": "Le tue chat con acquirenti e venditori.",
+    "teamChat": "Chat del team",
+    "teamChatHint": "La chat e la casella di assistenza della tua azienda.",
+    "bar": "Barra dei messaggi",
+    "showBar": "Mostra la barra dei messaggi",
+    "showBarHint": "La barra in fondo a ogni pagina, su questo dispositivo. Se la nascondi, torna il pulsante Aiuto.",
+    "buyers": "Chi risponde agli acquirenti",
+    "buyersHint": "Ogni acquirente che scrive su un tuo annuncio parla con una persona del tuo team. Passa qui la chat a qualcun altro; l'acquirente resta nella stessa chat.",
+    "noBuyers": "Nessun acquirente ha ancora scritto nel centro messaggi.",
+    "answeredBy": "Risponde",
+    "closed": "annuncio terminato",
+    "failed": "Non ha funzionato. Riprova."
   }
 }

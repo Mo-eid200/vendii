@@ -82,7 +82,7 @@ export function StatusPicker() {
           <button type="submit" className="btn-primary h-9 w-full text-sm"><Check size={15} /> {t("save")}</button>
         </form>
       </Collapse>
-      <Link href="/account/messenger" className="mt-1 flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-sm text-ink-soft hover:bg-canvas">
+      <Link href="/account/communications" className="mt-1 flex items-center gap-2 rounded-[10px] px-2.5 py-2 text-sm text-ink-soft hover:bg-canvas">
         <Settings2 size={15} /> {t("settings")}
       </Link>
     </div>

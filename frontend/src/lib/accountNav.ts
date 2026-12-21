@@ -19,6 +19,7 @@ export const PERSONAL: NavGroup[] = [
     key: null, items: [
       { href: "/account", key: "overview", icon: Gauge },
       { href: "/inbox", key: "inbox", icon: MessagesSquare },
+      { href: "/account/communications", key: "communications", icon: MessageCircleMore },
     ],
   },
   {
@@ -52,7 +53,6 @@ export const PERSONAL: NavGroup[] = [
       { href: "/account/plan", key: "plan", icon: CreditCard },
       { href: "/account/invoices", key: "invoices", icon: ReceiptText },
       { href: "/account/assistant", key: "assistant", icon: Bot },
-      { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
     ],
   },
 ];
@@ -67,6 +67,7 @@ export const BUSINESS: NavGroup[] = [
     key: null, items: [
       { href: "/account", key: "overview", icon: Gauge },
       { href: "/inbox", key: "inbox", icon: MessagesSquare },
+      { href: "/account/communications", key: "communications", icon: MessageCircleMore },
     ],
   },
   {
@@ -101,7 +102,6 @@ export const BUSINESS: NavGroup[] = [
       { href: "/account/plan", key: "businessPlan", icon: CreditCard, roles: ADMINS },
       { href: "/account/invoices", key: "invoices", icon: ReceiptText, roles: ADMINS },
       { href: "/account/assistant", key: "assistant", icon: Bot, roles: MANAGER_ROLES },
-      { href: "/account/messenger", key: "messenger", icon: MessageCircleMore },
       // Each person's own sign-in (two-step sign-in, Google/Apple/Microsoft), whatever their role in the company.
       { href: "/account/security", key: "security", icon: ShieldCheck },
     ],

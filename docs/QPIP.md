@@ -176,14 +176,23 @@ Q-pip 4.5+ can carry all of VENDII's conversations. How they are split and linke
 - VENDII's own messenger now closes a listing chat the same way, except while a VENDII deal is still under way for
   it, for a job's applicants, and for a guest or tenant whose stay or lease was agreed.
 
-Switch it on in VENDII's dashboard, **Messaging** (needs `messaging.write`):
+Everyone's settings live in the **Communications center** in the side menu:
+
+- **People and businesses** (`/account/communications`): where their conversations are (messages, older chats, the
+  team chat), the messages bar on their own device, status, last seen, read receipts, sounds and desktop alerts.
+  A business's owner, admins and managers also see **Who answers buyers** and can hand a buyer's chat to another
+  person on the team.
+- **VENDII's own support account** (dashboard → **Communications center**, `/admin/messaging`): the steps below.
+
+Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.write`):
 
 1. **Connect the hub.** If `qpip.support_tenant_id` already points at the "VENDII Support" company from step 5, that
    company is kept (its people and history stay) and becomes the hub. The Help button keeps working for visitors.
 2. **Sync agents**, then tick who answers in each support team.
 3. **Where new listing chats open:** VENDII messenger (default) or Messaging hub. Existing chats stay where they are.
-4. **Messages bar:** shows the LinkedIn-style bar to signed-in people, with VENDII first and each business team space
-   after it. People who are not signed in keep the Help button.
+4. **Messages bar:** the LinkedIn-style bar for signed-in people, with VENDII first and each business team space
+   after it. It is on by default (migration `0047`) and shows once the hub is connected; the owner can turn it off
+   here, and each person can hide it on their own device. People who are not signed in keep the Help button.
 
 No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
 same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two
