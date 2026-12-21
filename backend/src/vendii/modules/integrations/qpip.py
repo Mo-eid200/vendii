@@ -32,6 +32,11 @@ def ext_ref(account_id: uuid.UUID | str) -> str:
     return f"vendii:{account_id}"
 
 
+def account_scope(account_id: uuid.UUID | str) -> str:
+    """How a VENDII account is tagged on Q-pip conversations (deals, support) for the messages bar."""
+    return f"acc:{account_id}"
+
+
 def person_ref(user_id: uuid.UUID | str) -> str:
     """The external id a VENDII person has in every Q-pip company."""
     return f"user:{user_id}"
@@ -138,8 +143,10 @@ async def hub_teams(settings: Settings, teams: list[dict[str, Any]]) -> dict[str
 
 
 async def hub_deal(settings: Settings, key: str, *, context: dict[str, Any], members: list[dict[str, Any]],
-                   message: dict[str, Any] | None = None) -> dict[str, Any]:
+                   message: dict[str, Any] | None = None, scopes: list[str] | None = None) -> dict[str, Any]:
     body: dict[str, Any] = {"context": context, "members": members}
+    if scopes is not None:
+        body["scopes"] = scopes  # whose chat it is: the messages bar shows it to people acting as one of these
     if message:
         body["message"] = message
     return await _call(settings, "PUT", _hub(f"/deals/{key}"), body)
@@ -183,7 +190,7 @@ async def translate(settings: Settings, text: str, target: str, *, company: uuid
 
 
 def sso_token(secret: str, *, user_id: uuid.UUID | str, name: str, email: str | None, role: str, lang: str,
-              tenant_id: str | None = None, now: int | None = None) -> str:
+              tenant_id: str | None = None, now: int | None = None, scopes: list[str] | None = None) -> str:
     """Short-lived HS256 token the browser trades for a Q-pip session (POST /auth/sso).
 
     Single use: Q-pip remembers each `jti` until the token expires and refuses it a second time, so a token
@@ -197,6 +204,8 @@ def sso_token(secret: str, *, user_id: uuid.UUID | str, name: str, email: str | 
         claims["aud"] = tenant_id
     if email:
         claims["email"] = email
+    if scopes is not None:
+        claims["scopes"] = scopes  # the accounts this person may act for (support is written on behalf of one)
     return jwt.encode(claims, secret, algorithm="HS256")
 
 

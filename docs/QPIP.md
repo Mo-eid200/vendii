@@ -201,6 +201,12 @@ Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.
    the header), synced both ways, and a click anywhere on the page or Esc folds the bar away. Skins, status sync and
    folding need Q-pip 4.5.1 or later on the Q-pip server.
 
+   **Who sees what** (Q-pip 4.5.2 or later): the bar follows the account chosen in the sidebar. On their own
+   account a person sees their listing chats (as the buyer, or on their own listings) and their chats with VENDII
+   support. Acting for a business they see its team space (team chat and groups), the chats on the business's
+   listings that they answer, and the business's chats with VENDII support. Every listing chat is tagged with the
+   buyer's, the owner's and the broker's accounts, and the hub token lists the accounts the person may act for.
+
 No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
 same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two
 tables and the two settings.

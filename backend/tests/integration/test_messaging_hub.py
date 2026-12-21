@@ -41,8 +41,8 @@ SSO = "hub-sso-secret-0123456789abcdef-0123456789"
 HOOK = "whsec_hub_secret"
 
 
-def ctx(user: uuid.UUID, *, mfa: bool = False) -> RequestContext:
-    return RequestContext(actor=Actor(kind="user", user_id=user, account_id=ACC[user], locale="en", mfa=mfa),
+def ctx(user: uuid.UUID, *, mfa: bool = False, acting: uuid.UUID | None = None) -> RequestContext:
+    return RequestContext(actor=Actor(kind="user", user_id=user, account_id=acting or ACC[user], locale="en", mfa=mfa),
                           trace_id="t", country="AL")
 
 
@@ -132,7 +132,8 @@ def q(monkeypatch):
             created = key not in state["deals"]
             if created:
                 state["deals"][key] = {"id": f"c_{len(state['deals']) + 1}"}
-            state["deals"][key].update(context=body["context"], members=body["members"], message=body.get("message"))
+            state["deals"][key].update(context=body["context"], members=body["members"], message=body.get("message"),
+                                       scopes=body.get("scopes"))
             return {"conversation_id": state["deals"][key]["id"], "created": created,
                     "locked": body["context"]["ref"] in state["locked"]}
         if rest == "/contexts/close":
@@ -241,6 +242,7 @@ def test_listing_chat_goes_to_vendii_messenger_until_the_hub_is_chosen(s, q) -> 
     assert [(m["external_id"], m["side"]) for m in deal["members"]] == [(f"user:{BUYER}", "buyer"), (f"user:{SELLER}", "seller")]
     assert deal["context"]["url"] == "https://vendii.test/l/RE1001" and deal["context"]["price"] == "120,000 EUR"
     assert deal["message"]["from"] == f"user:{BUYER}"
+    assert deal["scopes"] == [f"acc:{ACC[BUYER]}", f"acc:{ACC[SELLER]}"], "whose chat it is: the buyer's and the seller's accounts"
     again = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, None, None))
     assert again["conversation_id"] == "c_1" and not again["created"]
     assert s.run("SELECT count(*) FROM integrations.qpip_deals") == "1"
@@ -323,9 +325,18 @@ def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q)
     run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=True))
     s.run(f"""INSERT INTO integrations.qpip_workspaces (account_id, tenant_id, plan_id, sso_secret_enc)
               VALUES ('{ORG_ACC}', 't_auto', 'free', '\\x00')""")
-    spaces = run(hub.dock(SETTINGS, ctx(MANAGER)))["spaces"]
+    # On their own account a member of a business sees only their own chats: no team space.
+    personal = run(hub.dock(SETTINGS, ctx(MANAGER)))["spaces"]
+    assert [(x["id"], x["scope"]) for x in personal] == [("vendii", f"acc:{ACC[MANAGER]}")]
+    # Acting for the business: its team space, and the hub scoped to the business.
+    spaces = run(hub.dock(SETTINGS, ctx(MANAGER, acting=ORG_ACC)))["spaces"]
     assert [(x["id"], x["tenant_id"]) for x in spaces] == [("vendii", "t_support"), (f"ws:{ORG_ACC}", "t_auto")]
+    assert spaces[0]["scope"] == f"acc:{ORG_ACC}"
     assert [x["id"] for x in run(hub.dock(SETTINGS, ctx(BUYER)))["spaces"]] == ["vendii"]
+    # The hub token lists every account the person may act for, so support can be written for the business.
+    tok = run(hub.token(SETTINGS, ctx(MANAGER)))["token"]
+    claims = jwt.decode(tok, SSO, algorithms=["HS256"], audience="t_support")
+    assert set(claims["scopes"]) == {f"acc:{ACC[MANAGER]}", f"acc:{ORG_ACC}"}
     with pytest.raises(NotFound):
         run(hub.dock_token(SETTINGS, ctx(BUYER), "elsewhere"))
     assert run(hub.dock_token(SETTINGS, ctx(BUYER), "vendii"))["role"] == "customer"
