@@ -730,6 +730,9 @@ async def remove_member(ctx: RequestContext, user_id: uuid.UUID) -> list[dict[st
             raise Forbidden("the owner cannot leave or be removed; transfer the business first")
         await db.execute(conn, "UPDATE identity.organization_members SET removed_at = now() WHERE organization_id = :o "
                                "AND user_id = :u", {"o": row["id"], "u": user_id})
+        await db.execute(conn, "DELETE FROM identity.organization_group_members gm USING identity.organization_groups g "
+                               "WHERE g.id = gm.group_id AND g.organization_id = :o AND gm.user_id = :u",
+                         {"o": row["id"], "u": user_id})
         await audit(conn, ctx, action="organization.member_remove", target_type="organization", target_id=row["id"],
                     before={"user_id": str(user_id), "role": target})
         await emit(conn, ctx, event_type="identity.member_removed", aggregate_type="account",

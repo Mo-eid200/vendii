@@ -220,6 +220,13 @@ Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.
    their membership and marked as confirmed, and from there they get the team space in the bar. Invitations can be
    sent again or withdrawn, and show in **All data → Team invitations**. Nobody is added without accepting.
 
+   **Company groups** (migration `0050`, Q-pip 4.6.0 or later): owners and admins make the business's internal groups
+   (a department, a branch, a project team) in the Communications center and pick who is in each from the team, with
+   group admins. VENDII keeps the list and sends it to the business's team chat, where each group is a chat that
+   nobody can rename or change the people of from inside. Someone who leaves the company leaves its groups. Groups
+   made before the team chat is on wait and go to it when it's turned on. **All data → Company groups** shows whether
+   each one reached the chat.
+
 No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
 same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two
 tables and the two settings.

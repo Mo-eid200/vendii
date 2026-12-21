@@ -253,6 +253,12 @@ async def workspace_sync(settings: Settings, ev: Event) -> None:
     elif ev.type in {"organization.member_removed", "organization.member_restored"}:
         await workspace.sign_out_person(settings, ev.aggregate_id, ev.payload["user_id"],
                                         disabled=ev.type == "organization.member_removed")
+    if ev.type in {"organization.member_removed", "organization.member_restored", "identity.member_removed",
+                   "identity.member_added"}:
+        # Someone who left the company leaves its groups; the groups' chats follow.
+        from vendii.modules.identity import groups
+
+        await groups.sync_account(settings, ev.aggregate_id)
     elif ev.type == "identity.user_suspended":
         async with db.engine().begin() as conn:
             orgs = await db.fetch_all(conn, "SELECT w.account_id FROM integrations.qpip_workspaces w JOIN identity.accounts a "

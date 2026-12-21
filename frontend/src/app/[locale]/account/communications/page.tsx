@@ -5,6 +5,7 @@ import { Briefcase, History, MessagesSquare, PanelBottom, UsersRound } from "luc
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { MessengerPrefs, Toggle } from "@/components/account/MessengerPrefs";
+import { CompanyGroups } from "@/components/business/CompanyGroups";
 import { TeamInvites } from "@/components/business/TeamInvites";
 import { DockSkinPicker, DOCK_SKINS, type DockSkin } from "@/components/live/DockSkinPicker";
 import { dockHidden, setDockHidden, useDockConfig } from "@/components/live/MessagingDock";
@@ -80,6 +81,7 @@ export default function CommunicationsCenter() {
             <Link href="/account/business/team" className="btn-outline h-10 text-sm"><UsersRound size={16} /> {t("manageTeam")}</Link>
           </div>
           <TeamInvites accountId={business.account_id} />
+          <CompanyGroups accountId={business.account_id} />
         </section>
       )}
 

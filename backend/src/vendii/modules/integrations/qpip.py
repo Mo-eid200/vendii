@@ -104,6 +104,17 @@ async def set_person(settings: Settings, account_id: uuid.UUID | str, user_id: u
                        {"disabled": disabled})
 
 
+async def upsert_group(settings: Settings, account_id: uuid.UUID | str, key: str, *, title: str, description: str | None,
+                       members: list[dict[str, Any]]) -> dict[str, Any]:
+    """A business's internal group in its workspace; `members` is the complete list (Q-pip 4.6.0+)."""
+    return await _call(settings, "PUT", f"/integrations/companies/{ext_ref(account_id)}/groups/{key}",
+                       {"title": title, "description": description, "members": members})
+
+
+async def close_group(settings: Settings, account_id: uuid.UUID | str, key: str) -> dict[str, Any]:
+    return await _call(settings, "DELETE", f"/integrations/companies/{ext_ref(account_id)}/groups/{key}")
+
+
 # --- the messaging hub (VENDII's own company on Q-pip) --------------------------------------------------------
 
 def _hub(path: str = "") -> str:
