@@ -25,6 +25,7 @@ const GROUP_MS = 5 * 60_000;
 
 export function Thread({ conversationId, me, focusMessage }: { conversationId: string; me: string; focusMessage?: string | null }) {
   const t = useTranslations("inbox");
+  const tc = useTranslations("inboxClosed");
   const locale = useLocale();
   const qc = useQueryClient();
   const [outbox, setOutbox] = useState<Message[]>([]);
@@ -242,7 +243,13 @@ export function Thread({ conversationId, me, focusMessage }: { conversationId: s
         {head?.my_agent?.enabled && (
           <AssistantStrip conversationId={conversationId} paused={head.agent_paused} name={head.my_agent.name} mode={head.my_agent.mode} />
         )}
-        <Composer conversationId={conversationId} onSend={(o) => void send(o)} suggestions={suggestions} />
+        {head?.closed ? (
+          <p role="status" className="border-t border-line bg-canvas px-4 py-3 text-center text-sm text-ink-soft">
+            {head.closed === "sold" ? tc("closedSold") : tc("closed")}
+          </p>
+        ) : (
+          <Composer conversationId={conversationId} onSend={(o) => void send(o)} suggestions={suggestions} />
+        )}
       </div>
     </section>
   );

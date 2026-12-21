@@ -7,6 +7,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toMinor } from "@/lib/format";
+import { openChat } from "@/lib/qpip";
 import type { Listing } from "@/lib/types";
 import { JobFit } from "./jobs/JobFit";
 import { ApplyPanel, useMyApplication } from "./listing/ApplyPanel";
@@ -43,10 +44,17 @@ export function ListingActions({ listing }: { listing: Listing }) {
     setError(null);
     try {
       if (mode === "message") {
-        const r = await api<{ conversation_id: string }>("/v1/conversations", {
+        // VENDII opens the chat where its chosen messenger is: its own inbox, or the messages hub.
+        const r = await api<{ provider: "vendii" | "qpip"; conversation_id: string; space?: string }>("/v1/messaging/listing-chat", {
           method: "POST", body: { listing_id: listing.id, body: text, client_message_id: newClientId() },
         });
-        router.push(`/inbox?c=${r.conversation_id}`);
+        if (r.provider === "qpip") {
+          setMode("idle");
+          setText("");
+          if (!openChat({ space: r.space ?? "vendii", conversationId: r.conversation_id })) router.push(`/messages?c=${r.conversation_id}`);
+        } else {
+          router.push(`/inbox?c=${r.conversation_id}`);
+        }
       } else {
         const amount = toMinor(text, listing.price.currency ?? "EUR");
         if (!amount) return setError(te("bad_format"));

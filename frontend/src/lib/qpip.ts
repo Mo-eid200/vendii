@@ -1,4 +1,4 @@
-/** Loads Q-pip's embed SDK (once per host) for the team workspace and the support chat. */
+/** Loads Q-pip's embed SDK (once per host) for the team workspace, the support chat and the messages dock. */
 
 export interface QpipHandle {
   open(conversationId: string): void;
@@ -8,9 +8,35 @@ export interface QpipHandle {
   destroy(): void;
 }
 export interface QpipWidget { open(): void; close(): void; setLanguage(lang: string): void; setTheme(theme: string): void }
+/** The floating messages bar (like LinkedIn's): VENDII's own space first, then each business team space. */
+export interface QpipDock {
+  open(spaceId: string, conversationId: string): void;
+  openSupport(team?: string): void;
+  toggle(open?: boolean): void;
+  setTheme(theme: string): void;
+  setLanguage(lang: string): void;
+  logout(): void;
+  destroy(): void;
+}
+export interface QpipDockSpace { id: string; tenantId: string; label?: string; getSsoToken: () => Promise<string> }
 interface QpipSDK {
   mount(target: Element, opts: Record<string, unknown>): QpipHandle;
   widget(opts: Record<string, unknown>): QpipWidget;
+  dock?(opts: {
+    spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; lang?: string;
+    onUnread?: (n: number) => void; onNavigate?: (t: { url: string; context?: { type: string; ref: string } }) => void;
+    onReady?: (e: unknown) => void;
+  }): QpipDock;
+}
+
+/** Where a listing chat or a message lives, so any page can open it in the dock (or on /messages). */
+export const OPEN_CHAT_EVENT = "vendii:open-chat";
+export interface OpenChatDetail { space: string; conversationId: string }
+export function openChat(detail: OpenChatDetail): boolean {
+  const w = window as unknown as { __vendiiDock?: boolean };
+  if (!w.__vendiiDock) return false;
+  window.dispatchEvent(new CustomEvent<OpenChatDetail>(OPEN_CHAT_EVENT, { detail }));
+  return true;
 }
 
 const loading = new Map<string, Promise<QpipSDK>>();

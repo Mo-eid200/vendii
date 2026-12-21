@@ -87,10 +87,38 @@ async def start_listing_conversation(ctx: RequestContext, body: StartIn) -> dict
     return {"conversation_id": conv_id, "message": msg}
 
 
+# A chat about a listing closes when the listing ends (sold, rented, ended, refused or removed): the history stays,
+# nobody can write. Chats that still have work to do stay open: a deal VENDII is still handling (its Deal Room),
+# a job's applicants (hiring goes on after the job ad ends), and a guest or tenant whose stay or lease was agreed.
+CLOSED_LISTING_CHAT_SQL = """
+SELECT CASE WHEN l.deleted_at IS NOT NULL THEN 'removed' ELSE l.status END AS reason
+  FROM messaging.conversations c JOIN listing.listings l ON l.id = c.listing_id
+ WHERE c.id = :c AND c.kind = 'listing' AND l.sector_key IS DISTINCT FROM 'jobs'
+   AND (l.deleted_at IS NOT NULL OR l.status IN ('sold','rented','archived','expired','rejected'))
+   AND NOT EXISTS (SELECT 1 FROM deal.deals d WHERE d.conversation_id = c.id
+                    AND (d.outcome IS NULL OR d.outcome = 'disputed'))
+   AND NOT EXISTS (SELECT 1 FROM messaging.participants bp WHERE bp.conversation_id = c.id AND bp.role = 'buyer' AND (
+         EXISTS (SELECT 1 FROM listing.stay_bookings b WHERE b.listing_id = l.id AND b.guest_account_id = bp.account_id
+                  AND b.status IN ('accepted','completed'))
+         OR EXISTS (SELECT 1 FROM listing.rental_applications ra WHERE ra.listing_id = l.id
+                     AND ra.applicant_account_id = bp.account_id AND ra.status IN ('approved','agreed'))))
+"""
+
+
+async def closed_reason(conn: AsyncConnection, conversation_id: uuid.UUID) -> str | None:
+    """Why this chat no longer takes messages, or None while it is open."""
+    reason: str | None = await db.fetch_val(conn, CLOSED_LISTING_CHAT_SQL, {"c": conversation_id})
+    return reason
+
+
 async def send(ctx: RequestContext, conversation_id: uuid.UUID, body: SendIn) -> dict[str, Any]:
     account = ctx.actor.require_account()
     async with db.transaction(ctx) as conn:
         await _participant(conn, conversation_id, account)
+        reason = await closed_reason(conn, conversation_id)
+        if reason:
+            raise Forbidden("this listing has ended, so its chat is closed", code="listing_chat_closed",
+                            details={"reason": reason})
         return await _insert_message(conn, ctx, conversation_id, body)
 
 
@@ -362,6 +390,7 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
             "SELECT l.id, l.public_code, l.title, l.status, l.price_amount, l.price_currency, l.price_period, "
             "d.card->'cover' AS cover FROM messaging.conversations c JOIN listing.listings l ON l.id = c.listing_id "
             "LEFT JOIN search.listing_documents d ON d.listing_id = l.id WHERE c.id = :c", {"c": conversation_id})
+        closed = await closed_reason(conn, conversation_id)
     share = receipts.get(str(account), True) and all(receipts.get(str(p["account_id"]), True) for p in peers)
     read_ids = [str(p["last_read_message_id"]) for p in peers if p["last_read_message_id"]]
     delivered_ids = [str(p["last_delivered_message_id"]) for p in peers if p["last_delivered_message_id"]]
@@ -375,6 +404,7 @@ async def history(ctx: RequestContext, conversation_id: uuid.UUID, before: uuid.
                                                      "agent_enabled", "agent_name")},
                               "picture": pics.get(str(p["picture"])) if p["picture"] else None} for p in peers],
             "listing": dict(listing) if listing else None,
+            "closed": closed,
             "my_agent": mine_agent, "pinned": me["pinned"], "archived": me.get("archived", False),
             "muted_until": me["muted_until"], "agent_paused": me.get("agent_paused", False)}
 

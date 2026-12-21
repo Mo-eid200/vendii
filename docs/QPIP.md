@@ -1,4 +1,4 @@
-# Q-pip for VENDII: the Help chat and the team workspace
+# Q-pip for VENDII: the messaging hub, the Help chat and the team workspace
 
 VENDII's **Help** button (support chat with VENDII's own team) and the **team workspace** of business accounts run on
 [OpenQCore Q-pip](https://github.com/Mo-eid200/Q-PIP). The VENDII side is already built
@@ -151,6 +151,43 @@ without re-sealing, or existing workspaces can't be opened.
 1. vendii.net → **Help** → write a message → it arrives in the support company's inbox at `chat.vendii.net/app/`.
 2. A business account on a plan with the workspace → **Account → Workspace → Turn on** → the team chat opens, and the
    **Dashboard** view loads inside VENDII.
+
+## 8. The messaging hub (support, listing chats and the messages bar)
+
+Q-pip 4.5+ can carry all of VENDII's conversations. How they are split and linked:
+
+| Space | Who | What |
+| --- | --- | --- |
+| **VENDII hub** (one Q-pip company, `vendii:hub`) | everyone with a VENDII account, by SSO | support from VENDII's team (teams, agents, assignment, presence); chats between a buyer and a seller about one listing |
+| **Business team space** (one Q-pip company per business, `vendii:<account id>`) | the business's people | the team's own chat and support inbox, on the business's paid plan (unchanged) |
+
+- **Support:** a signed-in person writes from the messages bar; Q-pip routes it to a team (General support, Billing,
+  Trust & Safety, Mediation, Jobs) and to the least busy agent who is online. Staff whose VENDII role has
+  `messaging.read` sign in as agents, `messaging.write` + `staff.read` (or `*`) as admins, and only after their
+  authenticator code when the dashboard asks for one. Everyone else is a customer.
+- **Listing chats:** only VENDII opens one (`POST /v1/messaging/listing-chat`), one per buyer per listing. On the
+  selling side: the seller, or for a business the person who answers for it (the listing's agent, then who posted it,
+  then the owner), and the broker if any. A business owner, admin or manager can hand a chat to another of its
+  people (`PUT /v1/messaging/listing-chats/{key}/answerer`). Nobody can add people or reach a stranger.
+- **Closing:** when a listing is sold, rented, ended, refused or removed, the worker job `messaging_hub` (every
+  minute) closes its chats: both sides keep the history and can't write. If the listing comes back, they reopen.
+  Job ads keep VENDII's own messenger (hiring is built on it).
+- **Privacy:** staff can read a listing chat only after one of its people reports it (**Messaging → Reported**).
+- VENDII's own messenger now closes a listing chat the same way, except while a VENDII deal is still under way for
+  it, for a job's applicants, and for a guest or tenant whose stay or lease was agreed.
+
+Switch it on in VENDII's dashboard, **Messaging** (needs `messaging.write`):
+
+1. **Connect the hub.** If `qpip.support_tenant_id` already points at the "VENDII Support" company from step 5, that
+   company is kept (its people and history stay) and becomes the hub. The Help button keeps working for visitors.
+2. **Sync agents**, then tick who answers in each support team.
+3. **Where new listing chats open:** VENDII messenger (default) or Messaging hub. Existing chats stay where they are.
+4. **Messages bar:** shows the LinkedIn-style bar to signed-in people, with VENDII first and each business team space
+   after it. People who are not signed in keep the Help button.
+
+No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
+same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two
+tables and the two settings.
 
 ## Updating Q-pip
 

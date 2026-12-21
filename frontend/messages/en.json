@@ -962,7 +962,8 @@
       "email": "What we sent and whether it arrived",
       "verify": "Real estate papers waiting for a check",
       "mediation": "Buyers and tenants who asked VENDII to mediate",
-      "team": "Who's on the team, their roles and their countries"
+      "team": "Who's on the team, their roles and their countries",
+      "messaging": "Support, listing chats, agents and teams on Q-pip"
     },
     "system": {
       "ok": "Everything is running",
@@ -1031,7 +1032,8 @@
       "site": "The homepage, platform settings and feature switches, languages and texts.",
       "team": "Staff members and roles, and the log of everything done in the dashboard.",
       "tech": "Reply assistants, AI prompts and usage, and the event queue."
-    }
+    },
+    "messagingNav": "Messaging"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -4156,5 +4158,124 @@
     "noApplicants": "No applicants yet",
     "strongShort": "{n} strong",
     "visaShort": "{n} need a visa"
+  },
+  "messagingDock": {
+    "title": "Messages",
+    "olderChats": "Older chats",
+    "notYet": "Messages aren't switched on yet.",
+    "unreachable": "Messages can't be reached right now. Try again in a minute."
+  },
+  "messagingAdmin": {
+    "title": "Messaging",
+    "intro": "VENDII's conversations run on Q-pip: support from our team, chats between buyers and sellers about a listing, and each business's own team chat. Set them up and watch them here.",
+    "failed": "That didn't work. Try again.",
+    "saved": "Saved",
+    "hub": {
+      "title": "Messaging hub",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "connectedText": "Everyone signs in with their VENDII account. Staff with messaging permission answer as agents after their authenticator code.",
+      "notConnectedText": "Connect once to create VENDII's company on Q-pip with its support teams and agents.",
+      "unavailable": "Q-pip isn't set up on this server (QPIP_BASE_URL and QPIP_PLATFORM_KEY).",
+      "company": "Q-pip company",
+      "synced": "Last sync",
+      "listingChats": "Listing chats",
+      "openClosed": "{open} open · {closed} closed",
+      "repair": "Check and repair",
+      "connect": "Connect the hub",
+      "connectAdopt": "Connect, keeping the support company",
+      "done": "The hub is ready",
+      "syncStaff": "Sync agents",
+      "syncDone": "Agents are up to date"
+    },
+    "provider": {
+      "title": "Where new listing chats open",
+      "text": "Chats that already exist stay where they are. Job ads always use VENDII's messenger.",
+      "vendii": "VENDII messenger",
+      "qpip": "Messaging hub"
+    },
+    "dock": {
+      "title": "Messages bar",
+      "text": "A bar at the bottom of every page, like LinkedIn's, with support, listing chats and team chats.",
+      "on": "Shown to signed-in people",
+      "off": "Hidden"
+    },
+    "stats": {
+      "waiting": "Waiting for an agent",
+      "openPending": "{open} open · {pending} pending",
+      "agentsOnline": "Agents online",
+      "customers": "{n} people have written",
+      "listingChats": "Open listing chats",
+      "dealMessages": "{n} messages this week",
+      "reported": "Reported chats",
+      "firstResponse": "First answer in {m} min on average",
+      "noResponseYet": "No answers this week yet"
+    },
+    "agents": {
+      "title": "Agents",
+      "text": "Staff whose role has messaging permission. Support goes to the least busy agent who is online, in the right team.",
+      "none": "No agents yet. Give a staff role messaging permission, then sync agents.",
+      "name": "Name",
+      "status": "Status",
+      "teams": "Teams",
+      "open": "Open chats",
+      "role": {
+        "admin": "admin",
+        "agent": "agent"
+      },
+      "presence": {
+        "online": "Online",
+        "busy": "Busy",
+        "oncall": "On a call",
+        "meeting": "In a meeting",
+        "away": "Away",
+        "offline": "Offline"
+      }
+    },
+    "teams": {
+      "title": "Support teams",
+      "text": "Tick who answers for each team. Only staff with messaging permission can be in a team.",
+      "waiting": "{n} waiting",
+      "line": "{agents} agents · {online} online · {open} open",
+      "save": "Save team",
+      "cancel": "Cancel"
+    },
+    "reported": {
+      "title": "Reported listing chats",
+      "text": "Listing chats are private to the buyer and the seller. Our team can read one only after someone in it reports it.",
+      "none": "Nothing reported.",
+      "reason": {
+        "scam": "Scam",
+        "abuse": "Abuse",
+        "spam": "Spam",
+        "payment_outside": "Asked to pay outside VENDII",
+        "other": "Other"
+      },
+      "by": "reported by {name}",
+      "closed": "Closed",
+      "open": "Read",
+      "side": {
+        "buyer": "buyer",
+        "seller": "seller",
+        "broker": "broker",
+        "staff": "staff"
+      }
+    },
+    "workspaces": {
+      "title": "Business team spaces",
+      "text": "Each business on a plan with a workspace gets its own Q-pip company. Its plan and status follow the business's VENDII plan.",
+      "none": "No business has turned on its team space yet.",
+      "business": "Business",
+      "plan": "Q-pip plan",
+      "state": "Status",
+      "status": {
+        "active": "Active",
+        "paused": "Paused"
+      }
+    }
+  },
+  "inboxClosed": {
+    "closed": "This listing has ended, so this chat is closed. You can still read it.",
+    "closedSold": "This listing was sold, so this chat is closed. You can still read it."
   }
 }

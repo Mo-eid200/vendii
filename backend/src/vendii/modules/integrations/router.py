@@ -1,4 +1,5 @@
-"""Team workspace (Q-pip) for businesses, its webhook, and VENDII's own support chat."""
+"""Q-pip: business team workspaces, the messaging hub (support and listing chats), its webhook, the floating
+messages button, and the owner dashboard's controls for all of it."""
 
 from __future__ import annotations
 
@@ -6,11 +7,15 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Header, Request
+from pydantic import BaseModel, Field
 
 from vendii.core import db
+from vendii.core.context import RequestContext
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.core.errors import Forbidden
 from vendii.core.platform_settings import setting
-from vendii.modules.integrations import workspace
+from vendii.modules.admin.router import Staff
+from vendii.modules.integrations import hub, workspace
 
 router = APIRouter(tags=["workspace"])
 
@@ -49,3 +54,119 @@ async def support_chat(ctx: Ctx, settings: SettingsDep) -> dict[str, Any]:
         tenant = str(await setting(conn, "qpip.support_tenant_id", "") or "")
     base = settings.qpip_public_url.rstrip("/")
     return {"enabled": bool(tenant and base), "tenant_id": tenant or None, "embed_base": base or None}
+
+
+# --- messaging hub: everyone ---------------------------------------------------------------------------------
+
+class SpaceIn(BaseModel):
+    space: str = Field(min_length=1, max_length=80)
+
+
+class ListingChatIn(BaseModel):
+    listing_id: uuid.UUID
+    body: str | None = Field(default=None, max_length=4000)
+    client_message_id: str | None = Field(default=None, min_length=8, max_length=64)
+
+
+class AnswererIn(BaseModel):
+    user_id: uuid.UUID
+
+
+@router.get("/v1/messaging/dock")
+async def dock(ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """The floating messages button: whether it shows, and the spaces in it (VENDII, then each business team)."""
+    return await hub.dock(settings, ctx)
+
+
+@router.post("/v1/messaging/dock/token", dependencies=[limit("dock_token", per_ip=240, window_s=600, per_user=120)])
+async def dock_token(body: SpaceIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    return await hub.dock_token(settings, ctx, body.space)
+
+
+@router.post("/v1/messaging/listing-chat", status_code=201,
+             dependencies=[limit("listing_chat", per_ip=60, window_s=600, per_user=30)])
+async def listing_chat(body: ListingChatIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """"Message the seller": opens the buyer's chat about a listing where VENDII's chosen messenger is."""
+    return await hub.start_listing_chat(settings, ctx, body.listing_id, body.body, body.client_message_id)
+
+
+@router.get("/v1/me/businesses/{account_id}/listing-chats")
+async def business_chats(account_id: uuid.UUID, ctx: UserCtx) -> list[dict[str, Any]]:
+    return await hub.business_chats(ctx, account_id)
+
+
+@router.put("/v1/messaging/listing-chats/{key}/answerer", dependencies=[limit("chat_answerer", per_ip=120, window_s=600)])
+async def answerer(key: str, body: AnswererIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """A business hands a buyer's chat to another of its people."""
+    return await hub.reassign(settings, ctx, key, body.user_id)
+
+
+# --- messaging hub: owner dashboard -------------------------------------------------------------------------
+
+def _need(ctx: RequestContext, permission: str) -> None:
+    if not ctx.actor.has_staff(permission):
+        raise Forbidden("this needs the messaging permission", code="staff_permission", details={"permission": permission})
+
+
+class HubSettingsIn(BaseModel):
+    provider: str | None = Field(default=None, pattern="^(vendii|qpip)$")
+    dock: bool | None = None
+
+
+class TeamIn(BaseModel):
+    description: str | None = Field(default=None, max_length=300)
+    members: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+
+
+@router.get("/v1/admin/messaging")
+async def admin_status(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "messaging.read")
+    return await hub.status(settings)
+
+
+@router.post("/v1/admin/messaging/connect", dependencies=[limit("hub_connect", per_ip=20, window_s=600)])
+async def admin_connect(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "messaging.write")
+    return await hub.connect(settings, ctx)
+
+
+@router.post("/v1/admin/messaging/sync-staff", dependencies=[limit("hub_sync", per_ip=30, window_s=600)])
+async def admin_sync(ctx: Staff, settings: SettingsDep) -> dict[str, int]:
+    _need(ctx, "messaging.write")
+    return await hub.sync_staff(settings)
+
+
+@router.put("/v1/admin/messaging/settings")
+async def admin_settings(body: HubSettingsIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "messaging.write")
+    await hub.save_settings(ctx, provider_value=body.provider, dock_value=body.dock)
+    return await hub.status(settings)
+
+
+@router.get("/v1/admin/messaging/overview")
+async def admin_overview(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "messaging.read")
+    return await hub.overview(settings)
+
+
+@router.get("/v1/admin/messaging/reported")
+async def admin_reported(ctx: Staff, settings: SettingsDep) -> list[dict[str, Any]]:
+    _need(ctx, "messaging.read")
+    return await hub.reported(settings)
+
+
+@router.put("/v1/admin/messaging/teams/{name}")
+async def admin_team(name: str, body: TeamIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
+    _need(ctx, "messaging.write")
+    return await hub.save_team(settings, ctx, name[:80], body.description, body.members)
+
+
+@router.get("/v1/admin/messaging/workspaces")
+async def admin_workspaces(ctx: Staff) -> list[dict[str, Any]]:
+    """Business team spaces: which business, plan, status and when they last synced."""
+    _need(ctx, "messaging.read")
+    async with db.read_only() as conn:
+        return await db.fetch_all(
+            conn, "SELECT w.account_id, a.display_name, w.tenant_id, w.plan_id, w.status, w.last_synced_at, w.last_error, "
+                  "w.created_at FROM integrations.qpip_workspaces w JOIN identity.accounts a ON a.id = w.account_id "
+                  "ORDER BY a.display_name LIMIT 500")
