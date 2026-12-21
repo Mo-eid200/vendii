@@ -168,6 +168,20 @@ async def hub_deal(settings: Settings, key: str, *, context: dict[str, Any], mem
     return await _call(settings, "PUT", _hub(f"/deals/{key}"), body)
 
 
+async def hub_post(settings: Settings, key: str, body: str, *, from_ref: str | None = None, agent: str | None = None,
+                   client_id: str | None = None) -> dict[str, Any]:
+    """A message in a listing chat: from one of its people, marked as their AI assistant when `agent` is set
+    (Q-pip 4.7.0+), or with no `from_ref` a note from VENDII that everyone sees."""
+    msg: dict[str, Any] = {"body": body[:4000]}
+    if from_ref:
+        msg["from"] = from_ref
+    if agent:
+        msg["agent"] = {"name": agent[:60]}
+    if client_id:
+        msg["client_id"] = client_id[:64]
+    return await _call(settings, "POST", _hub(f"/deals/{key}/messages"), msg)
+
+
 async def hub_context(settings: Settings, ref: str, *, close: bool, reason: str | None = None) -> int:
     """Closes (or reopens) every hub chat about one listing. Returns how many changed."""
     body: dict[str, Any] = {"type": "listing", "ref": ref}
