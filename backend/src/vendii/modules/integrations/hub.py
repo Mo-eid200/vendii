@@ -278,33 +278,55 @@ async def token(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
             raise NotFound("messages are not available right now", code="hub_not_connected")
         me = await _me(conn, uid)
         grant = await load_staff(conn, uid)
+        accounts = await my_accounts(conn, uid)
     role = "customer"
     if grant is not None:
         role = hub_role(grant.permissions, mfa_ok=bool(ctx.actor.mfa) or not grant.require_mfa)
     secret = _open(settings, hub["sso_secret_enc"], "qpip-sso:hub")
     tok = qpip.sso_token(secret, user_id=uid, name=me["display_name"] or (me["email"] or "VENDII user"),
                          email=me["email"] if me["email_verified_at"] else None, role=role, lang=me["locale"] or "en",
-                         tenant_id=hub["tenant_id"])
+                         tenant_id=hub["tenant_id"], scopes=[qpip.account_scope(a) for a in accounts])
     del secret
     return {"space": HUB_SPACE, "tenant_id": hub["tenant_id"], "token": tok, "expires_in": qpip.SSO_TTL_S,
             "role": role, "embed_base": settings.qpip_public_url.rstrip("/") or None}
 
 
+async def my_accounts(conn: AsyncConnection, uid: uuid.UUID) -> list[uuid.UUID]:
+    """The accounts a person may act for: their own, then each business they are a member of."""
+    rows = await db.fetch_all(
+        conn, "SELECT a.id FROM identity.accounts a WHERE a.user_id = :u AND a.status = 'active' "
+              "UNION SELECT a.id FROM identity.organization_members m JOIN identity.accounts a "
+              "ON a.organization_id = m.organization_id AND a.status = 'active' "
+              "WHERE m.user_id = :u AND m.removed_at IS NULL LIMIT 20", {"u": uid})
+    return [r["id"] for r in rows]
+
+
 async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
-    """What the floating messages button shows for this person: the hub, then each business team space."""
+    """What the floating messages bar shows, for the account the person is acting as right now.
+
+    * Their own account: chats about listings (as the buyer, or on their own listings) and their chats with VENDII
+      support.
+    * A business: its team space (team chat and groups), chats about the business's listings that this person
+      answers, and the business's chats with VENDII support.
+    The hub is one Q-pip company for everyone, so its space carries the acting account as a scope; deals and
+    support chats are tagged with their accounts, and the bar shows only the matching ones.
+    """
     uid = ctx.actor.require_user()
     base = settings.qpip_public_url.rstrip("/")
+    acting = ctx.actor.account_id
     async with db.read_only() as conn:
         hub = await _row(conn)
         on = await _flag(conn, "messaging.dock")
         spaces: list[dict[str, Any]] = []
         if hub is not None:
-            spaces.append({"id": HUB_SPACE, "tenant_id": hub["tenant_id"], "label": "VENDII", "kind": "hub"})
-            rows = await db.fetch_all(
+            spaces.append({"id": HUB_SPACE, "tenant_id": hub["tenant_id"], "label": "VENDII", "kind": "hub",
+                           "scope": qpip.account_scope(acting) if acting is not None else None})
+            # The team space only of the business being acted for, and only for its members.
+            rows = [] if acting is None else await db.fetch_all(
                 conn, "SELECT a.id, a.display_name, w.tenant_id FROM identity.organization_members m "
                       "JOIN identity.accounts a ON a.organization_id = m.organization_id AND a.status = 'active' "
                       "JOIN integrations.qpip_workspaces w ON w.account_id = a.id AND w.status = 'active' "
-                      "WHERE m.user_id = :u AND m.removed_at IS NULL ORDER BY a.display_name", {"u": uid})
+                      "WHERE m.user_id = :u AND m.removed_at IS NULL AND a.id = :a", {"u": uid, "a": acting})
             spaces += [{"id": f"ws:{r['id']}", "tenant_id": r["tenant_id"], "label": r["display_name"], "kind": "team"}
                        for r in rows]
         site_skin = await _skin(conn)
@@ -371,6 +393,12 @@ async def _person(conn: AsyncConnection, user_id: uuid.UUID) -> dict[str, Any] |
     return await db.fetch_one(conn, "SELECT u.id AS user_id, u.locale, coalesce(a.display_name, 'VENDII user') AS name "
                                     "FROM identity.users u LEFT JOIN identity.accounts a ON a.user_id = u.id "
                                     "AND a.kind = 'individual' WHERE u.id = :u AND u.deleted_at IS NULL", {"u": user_id})
+
+
+def _deal_scopes(listing: dict[str, Any], buyer_account_id: uuid.UUID | str) -> list[str]:
+    """Whose a listing chat is: the account that wrote (personal or a business), the listing's owner and its broker."""
+    accs = [buyer_account_id, listing["account_id"], listing.get("managed_by_account_id")]
+    return list(dict.fromkeys(qpip.account_scope(a) for a in accs if a))
 
 
 def _member(person: dict[str, Any], side: str) -> dict[str, Any]:
@@ -449,7 +477,8 @@ async def open_listing_chat(settings: Settings, ctx: RequestContext, listing_id:
         message = {"from": qpip.person_ref(uid), "body": body.strip()[:4000]}
         if client_message_id:
             message["client_id"] = client_message_id[:64]
-    out = await qpip.hub_deal(settings, key, context=context, members=members, message=message)
+    out = await qpip.hub_deal(settings, key, context=context, members=members, message=message,
+                              scopes=_deal_scopes(listing, buyer_acc))
     async with db.transaction(ctx) as conn:
         await db.execute(
             conn,
@@ -510,7 +539,8 @@ async def reassign(settings: Settings, ctx: RequestContext, key: str, user_id: u
         if buyer_person is None:
             raise NotFound("chat not found")
         context, members, _ = await _deal_parts(conn, settings, listing, {**buyer_person, "business": None}, user_id)
-    out = await qpip.hub_deal(settings, key, context=context, members=members)
+    out = await qpip.hub_deal(settings, key, context=context, members=members,
+                              scopes=_deal_scopes(listing, deal["buyer_account_id"]))
     async with db.transaction(ctx) as conn:
         await db.execute(conn, "UPDATE integrations.qpip_deals SET answered_by = :u WHERE deal_key = :k", {"u": user_id, "k": key})
         await audit(conn, ctx, action="messaging.chat_reassigned", target_type="listing", target_id=listing["id"],

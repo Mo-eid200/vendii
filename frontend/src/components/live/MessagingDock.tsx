@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMyPresence, type MyPresence } from "@/lib/live";
+import { useWorkspace } from "@/lib/workspace";
 import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
 
 // Places with their own chat, or a composer at the bottom: the bar steps aside there.
@@ -28,7 +29,8 @@ export function setDockHidden(on: boolean): void {
 export interface DockConfig {
   enabled: boolean;
   embed_base: string | null;
-  spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team" }[];
+  /** `scope` is the account being acted for: the hub then shows only that account's listing and support chats. */
+  spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team"; scope?: string | null }[];
   /** The bar's look: this account's choice, or the site's default. */
   skin?: string;
   site_skin?: string;
@@ -37,10 +39,13 @@ export interface DockConfig {
 
 export function useDockConfig() {
   const { session } = useAuth();
+  // The bar follows the account being acted for (personal, or a business from the sidebar switch).
+  const ws = useWorkspace();
+  const acting = ws.mode === "business" ? ws.business?.account_id ?? null : "personal";
   return useQuery({
-    queryKey: ["messaging-dock", session?.account_id ?? null],
+    queryKey: ["messaging-dock", session?.account_id ?? null, acting],
     queryFn: () => api<DockConfig>("/v1/messaging/dock"),
-    enabled: Boolean(session),
+    enabled: Boolean(session) && ws.ready,
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -73,7 +78,7 @@ export function MessagingDock() {
   }, []);
   const hidden = mine || HIDDEN.some((r) => r.test(pathname));
   const on = Boolean(session && cfg.data?.enabled && cfg.data.embed_base && cfg.data.spaces.length);
-  const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}`).join(",");
+  const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}:${s.scope ?? ""}`).join(",");
 
   useEffect(() => {
     if (!on || hidden) return;
@@ -84,7 +89,7 @@ export function MessagingDock() {
       dock.current = sdk.dock({
         title: t("title"), lang: locale, theme: qpipTheme(), skin: cfg.data!.skin, position: locale === "ar" ? "left" : "right",
         spaces: cfg.data!.spaces.map((s) => ({
-          id: s.id, tenantId: s.tenant_id, label: s.label,
+          id: s.id, tenantId: s.tenant_id, label: s.label, scope: s.scope ?? undefined,
           getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
         })),
         // The listing card in a chat: stay inside VENDII when it points here.

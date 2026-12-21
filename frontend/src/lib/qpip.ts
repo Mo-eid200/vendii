@@ -22,7 +22,7 @@ export interface QpipDock {
   logout(): void;
   destroy(): void;
 }
-export interface QpipDockSpace { id: string; tenantId: string; label?: string; getSsoToken: () => Promise<string> }
+export interface QpipDockSpace { id: string; tenantId: string; label?: string; scope?: string; getSsoToken: () => Promise<string> }
 interface QpipSDK {
   mount(target: Element, opts: Record<string, unknown>): QpipHandle;
   widget(opts: Record<string, unknown>): QpipWidget;
