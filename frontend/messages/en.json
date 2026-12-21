@@ -965,7 +965,8 @@
       "verify": "Real estate papers waiting for a check",
       "mediation": "Buyers and tenants who asked VENDII to mediate",
       "team": "Who's on the team, their roles and their countries",
-      "messaging": "VENDII's support, listing chats, agents and teams on Q-pip"
+      "messaging": "VENDII's support, listing chats, agents and teams on Q-pip",
+      "supportDesk": "Answer customers: Mine, Waiting, All"
     },
     "system": {
       "ok": "Everything is running",
@@ -1035,7 +1036,13 @@
       "team": "Staff members and roles, and the log of everything done in the dashboard.",
       "tech": "Reply assistants, AI prompts and usage, and the event queue."
     },
-    "messagingNav": "Communications center"
+    "messagingNav": "Communications center",
+    "supportDeskNav": "Support desk",
+    "supportDesk": {
+      "title": "Support desk",
+      "intro": "Customers' conversations with the VENDII team. Your own chats stay in Messages.",
+      "settings": "Support settings"
+    }
   },
   "voice": {
     "placeholder": "Search or say what you need",

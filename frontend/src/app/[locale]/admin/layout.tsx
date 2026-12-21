@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BadgePercent, ExternalLink, FolderTree, Globe2, Handshake, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, MessagesSquare, ReceiptText, ShieldCheck, UserCog, X } from "lucide-react";
+import { BadgeCheck, BadgePercent, ExternalLink, FolderTree, Globe2, Handshake, Headset, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, MessagesSquare, ReceiptText, ShieldCheck, UserCog, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
@@ -61,6 +61,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       { href: "/admin/moderation", label: t("moderation"), hint: t("hint.moderation"), icon: <ShieldCheck size={17} />, show: can("listings.read") },
       { href: "/admin/verifications", label: t("verifyNav"), hint: t("hint.verify"), icon: <BadgeCheck size={17} />, show: can("listings.read") },
       { href: "/admin/mediation", label: t("mediationNav"), hint: t("hint.mediation"), icon: <Handshake size={17} />, show: can("mediation.read") },
+      { href: "/admin/support", label: t("supportDeskNav"), hint: t("hint.supportDesk"), icon: <Headset size={17} />, show: can("messaging.read") },
       { href: "/admin/inbox", label: t("inboxNav"), hint: t("hint.inbox"), icon: <Inbox size={17} />, show: can("inbox.read") },
       { href: "/admin/messaging", label: t("messagingNav"), hint: t("hint.messaging"), icon: <MessagesSquare size={17} />, show: can("messaging.read") },
     ] },

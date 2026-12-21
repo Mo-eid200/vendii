@@ -789,7 +789,8 @@
       "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII",
       "data": "Tutte le tabelle della piattaforma, divise per attività",
       "team": "Chi è nel team, i ruoli e i paesi di ognuno",
-      "messaging": "Assistenza VENDII, chat sugli annunci, agenti e team su Q-pip"
+      "messaging": "Assistenza VENDII, chat sugli annunci, agenti e team su Q-pip",
+      "supportDesk": "Rispondi ai clienti: Mie, In attesa, Tutte"
     },
     "emailNav": "Email",
     "verify": {
@@ -851,7 +852,13 @@
       "team": "Membri e ruoli del team, e il registro di tutto ciò che è stato fatto nel pannello.",
       "tech": "Assistenti di risposta, prompt e consumo IA, e la coda degli eventi."
     },
-    "messagingNav": "Centro comunicazioni"
+    "messagingNav": "Centro comunicazioni",
+    "supportDeskNav": "Assistenza clienti",
+    "supportDesk": {
+      "title": "Assistenza clienti",
+      "intro": "Le conversazioni dei clienti con il team VENDII. Le tue chat restano in Messaggi.",
+      "settings": "Impostazioni assistenza"
+    }
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",

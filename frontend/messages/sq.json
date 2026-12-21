@@ -864,7 +864,8 @@
       "verify": "Dokumente pronash që presin kontroll",
       "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII",
       "team": "Kush është në ekip, rolet dhe vendet e tyre",
-      "messaging": "Mbështetja e VENDII, bisedat për njoftime, agjentët dhe ekipet në Q-pip"
+      "messaging": "Mbështetja e VENDII, bisedat për njoftime, agjentët dhe ekipet në Q-pip",
+      "supportDesk": "Përgjigju klientëve: Të miat, Në pritje, Të gjitha"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -934,7 +935,13 @@
       "team": "Anëtarët e stafit dhe rolet, dhe regjistri i gjithçkaje në panel.",
       "tech": "Asistentët e përgjigjeve, prompt-et dhe konsumi i AI, dhe radha e ngjarjeve."
     },
-    "messagingNav": "Qendra e komunikimit"
+    "messagingNav": "Qendra e komunikimit",
+    "supportDeskNav": "Mbështetja",
+    "supportDesk": {
+      "title": "Mbështetja",
+      "intro": "Bisedat e klientëve me ekipin VENDII. Bisedat e tua mbeten te Mesazhet.",
+      "settings": "Cilësimet e mbështetjes"
+    }
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
