@@ -347,3 +347,26 @@ def test_vendii_messenger_closes_a_listing_chat_when_the_listing_ends(s, q) -> N
     s.run(f"UPDATE listing.listings SET status = 'active' WHERE id = '{LID}'")
     run(messaging.send(ctx(BUYER), conv, messaging.SendIn(body="Great", client_message_id="client-1003")))
     assert run(messaging.history(ctx(BUYER), conv, None, 20))["closed"] is None
+
+
+# --- the messages bar's look -------------------------------------------------------------------------------------
+
+def test_the_bar_takes_the_site_skin_until_an_account_picks_its_own(s, q, monkeypatch) -> None:
+    async def quiet(_acc):
+        return "online"
+    monkeypatch.setattr(presence, "broadcast", quiet)
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["skin"] == "neon", "neon until the owner picks another"
+
+    with pytest.raises(ValidationFailed):
+        run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=None, skin_value="disco"))
+    run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=None, skin_value="aurora"))
+    assert run(hub.status(SETTINGS))["dock_skin"] == "aurora"
+    out = run(hub.dock(SETTINGS, ctx(BUYER)))
+    assert out["skin"] == "aurora" and out["site_skin"] == "aurora" and out["my_skin"] is None
+
+    run(presence.update_mine(ctx(BUYER), presence.PresenceIn(dock_skin="sunset")))
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["skin"] == "sunset", "the account's own choice wins"
+    assert run(hub.dock(SETTINGS, ctx(SELLER)))["skin"] == "aurora", "and is only theirs"
+    run(presence.update_mine(ctx(BUYER), presence.PresenceIn(dock_skin="")))
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["skin"] == "aurora", "empty goes back to the site's look"

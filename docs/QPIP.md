@@ -195,6 +195,11 @@ Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.
 4. **Messages bar:** the LinkedIn-style bar for signed-in people, with VENDII first and each business team space
    after it. It is on by default (migration `0047`) and shows once the hub is connected; the owner can turn it off
    here, and each person can hide it on their own device. People who are not signed in keep the Help button.
+   Its **look** is one of five skins (Neon, Aurora, Sunset, Ocean, Glass): the owner picks the site's default on the
+   same page (`messaging.dock_skin`), and each account can pick its own in its Communications center
+   (`messaging.presence.dock_skin`, empty follows the site). The bar's status is the person's VENDII status (the one in
+   the header), synced both ways, and a click anywhere on the page or Esc folds the bar away. Skins, status sync and
+   folding need Q-pip 4.5.1 or later on the Q-pip server.
 
 No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
 same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two

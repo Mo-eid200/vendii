@@ -1,12 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
+import { useMyPresence, type MyPresence } from "@/lib/live";
+import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
 
 // Places with their own chat, or a composer at the bottom: the bar steps aside there.
 const HIDDEN = [/^\/inbox/, /^\/messages/, /^\/admin/, /^\/account\/workspace/, /^\/account\/deals\/./];
@@ -28,6 +29,10 @@ export interface DockConfig {
   enabled: boolean;
   embed_base: string | null;
   spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team" }[];
+  /** The bar's look: this account's choice, or the site's default. */
+  skin?: string;
+  site_skin?: string;
+  my_skin?: string | null;
 }
 
 export function useDockConfig() {
@@ -52,6 +57,11 @@ export function MessagingDock() {
   const router = useRouter();
   const { session } = useAuth();
   const cfg = useDockConfig();
+  const qc = useQueryClient();
+  const presence = useMyPresence();
+  const mode = presence.data?.mode;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const dock = useRef<QpipDock | null>(null);
   const [mine, setMine] = useState(false);
   useEffect(() => {
@@ -72,7 +82,7 @@ export function MessagingDock() {
     loadQpip(cfg.data!.embed_base!).then((sdk) => {
       if (gone || !sdk.dock) return;
       dock.current = sdk.dock({
-        title: t("title"), lang: locale, theme: qpipTheme(), position: locale === "ar" ? "left" : "right",
+        title: t("title"), lang: locale, theme: qpipTheme(), skin: cfg.data!.skin, position: locale === "ar" ? "left" : "right",
         spaces: cfg.data!.spaces.map((s) => ({
           id: s.id, tenantId: s.tenant_id, label: s.label,
           getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
@@ -85,7 +95,17 @@ export function MessagingDock() {
             else window.open(u.toString(), "_blank", "noopener");
           } catch { /* not a link */ }
         },
+        // A status picked in the bar becomes the person's VENDII status (the one in the header), and the other way
+        // round below: VENDII's presence is the one source.
+        onStatus: (status: DockStatus) => {
+          if (status === modeRef.current) return;
+          qc.setQueryData<MyPresence>(["me-presence"], (old) => (old ? { ...old, mode: status } : old));
+          void api<MyPresence>("/v1/me/presence", { method: "PUT", body: { mode: status } })
+            .then((out) => qc.setQueryData(["me-presence"], out))
+            .catch(() => void qc.invalidateQueries({ queryKey: ["me-presence"] }));
+        },
       });
+      if (modeRef.current) dock.current.setStatus?.(modeRef.current);
       w.__vendiiDock = true;
     }).catch(() => { /* the bar is a convenience: the inbox and /messages still work */ });
     return () => {
@@ -96,6 +116,13 @@ export function MessagingDock() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when the spaces or the language change
   }, [on, hidden, spacesKey, locale]);
+
+  // The header's status (or the Communications center's) shows in the bar too.
+  useEffect(() => { if (mode) dock.current?.setStatus?.(mode); }, [mode]);
+
+  // A new look chosen in the Communications center applies at once.
+  const skin = cfg.data?.skin;
+  useEffect(() => { if (skin) dock.current?.setSkin?.(skin); }, [skin]);
 
   // Sign-out ends the Q-pip sessions too.
   useEffect(() => { if (!session) dock.current?.logout(); }, [session]);

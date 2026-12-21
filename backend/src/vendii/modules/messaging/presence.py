@@ -94,10 +94,11 @@ async def drop(account_id: uuid.UUID | str, conn_id: str, r: RedisLike | None = 
 
 # --- preferences ---------------------------------------------------------------------------------------------
 
-PREF_COLS = "mode, status_text, status_emoji, status_until, last_seen_at, show_last_seen, read_receipts, sound, desktop_alerts"
+PREF_COLS = ("mode, status_text, status_emoji, status_until, last_seen_at, show_last_seen, read_receipts, sound, "
+             "desktop_alerts, dock_skin")
 DEFAULTS: dict[str, Any] = {"mode": "auto", "status_text": None, "status_emoji": None, "status_until": None,
                             "last_seen_at": None, "show_last_seen": True, "read_receipts": True, "sound": True,
-                            "desktop_alerts": False}
+                            "desktop_alerts": False, "dock_skin": None}
 
 
 async def prefs(conn: AsyncConnection, ids: list[uuid.UUID]) -> dict[str, dict[str, Any]]:
@@ -123,11 +124,15 @@ class PresenceIn(BaseModel):
     read_receipts: bool | None = None
     sound: bool | None = None
     desktop_alerts: bool | None = None
+    # The messages bar's look for this account; "" goes back to the site's default.
+    dock_skin: str | None = Field(default=None, pattern="^(|neon|aurora|sunset|ocean|glass)$")
 
 
 async def update_mine(ctx: RequestContext, body: PresenceIn) -> dict[str, Any]:
     acc = ctx.actor.require_account()
-    sets = {k: v for k, v in body.model_dump(exclude={"clear_status"}).items() if v is not None}
+    sets: dict[str, Any] = {k: v for k, v in body.model_dump(exclude={"clear_status"}).items() if v is not None}
+    if sets.get("dock_skin") == "":
+        sets["dock_skin"] = None
     if body.clear_status:
         sets.update(status_text=None, status_emoji=None, status_until=None)
     async with db.transaction(ctx) as conn:

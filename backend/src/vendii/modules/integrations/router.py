@@ -111,6 +111,7 @@ def _need(ctx: RequestContext, permission: str) -> None:
 class HubSettingsIn(BaseModel):
     provider: str | None = Field(default=None, pattern="^(vendii|qpip)$")
     dock: bool | None = None
+    dock_skin: str | None = Field(default=None, pattern="^(neon|aurora|sunset|ocean|glass)$")
 
 
 class ConnectIn(BaseModel):
@@ -144,7 +145,7 @@ async def admin_sync(ctx: Staff, settings: SettingsDep) -> dict[str, int]:
 @router.put("/v1/admin/messaging/settings")
 async def admin_settings(body: HubSettingsIn, ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
     _need(ctx, "messaging.write")
-    await hub.save_settings(ctx, provider_value=body.provider, dock_value=body.dock)
+    await hub.save_settings(ctx, provider_value=body.provider, dock_value=body.dock, skin_value=body.dock_skin)
     return await hub.status(settings)
 
 

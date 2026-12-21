@@ -42,6 +42,8 @@ OPEN_STATUSES = {"active", "reserved", "under_offer"}
 CLOSE_REASON = {"sold": "sold", "rented": "rented", "expired": "expired", "archived": "ended", "rejected": "removed"}
 CLOSED_SQL = "(l.deleted_at IS NOT NULL OR l.status IN ('sold','rented','archived','expired','rejected'))"
 BATCH = 50
+# Looks of the messages bar (Q-pip dock skins); neon follows the site's light or dark theme.
+SKINS = ("neon", "aurora", "sunset", "ocean", "glass")
 # Q-pip company ids: "t_" and a random URL-safe tail.
 _TENANT_ID = re.compile(r"t_[A-Za-z0-9_-]{4,64}")
 
@@ -112,6 +114,7 @@ async def status(settings: Settings) -> dict[str, Any]:
             "last_error": hub["last_error"] if hub else None,
             "provider": await provider(conn),
             "dock": await _flag(conn, "messaging.dock"),
+            "dock_skin": await _skin(conn),
             "support_tenant_id": str(await setting(conn, "qpip.support_tenant_id", "") or "") or None,
             "listing_chats": await db.fetch_one(
                 conn, "SELECT count(*) FILTER (WHERE closed_at IS NULL) AS open, count(*) FILTER (WHERE closed_at IS NOT NULL) "
@@ -304,9 +307,20 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
                       "WHERE m.user_id = :u AND m.removed_at IS NULL ORDER BY a.display_name", {"u": uid})
             spaces += [{"id": f"ws:{r['id']}", "tenant_id": r["tenant_id"], "label": r["display_name"], "kind": "team"}
                        for r in rows]
+        site_skin = await _skin(conn)
+        mine = None
+        if ctx.actor.account_id is not None:
+            mine = await db.fetch_val(conn, "SELECT dock_skin FROM messaging.presence WHERE account_id = :a",
+                                      {"a": ctx.actor.account_id})
     ready = bool(hub is not None and base and settings.qpip_enabled)
     # `enabled` shows the bar; the spaces are there whenever the hub is, for the full /messages page.
-    return {"enabled": bool(on and ready), "embed_base": base or None, "spaces": spaces if ready else []}
+    return {"enabled": bool(on and ready), "embed_base": base or None, "spaces": spaces if ready else [],
+            "skin": mine if mine in SKINS else site_skin, "site_skin": site_skin, "my_skin": mine}
+
+
+async def _skin(conn: AsyncConnection) -> str:
+    value = await setting(conn, "messaging.dock_skin", "neon")
+    return value if value in SKINS else "neon"
 
 
 async def dock_token(settings: Settings, ctx: RequestContext, space: str) -> dict[str, Any]:
@@ -622,8 +636,16 @@ async def reported(settings: Settings) -> list[dict[str, Any]]:
     return await qpip.hub_reported(settings)
 
 
-async def save_settings(ctx: RequestContext, *, provider_value: str | None, dock_value: bool | None) -> None:
+async def save_settings(ctx: RequestContext, *, provider_value: str | None, dock_value: bool | None,
+                        skin_value: str | None = None) -> None:
     async with db.transaction(ctx) as conn:
+        if skin_value is not None:
+            if skin_value not in SKINS:
+                raise ValidationFailed("the bar's look must be one of " + ", ".join(SKINS), code="bad_skin")
+            await db.execute(conn, "INSERT INTO admin.settings (key, value, description, updated_by, updated_at) "
+                                   "VALUES ('messaging.dock_skin', CAST(:v AS jsonb), 'Default look of the messages bar', :u, now()) "
+                                   "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, "
+                                   "updated_at = now()", {"v": db.jsonb(skin_value), "u": ctx.actor.user_id})
         if provider_value is not None:
             if provider_value not in {"vendii", "qpip"}:
                 raise ValidationFailed("provider must be vendii or qpip", code="bad_provider")
@@ -637,4 +659,4 @@ async def save_settings(ctx: RequestContext, *, provider_value: str | None, dock
             await db.execute(conn, "UPDATE admin.settings SET value = CAST(:v AS jsonb), updated_by = :u, updated_at = now() "
                                    "WHERE key = 'messaging.dock'", {"v": db.jsonb(dock_value), "u": ctx.actor.user_id})
         await audit(conn, ctx, action="messaging.settings_saved", target_type="setting", target_id=None,
-                    after={"provider": provider_value, "dock": dock_value})
+                    after={"provider": provider_value, "dock": dock_value, "dock_skin": skin_value})
