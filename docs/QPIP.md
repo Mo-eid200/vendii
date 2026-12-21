@@ -207,6 +207,13 @@ Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.
    listings that they answer, and the business's chats with VENDII support. Every listing chat is tagged with the
    buyer's, the owner's and the broker's accounts, and the hub token lists the accounts the person may act for.
 
+   **A business's team** (migration `0049`): owners and admins add colleagues from **Team** or the Communications
+   center by an invitation to the colleague's work address, on the company's domain (the one it confirmed, else its
+   website's; free mailboxes are refused). VENDII mails a link that works for 7 days; the colleague opens it, signs in
+   to their own account (or creates one) and accepts. Only then are they on the team, with the work address kept on
+   their membership and marked as confirmed, and from there they get the team space in the bar. Invitations can be
+   sent again or withdrawn, and show in **All data → Team invitations**. Nobody is added without accepting.
+
 No new environment variable: the hub uses the same `VENDII_QPIP_*` and `VENDII_INTEGRATIONS_ENC_KEY` as above, and the
 same webhook address (the company id in each event says which company it is from). Migration `0046` adds the two
 tables and the two settings.

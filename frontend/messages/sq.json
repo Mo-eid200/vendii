@@ -2325,7 +2325,26 @@
       "hideMe": "Më hiq",
       "showMe": "Më shfaq në faqe",
       "onPage": "Në faqen e kompanisë",
-      "hideFromPage": "Hiqe nga faqja"
+      "hideFromPage": "Hiqe nga faqja",
+      "inviteTitle": "Ftoni një koleg",
+      "inviteIntro": "Përdorni adresën e tij të punës. Merr një lidhje, hyn në llogarinë e vet VENDII dhe pranon, dhe vetëm atëherë bashkohet me ekipin.",
+      "workEmail": "Email-i i punës",
+      "titleOptional": "Titulli (opsional)",
+      "invite": "Dërgo ftesën",
+      "sentTo": "Ftesa u dërgua te {email}.",
+      "pending": "Në pritje të pranimit",
+      "sentTimes": "Dërguar {count, plural, one {një herë} other {# herë}}",
+      "expiresOn": "lidhja vlen deri më {date}",
+      "expired": "Lidhja ka skaduar",
+      "resend": "Dërgo përsëri",
+      "withdraw": "Tërhiq",
+      "withdrawConfirm": "Të tërhiqet ftesa për {email}?",
+      "errFree": "Përdorni adresën e punës në domenin e kompanisë, jo një email falas.",
+      "errDomain": "Adresa e punës duhet të jetë në {domain}.",
+      "errNeedDomain": "Konfirmoni fillimisht email-in e kompanisë (ose shtoni faqen e internetit), që kolegët të shtohen me adresën e punës.",
+      "verifyCompany": "Konfirmo email-in e kompanisë",
+      "errLimit": "Kjo adresë ka marrë mjaft ftesa. Kërkojini kolegut të kontrollojë inbox-in dhe spam-in.",
+      "workVerified": "Email-i i punës u konfirmua"
     },
     "logo": "Logoja e kompanisë",
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
@@ -4176,7 +4195,10 @@
     "failed": "Nuk funksionoi. Provoni përsëri.",
     "barLook": "Pamja",
     "barLookHint": "Zgjidh si duket shiriti i mesazheve për ty. Çdo pamje e mban tekstin të lexueshëm.",
-    "barLookHintBusiness": "Zgjidh si duket shiriti i mesazheve për këtë llogari biznesi. Çdo pamje e mban tekstin të lexueshëm."
+    "barLookHintBusiness": "Zgjidh si duket shiriti i mesazheve për këtë llogari biznesi. Çdo pamje e mban tekstin të lexueshëm.",
+    "team": "Ekipi juaj",
+    "teamHint": "Kolegët bashkohen me një ftesë në adresën e punës. Pasi pranojnë, hyjnë në bisedën e ekipit dhe mund t'u përgjigjen blerësve.",
+    "manageTeam": "Menaxho ekipin"
   },
   "dockSkins": {
     "title": "Pamja e shiritit të mesazheve",
@@ -4186,5 +4208,22 @@
     "ocean": "Oqean",
     "glass": "Xham (i çelët)",
     "siteDefault": "Pamja e VENDII ({name})"
+  },
+  "joinTeam": {
+    "title": "Bashkohuni me {company} në VENDII",
+    "asRole": "Jeni ftuar si {role}",
+    "forEmail": "Ftesë për",
+    "accept": "Prano dhe bashkohu",
+    "signIn": "Hyni për të pranuar",
+    "noAccount": "Nuk keni llogari VENDII? Hyrja ju krijon një brenda një minute.",
+    "joined": "Jeni në ekipin e {company}.",
+    "goBusiness": "Kalo te {company}",
+    "expired": "Kjo ftesë ka skaduar. Kërkojini {company} të dërgojë një të re.",
+    "revoked": "Kjo ftesë u tërhoq.",
+    "accepted": "Kjo ftesë është përdorur tashmë.",
+    "invalid": "Kjo lidhje ftese nuk është e vlefshme.",
+    "already": "Jeni tashmë në këtë ekip.",
+    "taken": "Dikush në ekip e përdor tashmë këtë adresë pune.",
+    "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë pune. Kompania sheh emrin dhe adresën e punës, jo email-in tuaj personal."
   }
 }

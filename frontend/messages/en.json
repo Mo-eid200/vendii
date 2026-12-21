@@ -2459,7 +2459,26 @@
       "hideMe": "Take me off",
       "showMe": "Show me on the page",
       "onPage": "On the company page",
-      "hideFromPage": "Take off the page"
+      "hideFromPage": "Take off the page",
+      "inviteTitle": "Invite a colleague",
+      "inviteIntro": "Use their work address. They get a link, sign in to their own VENDII account and accept, and only then join the team.",
+      "workEmail": "Work e-mail",
+      "titleOptional": "Title (optional)",
+      "invite": "Send invitation",
+      "sentTo": "Invitation sent to {email}.",
+      "pending": "Waiting to accept",
+      "sentTimes": "Sent {count, plural, one {once} other {# times}}",
+      "expiresOn": "link works until {date}",
+      "expired": "Link expired",
+      "resend": "Send again",
+      "withdraw": "Withdraw",
+      "withdrawConfirm": "Withdraw the invitation to {email}?",
+      "errFree": "Use their work address on the company domain, not a free mailbox.",
+      "errDomain": "The work address must be on {domain}.",
+      "errNeedDomain": "Confirm the company e-mail (or add the company website) first, so colleagues can be added by their work address.",
+      "verifyCompany": "Confirm company e-mail",
+      "errLimit": "This address has had enough invitations. Ask your colleague to check their inbox and spam folder.",
+      "workVerified": "Work e-mail confirmed"
     },
     "logo": "Company logo",
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
@@ -4310,7 +4329,10 @@
     "failed": "That didn't work. Try again.",
     "barLook": "Look",
     "barLookHint": "Pick how the messages bar looks for you. Every look keeps text easy to read.",
-    "barLookHintBusiness": "Pick how the messages bar looks for this business account. Every look keeps text easy to read."
+    "barLookHintBusiness": "Pick how the messages bar looks for this business account. Every look keeps text easy to read.",
+    "team": "Your team",
+    "teamHint": "Colleagues join by an invitation to their work address. Once they accept, they get the team chat and can answer buyers.",
+    "manageTeam": "Manage team"
   },
   "dockSkins": {
     "title": "Look of the messages bar",
@@ -4320,5 +4342,22 @@
     "ocean": "Ocean",
     "glass": "Glass (light)",
     "siteDefault": "VENDII's look ({name})"
+  },
+  "joinTeam": {
+    "title": "Join {company} on VENDII",
+    "asRole": "You're invited as {role}",
+    "forEmail": "Invitation for",
+    "accept": "Accept and join",
+    "signIn": "Sign in to accept",
+    "noAccount": "No VENDII account yet? Sign in creates one in a minute.",
+    "joined": "You're on the team at {company}.",
+    "goBusiness": "Switch to {company}",
+    "expired": "This invitation has expired. Ask {company} to send a new one.",
+    "revoked": "This invitation was withdrawn.",
+    "accepted": "This invitation was already used.",
+    "invalid": "This invitation link is not valid.",
+    "already": "You're already on this team.",
+    "taken": "Someone on the team already uses this work address.",
+    "note": "Accepting links your VENDII account to this work address. The company sees your name and work address, not your personal e-mail."
   }
 }
