@@ -69,6 +69,10 @@ export function MessagingDock() {
   const mode = presence.data?.mode;
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  // A chime for new messages in the bar, following Sounds in the Communications center (on until turned off).
+  const sound = presence.data?.sound;
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
   const dock = useRef<QpipDock | null>(null);
   const [mine, setMine] = useState(false);
   useEffect(() => {
@@ -89,7 +93,7 @@ export function MessagingDock() {
     loadQpip(cfg.data!.embed_base!).then((sdk) => {
       if (gone || !sdk.dock) return;
       dock.current = sdk.dock({
-        title: t("title"), lang: locale, theme: qpipTheme(), skin: cfg.data!.skin, position: locale === "ar" ? "left" : "right",
+        title: t("title"), lang: locale, theme: qpipTheme(), skin: cfg.data!.skin, sound: soundRef.current !== false, position: locale === "ar" ? "left" : "right",
         spaces: cfg.data!.spaces.map((s) => ({
           id: s.id, tenantId: s.tenant_id, label: s.label, scope: s.scope ?? undefined,
           getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
@@ -126,6 +130,8 @@ export function MessagingDock() {
 
   // The header's status (or the Communications center's) shows in the bar too.
   useEffect(() => { if (mode) dock.current?.setStatus?.(mode); }, [mode]);
+
+  useEffect(() => { if (sound !== undefined) dock.current?.setSound?.(sound); }, [sound]);
 
   // A new look chosen in the Communications center applies at once.
   const skin = cfg.data?.skin;

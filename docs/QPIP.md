@@ -206,6 +206,8 @@ Switch it on in VENDII's dashboard, **Communications center** (needs `messaging.
    (`messaging.presence.dock_skin`, empty follows the site). The bar's status is the person's VENDII status (the one in
    the header), synced both ways, and a click anywhere on the page or Esc folds the bar away. Skins, status sync and
    folding need Q-pip 4.5.1 or later on the Q-pip server.
+   A soft chime plays in the bar for a new message from someone else (Q-pip 4.6.1 or later), following the person's
+   **Sounds** setting in the Communications center; never while they are busy, or for the chat they are reading.
 
    **Who sees what** (Q-pip 4.5.2 or later): the bar follows the account chosen in the sidebar. On their own
    account a person sees their listing chats (as the buyer, or on their own listings) and their chats with VENDII
