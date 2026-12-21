@@ -1243,6 +1243,8 @@
   "listing": {
     "apply": "Candidati ora",
     "askQuestion": "Fai una domanda",
+    "sellerDraft": "Ciao! \"{title}\" è ancora disponibile?",
+    "openingChat": "Apro la chat…",
     "applyGreeting": "Buongiorno, vorrei candidarmi per questa posizione. ",
     "applyMessage": "Il tuo messaggio al datore di lavoro",
     "attachCv": "Allega il CV (PDF o Word)",

@@ -7,7 +7,8 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toMinor } from "@/lib/format";
-import { openChat } from "@/lib/qpip";
+import { dockLive, openChat } from "@/lib/qpip";
+import { useDockConfig } from "./live/MessagingDock";
 import type { Listing } from "@/lib/types";
 import { JobFit } from "./jobs/JobFit";
 import { ApplyPanel, useMyApplication } from "./listing/ApplyPanel";
@@ -27,6 +28,8 @@ export function ListingActions({ listing }: { listing: Listing }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dockCfg = useDockConfig();
+  const draft = t("sellerDraft", { title: listing.title });
 
   if (listing.is_owner) {
     return <Link href="/me/listings" className="btn-outline w-full">{tn("myListings")}</Link>;
@@ -38,6 +41,33 @@ export function ListingActions({ listing }: { listing: Listing }) {
     }
     return false;
   };
+
+  // "Message the seller", as on the big marketplaces: the chat opens in the messages bar with the listing on top and a
+  // ready first line the buyer can send or change. Nothing is sent for them. Without the bar, the box on this page.
+  async function messageSeller() {
+    if (requireLogin()) return;
+    if (!job && dockCfg.data?.listing_chats === "hub" && dockLive()) {
+      setBusy(true);
+      setError(null);
+      try {
+        const r = await api<{ provider: "vendii" | "qpip"; conversation_id: string; space?: string }>("/v1/messaging/listing-chat", {
+          method: "POST", body: { listing_id: listing.id },
+        });
+        if (r.provider === "qpip" && openChat({ space: r.space ?? "vendii", conversationId: r.conversation_id, draft })) return;
+        if (r.provider === "qpip") return router.push(`/messages?c=${r.conversation_id}`);
+      } catch (e) {
+        // The messenger was switched back meanwhile: it wants a first message, so the box below asks for it.
+        if (!(e instanceof ApiError && e.problem.code === "empty_message")) {
+          setError(e instanceof ApiError ? e.problem.title : te("generic"));
+          return;
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+    if (!text.trim() && !job) setText(draft);
+    setMode("message");
+  }
 
   async function submit() {
     setBusy(true);
@@ -93,8 +123,9 @@ export function ListingActions({ listing }: { listing: Listing }) {
             </button>
           ))}
           {listing.contact_options.chat && (
-            <button className={job ? "btn-outline w-full" : "btn-primary w-full"} onClick={() => !requireLogin() && setMode("message")}>
-              <MessageCircle size={18} /> {job ? t("askQuestion") : t("message")}
+            <button className={job ? "btn-outline w-full" : "btn-primary w-full"} disabled={busy} aria-busy={busy}
+                    onClick={() => void messageSeller()}>
+              <MessageCircle size={18} /> {busy ? t("openingChat") : job ? t("askQuestion") : t("message")}
             </button>
           )}
           {!job && listing.price.negotiable && listing.price.amount != null && (
@@ -102,6 +133,7 @@ export function ListingActions({ listing }: { listing: Listing }) {
               <HandCoins size={18} /> {t("makeOffer")}
             </button>
           )}
+          {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <button
             className="btn-ghost w-full"
             aria-pressed={saved}

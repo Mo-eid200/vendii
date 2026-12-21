@@ -31,6 +31,8 @@ export interface DockConfig {
   embed_base: string | null;
   /** `scope` is the account being acted for: the hub then shows only that account's listing and support chats. */
   spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team"; scope?: string | null }[];
+  /** Where "Message the seller" opens: "hub" opens the bar at once, "vendii" keeps the box on the listing page. */
+  listing_chats?: "hub" | "vendii";
   /** The bar's look: this account's choice, or the site's default. */
   skin?: string;
   site_skin?: string;
@@ -136,7 +138,7 @@ export function MessagingDock() {
   useEffect(() => {
     const open = (e: Event) => {
       const d = (e as CustomEvent<OpenChatDetail>).detail;
-      if (d?.space && d.conversationId) dock.current?.open(d.space, d.conversationId);
+      if (d?.space && d.conversationId) dock.current?.open(d.space, d.conversationId, d.draft ? { draft: d.draft } : undefined);
     };
     window.addEventListener(OPEN_CHAT_EVENT, open);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, open);

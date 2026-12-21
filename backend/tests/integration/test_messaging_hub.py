@@ -235,9 +235,15 @@ def test_listing_chat_goes_to_vendii_messenger_until_the_hub_is_chosen(s, q) -> 
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
     with pytest.raises(ValidationFailed):
         run(hub.save_settings(ctx(STAFF, mfa=True), provider_value="mail", dock_value=None))
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["listing_chats"] == "vendii", "the page keeps its message box"
     run(hub.save_settings(ctx(STAFF, mfa=True), provider_value="qpip", dock_value=None))
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["listing_chats"] == "hub", "the page can open the bar at once"
+    # "Message the seller" with nothing written yet: the chat opens empty for the buyer to write in the bar.
+    empty = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, None, None))
+    assert empty["provider"] == "qpip" and empty["created"] is True
+    assert q["deals"][hub.deal_key(LID, ACC[BUYER])].get("message") is None, "nothing is sent for the buyer"
     out = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, "Hello", "client-0002"))
-    assert out == {"provider": "qpip", "space": "vendii", "conversation_id": "c_1", "created": True, "locked": False}
+    assert out == {"provider": "qpip", "space": "vendii", "conversation_id": "c_1", "created": False, "locked": False}
     deal = q["deals"][hub.deal_key(LID, ACC[BUYER])]
     assert [(m["external_id"], m["side"]) for m in deal["members"]] == [(f"user:{BUYER}", "buyer"), (f"user:{SELLER}", "seller")]
     assert deal["context"]["url"] == "https://vendii.test/l/RE1001" and deal["context"]["price"] == "120,000 EUR"

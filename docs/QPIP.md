@@ -169,6 +169,12 @@ Q-pip 4.5+ can carry all of VENDII's conversations. How they are split and linke
   selling side: the seller, or for a business the person who answers for it (the listing's agent, then who posted it,
   then the owner), and the broker if any. A business owner, admin or manager can hand a chat to another of its
   people (`PUT /v1/messaging/listing-chats/{key}/answerer`). Nobody can add people or reach a stranger.
+- **"Message seller"** (Q-pip 4.5.3 or later): when listing chats open in the hub and the bar is on the page, the
+  button opens the chat in the bar at once, with the listing on top and a ready first line ("Hi! Is "…" still
+  available?") that the buyer sends or changes. Nothing is sent for them, and the seller sees the chat from the
+  buyer's first message, which carries the listing as a card. Without the bar (hidden on that device, or chats in
+  VENDII's own messenger) the page shows its message box, filled with the same line. `GET /v1/messaging/dock`
+  returns `listing_chats: "hub" | "vendii"` for this.
 - **Closing:** when a listing is sold, rented, ended, refused or removed, the worker job `messaging_hub` (every
   minute) closes its chats: both sides keep the history and can't write. If the listing comes back, they reopen.
   Job ads keep VENDII's own messenger (hiring is built on it).
