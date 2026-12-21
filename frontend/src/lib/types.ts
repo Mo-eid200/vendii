@@ -378,6 +378,8 @@ export interface ThreadPage {
   participants: Participant[];
   my_agent: { enabled: boolean; name: string; mode: string } | null;
   listing?: ThreadListing | null;
+  /** Why the chat no longer takes messages (the listing was sold, ended, removed…), or null while it is open. */
+  closed?: string | null;
   pinned: boolean;
   archived: boolean;
   muted_until: string | null;

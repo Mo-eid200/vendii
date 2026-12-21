@@ -1,0 +1,100 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "@/i18n/routing";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
+
+// Places with their own chat, or a composer at the bottom: the bar steps aside there.
+const HIDDEN = [/^\/inbox/, /^\/messages/, /^\/admin/, /^\/account\/workspace/, /^\/account\/deals\/./];
+
+export interface DockConfig {
+  enabled: boolean;
+  embed_base: string | null;
+  spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team" }[];
+}
+
+export function useDockConfig() {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: ["messaging-dock", session?.account_id ?? null],
+    queryFn: () => api<DockConfig>("/v1/messaging/dock"),
+    enabled: Boolean(session),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+/**
+ * The messages bar at the bottom of every page, like LinkedIn's: support from VENDII, chats with buyers and
+ * sellers about listings, and each business's team chat. One VENDII sign-in; tokens last five minutes.
+ */
+export function MessagingDock() {
+  const t = useTranslations("messagingDock");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { session } = useAuth();
+  const cfg = useDockConfig();
+  const dock = useRef<QpipDock | null>(null);
+  const hidden = HIDDEN.some((r) => r.test(pathname));
+  const on = Boolean(session && cfg.data?.enabled && cfg.data.embed_base && cfg.data.spaces.length);
+  const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}`).join(",");
+
+  useEffect(() => {
+    if (!on || hidden) return;
+    let gone = false;
+    const w = window as unknown as { __vendiiDock?: boolean };
+    loadQpip(cfg.data!.embed_base!).then((sdk) => {
+      if (gone || !sdk.dock) return;
+      dock.current = sdk.dock({
+        title: t("title"), lang: locale, theme: qpipTheme(), position: locale === "ar" ? "left" : "right",
+        spaces: cfg.data!.spaces.map((s) => ({
+          id: s.id, tenantId: s.tenant_id, label: s.label,
+          getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
+        })),
+        // The listing card in a chat: stay inside VENDII when it points here.
+        onNavigate: ({ url }) => {
+          try {
+            const u = new URL(url, window.location.origin);
+            if (u.origin === window.location.origin) router.push(u.pathname.replace(/^\/(en|sq|it|ar)(?=\/|$)/, "") || "/");
+            else window.open(u.toString(), "_blank", "noopener");
+          } catch { /* not a link */ }
+        },
+      });
+      w.__vendiiDock = true;
+    }).catch(() => { /* the bar is a convenience: the inbox and /messages still work */ });
+    return () => {
+      gone = true;
+      w.__vendiiDock = false;
+      dock.current?.destroy();
+      dock.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when the spaces or the language change
+  }, [on, hidden, spacesKey, locale]);
+
+  // Sign-out ends the Q-pip sessions too.
+  useEffect(() => { if (!session) dock.current?.logout(); }, [session]);
+
+  // "Message the seller" and notifications open a chat here.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const d = (e as CustomEvent<OpenChatDetail>).detail;
+      if (d?.space && d.conversationId) dock.current?.open(d.space, d.conversationId);
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+  }, []);
+
+  // Follow the site's theme.
+  useEffect(() => {
+    const mo = new MutationObserver(() => dock.current?.setTheme(qpipTheme()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
+
+  return null;
+}

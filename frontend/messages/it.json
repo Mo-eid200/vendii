@@ -785,7 +785,8 @@
       "verify": "Documenti immobiliari in attesa di controllo",
       "mediation": "Acquirenti e inquilini che hanno chiesto la mediazione di VENDII",
       "data": "Tutte le tabelle della piattaforma, divise per attività",
-      "team": "Chi è nel team, i ruoli e i paesi di ognuno"
+      "team": "Chi è nel team, i ruoli e i paesi di ognuno",
+      "messaging": "Assistenza, chat sugli annunci, agenti e team su Q-pip"
     },
     "emailNav": "Email",
     "verify": {
@@ -846,7 +847,8 @@
       "site": "La home, impostazioni e interruttori delle funzioni, lingue e testi.",
       "team": "Membri e ruoli del team, e il registro di tutto ciò che è stato fatto nel pannello.",
       "tech": "Assistenti di risposta, prompt e consumo IA, e la coda degli eventi."
-    }
+    },
+    "messagingNav": "Messaggi"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -2959,5 +2961,124 @@
     "keyAccount": "Nell'app compare come VENDII ({email}).",
     "mfaStaff": "Lo staff VENDII ne ha bisogno per aprire il pannello del titolare.",
     "personalOnly": "Per scaricare i tuoi dati o chiudere l'account, passa all'account personale."
+  },
+  "messagingDock": {
+    "title": "Messaggi",
+    "olderChats": "Chat precedenti",
+    "notYet": "I messaggi non sono ancora attivi.",
+    "unreachable": "I messaggi non sono raggiungibili ora. Riprova tra un minuto."
+  },
+  "messagingAdmin": {
+    "title": "Messaggi",
+    "intro": "Le conversazioni di VENDII funzionano su Q-pip: l'assistenza del nostro team, le chat tra acquirenti e venditori su un annuncio e la chat del team di ogni azienda. Configurale e seguile qui.",
+    "failed": "Non ha funzionato. Riprova.",
+    "saved": "Salvato",
+    "hub": {
+      "title": "Centro messaggi",
+      "connected": "Collegato",
+      "notConnected": "Non collegato",
+      "connectedText": "Tutti accedono con l'account VENDII. Lo staff con il permesso messaggi risponde come agente dopo il codice dell'app di autenticazione.",
+      "notConnectedText": "Collega una volta per creare l'azienda di VENDII su Q-pip con i team di assistenza e gli agenti.",
+      "unavailable": "Q-pip non è configurato su questo server (QPIP_BASE_URL e QPIP_PLATFORM_KEY).",
+      "company": "Azienda su Q-pip",
+      "synced": "Ultima sincronizzazione",
+      "listingChats": "Chat sugli annunci",
+      "openClosed": "{open} aperte · {closed} chiuse",
+      "repair": "Controlla e ripara",
+      "connect": "Collega il centro",
+      "connectAdopt": "Collega mantenendo l'azienda di assistenza",
+      "done": "Il centro è pronto",
+      "syncStaff": "Sincronizza agenti",
+      "syncDone": "Agenti aggiornati"
+    },
+    "provider": {
+      "title": "Dove si aprono le nuove chat sugli annunci",
+      "text": "Le chat esistenti restano dove sono. Gli annunci di lavoro usano sempre i messaggi di VENDII.",
+      "vendii": "Messaggi VENDII",
+      "qpip": "Centro messaggi"
+    },
+    "dock": {
+      "title": "Barra dei messaggi",
+      "text": "Una barra in fondo a ogni pagina, come su LinkedIn, con assistenza, chat sugli annunci e chat del team.",
+      "on": "Visibile a chi ha effettuato l'accesso",
+      "off": "Nascosta"
+    },
+    "stats": {
+      "waiting": "In attesa di un agente",
+      "openPending": "{open} aperte · {pending} in sospeso",
+      "agentsOnline": "Agenti online",
+      "customers": "{n} persone hanno scritto",
+      "listingChats": "Chat aperte sugli annunci",
+      "dealMessages": "{n} messaggi questa settimana",
+      "reported": "Chat segnalate",
+      "firstResponse": "Prima risposta in media in {m} min",
+      "noResponseYet": "Nessuna risposta questa settimana"
+    },
+    "agents": {
+      "title": "Agenti",
+      "text": "Lo staff il cui ruolo ha il permesso messaggi. L'assistenza va all'agente online meno occupato, nel team giusto.",
+      "none": "Ancora nessun agente. Dai a un ruolo il permesso messaggi, poi sincronizza gli agenti.",
+      "name": "Nome",
+      "status": "Stato",
+      "teams": "Team",
+      "open": "Chat aperte",
+      "role": {
+        "admin": "amministratore",
+        "agent": "agente"
+      },
+      "presence": {
+        "online": "Online",
+        "busy": "Occupato",
+        "oncall": "In chiamata",
+        "meeting": "In riunione",
+        "away": "Assente",
+        "offline": "Offline"
+      }
+    },
+    "teams": {
+      "title": "Team di assistenza",
+      "text": "Spunta chi risponde per ogni team. Solo lo staff con il permesso messaggi può far parte di un team.",
+      "waiting": "{n} in attesa",
+      "line": "{agents} agenti · {online} online · {open} aperte",
+      "save": "Salva team",
+      "cancel": "Annulla"
+    },
+    "reported": {
+      "title": "Chat sugli annunci segnalate",
+      "text": "Le chat sugli annunci sono private tra acquirente e venditore. Il nostro team ne legge una solo dopo una segnalazione di chi ne fa parte.",
+      "none": "Nessuna segnalazione.",
+      "reason": {
+        "scam": "Truffa",
+        "abuse": "Abuso",
+        "spam": "Spam",
+        "payment_outside": "Ha chiesto un pagamento fuori da VENDII",
+        "other": "Altro"
+      },
+      "by": "segnalata da {name}",
+      "closed": "Chiusa",
+      "open": "Leggi",
+      "side": {
+        "buyer": "acquirente",
+        "seller": "venditore",
+        "broker": "intermediario",
+        "staff": "staff"
+      }
+    },
+    "workspaces": {
+      "title": "Spazi dei team aziendali",
+      "text": "Ogni azienda con un piano che include lo spazio di lavoro ha la propria azienda su Q-pip. Piano e stato seguono il piano dell'azienda su VENDII.",
+      "none": "Nessuna azienda ha ancora attivato il proprio spazio team.",
+      "business": "Azienda",
+      "plan": "Piano Q-pip",
+      "state": "Stato",
+      "status": {
+        "active": "Attivo",
+        "paused": "In pausa"
+      }
+    }
+  },
+  "inboxClosed": {
+    "closed": "Questo annuncio è terminato, quindi la chat è chiusa. Puoi ancora leggerla.",
+    "closedSold": "Questo annuncio è stato venduto, quindi la chat è chiusa. Puoi ancora leggerla."
   }
 }

@@ -7,6 +7,7 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { Suspense, type ReactNode } from "react";
 import { Announcement } from "@/components/Announcement";
 import { Footer } from "@/components/Footer";
+import { MessagingDock } from "@/components/live/MessagingDock";
 import { SupportChat } from "@/components/live/SupportChat";
 import { Header } from "@/components/Header";
 import { NavProgress } from "@/components/NavProgress";
@@ -63,6 +64,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             <main className="min-h-[70dvh]">{children}</main>
             <Footer />
             <SupportChat />
+            <MessagingDock />
           </Providers>
         </NextIntlClientProvider>
       </body>

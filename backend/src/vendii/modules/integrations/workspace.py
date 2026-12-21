@@ -6,6 +6,7 @@
 * The workspace plan follows the VENDII plan (business_free → free, business → business, business_max →
   enterprise); a suspended VENDII account suspends the workspace.
 * Q-pip's signed `notification` webhook becomes a VENDII notification: bell, sound and (when offline) email.
+  The same webhook address serves the messaging hub (hub.py); the company id in the event says which.
 """
 
 from __future__ import annotations
@@ -214,17 +215,27 @@ async def handle_webhook(settings: Settings, raw: bytes, *, timestamp: str, sign
     except orjson.JSONDecodeError as exc:
         raise ValidationFailed("bad payload", code="bad_payload") from exc
     tenant_id, event_id, etype = str(event.get("tenant_id") or ""), str(event.get("id") or ""), event.get("type")
+    from vendii.modules.integrations import hub as messaging_hub
+
     async with db.engine().begin() as conn:
         ws = await db.fetch_one(conn, "SELECT * FROM integrations.qpip_workspaces WHERE tenant_id = :t", {"t": tenant_id})
+        main = None if ws is not None else await messaging_hub.hub_for_tenant(conn, tenant_id)
+        if ws is not None:
+            secret = None if ws["webhook_secret_enc"] is None else _open(
+                settings, ws["webhook_secret_enc"], f"qpip-webhook:{ws['account_id']}")
+        else:
+            secret = None if main is None else messaging_hub.webhook_secret(settings, main)
         # Same answer for unknown companies and bad signatures: nothing to learn by probing.
-        if ws is None or ws["webhook_secret_enc"] is None or not qpip.verify_signature(
-                _open(settings, ws["webhook_secret_enc"], f"qpip-webhook:{ws['account_id']}"), timestamp, raw, signature):
+        if secret is None or not qpip.verify_signature(secret, timestamp, raw, signature):
             raise Forbidden("bad signature", code="bad_signature")
+        del secret
         if not event_id or not await db.fetch_val(
                 conn, "INSERT INTO integrations.inbound_events (provider, event_id) VALUES ('qpip', :e) "
                       "ON CONFLICT DO NOTHING RETURNING 1", {"e": event_id}):
             return {"status": "duplicate"}
-        if etype == "notification":
+        if main is not None:
+            return {"status": await messaging_hub.handle_webhook(conn, settings, main, event)}
+        if etype == "notification" and ws is not None:
             return {"status": await _team_message(conn, settings, ws, event.get("data") or {})}
     return {"status": "ignored"}
 

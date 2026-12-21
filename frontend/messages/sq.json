@@ -861,7 +861,8 @@
       "email": "Çfarë dërguam dhe nëse arriti",
       "verify": "Dokumente pronash që presin kontroll",
       "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII",
-      "team": "Kush është në ekip, rolet dhe vendet e tyre"
+      "team": "Kush është në ekip, rolet dhe vendet e tyre",
+      "messaging": "Mbështetja, bisedat për njoftime, agjentët dhe ekipet në Q-pip"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -930,7 +931,8 @@
       "site": "Faqja kryesore, cilësimet dhe çelësat e veçorive, gjuhët dhe tekstet.",
       "team": "Anëtarët e stafit dhe rolet, dhe regjistri i gjithçkaje në panel.",
       "tech": "Asistentët e përgjigjeve, prompt-et dhe konsumi i AI, dhe radha e ngjarjeve."
-    }
+    },
+    "messagingNav": "Mesazhet"
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -4022,5 +4024,124 @@
     "noApplicants": "Ende pa kandidatë",
     "strongShort": "{n} të forta",
     "visaShort": "{n} me nevojë për vizë"
+  },
+  "messagingDock": {
+    "title": "Mesazhet",
+    "olderChats": "Bisedat më të vjetra",
+    "notYet": "Mesazhet nuk janë aktivizuar ende.",
+    "unreachable": "Mesazhet nuk arrihen tani. Provoni pas një minute."
+  },
+  "messagingAdmin": {
+    "title": "Mesazhet",
+    "intro": "Bisedat e VENDII funksionojnë në Q-pip: mbështetja nga ekipi ynë, bisedat mes blerësve dhe shitësve për një njoftim, dhe biseda e ekipit të çdo biznesi. Konfigurojini dhe ndiqini këtu.",
+    "failed": "Nuk funksionoi. Provoni përsëri.",
+    "saved": "U ruajt",
+    "hub": {
+      "title": "Qendra e mesazheve",
+      "connected": "E lidhur",
+      "notConnected": "E palidhur",
+      "connectedText": "Të gjithë hyjnë me llogarinë VENDII. Stafi me leje mesazhesh përgjigjet si agjent pas kodit të autentifikuesit.",
+      "notConnectedText": "Lidheni një herë për të krijuar kompaninë e VENDII në Q-pip me ekipet e mbështetjes dhe agjentët.",
+      "unavailable": "Q-pip nuk është konfiguruar në këtë server (QPIP_BASE_URL dhe QPIP_PLATFORM_KEY).",
+      "company": "Kompania në Q-pip",
+      "synced": "Sinkronizimi i fundit",
+      "listingChats": "Biseda për njoftime",
+      "openClosed": "{open} të hapura · {closed} të mbyllura",
+      "repair": "Kontrollo dhe riparo",
+      "connect": "Lidh qendrën",
+      "connectAdopt": "Lidh duke mbajtur kompaninë e mbështetjes",
+      "done": "Qendra është gati",
+      "syncStaff": "Sinkronizo agjentët",
+      "syncDone": "Agjentët janë të përditësuar"
+    },
+    "provider": {
+      "title": "Ku hapen bisedat e reja për njoftime",
+      "text": "Bisedat ekzistuese mbeten ku janë. Njoftimet për punë përdorin gjithmonë mesazhet e VENDII.",
+      "vendii": "Mesazhet e VENDII",
+      "qpip": "Qendra e mesazheve"
+    },
+    "dock": {
+      "title": "Shiriti i mesazheve",
+      "text": "Një shirit në fund të çdo faqeje, si te LinkedIn, me mbështetjen, bisedat për njoftime dhe bisedat e ekipit.",
+      "on": "I dukshëm për të identifikuarit",
+      "off": "I fshehur"
+    },
+    "stats": {
+      "waiting": "Presin një agjent",
+      "openPending": "{open} të hapura · {pending} në pritje",
+      "agentsOnline": "Agjentë në linjë",
+      "customers": "{n} persona kanë shkruar",
+      "listingChats": "Biseda të hapura për njoftime",
+      "dealMessages": "{n} mesazhe këtë javë",
+      "reported": "Biseda të raportuara",
+      "firstResponse": "Përgjigja e parë mesatarisht në {m} min",
+      "noResponseYet": "Asnjë përgjigje këtë javë ende"
+    },
+    "agents": {
+      "title": "Agjentët",
+      "text": "Stafi, roli i të cilit ka leje mesazhesh. Mbështetja shkon te agjenti më pak i zënë në linjë, në ekipin e duhur.",
+      "none": "Ende pa agjentë. Jepini një roli leje mesazhesh, pastaj sinkronizoni agjentët.",
+      "name": "Emri",
+      "status": "Statusi",
+      "teams": "Ekipet",
+      "open": "Biseda të hapura",
+      "role": {
+        "admin": "administrator",
+        "agent": "agjent"
+      },
+      "presence": {
+        "online": "Në linjë",
+        "busy": "I zënë",
+        "oncall": "Në telefonatë",
+        "meeting": "Në takim",
+        "away": "Larg",
+        "offline": "Jashtë linje"
+      }
+    },
+    "teams": {
+      "title": "Ekipet e mbështetjes",
+      "text": "Shënoni kush përgjigjet për çdo ekip. Vetëm stafi me leje mesazhesh mund të jetë në një ekip.",
+      "waiting": "{n} në pritje",
+      "line": "{agents} agjentë · {online} në linjë · {open} të hapura",
+      "save": "Ruaj ekipin",
+      "cancel": "Anulo"
+    },
+    "reported": {
+      "title": "Biseda të raportuara për njoftime",
+      "text": "Bisedat për njoftime janë private për blerësin dhe shitësin. Ekipi ynë mund ta lexojë një vetëm pasi dikush në të e raporton.",
+      "none": "Asgjë e raportuar.",
+      "reason": {
+        "scam": "Mashtrim",
+        "abuse": "Abuzim",
+        "spam": "Spam",
+        "payment_outside": "Kërkoi pagesë jashtë VENDII",
+        "other": "Tjetër"
+      },
+      "by": "raportuar nga {name}",
+      "closed": "E mbyllur",
+      "open": "Lexo",
+      "side": {
+        "buyer": "blerës",
+        "seller": "shitës",
+        "broker": "ndërmjetës",
+        "staff": "staf"
+      }
+    },
+    "workspaces": {
+      "title": "Hapësirat e ekipeve të bizneseve",
+      "text": "Çdo biznes me plan që përfshin hapësirë pune merr kompaninë e vet në Q-pip. Plani dhe statusi ndjekin planin e biznesit në VENDII.",
+      "none": "Asnjë biznes nuk e ka aktivizuar ende hapësirën e ekipit.",
+      "business": "Biznesi",
+      "plan": "Plani në Q-pip",
+      "state": "Statusi",
+      "status": {
+        "active": "Aktive",
+        "paused": "E pezulluar"
+      }
+    }
+  },
+  "inboxClosed": {
+    "closed": "Ky njoftim ka mbaruar, ndaj biseda është e mbyllur. Mund ta lexoni ende.",
+    "closedSold": "Ky njoftim u shit, ndaj biseda është e mbyllur. Mund ta lexoni ende."
   }
 }

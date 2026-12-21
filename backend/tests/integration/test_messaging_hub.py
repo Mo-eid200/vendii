@@ -1,0 +1,315 @@
+"""The messaging hub on Q-pip: set-up (adopting the support company), who signs in as what, listing chats opened
+only by VENDII and closed when the listing ends, a business handing a chat to another person, the hub's webhook,
+the floating messages button, and VENDII's own messenger closing chats about listings that ended."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+import time
+import uuid
+
+import jwt
+import pytest
+from pydantic import SecretStr
+
+from tests.harness import pgsession
+
+pytestmark = pytest.mark.skipif(not pgsession.available(), reason="needs the vanilla test database")
+
+pgsession.install_stubs()
+
+from vendii.config import Settings  # noqa: E402
+from vendii.core import redis as vredis  # noqa: E402
+from vendii.core.context import Actor, RequestContext  # noqa: E402
+from vendii.core.errors import Forbidden, NotFound, ValidationFailed  # noqa: E402
+from vendii.modules.integrations import hub, qpip, workspace  # noqa: E402
+from vendii.modules.messaging import presence  # noqa: E402
+from vendii.modules.messaging import service as messaging  # noqa: E402
+from vendii.modules.notify import service as notify_service  # noqa: E402
+
+STAFF, AGENT, BUYER, SELLER, MANAGER, SALES = (uuid.UUID(f"00000000-0000-7000-8000-0000000f000{i}") for i in range(1, 7))
+ACC = {u: uuid.UUID(str(u)[:-4] + "1" + str(u)[-3:]) for u in (STAFF, AGENT, BUYER, SELLER, MANAGER, SALES)}
+ORG, ORG_ACC = uuid.UUID("00000000-0000-7000-8000-0000000f0021"), uuid.UUID("00000000-0000-7000-8000-0000000f0022")
+LID, ORG_LID = uuid.UUID("00000000-0000-7000-8000-0000000f0031"), uuid.UUID("00000000-0000-7000-8000-0000000f0032")
+SETTINGS = Settings.model_construct(env="dev", qpip_base_url="http://q-pip:8080", qpip_public_url="https://chat.vendii.test",
+                                    qpip_platform_key=SecretStr("k" * 32), qpip_webhook_url="http://api:8000/v1/hook",
+                                    public_web_url="https://vendii.test", s3_public_url="https://media.vendii.test")
+SSO = "hub-sso-secret-0123456789abcdef-0123456789"
+HOOK = "whsec_hub_secret"
+
+
+def ctx(user: uuid.UUID, *, mfa: bool = False) -> RequestContext:
+    return RequestContext(actor=Actor(kind="user", user_id=user, account_id=ACC[user], locale="en", mfa=mfa),
+                          trace_id="t", country="AL")
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+@pytest.fixture
+def s(monkeypatch):
+    async def nothing(*a, **k):
+        return None
+
+    async def offline(*a, **k):
+        return (False, False)
+
+    monkeypatch.setattr(vredis, "rate_limit", nothing)
+    monkeypatch.setattr(notify_service, "push_realtime", nothing)
+    monkeypatch.setattr(presence, "live_state", offline)
+    monkeypatch.setattr("vendii.config.get_settings", lambda: SETTINGS)
+    sess = pgsession.Session()
+    pgsession.patch_db(sess)
+    sess.begin()
+    names = {STAFF: "Sara", AGENT: "Ardit", BUYER: "Bledi", SELLER: "Elira", MANAGER: "Mira", SALES: "Sokol"}
+    users = ", ".join(f"('{u}', '{n.lower()}@h.test', now(), 'en')" for u, n in names.items())
+    accs = ", ".join(f"('{ACC[u]}', 'individual', '{u}', '{n}', 'AL')" for u, n in names.items())
+    sess.run(f"""
+      INSERT INTO identity.users (id, email, email_verified_at, locale) VALUES {users};
+      INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code) VALUES {accs};
+      INSERT INTO identity.organizations (id, kind, legal_name, trade_name, country_code)
+        VALUES ('{ORG}', 'dealership', 'Auto Tirana Sh.p.k.', 'Auto Tirana', 'AL');
+      INSERT INTO identity.accounts (id, kind, organization_id, display_name, country_code)
+        VALUES ('{ORG_ACC}', 'organization', '{ORG}', 'Auto Tirana', 'AL');
+      INSERT INTO identity.organization_members (organization_id, user_id, role) VALUES
+        ('{ORG}', '{MANAGER}', 'owner'), ('{ORG}', '{SALES}', 'agent');
+      INSERT INTO admin.staff_members (user_id, role_key) VALUES ('{STAFF}', 'owner'), ('{AGENT}', 'support');
+      INSERT INTO catalog.category_schemas (category_id, version, json_schema, ui_schema)
+        SELECT id, 9995, '{{}}', '{{}}' FROM catalog.categories WHERE path = 'real_estate.residential.apartments';
+      INSERT INTO listing.listings (id, account_id, created_by_user_id, seller_type, sector_key, category_id,
+        transaction_type, schema_version, country_code, title, description, original_locale, price_amount,
+        price_currency, price_eur_minor, price_negotiable, location_id, status, published_at, attributes)
+      SELECT v.id, v.acc, v.by, 'owner', 'real_estate', c.id, 'sale', 9995, 'AL', v.title, 'Nice', 'en', 12000000, 'EUR',
+             12000000, true, l.id, 'active', now(), '{{}}'
+        FROM (VALUES ('{LID}'::uuid, '{ACC[SELLER]}'::uuid, '{SELLER}'::uuid, 'Flat in Blloku'),
+                     ('{ORG_LID}'::uuid, '{ORG_ACC}'::uuid, '{MANAGER}'::uuid, 'Flat by Auto Tirana')) AS v(id, acc, by, title),
+             catalog.categories c, (SELECT id FROM geo.locations WHERE country_code = 'AL' LIMIT 1) l
+       WHERE c.path = 'real_estate.residential.apartments';
+      UPDATE listing.listings SET public_code = 'RE1001' WHERE id = '{LID}';
+      UPDATE admin.settings SET value = '"t_support"' WHERE key = 'qpip.support_tenant_id';
+    """)
+    yield sess
+    sess.rollback()
+    sess.close()
+
+
+@pytest.fixture
+def q(monkeypatch):
+    """A small Q-pip: the integration API calls VENDII makes, answered like Q-pip does."""
+    state: dict = {"calls": [], "deals": {}, "people": {}, "teams": {}, "locked": set(), "hook_shown": False}
+
+    async def call(settings, method, path, body=None, **kw):
+        state["calls"].append((method, path, body))
+        assert path.startswith(f"/integrations/companies/{qpip.HUB_REF}")
+        rest = path[len(f"/integrations/companies/{qpip.HUB_REF}"):]
+        if method == "PUT" and rest == "":
+            hook = {"id": "wh_hub", "url": body.get("webhook_url")}
+            if not state["hook_shown"]:
+                hook["secret"] = HOOK
+                state["hook_shown"] = True
+            return {"company": {"id": body.get("adopt_tenant_id") or "t_hub", "status": "active"}, "created": False,
+                    "sso_secret": SSO, "webhook": hook}
+        if rest == "/teams":
+            for t in body["teams"]:
+                state["teams"][t["name"]] = t.get("members", state["teams"].get(t["name"], []))
+            return {"teams": [{"name": n, "members": len(m)} for n, m in state["teams"].items()]}
+        if rest.startswith("/people/"):
+            state["people"][rest[8:]] = body
+            return {"person": {"external_id": rest[8:], "role": body.get("role")}}
+        if rest == "/overview":
+            staff = [{"external_id": k, "name": v.get("name"), "role": v["role"]} for k, v in state["people"].items()
+                     if v.get("role") in {"agent", "admin"}]
+            return {"people": {"staff": len(staff)}, "staff": staff, "teams": []}
+        if rest.startswith("/deals/"):
+            key = rest[7:]
+            created = key not in state["deals"]
+            if created:
+                state["deals"][key] = {"id": f"c_{len(state['deals']) + 1}"}
+            state["deals"][key].update(context=body["context"], members=body["members"], message=body.get("message"))
+            return {"conversation_id": state["deals"][key]["id"], "created": created,
+                    "locked": body["context"]["ref"] in state["locked"]}
+        if rest == "/contexts/close":
+            state["locked"].add(body["ref"])
+            return {"closed": 1}
+        if rest == "/contexts/reopen":
+            state["locked"].discard(body["ref"])
+            return {"reopened": 1}
+        if rest == "/reported":
+            return {"deals": []}
+        raise AssertionError(f"unexpected call {method} {path}")
+
+    monkeypatch.setattr(qpip, "_call", call)
+    return state
+
+
+def _signed(body: dict, secret: str = HOOK) -> tuple[bytes, str, str]:
+    raw = json.dumps(body).encode()
+    t = str(int(time.time()))
+    return raw, t, "sha256=" + hmac.new(secret.encode(), f"{t}.".encode() + raw, hashlib.sha256).hexdigest()
+
+
+def _set(s, key: str, value: str) -> None:
+    s.run(f"UPDATE admin.settings SET value = '{value}' WHERE key = '{key}'")
+
+
+# --- set-up -----------------------------------------------------------------------------------------------------
+
+def test_connect_adopts_the_support_company_sets_up_teams_and_staff_and_keeps_secrets_sealed(s, q) -> None:
+    out = run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    assert out["connected"] and out["tenant_id"] == "t_support", "the support company made by hand is kept"
+    put = next(c for c in q["calls"] if c[0] == "PUT" and c[1].endswith("vendii:hub"))
+    assert put[2]["adopt_tenant_id"] == "t_support" and put[2]["allowed_origins"] == ["https://vendii.test"]
+    assert set(q["teams"]) == {t["name"] for t in hub.SUPPORT_TEAMS}
+    assert q["people"][f"user:{STAFF}"]["role"] == "admin" and q["people"][f"user:{AGENT}"]["role"] == "agent"
+    raw = s.run("SELECT encode(sso_secret_enc, 'escape') || encode(webhook_secret_enc, 'escape') FROM integrations.qpip_hub")
+    assert SSO not in raw and HOOK not in raw
+    assert s.run("SELECT value #>> '{}' FROM admin.settings WHERE key = 'qpip.support_tenant_id'") == "t_support"
+
+    # Connecting again keeps the webhook secret Q-pip showed once, and a person who lost the role goes back to customer.
+    s.run(f"DELETE FROM admin.staff_members WHERE user_id = '{AGENT}'")
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    assert q["people"][f"user:{AGENT}"]["role"] == "customer"
+    assert s.run("SELECT webhook_secret_enc IS NOT NULL FROM integrations.qpip_hub") == "t"
+
+
+def test_who_signs_in_as_what(s, q) -> None:
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+
+    def role(user, mfa=False):
+        tok = run(hub.token(SETTINGS, ctx(user, mfa=mfa)))
+        claims = jwt.decode(tok["token"], SSO, algorithms=["HS256"], audience="t_support")
+        assert claims["sub"] == f"user:{user}" and claims["exp"] - claims["iat"] == 300
+        return claims["role"]
+
+    assert role(BUYER) == "customer"
+    assert role(AGENT) == "customer", "staff powers only after the authenticator code"
+    assert role(AGENT, mfa=True) == "agent"
+    assert role(STAFF, mfa=True) == "admin"
+    assert hub.hub_role(frozenset({"messaging.write", "staff.read"}), mfa_ok=True) == "admin"
+    assert hub.hub_role(frozenset({"finance.read"}), mfa_ok=True) == "customer"
+
+
+# --- listing chats -------------------------------------------------------------------------------------------
+
+def test_listing_chat_goes_to_vendii_messenger_until_the_hub_is_chosen(s, q) -> None:
+    with pytest.raises(ValidationFailed):  # VENDII's messenger needs a first message
+        run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, None, None))
+    out = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, "Is it free?", "client-0001"))
+    assert out["provider"] == "vendii" and not q["calls"]
+
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    with pytest.raises(ValidationFailed):
+        run(hub.save_settings(ctx(STAFF, mfa=True), provider_value="mail", dock_value=None))
+    run(hub.save_settings(ctx(STAFF, mfa=True), provider_value="qpip", dock_value=None))
+    out = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, "Hello", "client-0002"))
+    assert out == {"provider": "qpip", "space": "vendii", "conversation_id": "c_1", "created": True, "locked": False}
+    deal = q["deals"][hub.deal_key(LID, ACC[BUYER])]
+    assert [(m["external_id"], m["side"]) for m in deal["members"]] == [(f"user:{BUYER}", "buyer"), (f"user:{SELLER}", "seller")]
+    assert deal["context"]["url"] == "https://vendii.test/l/RE1001" and deal["context"]["price"] == "120,000 EUR"
+    assert deal["message"]["from"] == f"user:{BUYER}"
+    again = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, None, None))
+    assert again["conversation_id"] == "c_1" and not again["created"]
+    assert s.run("SELECT count(*) FROM integrations.qpip_deals") == "1"
+    with pytest.raises(ValidationFailed):  # your own listing
+        run(hub.open_listing_chat(SETTINGS, ctx(SELLER), LID))
+    s.run(f"INSERT INTO identity.blocks VALUES ('{ACC[SELLER]}', '{ACC[STAFF]}')")
+    with pytest.raises(Forbidden):  # blocked by the seller
+        run(hub.open_listing_chat(SETTINGS, ctx(STAFF), LID))
+
+
+def test_a_business_listing_is_answered_by_its_people_and_can_be_handed_over(s, q) -> None:
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    s.run(f"UPDATE listing.listings SET agent_user_id = '{SALES}' WHERE id = '{ORG_LID}'")
+    run(hub.open_listing_chat(SETTINGS, ctx(BUYER), ORG_LID, "Hi"))
+    key = hub.deal_key(ORG_LID, ACC[BUYER])
+    seller = q["deals"][key]["members"][1]
+    assert seller["external_id"] == f"user:{SALES}" and seller["name"] == "Sokol · Auto Tirana"
+
+    with pytest.raises(Forbidden):  # an agent cannot hand chats around
+        run(hub.reassign(SETTINGS, ctx(SALES), key, MANAGER))
+    with pytest.raises(ValidationFailed):  # only to someone in the business
+        run(hub.reassign(SETTINGS, ctx(MANAGER), key, BUYER))
+    out = run(hub.reassign(SETTINGS, ctx(MANAGER), key, MANAGER))
+    assert out["conversation_id"] == "c_1"
+    assert q["deals"][key]["members"][1]["external_id"] == f"user:{MANAGER}"
+    assert s.run("SELECT answered_by FROM integrations.qpip_deals") == str(MANAGER)
+    # The buyer writes again: the person the business chose keeps answering.
+    run(hub.open_listing_chat(SETTINGS, ctx(BUYER), ORG_LID))
+    assert q["deals"][key]["members"][1]["external_id"] == f"user:{MANAGER}"
+    chats = run(hub.business_chats(ctx(MANAGER), ORG_ACC))
+    assert len(chats) == 1 and chats[0]["buyer_name"] == "Bledi"
+    with pytest.raises(Forbidden):
+        run(hub.business_chats(ctx(SALES), ORG_ACC))
+
+
+def test_chats_close_when_the_listing_ends_and_reopen_when_it_comes_back(s, q) -> None:
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    run(hub.open_listing_chat(SETTINGS, ctx(BUYER), LID, "Hi"))
+
+    async def tick():
+        async with __import__("vendii.core.db", fromlist=["db"]).engine().begin() as conn:
+            return await hub.tick(conn)
+
+    assert run(tick()) == 0
+    s.run(f"UPDATE listing.listings SET status = 'sold' WHERE id = '{LID}'")
+    assert run(tick()) == 1
+    assert str(LID) in q["locked"]
+    assert s.run("SELECT closed_reason FROM integrations.qpip_deals") == "sold"
+    assert run(tick()) == 0, "closed once"
+    with pytest.raises(NotFound):  # no new chat on a sold listing
+        run(hub.open_listing_chat(SETTINGS, ctx(STAFF), LID))
+    s.run(f"UPDATE listing.listings SET status = 'active' WHERE id = '{LID}'")
+    assert run(tick()) == 1 and str(LID) not in q["locked"]
+    assert s.run("SELECT closed_at IS NULL FROM integrations.qpip_deals") == "t"
+
+
+def test_hub_webhook_rings_the_bell_and_refuses_forgeries(s, q) -> None:
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    event = {"id": "evt_h1", "type": "notification", "tenant_id": "t_support", "data": {
+        "recipient": {"external_id": f"user:{BUYER}"}, "online": False, "conversation": {"id": "c_9", "title": "Flat"},
+        "sender": {"name": "Elira"}, "message": {"preview": "Yes"}}}
+    raw, ts, sig = _signed(event)
+    assert run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig)) == {"status": "notified"}
+    assert run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig)) == {"status": "duplicate"}
+    row = s.query(f"SELECT kind, link FROM notify.notifications WHERE account_id = '{ACC[BUYER]}'", {})[0]
+    assert row["kind"] == "new_message" and row["link"] == "/messages?c=c_9"
+    raw, ts, sig = _signed({**event, "id": "evt_h2"}, secret="wrong")
+    with pytest.raises(Forbidden):
+        run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig))
+
+
+def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q) -> None:
+    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False, "off until the owner turns it on"
+    run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=True))
+    s.run(f"""INSERT INTO integrations.qpip_workspaces (account_id, tenant_id, plan_id, sso_secret_enc)
+              VALUES ('{ORG_ACC}', 't_auto', 'free', '\\x00')""")
+    spaces = run(hub.dock(SETTINGS, ctx(MANAGER)))["spaces"]
+    assert [(x["id"], x["tenant_id"]) for x in spaces] == [("vendii", "t_support"), (f"ws:{ORG_ACC}", "t_auto")]
+    assert [x["id"] for x in run(hub.dock(SETTINGS, ctx(BUYER)))["spaces"]] == ["vendii"]
+    with pytest.raises(NotFound):
+        run(hub.dock_token(SETTINGS, ctx(BUYER), "elsewhere"))
+    assert run(hub.dock_token(SETTINGS, ctx(BUYER), "vendii"))["role"] == "customer"
+
+
+# --- VENDII's own messenger ------------------------------------------------------------------------------------
+
+def test_vendii_messenger_closes_a_listing_chat_when_the_listing_ends(s, q) -> None:
+    started = run(messaging.start_listing_conversation(
+        ctx(BUYER), messaging.StartIn(listing_id=LID, body="Still for sale?", client_message_id="client-1000")))
+    conv = started["conversation_id"]
+    reply = messaging.SendIn(body="Yes", client_message_id="client-1001")
+    run(messaging.send(ctx(SELLER), conv, reply))
+    s.run(f"UPDATE listing.listings SET status = 'sold' WHERE id = '{LID}'")
+    with pytest.raises(Forbidden) as e:
+        run(messaging.send(ctx(BUYER), conv, messaging.SendIn(body="Can I still see it?", client_message_id="client-1002")))
+    assert e.value.code == "listing_chat_closed"
+    assert run(messaging.history(ctx(BUYER), conv, None, 20))["closed"] == "sold"
+    s.run(f"UPDATE listing.listings SET status = 'active' WHERE id = '{LID}'")
+    run(messaging.send(ctx(BUYER), conv, messaging.SendIn(body="Great", client_message_id="client-1003")))
+    assert run(messaging.history(ctx(BUYER), conv, None, 20))["closed"] is None

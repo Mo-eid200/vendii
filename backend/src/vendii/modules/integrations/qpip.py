@@ -1,7 +1,8 @@
 """Server-to-server client for Q-pip's integration API (`/api/v1/integrations/*`, header X-Platform-Key).
 
 VENDII keeps its own people, plans and billing; Q-pip runs the team workspace of each business account.
-One Q-pip company per VENDII organisation account, keyed by `vendii:<account id>`.
+One Q-pip company per VENDII organisation account, keyed by `vendii:<account id>`, and one more, `vendii:hub`, for
+VENDII's own conversations: support and the chats between buyers and sellers about a listing (see hub.py).
 """
 
 from __future__ import annotations
@@ -22,6 +23,9 @@ from vendii.core.logging import log
 
 SSO_TTL_S = 300
 SIGNATURE_TOLERANCE_S = 300
+
+
+HUB_REF = "vendii:hub"
 
 
 def ext_ref(account_id: uuid.UUID | str) -> str:
@@ -91,6 +95,69 @@ async def rotate(settings: Settings, account_id: uuid.UUID | str, which: str) ->
 async def set_person(settings: Settings, account_id: uuid.UUID | str, user_id: uuid.UUID | str, *, disabled: bool) -> dict[str, Any]:
     return await _call(settings, "PUT", f"/integrations/companies/{ext_ref(account_id)}/users/{person_ref(user_id)}",
                        {"disabled": disabled})
+
+
+# --- the messaging hub (VENDII's own company on Q-pip) --------------------------------------------------------
+
+def _hub(path: str = "") -> str:
+    return f"/integrations/companies/{HUB_REF}{path}"
+
+
+async def ensure_hub(settings: Settings, *, name: str, admin_email: str, admin_name: str, lang: str,
+                     allowed_origins: list[str], adopt_tenant_id: str | None = None) -> dict[str, Any]:
+    """Create the hub (or link the support company made by hand, keeping its people and history)."""
+    body: dict[str, Any] = {"name": name[:120], "plan_id": "enterprise", "admin_email": admin_email,
+                            "admin_name": admin_name[:120], "lang": lang, "allowed_origins": allowed_origins}
+    if settings.qpip_webhook_url:
+        body["webhook_url"] = settings.qpip_webhook_url
+    if adopt_tenant_id:
+        body["adopt_tenant_id"] = adopt_tenant_id
+    return await _call(settings, "PUT", _hub(), body)
+
+
+async def rotate_hub(settings: Settings, which: str) -> dict[str, Any]:
+    return await _call(settings, "POST", _hub("/rotate"), {"secret": which})
+
+
+async def hub_person(settings: Settings, user_id: uuid.UUID | str, *, name: str, role: str, lang: str | None = None,
+                     email: str | None = None, disabled: bool | None = None) -> dict[str, Any]:
+    body: dict[str, Any] = {"name": name[:120], "role": role}
+    if lang:
+        body["lang"] = lang
+    if email:
+        body["email"] = email
+    if disabled is not None:
+        body["disabled"] = disabled
+    return await _call(settings, "PUT", _hub(f"/people/{person_ref(user_id)}"), body)
+
+
+async def hub_teams(settings: Settings, teams: list[dict[str, Any]]) -> dict[str, Any]:
+    return await _call(settings, "PUT", _hub("/teams"), {"teams": teams})
+
+
+async def hub_deal(settings: Settings, key: str, *, context: dict[str, Any], members: list[dict[str, Any]],
+                   message: dict[str, Any] | None = None) -> dict[str, Any]:
+    body: dict[str, Any] = {"context": context, "members": members}
+    if message:
+        body["message"] = message
+    return await _call(settings, "PUT", _hub(f"/deals/{key}"), body)
+
+
+async def hub_context(settings: Settings, ref: str, *, close: bool, reason: str | None = None) -> int:
+    """Closes (or reopens) every hub chat about one listing. Returns how many changed."""
+    body: dict[str, Any] = {"type": "listing", "ref": ref}
+    if close:
+        body["reason"] = reason or "ended"
+    out = await _call(settings, "POST", _hub("/contexts/close" if close else "/contexts/reopen"), body)
+    return int(out.get("closed" if close else "reopened") or 0)
+
+
+async def hub_overview(settings: Settings) -> dict[str, Any]:
+    return await _call(settings, "GET", _hub("/overview"))
+
+
+async def hub_reported(settings: Settings) -> list[dict[str, Any]]:
+    return list((await _call(settings, "GET", _hub("/reported"))).get("deals") or [])
 
 
 async def translate(settings: Settings, text: str, target: str, *, company: uuid.UUID | str | None = None,
