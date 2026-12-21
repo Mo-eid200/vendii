@@ -166,6 +166,8 @@
     "agentMax": "Sa më shumë që paguaj",
     "apply": "Apliko tani",
     "askQuestion": "Bëj një pyetje",
+    "sellerDraft": "Përshëndetje! A është ende në dispozicion \"{title}\"?",
+    "openingChat": "Po hapet biseda…",
     "applyGreeting": "Përshëndetje, dëshiroj të aplikoj për këtë pozicion. ",
     "applyMessage": "Mesazhi juaj për punëdhënësin",
     "attachCv": "Bashkëngjit CV-në (PDF ose Word)",

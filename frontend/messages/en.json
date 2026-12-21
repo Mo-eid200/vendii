@@ -166,6 +166,8 @@
     "agentMax": "The most I'll pay",
     "apply": "Apply now",
     "askQuestion": "Ask a question",
+    "sellerDraft": "Hi! Is \"{title}\" still available?",
+    "openingChat": "Opening the chat…",
     "applyGreeting": "Hello, I would like to apply for this position. ",
     "applyMessage": "Your message to the employer",
     "attachCv": "Attach your CV (PDF or Word)",

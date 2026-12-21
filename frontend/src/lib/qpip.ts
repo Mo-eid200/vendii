@@ -11,7 +11,8 @@ export type DockStatus = "auto" | "away" | "busy" | "invisible";
 export interface QpipWidget { open(): void; close(): void; setLanguage(lang: string): void; setTheme(theme: string): void }
 /** The floating messages bar (like LinkedIn's): VENDII's own space first, then each business team space. */
 export interface QpipDock {
-  open(spaceId: string, conversationId: string): void;
+  /** `draft` goes in the composer only when it is empty (Q-pip 4.5.3+; older servers ignore it). */
+  open(spaceId: string, conversationId: string, opts?: { draft?: string }): void;
   openSupport(team?: string): void;
   toggle(open?: boolean): void;
   setTheme(theme: string): void;
@@ -35,10 +36,13 @@ interface QpipSDK {
 
 /** Where a listing chat or a message lives, so any page can open it in the dock (or on /messages). */
 export const OPEN_CHAT_EVENT = "vendii:open-chat";
-export interface OpenChatDetail { space: string; conversationId: string }
+export interface OpenChatDetail { space: string; conversationId: string; draft?: string }
+/** True when the messages bar is on this page, so a chat can open in it rather than on another page. */
+export function dockLive(): boolean {
+  return typeof window !== "undefined" && Boolean((window as unknown as { __vendiiDock?: boolean }).__vendiiDock);
+}
 export function openChat(detail: OpenChatDetail): boolean {
-  const w = window as unknown as { __vendiiDock?: boolean };
-  if (!w.__vendiiDock) return false;
+  if (!dockLive()) return false;
   window.dispatchEvent(new CustomEvent<OpenChatDetail>(OPEN_CHAT_EVENT, { detail }));
   return true;
 }

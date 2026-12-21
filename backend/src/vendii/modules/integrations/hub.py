@@ -317,6 +317,7 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
     async with db.read_only() as conn:
         hub = await _row(conn)
         on = await _flag(conn, "messaging.dock")
+        chats_in_hub = await provider(conn) == "qpip"
         spaces: list[dict[str, Any]] = []
         if hub is not None:
             spaces.append({"id": HUB_SPACE, "tenant_id": hub["tenant_id"], "label": "VENDII", "kind": "hub",
@@ -336,7 +337,9 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
                                       {"a": ctx.actor.account_id})
     ready = bool(hub is not None and base and settings.qpip_enabled)
     # `enabled` shows the bar; the spaces are there whenever the hub is, for the full /messages page.
+    # `listing_chats` says where "Message the seller" opens: "hub" lets the page open the bar straight away.
     return {"enabled": bool(on and ready), "embed_base": base or None, "spaces": spaces if ready else [],
+            "listing_chats": "hub" if chats_in_hub and ready else "vendii",
             "skin": mine if mine in SKINS else site_skin, "site_skin": site_skin, "my_skin": mine}
 
 
