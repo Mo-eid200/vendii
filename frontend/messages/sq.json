@@ -4045,7 +4045,7 @@
       "notConnected": "E palidhur",
       "connectedText": "Të gjithë hyjnë me llogarinë VENDII. Stafi me leje mesazhesh përgjigjet si agjent pas kodit të autentifikuesit.",
       "notConnectedText": "Lidheni një herë për të krijuar kompaninë e VENDII në Q-pip me ekipet e mbështetjes dhe agjentët.",
-      "unavailable": "Q-pip nuk është konfiguruar në këtë server (QPIP_BASE_URL dhe QPIP_PLATFORM_KEY).",
+      "unavailable": "Q-pip nuk është konfiguruar në këtë server (VENDII_QPIP_BASE_URL dhe VENDII_QPIP_PLATFORM_KEY).",
       "company": "Kompania në Q-pip",
       "synced": "Sinkronizimi i fundit",
       "listingChats": "Biseda për njoftime",

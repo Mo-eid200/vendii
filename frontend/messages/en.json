@@ -4179,7 +4179,7 @@
       "notConnected": "Not connected",
       "connectedText": "Everyone signs in with their VENDII account. Staff with messaging permission answer as agents after their authenticator code.",
       "notConnectedText": "Connect once to create VENDII's company on Q-pip with its support teams and agents.",
-      "unavailable": "Q-pip isn't set up on this server (QPIP_BASE_URL and QPIP_PLATFORM_KEY).",
+      "unavailable": "Q-pip isn't set up on this server (VENDII_QPIP_BASE_URL and VENDII_QPIP_PLATFORM_KEY).",
       "company": "Q-pip company",
       "synced": "Last sync",
       "listingChats": "Listing chats",

@@ -4179,7 +4179,7 @@
       "notConnected": "غير متصل",
       "connectedText": "الجميع يدخل بحساب VENDII. الموظفون الذين لديهم صلاحية المراسلة يردّون كوكلاء بعد رمز تطبيق المصادقة.",
       "notConnectedText": "اتصل مرة واحدة لإنشاء شركة VENDII على Q-pip مع فرق الدعم والوكلاء.",
-      "unavailable": "Q-pip غير مُعدّ على هذا الخادم (QPIP_BASE_URL و QPIP_PLATFORM_KEY).",
+      "unavailable": "Q-pip غير مُعدّ على هذا الخادم (VENDII_QPIP_BASE_URL و VENDII_QPIP_PLATFORM_KEY).",
       "company": "شركة Q-pip",
       "synced": "آخر مزامنة",
       "listingChats": "محادثات الإعلانات",

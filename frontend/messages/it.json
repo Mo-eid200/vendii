@@ -2982,7 +2982,7 @@
       "notConnected": "Non collegato",
       "connectedText": "Tutti accedono con l'account VENDII. Lo staff con il permesso messaggi risponde come agente dopo il codice dell'app di autenticazione.",
       "notConnectedText": "Collega una volta per creare l'azienda di VENDII su Q-pip con i team di assistenza e gli agenti.",
-      "unavailable": "Q-pip non è configurato su questo server (QPIP_BASE_URL e QPIP_PLATFORM_KEY).",
+      "unavailable": "Q-pip non è configurato su questo server (VENDII_QPIP_BASE_URL e VENDII_QPIP_PLATFORM_KEY).",
       "company": "Azienda su Q-pip",
       "synced": "Ultima sincronizzazione",
       "listingChats": "Chat sugli annunci",
