@@ -84,6 +84,14 @@ async def put_listing_agent(listing_id: uuid.UUID, body: agents.ListingAgentIn, 
     return await agents.set_listing_agent(settings, ctx, listing_id, body)
 
 
+@router.post("/v1/negotiations/{negotiation_id}/continue-in-chat")
+async def continue_in_chat(negotiation_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """From the best-offers report: the seller continues with this buyer personally, in their listing chat."""
+    from vendii.modules.integrations import deal_agent
+
+    return await deal_agent.continue_with(settings, ctx, negotiation_id)
+
+
 @router.delete("/v1/listings/{listing_id}/agent", status_code=204)
 async def delete_listing_agent(listing_id: uuid.UUID, ctx: UserCtx) -> None:
     await agents.stop_listing_agent(ctx, listing_id)

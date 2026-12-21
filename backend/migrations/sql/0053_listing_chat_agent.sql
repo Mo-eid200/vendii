@@ -17,3 +17,6 @@ CREATE TABLE integrations.qpip_deal_agent (
 INSERT INTO admin.settings (key, value, description) VALUES
   ('negotiation.report_size', '5', 'How many best offers the seller''s agent report shows (3 to 10)')
 ON CONFLICT (key) DO NOTHING;
+
+-- The seller hears once when their agent has enough offers for the best-offers report.
+ALTER TABLE negotiation.listing_agents ADD COLUMN IF NOT EXISTS report_notified_at timestamptz;

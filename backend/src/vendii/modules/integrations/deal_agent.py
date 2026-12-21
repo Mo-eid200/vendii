@@ -35,6 +35,10 @@ NOTES: dict[str, dict[str, str]] = {
                "sq": "Të dyja palët arritën {amount}. Secili e konfirmon para se gjithçka të jetë përfundimtare.",
                "it": "Entrambe le parti sono arrivate a {amount}. Ognuno lo conferma prima che sia definitivo.",
                "ar": "وصل الطرفان إلى {amount}. يؤكد كل طرف السعر قبل أن يصبح نهائيًا."},
+    "confirmed": {"en": "Both sides confirmed {amount}. The deal is in Offers & deals.",
+                  "sq": "Të dyja palët konfirmuan {amount}. Marrëveshja është te Ofertat dhe marrëveshjet.",
+                  "it": "Entrambe le parti hanno confermato {amount}. L'accordo è in Offerte e accordi.",
+                  "ar": "أكّد الطرفان {amount}. الصفقة في صفحة العروض والصفقات."},
     "taken_over": {"en": "{name} is continuing this conversation personally.",
                    "sq": "{name} po e vazhdon këtë bisedë personalisht.",
                    "it": "{name} continua personalmente questa conversazione.",
@@ -237,6 +241,8 @@ async def on_offer(settings: Settings, negotiation_id: uuid.UUID, payload: dict[
     amount = price_label(int(payload.get("amount") or 0), n["currency"], minor) or ""
     if payload.get("event") == "agreed":
         text = _note("agreed", lang, amount=amount)
+    elif payload.get("event") == "confirmed":
+        text = _note("confirmed", lang, amount=amount)
     elif payload.get("side") == "buyer":
         text = _note("offer_buyer", lang, amount=amount, name=n["buyer_name"])
     else:
@@ -298,6 +304,31 @@ async def continue_with(settings: Settings, ctx: RequestContext, negotiation_id:
     except DomainError as exc:  # the chat is open either way
         log.info(f"listing_chat_takeover_note_not_sent deal={key} code={exc.code}")
     return {"space": HUB_SPACE, "conversation_id": out["conversation_id"], "deal_key": key}
+
+
+async def report_ready(negotiation_id: uuid.UUID) -> bool:
+    """Once the seller's agent has offers from as many buyers as the report shows (5 by default), the seller hears
+    about it once: the best offers wait on the listing's agent page, to pick who to continue with."""
+    from vendii.modules.notify.service import notify
+
+    async with db.engine().begin() as conn:
+        listing_id = await db.fetch_val(conn, "SELECT listing_id FROM negotiation.negotiations WHERE id = :n", {"n": negotiation_id})
+        agent = await db.fetch_one(conn, "SELECT * FROM negotiation.listing_agents WHERE listing_id = :l AND status = 'active' "
+                                         "FOR UPDATE", {"l": listing_id}) if listing_id else None
+        if agent is None or agent["report_notified_at"] is not None:
+            return False
+        size = await report_size(conn)
+        buyers = await db.fetch_val(conn, "SELECT count(DISTINCT n.buyer_account_id) FROM negotiation.negotiations n "
+                                          "WHERE n.listing_id = :l AND EXISTS (SELECT 1 FROM negotiation.offers o "
+                                          "WHERE o.negotiation_id = n.id AND o.from_side = 'buyer')", {"l": listing_id})
+        if (buyers or 0) < size:
+            return False
+        title = await db.fetch_val(conn, "SELECT title FROM listing.listings WHERE id = :l", {"l": listing_id})
+        await db.execute(conn, "UPDATE negotiation.listing_agents SET report_notified_at = now() WHERE listing_id = :l",
+                         {"l": listing_id})
+        await notify(conn, account_id=agent["account_id"], kind="agent_report", title_key="notify.agent_report",
+                     params={"count": size, "title": (title or "")[:80]}, link=f"/account/listings/{listing_id}/agent")
+    return True
 
 
 async def report_size(conn: AsyncConnection) -> int:
