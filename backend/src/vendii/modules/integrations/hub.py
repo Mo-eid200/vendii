@@ -14,7 +14,7 @@ How it is split and linked:
   its people reports it.
 * Business team spaces stay separate (workspace.py): one Q-pip company per business, on its paid plan.
 * `messaging.provider` decides where a new listing chat opens ('vendii' = VENDII's own messenger, or 'qpip').
-  `messaging.dock` shows the floating messages button to signed-in people.
+  `messaging.dock` shows the floating messages bar to signed-in people (on by default since 0047).
 """
 
 from __future__ import annotations
@@ -592,12 +592,12 @@ async def save_settings(ctx: RequestContext, *, provider_value: str | None, dock
                 raise ValidationFailed("provider must be vendii or qpip", code="bad_provider")
             if provider_value == "qpip" and await _row(conn) is None:
                 raise ValidationFailed("connect the messaging hub first", code="hub_not_connected")
-            await db.execute(conn, "UPDATE admin.settings SET value = CAST(:v AS jsonb) WHERE key = 'messaging.provider'",
-                             {"v": db.jsonb(provider_value)})
+            await db.execute(conn, "UPDATE admin.settings SET value = CAST(:v AS jsonb), updated_by = :u, updated_at = now() "
+                                   "WHERE key = 'messaging.provider'", {"v": db.jsonb(provider_value), "u": ctx.actor.user_id})
         if dock_value is not None:
             if dock_value and await _row(conn) is None:
                 raise ValidationFailed("connect the messaging hub first", code="hub_not_connected")
-            await db.execute(conn, "UPDATE admin.settings SET value = CAST(:v AS jsonb) WHERE key = 'messaging.dock'",
-                             {"v": db.jsonb(dock_value)})
+            await db.execute(conn, "UPDATE admin.settings SET value = CAST(:v AS jsonb), updated_by = :u, updated_at = now() "
+                                   "WHERE key = 'messaging.dock'", {"v": db.jsonb(dock_value), "u": ctx.actor.user_id})
         await audit(conn, ctx, action="messaging.settings_saved", target_type="setting", target_id=None,
                     after={"provider": provider_value, "dock": dock_value})

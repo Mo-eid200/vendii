@@ -283,9 +283,13 @@ def test_hub_webhook_rings_the_bell_and_refuses_forgeries(s, q) -> None:
 
 
 def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q) -> None:
-    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False
+    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False, "nothing to show before the hub is connected"
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
-    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False, "off until the owner turns it on"
+    assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is True, "on by default once the hub is connected"
+    run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=False))
+    off = run(hub.dock(SETTINGS, ctx(MANAGER)))
+    assert off["enabled"] is False and off["spaces"], "the owner can turn the bar off; /messages still works"
+    assert s.run("SELECT updated_by FROM admin.settings WHERE key = 'messaging.dock'") == str(STAFF)
     run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=True))
     s.run(f"""INSERT INTO integrations.qpip_workspaces (account_id, tenant_id, plan_id, sso_secret_enc)
               VALUES ('{ORG_ACC}', 't_auto', 'free', '\\x00')""")

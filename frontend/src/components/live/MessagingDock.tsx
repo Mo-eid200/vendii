@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -10,6 +10,19 @@ import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type OpenChatDetail, type QpipDoc
 
 // Places with their own chat, or a composer at the bottom: the bar steps aside there.
 const HIDDEN = [/^\/inbox/, /^\/messages/, /^\/admin/, /^\/account\/workspace/, /^\/account\/deals\/./];
+
+// Each person can hide the bar on their own device (Communications center); support stays on /messages and the inbox.
+const HIDE_KEY = "vendii_dock_hidden";
+const PREF_EVENT = "vendii:dock-pref";
+export function dockHidden(): boolean {
+  try { return typeof window !== "undefined" && window.localStorage.getItem(HIDE_KEY) === "1"; } catch { return false; }
+}
+export function setDockHidden(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(HIDE_KEY, "1"); else window.localStorage.removeItem(HIDE_KEY);
+  } catch { /* private mode */ }
+  window.dispatchEvent(new Event(PREF_EVENT));
+}
 
 export interface DockConfig {
   enabled: boolean;
@@ -40,7 +53,15 @@ export function MessagingDock() {
   const { session } = useAuth();
   const cfg = useDockConfig();
   const dock = useRef<QpipDock | null>(null);
-  const hidden = HIDDEN.some((r) => r.test(pathname));
+  const [mine, setMine] = useState(false);
+  useEffect(() => {
+    const read = () => setMine(dockHidden());
+    read();
+    window.addEventListener(PREF_EVENT, read);
+    window.addEventListener("storage", read);
+    return () => { window.removeEventListener(PREF_EVENT, read); window.removeEventListener("storage", read); };
+  }, []);
+  const hidden = mine || HIDDEN.some((r) => r.test(pathname));
   const on = Boolean(session && cfg.data?.enabled && cfg.data.embed_base && cfg.data.spaces.length);
   const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}`).join(",");
 

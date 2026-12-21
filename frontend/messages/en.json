@@ -963,7 +963,7 @@
       "verify": "Real estate papers waiting for a check",
       "mediation": "Buyers and tenants who asked VENDII to mediate",
       "team": "Who's on the team, their roles and their countries",
-      "messaging": "Support, listing chats, agents and teams on Q-pip"
+      "messaging": "VENDII's support, listing chats, agents and teams on Q-pip"
     },
     "system": {
       "ok": "Everything is running",
@@ -1033,7 +1033,7 @@
       "team": "Staff members and roles, and the log of everything done in the dashboard.",
       "tech": "Reply assistants, AI prompts and usage, and the event queue."
     },
-    "messagingNav": "Messaging"
+    "messagingNav": "Communications center"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -1314,7 +1314,8 @@
       "jobsForYou": "Jobs for you",
       "applications": "My applications",
       "career": "Career profile",
-      "hiring": "Hiring"
+      "hiring": "Hiring",
+      "communications": "Communications center"
     },
     "kpi": {
       "active": "Live listings",
@@ -1473,7 +1474,8 @@
       "invoices": "Every invoice and credit note, and the details printed on them.",
       "assistant": "Answers clients for the company when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
-      "security": "Two-step sign-in and the ways you sign in, for your own login."
+      "security": "Two-step sign-in and the ways you sign in, for your own login.",
+      "communications": "Messages, the messages bar, your status, privacy and alerts, and who answers buyers."
     },
     "guide": {
       "title": "How your company space works",
@@ -1501,7 +1503,8 @@
       "plan": "Your plan and what it includes this month.",
       "invoices": "Every invoice and credit note, and the details printed on them.",
       "assistant": "Answers for you when you're away, only from what you write here.",
-      "messenger": "Status, read receipts, sounds and desktop alerts for chats."
+      "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
+      "communications": "Messages, the messages bar, your status, privacy and alerts."
     }
   },
   "assist": {
@@ -4166,7 +4169,7 @@
     "unreachable": "Messages can't be reached right now. Try again in a minute."
   },
   "messagingAdmin": {
-    "title": "Messaging",
+    "title": "Communications center",
     "intro": "VENDII's conversations run on Q-pip: support from our team, chats between buyers and sellers about a listing, and each business's own team chat. Set them up and watch them here.",
     "failed": "That didn't work. Try again.",
     "saved": "Saved",
@@ -4277,5 +4280,27 @@
   "inboxClosed": {
     "closed": "This listing has ended, so this chat is closed. You can still read it.",
     "closedSold": "This listing was sold, so this chat is closed. You can still read it."
+  },
+  "communications": {
+    "title": "Communications center",
+    "subtitle": "Where your conversations are, and how you show up in them.",
+    "subtitleBusiness": "Where {name}'s conversations are, and who answers them.",
+    "messages": "Messages",
+    "messagesHint": "Support from VENDII and chats about listings.",
+    "olderChats": "Older chats",
+    "olderChatsHint": "Chats from before the messages hub.",
+    "inbox": "Inbox",
+    "inboxHint": "Your chats with buyers and sellers.",
+    "teamChat": "Team chat",
+    "teamChatHint": "Your company's own chat and support inbox.",
+    "bar": "Messages bar",
+    "showBar": "Show the messages bar",
+    "showBarHint": "The bar at the bottom of each page, on this device. When it's hidden, the Help button comes back.",
+    "buyers": "Who answers buyers",
+    "buyersHint": "Each buyer who writes about one of your listings talks to one person from your team. Hand a chat to someone else here; the buyer keeps the same chat.",
+    "noBuyers": "No buyer has written on the messages hub yet.",
+    "answeredBy": "Answered by",
+    "closed": "listing ended",
+    "failed": "That didn't work. Try again."
   }
 }
