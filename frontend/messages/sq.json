@@ -4143,6 +4143,10 @@
         "active": "Aktive",
         "paused": "E pezulluar"
       }
+    },
+    "skin": {
+      "title": "Pamja e shiritit të mesazheve",
+      "text": "Pamja që shohin të gjithë derisa të zgjedhin një tjetër te Qendra e komunikimit. Neon ndjek temën e çelët ose të errët të faqes."
     }
   },
   "inboxClosed": {
@@ -4169,6 +4173,18 @@
     "noBuyers": "Asnjë blerës nuk ka shkruar ende në qendrën e mesazheve.",
     "answeredBy": "Përgjigjet",
     "closed": "njoftimi mbaroi",
-    "failed": "Nuk funksionoi. Provoni përsëri."
+    "failed": "Nuk funksionoi. Provoni përsëri.",
+    "barLook": "Pamja",
+    "barLookHint": "Zgjidh si duket shiriti i mesazheve për ty. Çdo pamje e mban tekstin të lexueshëm.",
+    "barLookHintBusiness": "Zgjidh si duket shiriti i mesazheve për këtë llogari biznesi. Çdo pamje e mban tekstin të lexueshëm."
+  },
+  "dockSkins": {
+    "title": "Pamja e shiritit të mesazheve",
+    "neon": "Neon",
+    "aurora": "Aurora",
+    "sunset": "Perëndim",
+    "ocean": "Oqean",
+    "glass": "Xham (i çelët)",
+    "siteDefault": "Pamja e VENDII ({name})"
   }
 }

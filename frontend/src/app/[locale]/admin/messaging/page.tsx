@@ -5,6 +5,7 @@ import { Flag, Headset, Link2, MessagesSquare, RefreshCw, UsersRound } from "luc
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { Badge, useToast } from "@/components/admin/ui";
+import { DockSkinPicker, type DockSkin } from "@/components/live/DockSkinPicker";
 import { Segmented } from "@/components/motion/Segmented";
 import { Switch } from "@/components/motion/Switch";
 import { Link } from "@/i18n/routing";
@@ -21,6 +22,7 @@ interface HubStatus {
   last_error: string | null;
   provider: "vendii" | "qpip";
   dock: boolean;
+  dock_skin: DockSkin;
   support_tenant_id: string | null;
   listing_chats: { open: number; closed: number } | null;
   workspaces: number;
@@ -92,8 +94,11 @@ export default function MessagingAdminPage() {
       setBusy(null);
     }
   }
-  const save = (body: { provider?: string; dock?: boolean }) =>
-    act("settings", () => api("/v1/admin/messaging/settings", { method: "PUT", body }), t("saved"));
+  const save = (body: { provider?: string; dock?: boolean; dock_skin?: DockSkin }) =>
+    act("settings", async () => {
+      await api("/v1/admin/messaging/settings", { method: "PUT", body });
+      if (body.dock_skin) await qc.invalidateQueries({ queryKey: ["messaging-dock"] }); // the bar on this page too
+    }, t("saved"));
 
   const s = status.data;
   const o = overview.data;
@@ -168,6 +173,14 @@ export default function MessagingAdminPage() {
               <Switch on={s.dock} label={t("dock.title")} onChange={(v) => canWrite && void save({ dock: v })} />
               {s.dock ? t("dock.on") : t("dock.off")}
             </label>
+          </div>
+          <div className="space-y-3 md:col-span-2">
+            <div>
+              <h2 className="font-bold">{t("skin.title")}</h2>
+              <p className="text-sm text-ink-soft">{t("skin.text")}</p>
+            </div>
+            <DockSkinPicker value={s.dock_skin ?? "neon"} disabled={!canWrite || busy !== null}
+                            onChange={(v) => v && v !== s.dock_skin && void save({ dock_skin: v })} />
           </div>
         </section>
       )}

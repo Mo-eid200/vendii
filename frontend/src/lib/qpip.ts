@@ -7,6 +7,7 @@ export interface QpipHandle {
   logout(): void;
   destroy(): void;
 }
+export type DockStatus = "auto" | "away" | "busy" | "invisible";
 export interface QpipWidget { open(): void; close(): void; setLanguage(lang: string): void; setTheme(theme: string): void }
 /** The floating messages bar (like LinkedIn's): VENDII's own space first, then each business team space. */
 export interface QpipDock {
@@ -14,6 +15,9 @@ export interface QpipDock {
   openSupport(team?: string): void;
   toggle(open?: boolean): void;
   setTheme(theme: string): void;
+  /** Older Q-pip servers have no skins or status sync yet; the dock simply keeps its look then. */
+  setSkin?(skin: string): void;
+  setStatus?(status: DockStatus): void;
   setLanguage(lang: string): void;
   logout(): void;
   destroy(): void;
@@ -23,8 +27,8 @@ interface QpipSDK {
   mount(target: Element, opts: Record<string, unknown>): QpipHandle;
   widget(opts: Record<string, unknown>): QpipWidget;
   dock?(opts: {
-    spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; lang?: string;
-    onUnread?: (n: number) => void; onNavigate?: (t: { url: string; context?: { type: string; ref: string } }) => void;
+    spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; skin?: string; lang?: string;
+    onUnread?: (n: number) => void; onStatus?: (status: DockStatus) => void; onNavigate?: (t: { url: string; context?: { type: string; ref: string } }) => void;
     onReady?: (e: unknown) => void;
   }): QpipDock;
 }

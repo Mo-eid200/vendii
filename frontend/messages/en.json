@@ -4277,6 +4277,10 @@
         "active": "Active",
         "paused": "Paused"
       }
+    },
+    "skin": {
+      "title": "Look of the messages bar",
+      "text": "The look everyone sees until they pick their own in their Communications center. Neon follows the site's light or dark theme."
     }
   },
   "inboxClosed": {
@@ -4303,6 +4307,18 @@
     "noBuyers": "No buyer has written on the messages hub yet.",
     "answeredBy": "Answered by",
     "closed": "listing ended",
-    "failed": "That didn't work. Try again."
+    "failed": "That didn't work. Try again.",
+    "barLook": "Look",
+    "barLookHint": "Pick how the messages bar looks for you. Every look keeps text easy to read.",
+    "barLookHintBusiness": "Pick how the messages bar looks for this business account. Every look keeps text easy to read."
+  },
+  "dockSkins": {
+    "title": "Look of the messages bar",
+    "neon": "Neon",
+    "aurora": "Aurora",
+    "sunset": "Sunset",
+    "ocean": "Ocean",
+    "glass": "Glass (light)",
+    "siteDefault": "VENDII's look ({name})"
   }
 }

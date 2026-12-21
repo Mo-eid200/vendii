@@ -5,6 +5,7 @@ import { Briefcase, History, MessagesSquare, PanelBottom } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { MessengerPrefs, Toggle } from "@/components/account/MessengerPrefs";
+import { DockSkinPicker, DOCK_SKINS, type DockSkin } from "@/components/live/DockSkinPicker";
 import { dockHidden, setDockHidden, useDockConfig } from "@/components/live/MessagingDock";
 import { Link } from "@/i18n/routing";
 import { isManager } from "@/lib/agency";
@@ -24,6 +25,18 @@ export default function CommunicationsCenter() {
   const hub = dock.data?.spaces.some((s) => s.kind === "hub");
   const business = ws.mode === "business" ? ws.business : null;
   const [hidden, setHidden] = useState(dockHidden);
+  const qc = useQueryClient();
+  const [skinBusy, setSkinBusy] = useState(false);
+  const asSkin = (v: string | null | undefined): DockSkin | null => (DOCK_SKINS as readonly string[]).includes(v ?? "") ? (v as DockSkin) : null;
+  async function pickSkin(v: DockSkin | null) {
+    setSkinBusy(true);
+    try {
+      await api("/v1/me/presence", { method: "PUT", body: { dock_skin: v ?? "" } });
+      await qc.invalidateQueries({ queryKey: ["messaging-dock"] });
+    } finally {
+      setSkinBusy(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -43,6 +56,14 @@ export default function CommunicationsCenter() {
           <h2 className="px-5 pb-2 pt-4 font-bold">{t("bar")}</h2>
           <Toggle icon={<PanelBottom size={18} />} title={t("showBar")} hint={t("showBarHint")} on={!hidden}
                   onChange={(v) => { setDockHidden(!v); setHidden(!v); }} />
+          <div className="space-y-3 px-5 py-4">
+            <div>
+              <p className="font-semibold">{t("barLook")}</p>
+              <p className="text-sm text-ink-soft">{business ? t("barLookHintBusiness") : t("barLookHint")}</p>
+            </div>
+            <DockSkinPicker value={asSkin(dock.data.my_skin)} siteDefault={asSkin(dock.data.site_skin) ?? "neon"}
+                            disabled={skinBusy} onChange={(v) => void pickSkin(v)} />
+          </div>
         </section>
       )}
 

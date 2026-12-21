@@ -3080,6 +3080,10 @@
         "active": "Attivo",
         "paused": "In pausa"
       }
+    },
+    "skin": {
+      "title": "Aspetto della barra dei messaggi",
+      "text": "L'aspetto che tutti vedono finché non ne scelgono uno nel proprio Centro comunicazioni. Neon segue il tema chiaro o scuro del sito."
     }
   },
   "inboxClosed": {
@@ -3106,6 +3110,18 @@
     "noBuyers": "Nessun acquirente ha ancora scritto nel centro messaggi.",
     "answeredBy": "Risponde",
     "closed": "annuncio terminato",
-    "failed": "Non ha funzionato. Riprova."
+    "failed": "Non ha funzionato. Riprova.",
+    "barLook": "Aspetto",
+    "barLookHint": "Scegli come vedi la barra dei messaggi. Ogni aspetto mantiene il testo ben leggibile.",
+    "barLookHintBusiness": "Scegli come appare la barra dei messaggi per questo account aziendale. Ogni aspetto mantiene il testo ben leggibile."
+  },
+  "dockSkins": {
+    "title": "Aspetto della barra dei messaggi",
+    "neon": "Neon",
+    "aurora": "Aurora",
+    "sunset": "Tramonto",
+    "ocean": "Oceano",
+    "glass": "Vetro (chiaro)",
+    "siteDefault": "Aspetto di VENDII ({name})"
   }
 }

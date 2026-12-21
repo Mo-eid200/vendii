@@ -35,6 +35,8 @@ export interface MyPresence extends Presence {
   read_receipts: boolean;
   sound: boolean;
   desktop_alerts: boolean;
+  /** This account's look for the messages bar; null follows the site's. */
+  dock_skin: string | null;
 }
 
 class Store<V> {
