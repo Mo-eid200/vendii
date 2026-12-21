@@ -13,6 +13,25 @@ from typing import Any
 RTL = {"ar"}
 
 COPY: dict[str, dict[str, dict[str, str]]] = {
+    "team_invite": {
+        # Sent to a colleague's work address; accepting it proves the address and puts them on the business's team.
+        "en": {"subject": "{inviter} invited you to {company}'s team on VENDII", "title": "Join {company} on VENDII",
+               "body": "{inviter} added you as {role} with your work address {email}. Sign in to your own VENDII account "
+                       "(or create one) and accept to join the team. The link works for 7 days.",
+               "cta": "Accept the invitation", "foot": "If you don't work at {company}, ignore this email."},
+        "sq": {"subject": "{inviter} ju ftoi në ekipin e {company} në VENDII", "title": "Bashkohuni me {company} në VENDII",
+               "body": "{inviter} ju shtoi si {role} me adresën tuaj të punës {email}. Hyni në llogarinë tuaj VENDII "
+                       "(ose krijoni një) dhe pranoni për t'u bashkuar me ekipin. Lidhja vlen 7 ditë.",
+               "cta": "Prano ftesën", "foot": "Nëse nuk punoni në {company}, injorojeni këtë email."},
+        "it": {"subject": "{inviter} ti ha invitato nel team di {company} su VENDII", "title": "Unisciti a {company} su VENDII",
+               "body": "{inviter} ti ha aggiunto come {role} con il tuo indirizzo di lavoro {email}. Accedi al tuo account "
+                       "VENDII (o creane uno) e accetta per entrare nel team. Il link vale 7 giorni.",
+               "cta": "Accetta l'invito", "foot": "Se non lavori in {company}, ignora questa email."},
+        "ar": {"subject": "دعاك {inviter} للانضمام إلى فريق {company} على VENDII", "title": "انضم إلى {company} على VENDII",
+               "body": "أضافك {inviter} بصفة {role} على بريد العمل {email}. سجّل الدخول إلى حسابك في VENDII "
+                       "(أو أنشئ حسابًا) واقبل الدعوة للانضمام إلى الفريق. الرابط صالح 7 أيام.",
+               "cta": "قبول الدعوة", "foot": "إن لم تكن تعمل في {company}، تجاهل هذه الرسالة."},
+    },
     "otp": {
         "en": {"subject": "Your VENDII code: {code}", "title": "Your sign-in code",
                "body": "Enter this code to continue. It expires in 5 minutes.", "foot": "If you did not ask for it, ignore this email."},

@@ -346,9 +346,35 @@ async def business_members(ctx: UserCtx) -> dict[str, object]:
     return {"items": await business.members(ctx)}
 
 
-@router.post("/v1/business/members", status_code=201, dependencies=[limit("biz_member", per_ip=60, window_s=3600)])
-async def business_add_member(body: business.MemberIn, ctx: UserCtx) -> dict[str, object]:
-    return {"items": await business.add_member(ctx, body)}
+# Colleagues join by an invitation to their work address, which they accept from their own VENDII account.
+@router.get("/v1/business/invites")
+async def business_invites(ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.invites(ctx)}
+
+
+@router.post("/v1/business/invites", status_code=201, dependencies=[limit("biz_invite", per_ip=60, window_s=3600)])
+async def business_invite(body: business.InviteIn, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return {"items": await business.invite_member(settings, ctx, body)}
+
+
+@router.post("/v1/business/invites/{invite_id}/resend", dependencies=[limit("biz_invite", per_ip=60, window_s=3600)])
+async def business_invite_resend(invite_id: uuid.UUID, ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    return {"items": await business.resend_invite(settings, ctx, invite_id)}
+
+
+@router.delete("/v1/business/invites/{invite_id}")
+async def business_invite_revoke(invite_id: uuid.UUID, ctx: UserCtx) -> dict[str, object]:
+    return {"items": await business.revoke_invite(ctx, invite_id)}
+
+
+@router.post("/v1/team-invites/preview", dependencies=[limit("team_invite_look", per_ip=60, window_s=600)])
+async def team_invite_preview(body: business.InviteTokenIn, ctx: Ctx) -> dict[str, object]:
+    return await business.invite_preview(body.token)
+
+
+@router.post("/v1/team-invites/accept", dependencies=[limit("team_invite_accept", per_ip=30, window_s=600)])
+async def team_invite_accept(body: business.InviteTokenIn, ctx: UserCtx) -> dict[str, object]:
+    return await business.accept_invite(ctx, body)
 
 
 @router.patch("/v1/business/members/{user_id}")

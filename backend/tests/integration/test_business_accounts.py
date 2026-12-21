@@ -16,7 +16,7 @@ pgsession.install_stubs()
 
 from vendii.config import Settings  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Forbidden, NotFound, ValidationFailed  # noqa: E402
+from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed  # noqa: E402
 from vendii.modules.identity import business  # noqa: E402
 
 OWNER, COLLEAGUE = (uuid.UUID(f"00000000-0000-7000-8000-0000000c000{i}") for i in (1, 2))
@@ -47,6 +47,11 @@ def s(monkeypatch):
 
     monkeypatch.setattr(business, "rate_limit", nothing)
     monkeypatch.setattr(business.channels, "send_otp", capture)
+
+    async def capture_mail(settings, **kw):
+        sent.append({"mail": True, **kw})
+
+    monkeypatch.setattr(business.channels, "send_email", capture_mail)
     sess = pgsession.Session()
     sess.sent = sent  # type: ignore[attr-defined]
     pgsession.patch_db(sess)
@@ -106,20 +111,102 @@ def test_code_verifies_the_domain_and_wrong_codes_count(s) -> None:
                  "AND signal_key = 'business_domain_verified'") == "1"
 
 
-def test_team_add_change_remove_and_leave(s) -> None:
+def _verify_domain(s, biz: RequestContext) -> None:
+    out = run(business.request_email_code(SETTINGS, biz, business.EmailRequestIn(email="info@acme-homes.al")))
+    run(business.confirm_email_code(SETTINGS, biz, business.EmailConfirmIn(challenge_id=out["challenge_id"],
+                                                                         code=s.sent[-1]["code"])))
+
+
+def _join(s, biz: RequestContext, user: uuid.UUID, acc: uuid.UUID, work_email: str, role: str = "agent") -> dict:
+    run(business.invite_member(SETTINGS, biz, business.InviteIn(email=work_email, role=role)))
+    token = s.sent[-1]["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+    return run(business.accept_invite(ctx(user, acc), business.InviteTokenIn(token=token)))
+
+
+def test_colleagues_join_by_an_invitation_to_their_work_address(s) -> None:
     biz = _open(s)
-    team = run(business.add_member(biz, business.MemberIn(email="colleague@biz.test", role="agent")))
-    assert {m["role"] for m in team} == {"owner", "agent"}
+    _verify_domain(s, biz)
+    for bad, code in (("besa@gmail.com", "free_mail_domain"), ("besa@other.al", "domain_mismatch")):
+        with pytest.raises(ValidationFailed) as e:
+            run(business.invite_member(SETTINGS, biz, business.InviteIn(email=bad)))
+        assert e.value.code == code
+    pending = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="Besa@Acme-Homes.al", role="agent",
+                                                                          title="Sales")))
+    assert [(i["work_email"], i["role"], i["title"]) for i in pending] == [("besa@acme-homes.al", "agent", "Sales")]
+    mail = s.sent[-1]
+    assert mail["to"] == "besa@acme-homes.al" and "Acme Homes" in mail["subject"]
+    token = mail["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+    assert len(run(business.members(biz))) == 1, "nobody joins until they accept"
+
+    look = run(business.invite_preview(token))
+    assert (look["company"], look["role"], look["work_email"], look["state"]) == ("Acme Homes", "agent", "besa@acme-homes.al", "open")
+
+    # Asking again sends a fresh link: the old one stops working, and there is still one invitation.
+    again = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="besa@acme-homes.al", role="manager")))
+    assert len(again) == 1 and again[0]["role"] == "manager" and again[0]["sent_count"] == 2
+    with pytest.raises(NotFound):
+        run(business.accept_invite(ctx(COLLEAGUE, C_ACC), business.InviteTokenIn(token=token)))
+    fresh = s.sent[-1]["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+
+    out = run(business.accept_invite(ctx(COLLEAGUE, C_ACC), business.InviteTokenIn(token=fresh)))
+    assert out["company"] == "Acme Homes" and out["role"] == "manager"
+    team = {m["user_id"]: m for m in run(business.members(biz))}
+    assert team[COLLEAGUE]["work_email"] == "besa@acme-homes.al" and team[COLLEAGUE]["work_email_verified_at"]
+    assert run(business.invites(biz)) == [], "accepted invitations leave the list"
+    assert run(business.accept_invite(ctx(COLLEAGUE, C_ACC), business.InviteTokenIn(token=fresh)))["role"] == "manager", \
+        "opening the link twice is harmless"
+    with pytest.raises(ValidationFailed) as e:  # but nobody else can use it
+        run(business.accept_invite(ctx(OWNER, O_ACC), business.InviteTokenIn(token=fresh)))
+    assert e.value.code == "invite_accepted"
+    with pytest.raises(Conflict):
+        run(business.invite_member(SETTINGS, biz, business.InviteIn(email="besa@acme-homes.al")))
+
+
+def test_an_invitation_can_be_withdrawn_and_expires(s) -> None:
+    biz = _open(s)
+    _verify_domain(s, biz)
+    [inv] = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="arben@acme-homes.al")))
+    token = s.sent[-1]["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+    assert run(business.revoke_invite(biz, inv["id"])) == []
+    with pytest.raises(ValidationFailed) as e:
+        run(business.accept_invite(ctx(COLLEAGUE, C_ACC), business.InviteTokenIn(token=token)))
+    assert e.value.code == "invite_revoked"
+    [inv] = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="arben@acme-homes.al")))
+    token = s.sent[-1]["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+    s.run(f"UPDATE identity.organization_invites SET expires_at = now() - interval '1 minute' WHERE id = '{inv['id']}'")
+    assert run(business.invite_preview(token))["state"] == "expired"
+    with pytest.raises(ValidationFailed) as e:
+        run(business.accept_invite(ctx(COLLEAGUE, C_ACC), business.InviteTokenIn(token=token)))
+    assert e.value.code == "invite_expired"
+    run(business.resend_invite(SETTINGS, biz, inv["id"]))
+    token = s.sent[-1]["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
+    assert run(business.invite_preview(token))["state"] == "open"
+
+
+def test_inviting_needs_the_company_domain_and_a_manager(s) -> None:
+    out = run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(
+        kind="business", legal_name="No Site Shpk", trade_name="No Site", logo_media_id=LOGO)))
+    nosite = ctx(OWNER, uuid.UUID(str(out["account_id"])))
+    with pytest.raises(ValidationFailed) as e:
+        run(business.invite_member(SETTINGS, nosite, business.InviteIn(email="a@nosite.al")))
+    assert e.value.code == "company_domain_needed"
+    biz = _open(s)
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al", role="agent")
     colleague = replace(biz, actor=replace(biz.actor, user_id=COLLEAGUE))
-    with pytest.raises(Forbidden):  # an agent cannot manage the team
-        run(business.add_member(colleague, business.MemberIn(email="owner@biz.test")))
+    with pytest.raises(Forbidden):  # an agent cannot invite
+        run(business.invite_member(SETTINGS, colleague, business.InviteIn(email="x@acme-homes.al")))
+
+
+def test_team_change_remove_and_leave(s) -> None:
+    biz = _open(s)
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al")
+    assert {m["role"] for m in run(business.members(biz))} == {"owner", "agent"}
+    colleague = replace(biz, actor=replace(biz.actor, user_id=COLLEAGUE))
     run(business.change_member(biz, COLLEAGUE, business.MemberPatch(role="manager")))
     with pytest.raises(Forbidden):  # nobody removes the owner
         run(business.remove_member(biz, OWNER))
     assert run(business.remove_member(colleague, COLLEAGUE)) == []   # leaving on their own
     assert len(run(business.members(biz))) == 1
-    with pytest.raises(NotFound):
-        run(business.add_member(biz, business.MemberIn(email="nobody@biz.test")))
 
 
 def test_a_business_needs_its_logo(s) -> None:
@@ -173,7 +260,7 @@ def test_a_live_channel_for_a_business_ends_when_the_member_leaves_the_team(s) -
     biz = _open(s)
     acc = biz.actor.account_id
     assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) == "cannot act for that account"
-    run(business.add_member(biz, business.MemberIn(email="colleague@biz.test", role="agent")))
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al")
     assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) is None
     assert run(_socket_refusal(COLLEAGUE, C_ACC, C_ACC)) is None
     run(business.remove_member(biz, COLLEAGUE))

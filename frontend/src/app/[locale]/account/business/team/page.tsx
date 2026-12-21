@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Loader2, LogOut, Trash2, UserPlus, UsersRound } from "lucide-react";
+import { BadgeCheck, Eye, EyeOff, LogOut, Trash2, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { TeamInvites } from "@/components/business/TeamInvites";
 import { Link, useRouter } from "@/i18n/routing";
 import { isManager, isSeller } from "@/lib/agency";
 import { api, ApiError } from "@/lib/api";
@@ -16,9 +17,10 @@ type Role = "owner" | (typeof ROLES)[number];
 interface Member {
   user_id: string; role: Role; display_name: string | null; handle: string | null; email: string | null;
   avatar: string | null; joined_at: string; me: boolean; title: string | null; show_on_profile: boolean;
+  work_email: string | null; work_email_verified_at: string | null;
 }
 
-/** Colleagues who can act for the business: list, add by e-mail, change role, remove; leave yourself. */
+/** Colleagues who can act for the business: list, invite by work e-mail, change role, remove; leave yourself. */
 export default function TeamPage() {
   const t = useTranslations("business");
   const ws = useWorkspace();
@@ -26,8 +28,6 @@ export default function TeamPage() {
   const qc = useQueryClient();
   const key = ["business-members", ws.business?.account_id];
   const q = useQuery({ queryKey: key, queryFn: () => api<{ items: Member[] }>("/v1/business/members"), enabled: ws.mode === "business" });
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<(typeof ROLES)[number]>("agent");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,17 +77,12 @@ export default function TeamPage() {
       return true;
     } catch (err) {
       const c = err instanceof ApiError ? err.problem.code : "";
-      setError(c === "user_not_found" ? t("team.noUser") : c === "already_member" ? t("team.already")
+      setError(c === "already_member" ? t("team.already")
         : err instanceof ApiError ? err.problem.title : t("errors.network"));
       return false;
     } finally {
       setBusy(false);
     }
-  }
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    if (await call(() => api("/v1/business/members", { method: "POST", body: { email, role } }))) setEmail("");
   }
 
   async function leave(userId: string) {
@@ -108,23 +103,7 @@ export default function TeamPage() {
         </div>
       </header>
 
-      {manage && (
-        <form onSubmit={add} className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-end">
-          <label className="block flex-1">
-            <span className="label">{t("team.email")}</span>
-            <input className="field" type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@company.al" />
-          </label>
-          <label className="block sm:w-44">
-            <span className="label">{t("team.role")}</span>
-            <select className="field" value={role} onChange={(e) => setRole(e.target.value as (typeof ROLES)[number])}>
-              {ROLES.map((r) => <option key={r} value={r}>{t(`roles.${r}`)}</option>)}
-            </select>
-          </label>
-          <button type="submit" className="btn-primary" disabled={busy || !email.includes("@")}>
-            {busy ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />} {t("team.add")}
-          </button>
-        </form>
-      )}
+      {manage && ws.business && <TeamInvites accountId={ws.business.account_id} />}
       {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}
 
       {me && isSeller(me.role) && (
@@ -171,7 +150,12 @@ export default function TeamPage() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{m.display_name ?? m.email} {m.me && <span className="text-sm font-normal text-ink-faint">({t("team.you")})</span>}</p>
-              {m.email && <p className="truncate text-sm text-ink-soft" dir="ltr">{m.email}</p>}
+              {m.work_email ? (
+                <p className="flex items-center gap-1 truncate text-sm text-ink-soft">
+                  <span dir="ltr" className="truncate">{m.work_email}</span>
+                  {m.work_email_verified_at && <BadgeCheck size={15} className="shrink-0 text-trust" aria-label={t("team.workVerified")} />}
+                </p>
+              ) : m.email && <p className="truncate text-sm text-ink-soft" dir="ltr">{m.email}</p>}
               {m.show_on_profile && (
                 <p className="text-xs font-semibold text-trust">{m.title ? `${m.title} · ` : ""}{t("team.onPage")}</p>
               )}

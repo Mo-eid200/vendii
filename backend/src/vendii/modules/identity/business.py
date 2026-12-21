@@ -9,7 +9,9 @@ person belongs to.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import secrets
 import uuid
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -101,13 +103,18 @@ class PhoneConfirmIn(BaseModel):
     code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 
-class MemberIn(BaseModel):
-    email: str = Field(min_length=5, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    role: Role = "agent"
-
-
 class MemberPatch(BaseModel):
     role: Role
+
+
+class InviteIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    role: Role = "agent"
+    title: str | None = Field(default=None, max_length=80)
+
+
+class InviteTokenIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
 
 
 # --- helpers ------------------------------------------------------------------------------------------------
@@ -481,6 +488,7 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
         rows = await db.fetch_all(
             conn,
             "SELECT m.user_id, m.role, m.title, m.joined_at, m.show_on_profile, u.email::text AS email, pa.display_name, pa.handle, "
+            "m.work_email::text AS work_email, m.work_email_verified_at, "
             "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = pa.avatar_media_id AND v.variant = 'square_96') AS avatar "
             "FROM identity.organization_members m JOIN identity.users u ON u.id = m.user_id "
             "LEFT JOIN identity.accounts pa ON pa.user_id = u.id AND pa.kind = 'individual' "
@@ -489,37 +497,208 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
             {"o": row["id"]},
         )
     can_see_email = row["my_role"] in MANAGE_ROLES
+    # Colleagues see each other's work address (it is the company's); a personal login address only managers see.
     return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id}
             for r in rows]
 
 
-async def add_member(ctx: RequestContext, body: MemberIn) -> list[dict[str, Any]]:
-    email = body.email.strip().lower()
-    # The answer says whether an e-mail has an account, so cap how many addresses one manager can try.
-    await rate_limit(f"biz_member:user:{ctx.actor.user_id}", limit=20, window_s=24 * 3600)
-    async with db.transaction(ctx) as conn:
+# --- adding colleagues: an invitation to their work address, which they accept from their own account -----------
+
+INVITE_TTL = timedelta(days=7)
+INVITE_MAX_SENDS = 5
+
+
+def _token_hash(token: str) -> bytes:
+    return hashlib.sha256(token.encode()).digest()
+
+
+def _company_domain(row: dict[str, Any]) -> str | None:
+    """The company's own mail domain: the one it proved, else its website's."""
+    if row.get("domain_verified_at") and row.get("email_domain"):
+        return str(row["email_domain"])
+    return website_domain(row.get("website"))
+
+
+def check_work_email(email: str, row: dict[str, Any]) -> str:
+    """A colleague's work address must be on the company's own domain, never a free mailbox."""
+    domain = email_domain(email)
+    company = _company_domain(row)
+    if company is None:
+        raise ValidationFailed("confirm the company e-mail or add the company website first, so colleagues can be "
+                               "added by their work address", code="company_domain_needed")
+    if domain in FREE_MAIL_DOMAINS:
+        raise ValidationFailed("use the colleague's work address on the company domain, not a free mailbox",
+                               code="free_mail_domain", details={"fields": [{"field": "email", "code": "free_mail_domain"}]})
+    if not domain_matches(domain, company):
+        raise ValidationFailed(f"the work address must be on {company}", code="domain_mismatch",
+                               details={"fields": [{"field": "email", "code": "domain_mismatch"}], "company_domain": company})
+    return domain
+
+
+async def invites(ctx: RequestContext) -> list[dict[str, Any]]:
+    """Open invitations (waiting, or expired and ready to resend). Owners and admins only."""
+    async with db.read_only() as conn:
         row = await _org_of(conn, ctx, manage=True)
-        user_id = await db.fetch_val(conn, "SELECT id FROM identity.users WHERE email = :e AND deleted_at IS NULL",
-                                     {"e": email})
-        if user_id is None:
-            raise NotFound("no VENDII account uses this e-mail yet — ask your colleague to sign up first",
-                           code="user_not_found")
-        existing = await db.fetch_one(conn, "SELECT removed_at FROM identity.organization_members WHERE organization_id = :o "
-                                            "AND user_id = :u", {"o": row["id"], "u": user_id})
-        if existing and existing["removed_at"] is None:
-            raise Conflict("this person is already in the team", code="already_member")
+        rows = await db.fetch_all(
+            conn,
+            "SELECT i.id, i.work_email::text AS work_email, i.role, i.title, i.sent_count, i.last_sent_at, i.expires_at, "
+            "i.created_at, coalesce(pa.display_name, '') AS invited_by_name, (i.expires_at <= now()) AS expired "
+            "FROM identity.organization_invites i "
+            "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual' "
+            "WHERE i.organization_id = :o AND i.accepted_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC",
+            {"o": row["id"]})
+    return [dict(r) for r in rows]
+
+
+async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, Any], *, email: str, role: str,
+                       token: str) -> None:
+    from vendii.modules.notify.templates import render
+
+    locale = ctx.actor.locale or "en"
+    async with db.read_only() as conn:
+        inviter = await db.fetch_val(conn, "SELECT display_name FROM identity.accounts WHERE user_id = :u "
+                                           "AND kind = 'individual'", {"u": ctx.actor.user_id})
+    url = f"{settings.public_web_url.rstrip('/')}/{locale}/join/team?t={token}"
+    mail = render("team_invite", locale, {"inviter": inviter or row["display_name"], "company": row["display_name"],
+                                          "role": ROLE_WORDS.get(locale, ROLE_WORDS["en"])[role], "email": email},
+                  cta_url=url)
+    await channels.send_email(settings, to=email, subject=mail.subject, html=mail.html, text=mail.text,
+                              tags={"kind": "team_invite"})
+
+
+ROLE_WORDS = {
+    "en": {"admin": "an admin", "manager": "a manager", "agent": "a sales agent", "member": "a team member"},
+    "sq": {"admin": "administrator", "manager": "menaxher", "agent": "agjent shitjesh", "member": "anëtar i ekipit"},
+    "it": {"admin": "amministratore", "manager": "responsabile", "agent": "agente di vendita", "member": "membro del team"},
+    "ar": {"admin": "مسؤول", "manager": "مدير", "agent": "مندوب مبيعات", "member": "عضو في الفريق"},
+}
+
+
+async def invite_member(settings: Settings, ctx: RequestContext, body: InviteIn) -> list[dict[str, Any]]:
+    """Invite a colleague by their work address. Asking again for the same address sends a fresh link."""
+    email = body.email.strip().lower()
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx, manage=True)
+    check_work_email(email, row)
+    await rate_limit(f"biz_invite:org:{row['id']}", limit=40, window_s=24 * 3600)
+    token = secrets.token_urlsafe(32)
+    async with db.transaction(ctx) as conn:
+        if await db.fetch_val(conn, "SELECT 1 FROM identity.organization_members WHERE organization_id = :o "
+                                    "AND work_email = :e AND removed_at IS NULL", {"o": row["id"], "e": email}):
+            raise Conflict("this colleague is already on the team", code="already_member")
         await db.execute(
             conn,
-            "INSERT INTO identity.organization_members (organization_id, user_id, role, invited_by) VALUES (:o, :u, :r, :by) "
-            "ON CONFLICT (organization_id, user_id) DO UPDATE SET role = EXCLUDED.role, removed_at = NULL, "
-            "joined_at = now(), invited_by = EXCLUDED.invited_by",
-            {"o": row["id"], "u": user_id, "r": body.role, "by": ctx.actor.user_id},
-        )
-        await audit(conn, ctx, action="organization.member_add", target_type="organization", target_id=row["id"],
-                    after={"user_id": str(user_id), "role": body.role})
-        await emit(conn, ctx, event_type="identity.member_added", aggregate_type="account", aggregate_id=row["account_id"],
-                   payload={"user_id": str(user_id), "role": body.role, "business": row["display_name"]})
-    return await members(ctx)
+            "INSERT INTO identity.organization_invites (organization_id, work_email, role, title, token_hash, invited_by, "
+            "expires_at) VALUES (:o, :e, :r, :t, :h, :by, :x) "
+            "ON CONFLICT (organization_id, work_email) WHERE accepted_at IS NULL AND revoked_at IS NULL "
+            "DO UPDATE SET role = EXCLUDED.role, title = EXCLUDED.title, token_hash = EXCLUDED.token_hash, "
+            "invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at, last_sent_at = now(), "
+            "sent_count = identity.organization_invites.sent_count + 1",
+            {"o": row["id"], "e": email, "r": body.role, "t": (body.title or "").strip() or None, "h": _token_hash(token),
+             "by": ctx.actor.user_id, "x": datetime.now(UTC) + INVITE_TTL})
+        sent = await db.fetch_val(conn, "SELECT sent_count FROM identity.organization_invites WHERE organization_id = :o "
+                                        "AND work_email = :e AND accepted_at IS NULL AND revoked_at IS NULL",
+                                  {"o": row["id"], "e": email})
+        if sent and sent > INVITE_MAX_SENDS:
+            raise RateLimited("this address has had enough invitations; ask your colleague to check their inbox",
+                              code="invite_limit")
+        await audit(conn, ctx, action="organization.member_invite", target_type="organization", target_id=row["id"],
+                    after={"work_email": email, "role": body.role})
+    await _mail_invite(settings, ctx, row, email=email, role=body.role, token=token)
+    return await invites(ctx)
+
+
+async def resend_invite(settings: Settings, ctx: RequestContext, invite_id: uuid.UUID) -> list[dict[str, Any]]:
+    async with db.read_only() as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        inv = await db.fetch_one(conn, "SELECT work_email::text AS work_email, role, title FROM identity.organization_invites "
+                                       "WHERE id = :i AND organization_id = :o AND accepted_at IS NULL AND revoked_at IS NULL",
+                                 {"i": invite_id, "o": row["id"]})
+    if inv is None:
+        raise NotFound("invitation not found")
+    return await invite_member(settings, ctx, InviteIn(email=inv["work_email"], role=inv["role"], title=inv["title"]))
+
+
+async def revoke_invite(ctx: RequestContext, invite_id: uuid.UUID) -> list[dict[str, Any]]:
+    async with db.transaction(ctx) as conn:
+        row = await _org_of(conn, ctx, manage=True)
+        done = await db.fetch_val(conn, "UPDATE identity.organization_invites SET revoked_at = now() WHERE id = :i "
+                                        "AND organization_id = :o AND accepted_at IS NULL AND revoked_at IS NULL RETURNING id",
+                                  {"i": invite_id, "o": row["id"]})
+        if done is None:
+            raise NotFound("invitation not found")
+        await audit(conn, ctx, action="organization.member_invite_revoked", target_type="organization",
+                    target_id=row["id"], after={"invite_id": str(invite_id)})
+    return await invites(ctx)
+
+
+async def _invite_by_token(conn: AsyncConnection, token: str, *, lock: bool = False) -> dict[str, Any] | None:
+    row = await db.fetch_one(
+        conn,
+        "SELECT i.*, i.work_email::text AS work_email, a.id AS account_id, a.display_name AS company, a.handle, "
+        "(SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id AND v.variant = 'square_96') AS logo_key "
+        "FROM identity.organization_invites i JOIN identity.accounts a ON a.organization_id = i.organization_id "
+        "AND a.kind = 'organization' WHERE i.token_hash = :h" + (" FOR UPDATE OF i" if lock else ""),
+        {"h": _token_hash(token)})
+    return dict(row) if row else None
+
+
+def _invite_state(inv: dict[str, Any]) -> str:
+    if inv["accepted_at"] is not None:
+        return "accepted"
+    if inv["revoked_at"] is not None:
+        return "revoked"
+    return "expired" if inv["expires_at"] <= datetime.now(UTC) else "open"
+
+
+async def invite_preview(token: str) -> dict[str, Any]:
+    """What the join page shows before the colleague accepts: which business, which role, which address."""
+    async with db.read_only() as conn:
+        inv = await _invite_by_token(conn, token)
+    if inv is None:
+        raise NotFound("this invitation link is not valid", code="invite_not_found")
+    return {"company": inv["company"], "account_id": inv["account_id"], "handle": inv["handle"], "logo": inv["logo_key"],
+            "role": inv["role"], "title": inv["title"], "work_email": inv["work_email"], "state": _invite_state(inv),
+            "expires_at": inv["expires_at"]}
+
+
+async def accept_invite(ctx: RequestContext, body: InviteTokenIn) -> dict[str, Any]:
+    """The colleague, signed in to their own account, accepts: the link proved the work address is theirs."""
+    uid = ctx.actor.require_user()
+    async with db.transaction(ctx) as conn:
+        inv = await _invite_by_token(conn, body.token, lock=True)
+        if inv is None:
+            raise NotFound("this invitation link is not valid", code="invite_not_found")
+        state = _invite_state(inv)
+        if state == "accepted" and inv["accepted_by"] == uid:
+            return {"account_id": inv["account_id"], "company": inv["company"], "role": inv["role"]}
+        if state != "open":
+            raise ValidationFailed({"accepted": "this invitation was already used", "revoked": "this invitation was withdrawn",
+                                    "expired": "this invitation has expired; ask for a new one"}[state],
+                                   code=f"invite_{state}")
+        member = await db.fetch_one(conn, "SELECT removed_at FROM identity.organization_members WHERE organization_id = :o "
+                                          "AND user_id = :u", {"o": inv["organization_id"], "u": uid})
+        if member and member["removed_at"] is None:
+            raise Conflict("you are already on this team", code="already_member")
+        if await db.fetch_val(conn, "SELECT 1 FROM identity.organization_members WHERE organization_id = :o "
+                                    "AND work_email = :e AND removed_at IS NULL", {"o": inv["organization_id"], "e": inv["work_email"]}):
+            raise Conflict("someone on the team already uses this work address", code="work_email_taken")
+        await db.execute(
+            conn,
+            "INSERT INTO identity.organization_members (organization_id, user_id, role, title, invited_by, work_email, "
+            "work_email_verified_at) VALUES (:o, :u, :r, :t, :by, :e, now()) "
+            "ON CONFLICT (organization_id, user_id) DO UPDATE SET role = EXCLUDED.role, title = EXCLUDED.title, "
+            "removed_at = NULL, joined_at = now(), invited_by = EXCLUDED.invited_by, work_email = EXCLUDED.work_email, "
+            "work_email_verified_at = now()",
+            {"o": inv["organization_id"], "u": uid, "r": inv["role"], "t": inv["title"], "by": inv["invited_by"],
+             "e": inv["work_email"]})
+        await db.execute(conn, "UPDATE identity.organization_invites SET accepted_at = now(), accepted_by = :u WHERE id = :i",
+                         {"u": uid, "i": inv["id"]})
+        await audit(conn, ctx, action="organization.member_add", target_type="organization", target_id=inv["organization_id"],
+                    after={"user_id": str(uid), "role": inv["role"], "work_email": inv["work_email"], "via": "invite"})
+        await emit(conn, ctx, event_type="identity.member_added", aggregate_type="account", aggregate_id=inv["account_id"],
+                   payload={"user_id": str(uid), "role": inv["role"], "business": inv["company"]})
+    return {"account_id": inv["account_id"], "company": inv["company"], "role": inv["role"]}
 
 
 async def change_member(ctx: RequestContext, user_id: uuid.UUID, patch: MemberPatch) -> list[dict[str, Any]]:

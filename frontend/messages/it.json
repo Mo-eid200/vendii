@@ -1162,7 +1162,26 @@
       "hideMe": "Toglimi",
       "showMe": "Mostrami nella pagina",
       "onPage": "Nella pagina dell'azienda",
-      "hideFromPage": "Togli dalla pagina"
+      "hideFromPage": "Togli dalla pagina",
+      "inviteTitle": "Invita un collega",
+      "inviteIntro": "Usa il suo indirizzo di lavoro. Riceve un link, accede al proprio account VENDII e accetta, e solo allora entra nel team.",
+      "workEmail": "Email di lavoro",
+      "titleOptional": "Ruolo in azienda (facoltativo)",
+      "invite": "Invia invito",
+      "sentTo": "Invito inviato a {email}.",
+      "pending": "In attesa di accettazione",
+      "sentTimes": "Inviato {count, plural, one {una volta} other {# volte}}",
+      "expiresOn": "il link vale fino al {date}",
+      "expired": "Link scaduto",
+      "resend": "Invia di nuovo",
+      "withdraw": "Ritira",
+      "withdrawConfirm": "Ritirare l'invito a {email}?",
+      "errFree": "Usa l'indirizzo di lavoro sul dominio dell'azienda, non una casella gratuita.",
+      "errDomain": "L'indirizzo di lavoro deve essere su {domain}.",
+      "errNeedDomain": "Conferma prima l'email aziendale (o aggiungi il sito), così i colleghi si aggiungono con l'indirizzo di lavoro.",
+      "verifyCompany": "Conferma l'email aziendale",
+      "errLimit": "Questo indirizzo ha ricevuto abbastanza inviti. Chiedi al collega di controllare la posta e lo spam.",
+      "workVerified": "Email di lavoro confermata"
     },
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
@@ -3115,7 +3134,10 @@
     "failed": "Non ha funzionato. Riprova.",
     "barLook": "Aspetto",
     "barLookHint": "Scegli come vedi la barra dei messaggi. Ogni aspetto mantiene il testo ben leggibile.",
-    "barLookHintBusiness": "Scegli come appare la barra dei messaggi per questo account aziendale. Ogni aspetto mantiene il testo ben leggibile."
+    "barLookHintBusiness": "Scegli come appare la barra dei messaggi per questo account aziendale. Ogni aspetto mantiene il testo ben leggibile.",
+    "team": "Il tuo team",
+    "teamHint": "I colleghi entrano con un invito all'indirizzo di lavoro. Dopo aver accettato, hanno la chat del team e possono rispondere agli acquirenti.",
+    "manageTeam": "Gestisci il team"
   },
   "dockSkins": {
     "title": "Aspetto della barra dei messaggi",
@@ -3125,5 +3147,22 @@
     "ocean": "Oceano",
     "glass": "Vetro (chiaro)",
     "siteDefault": "Aspetto di VENDII ({name})"
+  },
+  "joinTeam": {
+    "title": "Unisciti a {company} su VENDII",
+    "asRole": "Sei invitato come {role}",
+    "forEmail": "Invito per",
+    "accept": "Accetta ed entra",
+    "signIn": "Accedi per accettare",
+    "noAccount": "Non hai un account VENDII? L'accesso te ne crea uno in un minuto.",
+    "joined": "Ora fai parte del team di {company}.",
+    "goBusiness": "Passa a {company}",
+    "expired": "Questo invito è scaduto. Chiedi a {company} di inviarne uno nuovo.",
+    "revoked": "Questo invito è stato ritirato.",
+    "accepted": "Questo invito è già stato usato.",
+    "invalid": "Questo link di invito non è valido.",
+    "already": "Fai già parte di questo team.",
+    "taken": "Qualcuno nel team usa già questo indirizzo di lavoro.",
+    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale."
   }
 }

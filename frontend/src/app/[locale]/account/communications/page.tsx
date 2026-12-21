@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, History, MessagesSquare, PanelBottom } from "lucide-react";
+import { Briefcase, History, MessagesSquare, PanelBottom, UsersRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { MessengerPrefs, Toggle } from "@/components/account/MessengerPrefs";
+import { TeamInvites } from "@/components/business/TeamInvites";
 import { DockSkinPicker, DOCK_SKINS, type DockSkin } from "@/components/live/DockSkinPicker";
 import { dockHidden, setDockHidden, useDockConfig } from "@/components/live/MessagingDock";
 import { Link } from "@/i18n/routing";
@@ -68,6 +69,19 @@ export default function CommunicationsCenter() {
       )}
 
       <MessengerPrefs />
+
+      {business && (business.role === "owner" || business.role === "admin") && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="me-auto">
+              <h2 className="font-bold">{t("team")}</h2>
+              <p className="text-sm text-ink-soft">{t("teamHint")}</p>
+            </div>
+            <Link href="/account/business/team" className="btn-outline h-10 text-sm"><UsersRound size={16} /> {t("manageTeam")}</Link>
+          </div>
+          <TeamInvites accountId={business.account_id} />
+        </section>
+      )}
 
       {business && isManager(business.role) && hub && <BuyerChats accountId={business.account_id} />}
     </div>
