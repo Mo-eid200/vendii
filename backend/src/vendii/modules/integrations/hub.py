@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from vendii.config import Settings
 from vendii.core import db
 from vendii.core.context import RequestContext
-from vendii.core.errors import Forbidden, NotAvailable, NotFound, ValidationFailed
+from vendii.core.errors import Forbidden, NotAvailable, NotFound, UpstreamFailed, ValidationFailed
 from vendii.core.logging import log
 from vendii.core.outbox import audit
 from vendii.core.platform_settings import setting
@@ -125,15 +125,28 @@ async def connect(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
         raise NotAvailable("Q-pip is not set up on this server", code="workspace_unavailable")
     async with db.read_only() as conn:
         hub = await _row(conn)
-        adopt = None if hub else (str(await setting(conn, "qpip.support_tenant_id", "") or "") or None)
+        adopt = None if hub else (str(await setting(conn, "qpip.support_tenant_id", "") or "").strip() or None)
         me = await db.fetch_one(conn, "SELECT u.email::text AS email, u.locale, a.display_name FROM identity.users u "
                                       "LEFT JOIN identity.accounts a ON a.user_id = u.id AND a.kind = 'individual' "
                                       "WHERE u.id = :u", {"u": uid})
     if me is None or not me["email"]:
         raise ValidationFailed("add an email address to your account first", code="email_required")
-    res = await qpip.ensure_hub(settings, name="VENDII", admin_email=me["email"], admin_name=me["display_name"] or me["email"],
-                                lang=me["locale"] or "en", allowed_origins=[_origin(settings.public_web_url)],
-                                adopt_tenant_id=adopt)
+    try:
+        res = await qpip.ensure_hub(settings, name="VENDII", admin_email=me["email"],
+                                    admin_name=me["display_name"] or me["email"], lang=me["locale"] or "en",
+                                    allowed_origins=[_origin(settings.public_web_url)], adopt_tenant_id=adopt)
+    except UpstreamFailed as exc:
+        # The support company named in qpip.support_tenant_id is kept rather than made again, so a wrong id stops
+        # here with a message that says which setting to fix, instead of quietly creating a second company.
+        upstream = (exc.details or {}).get("qpip_code")
+        if adopt and upstream == "NOT_FOUND":
+            raise ValidationFailed(f"Q-pip has no company with the id {adopt} (Settings → qpip.support_tenant_id). "
+                                   "Copy the id of the support company from Q-pip's owner console, or clear the "
+                                   "setting to create a new company.", code="support_company_not_found") from exc
+        if adopt and upstream == "CONFLICT":
+            raise ValidationFailed(f"The Q-pip company {adopt} is already linked to another platform reference.",
+                                   code="support_company_linked") from exc
+        raise
     tenant_id = res["company"]["id"]
     hook = res.get("webhook") or {}
     if hook and not hook.get("secret") and (hub is None or hub["webhook_secret_enc"] is None):

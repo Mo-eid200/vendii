@@ -24,7 +24,7 @@ pgsession.install_stubs()
 from vendii.config import Settings  # noqa: E402
 from vendii.core import redis as vredis  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Forbidden, NotFound, ValidationFailed  # noqa: E402
+from vendii.core.errors import Forbidden, NotFound, UpstreamFailed, ValidationFailed  # noqa: E402
 from vendii.modules.integrations import hub, qpip, workspace  # noqa: E402
 from vendii.modules.messaging import presence  # noqa: E402
 from vendii.modules.messaging import service as messaging  # noqa: E402
@@ -107,6 +107,9 @@ def q(monkeypatch):
         assert path.startswith(f"/integrations/companies/{qpip.HUB_REF}")
         rest = path[len(f"/integrations/companies/{qpip.HUB_REF}"):]
         if method == "PUT" and rest == "":
+            if body.get("adopt_tenant_id") == "t_missing":
+                raise UpstreamFailed("Q-pip refused the request (404 NOT_FOUND)", code="workspace_failed",
+                                     details={"status": 404, "qpip_code": "NOT_FOUND"})
             hook = {"id": "wh_hub", "url": body.get("webhook_url")}
             if not state["hook_shown"]:
                 hook["secret"] = HOOK
@@ -174,6 +177,14 @@ def test_connect_adopts_the_support_company_sets_up_teams_and_staff_and_keeps_se
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
     assert q["people"][f"user:{AGENT}"]["role"] == "customer"
     assert s.run("SELECT webhook_secret_enc IS NOT NULL FROM integrations.qpip_hub") == "t"
+
+
+def test_a_wrong_support_company_id_says_which_setting_to_fix(s, q) -> None:
+    s.run("UPDATE admin.settings SET value = '\" t_missing \"' WHERE key = 'qpip.support_tenant_id'")
+    with pytest.raises(ValidationFailed) as e:
+        run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    assert e.value.code == "support_company_not_found" and "t_missing" in e.value.message
+    assert s.run("SELECT count(*) FROM integrations.qpip_hub") == "0", "no second company made behind the owner's back"
 
 
 def test_who_signs_in_as_what(s, q) -> None:
