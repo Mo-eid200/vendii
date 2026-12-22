@@ -19,7 +19,8 @@ export default function LoginPage() {
 
 /**
  * The sign-in page that links and sign-in redirects open: the same panel as the header's, on the left half of the
- * page, with what VENDII offers on the other half. ?tab=register opens on "Create account".
+ * page, with what VENDII offers on the other half. ?tab=register opens on "Create account", and &type=business on a
+ * company sign-up.
  */
 function Login() {
   const t = useTranslations("auth");
@@ -41,6 +42,7 @@ function Login() {
       <section className="auth-panel flex items-center justify-center bg-surface px-6 py-10 shadow-[20px_0_60px_-40px_rgb(0_0_0/0.5)] sm:px-10">
         <div className="w-full max-w-md">
           <AuthForm next={next} initialTab={params.get("tab") === "register" ? "register" : "signin"}
+                    initialType={params.get("type") === "business" ? "business" : "individual"}
                     oauthError={params.get("oauth_error")}
                     onDone={(s, type) => { signedInHere.current = true; finish(s, type, next, "/"); }} />
         </div>

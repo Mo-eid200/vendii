@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -40,6 +40,7 @@ class IssuedSession:
     refresh_token: str
     expires_in: int
     account_id: uuid.UUID
+    business_account_id: uuid.UUID | None = None
 
 
 # --- sessions ----------------------------------------------------------------------------------
@@ -237,7 +238,14 @@ async def register(settings: Settings, ctx: RequestContext, body: s.RegisterIn) 
                            code="phone_taken")
         user_id = await _create_user(conn, ctx, email=str(body.email) if body.email else None, phone=body.phone,
                                      password_hash=pw_hash, display_name=body.display_name, locale=body.locale)
-        return await _issue(conn, settings, user_id)
+        business_id = None
+        if body.account_type == "business" and body.company_name:
+            # The company exists from the first screen; its logo and details follow on its own setup page.
+            me = replace(ctx, actor=replace(ctx.actor, kind="user", user_id=user_id,
+                                            account_id=await _personal_account(conn, user_id)))
+            business_id = await _insert_organization(conn, me, s.OrgIn(kind="business", legal_name=body.company_name))
+        issued = await _issue(conn, settings, user_id)
+        return replace(issued, business_account_id=business_id)
 
 
 @dataclass(frozen=True)
@@ -468,38 +476,44 @@ async def update_me(ctx: RequestContext, patch: s.MePatch) -> s.MeOut:
 
 
 async def create_organization(ctx: RequestContext, body: s.OrgIn) -> s.AccountOut:
-    org_id, account_id = uuid7(), uuid7()
     async with db.transaction(ctx) as conn:
-        if body.registration_number and await db.fetch_val(
-            conn, "SELECT 1 FROM identity.organizations WHERE country_code = :c AND registration_number = :r",
-            {"c": body.country_code or ctx.country, "r": body.registration_number}):
-            raise Conflict("an organisation with this registration number already exists", code="org_exists")
-        await db.execute(
-            conn,
-            "INSERT INTO identity.organizations (id, kind, legal_name, trade_name, registration_number, vat_number, "
-            "country_code, website) VALUES (:id, :k, :ln, :tn, :rn, :vat, :cc, :w)",
-            {"id": org_id, "k": body.kind, "ln": body.legal_name, "tn": body.trade_name,
-             "rn": body.registration_number, "vat": body.vat_number, "cc": body.country_code or ctx.country,
-             "w": body.website},
-        )
-        await db.execute(
-            conn,
-            "INSERT INTO identity.accounts (id, kind, organization_id, display_name, country_code) "
-            "VALUES (:id, 'organization', :o, :n, :cc)",
-            {"id": account_id, "o": org_id, "n": body.trade_name or body.legal_name, "cc": body.country_code or ctx.country},
-        )
-        await db.execute(
-            conn,
-            "INSERT INTO identity.organization_members (organization_id, user_id, role) VALUES (:o, :u, 'owner')",
-            {"o": org_id, "u": ctx.actor.user_id},
-        )
-        await db.execute(conn, "INSERT INTO ai.agent_profiles (account_id) VALUES (:a)", {"a": account_id})
-        await audit(conn, ctx, action="organization.create", target_type="organization", target_id=org_id,
-                    after=body.model_dump())
-        await emit(conn, ctx, event_type="identity.organization_created", aggregate_type="account",
-                   aggregate_id=account_id, payload={"organization_id": str(org_id), "kind": body.kind})
+        account_id = await _insert_organization(conn, ctx, body)
     return s.AccountOut(id=account_id, kind="organization", display_name=body.trade_name or body.legal_name,
                         handle=None, role="owner")
+
+
+async def _insert_organization(conn: AsyncConnection, ctx: RequestContext, body: s.OrgIn) -> uuid.UUID:
+    """The organisation, its business account and the caller as its owner. Returns the business account."""
+    org_id, account_id = uuid7(), uuid7()
+    if body.registration_number and await db.fetch_val(
+        conn, "SELECT 1 FROM identity.organizations WHERE country_code = :c AND registration_number = :r",
+        {"c": body.country_code or ctx.country, "r": body.registration_number}):
+        raise Conflict("an organisation with this registration number already exists", code="org_exists")
+    await db.execute(
+        conn,
+        "INSERT INTO identity.organizations (id, kind, legal_name, trade_name, registration_number, vat_number, "
+        "country_code, website) VALUES (:id, :k, :ln, :tn, :rn, :vat, :cc, :w)",
+        {"id": org_id, "k": body.kind, "ln": body.legal_name, "tn": body.trade_name,
+         "rn": body.registration_number, "vat": body.vat_number, "cc": body.country_code or ctx.country,
+         "w": body.website},
+    )
+    await db.execute(
+        conn,
+        "INSERT INTO identity.accounts (id, kind, organization_id, display_name, country_code) "
+        "VALUES (:id, 'organization', :o, :n, :cc)",
+        {"id": account_id, "o": org_id, "n": body.trade_name or body.legal_name, "cc": body.country_code or ctx.country},
+    )
+    await db.execute(
+        conn,
+        "INSERT INTO identity.organization_members (organization_id, user_id, role) VALUES (:o, :u, 'owner')",
+        {"o": org_id, "u": ctx.actor.user_id},
+    )
+    await db.execute(conn, "INSERT INTO ai.agent_profiles (account_id) VALUES (:a)", {"a": account_id})
+    await audit(conn, ctx, action="organization.create", target_type="organization", target_id=org_id,
+                after=body.model_dump())
+    await emit(conn, ctx, event_type="identity.organization_created", aggregate_type="account",
+               aggregate_id=account_id, payload={"organization_id": str(org_id), "kind": body.kind})
+    return account_id
 
 
 # --- privacy: data export and account deletion (GDPR art. 15/17/20) -----------------------------------------

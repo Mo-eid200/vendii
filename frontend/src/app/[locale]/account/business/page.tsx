@@ -16,7 +16,7 @@ interface Business {
   account_id: string; organization_id: string; kind: BusinessFields["kind"]; legal_name: string; trade_name: string | null;
   display_name: string; handle: string | null; registration_number: string | null; vat_number: string | null;
   website: string | null; phone: string | null; address: string | null; industry: string | null; employees_range: string | null;
-  business_email: string | null; email_domain: string | null; domain_verified: boolean; verified: boolean; logo_key?: string | null;
+  business_email: string | null; email_domain: string | null; domain_verified: boolean; verified: boolean; logo_key?: string | null; has_logo?: boolean;
   my_role: string; members: number;
   contact_phone: string | null; phone_verified: boolean; show_phone: boolean;
 }
@@ -82,7 +82,7 @@ function Company() {
           <PartyPopper size={20} className="mt-0.5 shrink-0 text-cobalt" />
           <div>
             <p className="font-semibold">{t("welcomeTitle", { name: b.display_name })}</p>
-            <p className="text-sm text-ink-soft">{t("welcomeBody")}</p>
+            <p className="text-sm text-ink-soft">{b.has_logo === false && manage ? t("welcomeSetup") : t("welcomeBody")}</p>
           </div>
         </div>
       )}
@@ -114,11 +114,14 @@ function Company() {
 
       {manage && <DomainCard business={b} onVerified={(out) => { qc.setQueryData(["business", ws.business?.account_id], out); void ws.refresh(); }} />}
 
-      <form onSubmit={save} className="card space-y-6 p-6 sm:p-7">
+      <form id="company-details" onSubmit={save} className="card space-y-6 p-6 sm:p-7">
         <div>
           <h2 className="text-xl font-bold">{t("detailsTitle")}</h2>
           <p className="text-sm text-ink-soft">{manage ? t("detailsIntro") : t("readOnlyNote")}</p>
         </div>
+        {manage && b.has_logo === false && (
+          <p className="rounded-lg bg-cobalt-tint/60 p-3 text-sm" role="status">{t("logoMissing")}</p>
+        )}
         <BusinessForm value={form} onChange={(v) => { setForm(v); setState("idle"); }} disabled={!manage || state === "saving"} />
         {manage && (
           <div className="flex items-center gap-3">

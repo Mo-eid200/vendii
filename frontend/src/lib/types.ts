@@ -313,6 +313,8 @@ export interface Session {
   access_token: string;
   expires_in: number;
   account_id: string;
+  /** Set when the sign-up opened a business: the account to act as from the first screen. */
+  business_account_id?: string | null;
 }
 
 export interface Message {

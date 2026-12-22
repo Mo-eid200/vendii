@@ -53,6 +53,12 @@ function chosePersonal(): boolean {
   try { return window.localStorage.getItem(PERSONAL_KEY) === "1"; } catch { return false; }
 }
 
+/** Act as this business from now on in this browser: used when a company signs up, before its first screen opens. */
+export function actAsBusiness(accountId: string): void {
+  choosePersonal(false);
+  setActingAccount(accountId);
+}
+
 /**
  * One person, one sign-in, two ways to act: as themselves (personal) or as a business they belong to.
  * The choice lives in the API client (X-Acting-Account on every request) and survives reloads. Switching
@@ -60,7 +66,7 @@ function chosePersonal(): boolean {
  * Someone who belongs to a company opens on the company (its own menu), unless they chose to act as themselves.
  */
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth();
+  const { session, ready: authReady } = useAuth();
   const qc = useQueryClient();
   const [acting, setActing] = useState<string | null>(null);
 
@@ -83,13 +89,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   });
   const businesses = useMemo(() => list.data?.items ?? [], [list.data]);
 
-  // Signed out, or no longer in the business this tab acted for: back to personal.
+  // Signed out, or no longer in the business this tab acted for: back to personal. Only once the sign-in check has
+  // finished: on a reload the session is briefly unknown, and clearing then would forget which account (a second
+  // business, or acting as yourself) the person had chosen.
   useEffect(() => {
-    if (!session && acting) setActingAccount(null);
-  }, [session, acting]);
+    if (authReady && !session && acting) setActingAccount(null);
+  }, [authReady, session, acting]);
   useEffect(() => {
-    if (!session) choosePersonal(false);
-  }, [session]);
+    if (authReady && !session) choosePersonal(false);
+  }, [authReady, session]);
   useEffect(() => {
     if (list.isSuccess && acting && !businesses.some((b) => b.account_id === acting)) setActingAccount(null);
   }, [list.isSuccess, acting, businesses]);

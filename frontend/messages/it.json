@@ -250,13 +250,19 @@
       "individualBody": "Compra, vendi o affitta a tuo nome, e cerca lavoro.",
       "business": "Azienda",
       "businessBody": "Un'azienda, agenzia o concessionario, con un team e una pagina propria.",
-      "businessNext": "Aggiungerai i dati dell'azienda subito dopo questo passaggio.",
+      "businessNext": "Subito dopo si apre la dashboard della tua azienda: lì aggiungi logo e dati.",
       "close": "Chiudi",
       "sideTitle": "Case, veicoli e lavoro, da persone e aziende che puoi verificare.",
       "side1": "Venditori, aziende e annunci verificati.",
       "side2": "Chat, offerte e visite in un unico posto.",
       "side3": "Account aziendali con team, ruoli e una pagina propria.",
-      "side4": "Gratis per iniziare, da privato o da azienda."
+      "side4": "Gratis per iniziare, da privato o da azienda.",
+      "companyName": "Nome dell'azienda",
+      "yourName": "Il tuo nome e cognome",
+      "yourNameHint": "Sarai il titolare dell'azienda. Gli annunci mostrano il nome dell'azienda, non il tuo.",
+      "workEmail": "E-mail di lavoro",
+      "registerBusiness": "Crea account aziendale",
+      "joiningIntro": "Crea il tuo account. L'invito ti aggiunge poi al team della tua azienda."
     }
   },
   "legal": {
@@ -546,6 +552,11 @@
       "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
       "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi."
+    },
+    "helloCompany": "Dashboard di {name}",
+    "setup": {
+      "title": "Completa la configurazione di {name}",
+      "body": "Aggiungi il logo e i dati dell'azienda. Chi compra riconosce un'azienda dal logo su ogni annuncio."
     }
   },
   "header": {
@@ -1264,7 +1275,9 @@
       "closedOn": "chiuso il {date}",
       "handOver": "Passa a",
       "pickColleague": "Scegli un collega"
-    }
+    },
+    "welcomeSetup": "Aggiungi qui sotto il logo e i dati dell'azienda. Poi verifica l'e-mail aziendale, aggiungi il team e pubblica il primo annuncio.",
+    "logoMissing": "Aggiungi il logo per completare la pagina aziendale. Compare su ogni annuncio, sulla pagina aziendale e nelle chat."
   },
   "listing": {
     "apply": "Candidati ora",

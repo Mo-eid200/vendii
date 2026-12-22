@@ -49,7 +49,8 @@ def _session_response(response: Response, settings: Settings, issued: IssuedSess
     )
     response.headers["Cache-Control"] = "no-store"
     return s.TokenOut(access_token=issued.access_token, expires_in=issued.expires_in,
-                      account_id=issued.account_id, refresh_token=issued.refresh_token)
+                      account_id=issued.account_id, refresh_token=issued.refresh_token,
+                      business_account_id=issued.business_account_id)
 
 
 @router.post("/v1/auth/register", response_model=s.TokenOut, status_code=201)

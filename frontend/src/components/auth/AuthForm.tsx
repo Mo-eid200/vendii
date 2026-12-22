@@ -17,11 +17,13 @@ type MaybeMfa = Session | { mfa_required: true; mfa_token: string };
 
 /**
  * Sign in or create an account, in one place. Signing in works by WhatsApp code (when the API can send one) or by
- * email and password. A new account starts as a person or as a business: a business account goes on to its company
- * details right after, and the dashboard then opens in the company's own menu.
+ * email and password. A new account starts as a person or as a company. A company is made with the account itself
+ * (the person's name and the company's name), so the dashboard opens in the company's own menu from the first
+ * screen; its logo and details follow on the company page. Someone joining a company's team from an invitation signs
+ * up as a person: the invitation adds them to that company.
  */
-export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onReset }: {
-  next?: string | null; initialTab?: AuthTab; oauthError?: string | null;
+export function AuthForm({ next, initialTab = "signin", initialType = "individual", oauthError, onDone, onReset }: {
+  next?: string | null; initialTab?: AuthTab; initialType?: AccountType; oauthError?: string | null;
   onDone(session: Session, type: AccountType | null): void;
   /** Called when the person follows "Forgot your password?", so a panel can close first. */
   onReset?(): void;
@@ -30,7 +32,10 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
   const te = useTranslations("errors");
   const [tab, setTab] = useState<AuthTab>(initialTab);
   const [method, setMethod] = useState<Method>("phone");
-  const [type, setType] = useState<AccountType>("individual");
+  // An invitation to a company's team adds the person to that company, so they don't open a company of their own.
+  const joining = Boolean(next?.startsWith("/join/team"));
+  const [type, setType] = useState<AccountType>(joining ? "individual" : initialType);
+  const business = type === "business";
   // Sign-in by WhatsApp code shows only when the API can actually send WhatsApp messages.
   const channels = useQuery({
     queryKey: ["oauth-providers"],
@@ -45,6 +50,7 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [company, setCompany] = useState("");
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +96,12 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
       if (mfaToken) {
         finish(await api<Session>("/v1/auth/mfa", { method: "POST", body: { mfa_token: mfaToken, code } }));
       } else if (register) {
-        finish(await api<Session>("/v1/auth/register", { method: "POST", body: { email, password, display_name: name } }));
+        finish(await api<Session>("/v1/auth/register", {
+          method: "POST",
+          body: business
+            ? { email, password, display_name: name, account_type: "business", company_name: company }
+            : { email, password, display_name: name, account_type: "individual" },
+        }));
       } else if (method === "email") {
         finish(await api<MaybeMfa>("/v1/auth/login", { method: "POST", body: { email, password } }));
       } else if (!challenge) {
@@ -128,7 +139,7 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
     <form onSubmit={submit} className="space-y-5">
       <div className="space-y-1.5">
         <h2 className="text-[26px] font-bold leading-tight">{register ? t("panel.registerTitle") : t("panel.signinTitle")}</h2>
-        <p className="text-sm text-ink-soft">{register ? t("panel.registerIntro") : t("panel.signinIntro")}</p>
+        <p className="text-sm text-ink-soft">{register ? (joining ? t("panel.joiningIntro") : t("panel.registerIntro")) : t("panel.signinIntro")}</p>
       </div>
 
       <Segmented value={tab} onChange={switchTab} label={t("panel.tabs")}
@@ -142,22 +153,32 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
 
       {register ? (
         <>
-          <fieldset>
-            <legend className="label">{t("panel.typeLabel")}</legend>
-            <div role="radiogroup" aria-label={t("panel.typeLabel")} className="grid grid-cols-2 gap-2.5">
-              <TypeCard on={type === "individual"} onPick={() => setType("individual")} icon={UserRound}
-                        title={t("panel.individual")} body={t("panel.individualBody")} />
-              <TypeCard on={type === "business"} onPick={() => setType("business")} icon={Building2}
-                        title={t("panel.business")} body={t("panel.businessBody")} />
+          {!joining && (
+            <fieldset>
+              <legend className="label">{t("panel.typeLabel")}</legend>
+              <div role="radiogroup" aria-label={t("panel.typeLabel")} className="grid grid-cols-2 gap-2.5">
+                <TypeCard on={!business} onPick={() => setType("individual")} icon={UserRound}
+                          title={t("panel.individual")} body={t("panel.individualBody")} />
+                <TypeCard on={business} onPick={() => setType("business")} icon={Building2}
+                          title={t("panel.business")} body={t("panel.businessBody")} />
+              </div>
+            </fieldset>
+          )}
+          {business && (
+            <div>
+              <label className="label" htmlFor="rcompany">{t("panel.companyName")}</label>
+              <input id="rcompany" className="field" autoComplete="organization" value={company}
+                     onChange={(e) => setCompany(e.target.value)} required minLength={2} maxLength={200} />
+              <p className="hint">{t("panel.businessNext")}</p>
             </div>
-          </fieldset>
+          )}
           <div>
-            <label className="label" htmlFor="rname">{t("name")}</label>
+            <label className="label" htmlFor="rname">{business ? t("panel.yourName") : t("name")}</label>
             <input id="rname" className="field" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
-            {type === "business" && <p className="hint">{t("panel.businessNext")}</p>}
+            {business && <p className="hint">{t("panel.yourNameHint")}</p>}
           </div>
           <div>
-            <label className="label" htmlFor="remail">{t("email")}</label>
+            <label className="label" htmlFor="remail">{business ? t("panel.workEmail") : t("email")}</label>
             <input id="remail" className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
@@ -219,7 +240,7 @@ export function AuthForm({ next, initialTab = "signin", oauthError, onDone, onRe
       {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}
       <button type="submit" disabled={busy} className="btn-primary w-full">
         {busy && <Loader2 size={18} className="animate-spin" />}
-        {register ? t("register") : method === "phone" ? (challenge ? t("verify") : t("sendWhatsapp")) : t("verify")}
+        {register ? (business ? t("panel.registerBusiness") : t("register")) : method === "phone" ? (challenge ? t("verify") : t("sendWhatsapp")) : t("verify")}
       </button>
       {!register && method === "phone" && <p className="text-center text-sm text-ink-soft">{t("whatsappNote")}</p>}
       <p className="text-center text-xs text-ink-faint">

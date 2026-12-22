@@ -506,13 +506,19 @@
       "individualBody": "Bli, shit ose merr me qira në emrin tënd, dhe kërko punë.",
       "business": "Biznes",
       "businessBody": "Një kompani, agjenci ose tregtar, me ekip dhe faqen e vet.",
-      "businessNext": "Të dhënat e biznesit i shton menjëherë pas këtij hapi.",
+      "businessNext": "Paneli i kompanisë hapet menjëherë pas kësaj. Aty shton logon dhe të dhënat.",
       "close": "Mbyll",
       "sideTitle": "Shtëpi, automjete dhe punë, nga njerëz dhe biznese që mund t'i verifikosh.",
       "side1": "Shitës, biznese dhe njoftime të verifikuara.",
       "side2": "Bisedat, ofertat dhe vizitat në një vend.",
       "side3": "Llogari biznesi me ekip, role dhe faqen e vet.",
-      "side4": "Falas për të filluar, si individ ose biznes."
+      "side4": "Falas për të filluar, si individ ose biznes.",
+      "companyName": "Emri i kompanisë",
+      "yourName": "Emri dhe mbiemri yt",
+      "yourNameHint": "Do të jesh pronari i kompanisë. Njoftimet shfaqin emrin e kompanisë, jo tëndin.",
+      "workEmail": "Email-i i punës",
+      "registerBusiness": "Krijo llogari biznesi",
+      "joiningIntro": "Krijo llogarinë tënde. Pastaj ftesa të shton në ekipin e kompanisë."
     }
   },
   "inbox": {
@@ -1413,6 +1419,11 @@
       "assistant": "Përgjigjet për ty kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
       "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia dhe njoftimet."
+    },
+    "helloCompany": "Paneli i {name}",
+    "setup": {
+      "title": "Përfundo konfigurimin e {name}",
+      "body": "Shto logon dhe të dhënat e kompanisë. Blerësit e njohin kompaninë nga logoja në çdo njoftim."
     }
   },
   "assist": {
@@ -2429,7 +2440,9 @@
       "closedOn": "mbyllur më {date}",
       "handOver": "Kaloja te",
       "pickColleague": "Zgjidhni një koleg"
-    }
+    },
+    "welcomeSetup": "Shto më poshtë logon dhe të dhënat e kompanisë. Pastaj verifiko email-in e kompanisë, shto ekipin dhe publiko njoftimin e parë.",
+    "logoMissing": "Shto logon e kompanisë për të përfunduar faqen. Ajo shfaqet në çdo njoftim, në faqen e kompanisë dhe në biseda."
   },
   "apply": {
     "title": "Apliko për këtë punë",
