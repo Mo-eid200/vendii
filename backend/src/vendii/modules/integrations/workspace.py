@@ -110,7 +110,7 @@ async def enable(settings: Settings, ctx: RequestContext, account_id: uuid.UUID)
     res = await qpip.ensure_company(
         settings, account_id, name=acc["display_name"], plan_id=str(plan["entitlements"].get("qpip_plan") or "free"),
         admin_email=user["email"], admin_name=user["display_name"] or user["email"], lang=user["locale"] or "en",
-        allowed_origins=[_origin(settings.public_web_url)])
+        allowed_origins=[_origin(settings.public_web_url)], admin_external_id=qpip.person_ref(uid))
     tenant_id = res["company"]["id"]
     hook = res.get("webhook") or {}
     if hook and not hook.get("secret"):
