@@ -50,7 +50,9 @@
     "viewProfile": "Il tuo profilo pubblico",
     "actingAs": "Agisci come",
     "personal": "Account personale",
-    "jobs": "Lavoro"
+    "jobs": "Lavoro",
+    "openBusiness": "Apri un account aziendale",
+    "openAnotherBusiness": "Apri un'altra azienda"
   },
   "tx": {
     "sale": "In vendita",

@@ -156,7 +156,6 @@ function MenuLink({ href, icon, children }: { href: string; icon: ReactNode; chi
 function AccountSwitcher({ onDone }: { onDone(): void }) {
   const t = useTranslations("nav");
   const ws = useWorkspace();
-  if (!ws.businesses.length) return null;
   const row = (on: boolean, label: string, icon: ReactNode, pick: () => void) => (
     <button key={label} role="menuitemradio" aria-checked={on} onClick={() => { pick(); onDone(); }}
             className={`flex w-full items-center gap-3 px-4 py-2.5 text-start text-[15px] hover:bg-canvas ${on ? "font-semibold text-cobalt" : ""}`}>
@@ -169,6 +168,11 @@ function AccountSwitcher({ onDone }: { onDone(): void }) {
       {row(ws.mode === "personal", ws.personalName ?? t("personal"), <UserRound size={17} />, ws.switchToPersonal)}
       {ws.businesses.map((b) => row(ws.business?.account_id === b.account_id, b.display_name, <Building2 size={17} />,
                                      () => ws.switchToBusiness(b.account_id)))}
+      {/* A person can open a business (or another one) from here; it then shows up in this list. */}
+      <Link href="/account/business/new" role="menuitem" onClick={onDone}
+            className="flex w-full items-center gap-3 px-4 py-2.5 text-start text-[15px] text-ink-soft hover:bg-canvas hover:text-ink">
+        <Plus size={17} /> <span className="min-w-0 flex-1 truncate">{ws.businesses.length ? t("openAnotherBusiness") : t("openBusiness")}</span>
+      </Link>
       <div className="my-1 border-t border-line" />
     </>
   );

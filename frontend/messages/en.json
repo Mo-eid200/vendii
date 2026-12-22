@@ -21,7 +21,9 @@
     "viewProfile": "View your public profile",
     "actingAs": "Acting as",
     "personal": "Personal account",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "openBusiness": "Open a business account",
+    "openAnotherBusiness": "Open another business"
   },
   "home": {
     "title": "Homes and cars, found by asking",

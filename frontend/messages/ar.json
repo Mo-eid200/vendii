@@ -21,7 +21,9 @@
     "viewProfile": "ملفك العام",
     "actingAs": "تعمل باسم",
     "personal": "الحساب الشخصي",
-    "jobs": "وظائف"
+    "jobs": "وظائف",
+    "openBusiness": "افتح حساب شركة",
+    "openAnotherBusiness": "افتح شركة تانية"
   },
   "home": {
     "title": "بيتك أو عربيتك… اطلبها بكلمة",
