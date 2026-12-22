@@ -20,3 +20,19 @@ ON CONFLICT (key) DO NOTHING;
 
 -- The seller hears once when their agent has enough offers for the best-offers report.
 ALTER TABLE negotiation.listing_agents ADD COLUMN IF NOT EXISTS report_notified_at timestamptz;
+
+-- The seller's agent bargains in the chat itself, down the listing's price ladder (first drop, then smaller ones,
+-- never below the sealed lowest price). Where it stands, the buyer's best offer, and the next price it will say once
+-- its pause is over ("let me see what I can do"), so a restart never loses or repeats a reply.
+ALTER TABLE integrations.qpip_deal_agent
+  ADD COLUMN rung              int NOT NULL DEFAULT 0,        -- 0 = the asking price
+  ADD COLUMN our_price         bigint,                        -- the last price the agent offered
+  ADD COLUMN best_offer        bigint,                        -- the buyer's best offer so far
+  ADD COLUMN due_at            timestamptz,                   -- a price reply waits for its pause
+  ADD COLUMN due_rung          int,
+  ADD COLUMN due_price         bigint,
+  ADD COLUMN due_lang          text,
+  ADD COLUMN due_text          text,                          -- the buyer's message it answers (for the wording)
+  ADD COLUMN waiting_owner_at  timestamptz;                   -- the buyer reached a price the owner must confirm
+CREATE INDEX qpip_deal_agent_due ON integrations.qpip_deal_agent (due_at) WHERE due_at IS NOT NULL;
+CREATE INDEX qpip_deal_agent_best ON integrations.qpip_deal_agent (best_offer DESC NULLS LAST);

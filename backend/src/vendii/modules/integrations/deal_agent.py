@@ -85,9 +85,10 @@ async def on_webhook(conn: AsyncConnection, data: dict[str, Any]) -> str:
 
 # --- the assistant's answer -------------------------------------------------------------------------------------
 
-async def _seller_side(conn: AsyncConnection, deal: dict[str, Any]) -> dict[str, Any] | None:
+async def _seller_side(conn: AsyncConnection, deal: dict[str, Any], *, require_assistant: bool = True) -> dict[str, Any] | None:
     """The account that answers the listing's chats (the broker when there is one), its assistant and the person
-    whose name it answers in."""
+    whose name it answers in. The negotiator needs no assistant (`require_assistant=False`): its own switch is the
+    listing's agent."""
     from vendii.modules.integrations.hub import _answerer
 
     listing = await db.fetch_one(
@@ -100,12 +101,13 @@ async def _seller_side(conn: AsyncConnection, deal: dict[str, Any]) -> dict[str,
     cfg = await db.fetch_one(conn, "SELECT ra.*, a.display_name FROM messaging.reply_agents ra JOIN identity.accounts a "
                                    "ON a.id = ra.account_id WHERE ra.account_id = :a AND ra.enabled AND a.status = 'active'",
                              {"a": handler})
-    if cfg is None:
+    if cfg is None and require_assistant:
         return None
     person = await _answerer(conn, handler, dict(listing), deal["answered_by"])
     if person is None:
         return None
-    return {"listing": dict(listing), "handler": handler, "cfg": dict(cfg), "person": person}
+    return {"listing": dict(listing), "handler": handler, "cfg": dict(cfg) if cfg else None, "person": person,
+            "conversation_id": deal.get("conversation_id")}
 
 
 async def _facts(conn: AsyncConnection, listing: dict[str, Any]) -> Any:
@@ -128,11 +130,24 @@ async def _facts(conn: AsyncConnection, listing: dict[str, Any]) -> Any:
                  rooms=str(a.get("bedrooms") or a.get("rooms") or "") or None, extra=extra or None)
 
 
+def facts_line(facts: Any) -> str:
+    """The listing in one line, for the model."""
+    if not facts.title:
+        return ""
+    return (f"{facts.title}; status {facts.status}; price {facts.price or 'on request'}"
+            f"{' (negotiable)' if facts.negotiable else ''}; place {facts.place}; size {facts.size} m2; "
+            f"bedrooms {facts.rooms}; {facts.extra or ''}")
+
+
 async def on_buyer_message(settings: Settings, payload: dict[str, Any]) -> bool:
-    """From the worker. Schedules the assistant's answer when it should give one; True when scheduled."""
+    """From the worker. An offer or haggling goes to the listing's negotiating agent when it is on (chat_negotiator);
+    anything else gets the assistant's answer when it should give one. True when something was sent or scheduled."""
+    from vendii.modules.integrations import chat_negotiator
+    from vendii.modules.messaging.agent import detect_lang
     from vendii.modules.messaging.presence import effective, live_state, prefs
 
     key = str(payload.get("deal_key") or "")
+    text = str(payload.get("body") or "")
     async with db.engine().begin() as conn:
         deal = await db.fetch_one(conn, "SELECT * FROM integrations.qpip_deals WHERE deal_key = :k", {"k": key})
         if deal is None:
@@ -140,6 +155,17 @@ async def on_buyer_message(settings: Settings, payload: dict[str, Any]) -> bool:
         state = await db.fetch_one(conn, "SELECT * FROM integrations.qpip_deal_agent WHERE deal_key = :k", {"k": key})
         if state and state["paused_at"] is not None:
             return False
+        bargain = await _seller_side(conn, deal, require_assistant=False)
+        facts = await _facts(conn, bargain["listing"]) if bargain else None
+    if bargain is not None and bargain["listing"]["price_amount"] and chat_negotiator.is_haggling(
+            text, chat_negotiator.parse_offer(text, int(bargain["listing"]["price_amount"]))):
+        # The buyer's language and way of speaking: their own message; the site's language only when it can't tell.
+        lang = payload.get("lang") or detect_lang(text) or (bargain["person"].get("locale") or "en")
+        sent = await chat_negotiator.on_haggle(settings, key=key, side=bargain, facts_text=facts_line(facts), text=text,
+                                               lang=str(lang)[:5], message_id=int(payload.get("message_id") or 0))
+        if sent is not None:
+            return True
+    async with db.engine().begin() as conn:
         side = await _seller_side(conn, deal)
         if side is None or side["cfg"].get("agent_paused"):
             return False
@@ -194,10 +220,6 @@ async def answer(settings: Settings, key: str, payload: dict[str, Any]) -> str |
     reply = await compose(settings, cfg, facts, [], text, cfg["display_name"], first=first, bill_to=side["handler"],
                           bill_ref=f"hub-reply:{key}:{message_id}")
     body = reply.text
-    if "negotiate" in intents(text) and side["listing"]["price_amount"]:
-        # Offers go through "Make an offer", where the seller's negotiation agent (when on) or the seller answers.
-        url = f"{settings.public_web_url.rstrip('/')}/{reply.lang}/l/{side['listing']['public_code']}?offer=1"
-        body = f"{body} {_note('make_offer', reply.lang, url=url)}".strip()
     try:
         await qpip.hub_post(settings, key, body, from_ref=qpip.person_ref(side["person"]["user_id"]), agent=cfg["name"],
                             client_id=f"asst-{message_id}")
