@@ -7,7 +7,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toMinor } from "@/lib/format";
-import { dockLive, openChat } from "@/lib/qpip";
+import { openChat, whenDockLive } from "@/lib/qpip";
 import { useDockConfig } from "./live/MessagingDock";
 import type { Listing } from "@/lib/types";
 import { JobFit } from "./jobs/JobFit";
@@ -46,10 +46,13 @@ export function ListingActions({ listing }: { listing: Listing }) {
   // ready first line the buyer can send or change. Nothing is sent for them. Without the bar, the box on this page.
   async function messageSeller() {
     if (requireLogin()) return;
-    if (!job && dockCfg.data?.listing_chats === "hub" && dockLive()) {
+    if (!job && dockCfg.data?.listing_chats === "hub") {
       setBusy(true);
       setError(null);
       try {
+        // The chat belongs in the bar, under Listings, for the buyer and the seller: wait for the bar if it is
+        // still loading rather than opening another page.
+        await whenDockLive();
         const r = await api<{ provider: "vendii" | "qpip"; conversation_id: string; space?: string }>("/v1/messaging/listing-chat", {
           method: "POST", body: { listing_id: listing.id },
         });

@@ -48,6 +48,19 @@ export interface OpenChatDetail { space: string; conversationId: string; draft?:
 export function dockLive(): boolean {
   return typeof window !== "undefined" && Boolean((window as unknown as { __vendiiDock?: boolean }).__vendiiDock);
 }
+/** The bar loads after the page: wait a moment for it instead of sending the person to another page. */
+export async function whenDockLive(timeoutMs = 4000): Promise<boolean> {
+  const until = Date.now() + timeoutMs;
+  while (!dockLive() && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
+  return dockLive();
+}
+
+/** A notification's link to a hub chat ("/messages?c=…") opens in the bar when it is there. */
+export function openChatFromLink(link: string | null | undefined): boolean {
+  const m = link ? /^\/messages\?c=([A-Za-z0-9_-]+)$/.exec(link) : null;
+  return Boolean(m?.[1] && openChat({ space: "vendii", conversationId: m[1] }));
+}
+
 export function openChat(detail: OpenChatDetail): boolean {
   if (!dockLive()) return false;
   window.dispatchEvent(new CustomEvent<OpenChatDetail>(OPEN_CHAT_EVENT, { detail }));
