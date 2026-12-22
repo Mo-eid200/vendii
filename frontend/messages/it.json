@@ -524,7 +524,7 @@
       "assistant": "Risponde ai clienti per l'azienda quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
       "security": "Accesso in due passaggi e modi di accesso, per il tuo login.",
-      "communications": "Messaggi, Messenger, stato, privacy, avvisi e chi risponde agli acquirenti."
+      "communications": "Messaggi, barra dei messaggi, stato, privacy, avvisi e chi risponde agli acquirenti."
     },
     "guide": {
       "title": "Come funziona lo spazio aziendale",
@@ -553,7 +553,7 @@
       "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
       "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
-      "communications": "Messaggi, Messenger, stato, privacy e avvisi."
+      "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi."
     },
     "helloCompany": "Dashboard di {name}",
     "setup": {
@@ -3012,7 +3012,7 @@
     "personalOnly": "Per scaricare i tuoi dati o chiudere l'account, passa all'account personale."
   },
   "messagingDock": {
-    "title": "Messenger",
+    "title": "Messaggi",
     "olderChats": "Chat precedenti",
     "notYet": "I messaggi non sono ancora attivi.",
     "unreachable": "I messaggi non sono raggiungibili ora. Riprova tra un minuto."
@@ -3049,7 +3049,7 @@
       "qpip": "Centro messaggi"
     },
     "dock": {
-      "title": "Messenger",
+      "title": "Barra dei messaggi",
       "text": "Una barra in fondo a ogni pagina, come su LinkedIn, con assistenza, chat sugli annunci e chat del team.",
       "on": "Visibile a chi ha effettuato l'accesso",
       "off": "Nascosta"
@@ -3128,7 +3128,7 @@
       }
     },
     "skin": {
-      "title": "Aspetto delMessenger",
+      "title": "Aspetto della barra dei messaggi",
       "text": "L'aspetto che tutti vedono finché non ne scelgono uno nel proprio Centro comunicazioni. Neon segue il tema chiaro o scuro del sito."
     }
   },
@@ -3148,8 +3148,8 @@
     "inboxHint": "Le tue chat con acquirenti e venditori.",
     "teamChat": "Chat del team",
     "teamChatHint": "La chat e la casella di assistenza della tua azienda.",
-    "bar": "Messenger",
-    "showBar": "Mostra Messenger",
+    "bar": "Barra dei messaggi",
+    "showBar": "Mostra la barra dei messaggi",
     "showBarHint": "La barra in fondo a ogni pagina, su questo dispositivo. Se la nascondi, torna il pulsante Aiuto.",
     "buyers": "Chi risponde agli acquirenti",
     "buyersHint": "Ogni acquirente che scrive su un tuo annuncio parla con una persona del tuo team. Passa qui la chat a qualcun altro; l'acquirente resta nella stessa chat.",
@@ -3158,8 +3158,8 @@
     "closed": "annuncio terminato",
     "failed": "Non ha funzionato. Riprova.",
     "barLook": "Aspetto",
-    "barLookHint": "Scegli come vedi Messenger. Ogni aspetto mantiene il testo ben leggibile.",
-    "barLookHintBusiness": "Scegli come appare Messenger per questo account aziendale. Ogni aspetto mantiene il testo ben leggibile.",
+    "barLookHint": "Scegli come vedi la barra dei messaggi. Ogni aspetto mantiene il testo ben leggibile.",
+    "barLookHintBusiness": "Scegli come appare la barra dei messaggi per questo account aziendale. Ogni aspetto mantiene il testo ben leggibile.",
     "team": "Il tuo team",
     "teamHint": "I colleghi entrano con un invito all'indirizzo di lavoro. Dopo aver accettato, hanno la chat del team e possono rispondere agli acquirenti.",
     "manageTeam": "Gestisci il team",
@@ -3193,7 +3193,7 @@
     }
   },
   "dockSkins": {
-    "title": "Aspetto delMessenger",
+    "title": "Aspetto della barra dei messaggi",
     "neon": "Neon",
     "aurora": "Aurora",
     "sunset": "Tramonto",

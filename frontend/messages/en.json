@@ -1495,7 +1495,7 @@
       "assistant": "Answers clients for the company when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
       "security": "Two-step sign-in and the ways you sign in, for your own login.",
-      "communications": "Messages, Messenger, your status, privacy and alerts, and who answers buyers."
+      "communications": "Messages, the messages bar, your status, privacy and alerts, and who answers buyers."
     },
     "guide": {
       "title": "How your company space works",
@@ -1524,7 +1524,7 @@
       "invoices": "Every invoice and credit note, and the details printed on them.",
       "assistant": "Answers for you when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
-      "communications": "Messages, Messenger, your status, privacy and alerts."
+      "communications": "Messages, the messages bar, your status, privacy and alerts."
     },
     "helloCompany": "{name} dashboard",
     "setup": {
@@ -4209,7 +4209,7 @@
     "visaShort": "{n} need a visa"
   },
   "messagingDock": {
-    "title": "Messenger",
+    "title": "Messages",
     "olderChats": "Older chats",
     "notYet": "Messages aren't switched on yet.",
     "unreachable": "Messages can't be reached right now. Try again in a minute."
@@ -4246,7 +4246,7 @@
       "qpip": "Messaging hub"
     },
     "dock": {
-      "title": "Messenger",
+      "title": "Messages bar",
       "text": "A bar at the bottom of every page, like LinkedIn's, with support, listing chats and team chats.",
       "on": "Shown to signed-in people",
       "off": "Hidden"
@@ -4325,7 +4325,7 @@
       }
     },
     "skin": {
-      "title": "Look of Messenger",
+      "title": "Look of the messages bar",
       "text": "The look everyone sees until they pick their own in their Communications center. Neon follows the site's light or dark theme."
     }
   },
@@ -4345,8 +4345,8 @@
     "inboxHint": "Your chats with buyers and sellers.",
     "teamChat": "Team chat",
     "teamChatHint": "Your company's own chat and support inbox.",
-    "bar": "Messenger",
-    "showBar": "Show Messenger",
+    "bar": "Messages bar",
+    "showBar": "Show the messages bar",
     "showBarHint": "The bar at the bottom of each page, on this device. When it's hidden, the Help button comes back.",
     "buyers": "Who answers buyers",
     "buyersHint": "Each buyer who writes about one of your listings talks to one person from your team. Hand a chat to someone else here; the buyer keeps the same chat.",
@@ -4355,8 +4355,8 @@
     "closed": "listing ended",
     "failed": "That didn't work. Try again.",
     "barLook": "Look",
-    "barLookHint": "Pick how Messenger looks for you. Every look keeps text easy to read.",
-    "barLookHintBusiness": "Pick how Messenger looks for this business account. Every look keeps text easy to read.",
+    "barLookHint": "Pick how the messages bar looks for you. Every look keeps text easy to read.",
+    "barLookHintBusiness": "Pick how the messages bar looks for this business account. Every look keeps text easy to read.",
     "team": "Your team",
     "teamHint": "Colleagues join by an invitation to their work address. Once they accept, they get the team chat and can answer buyers.",
     "manageTeam": "Manage team",
@@ -4390,7 +4390,7 @@
     }
   },
   "dockSkins": {
-    "title": "Look of Messenger",
+    "title": "Look of the messages bar",
     "neon": "Neon",
     "aurora": "Aurora",
     "sunset": "Sunset",

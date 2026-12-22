@@ -1394,7 +1394,7 @@
       "assistant": "U përgjigjet klientëve për biznesin kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
       "security": "Hyrja me dy hapa dhe mënyrat e hyrjes, për llogarinë tënde.",
-      "communications": "Mesazhet, Messenger-i, statusi, privatësia, njoftimet dhe kush u përgjigjet blerësve."
+      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia, njoftimet dhe kush u përgjigjet blerësve."
     },
     "guide": {
       "title": "Si funksionon hapësira e biznesit",
@@ -1423,7 +1423,7 @@
       "invoices": "Çdo faturë dhe notë krediti, dhe të dhënat e shtypura në to.",
       "assistant": "Përgjigjet për ty kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
-      "communications": "Mesazhet, Messenger-i, statusi, privatësia dhe njoftimet."
+      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia dhe njoftimet."
     },
     "helloCompany": "Paneli i {name}",
     "setup": {
@@ -4075,7 +4075,7 @@
     "visaShort": "{n} me nevojë për vizë"
   },
   "messagingDock": {
-    "title": "Messenger",
+    "title": "Mesazhet",
     "olderChats": "Bisedat më të vjetra",
     "notYet": "Mesazhet nuk janë aktivizuar ende.",
     "unreachable": "Mesazhet nuk arrihen tani. Provoni pas një minute."
@@ -4112,7 +4112,7 @@
       "qpip": "Qendra e mesazheve"
     },
     "dock": {
-      "title": "Messenger",
+      "title": "Shiriti i mesazheve",
       "text": "Një shirit në fund të çdo faqeje, si te LinkedIn, me mbështetjen, bisedat për njoftime dhe bisedat e ekipit.",
       "on": "I dukshëm për të identifikuarit",
       "off": "I fshehur"
@@ -4211,8 +4211,8 @@
     "inboxHint": "Bisedat me blerësit dhe shitësit.",
     "teamChat": "Biseda e ekipit",
     "teamChatHint": "Biseda dhe kutia e mbështetjes së kompanisë suaj.",
-    "bar": "Messenger",
-    "showBar": "Shfaq Messenger-in",
+    "bar": "Shiriti i mesazheve",
+    "showBar": "Shfaq shiritin e mesazheve",
     "showBarHint": "Shiriti në fund të çdo faqeje, në këtë pajisje. Kur fshihet, kthehet butoni Ndihmë.",
     "buyers": "Kush u përgjigjet blerësve",
     "buyersHint": "Çdo blerës që shkruan për një nga njoftimet tuaja flet me një person nga ekipi juaj. Kalojeni bisedën te dikush tjetër këtu; blerësi mbetet në të njëjtën bisedë.",
@@ -4221,8 +4221,8 @@
     "closed": "njoftimi mbaroi",
     "failed": "Nuk funksionoi. Provoni përsëri.",
     "barLook": "Pamja",
-    "barLookHint": "Zgjidh si duket Messenger-i për ty. Çdo pamje e mban tekstin të lexueshëm.",
-    "barLookHintBusiness": "Zgjidh si duket Messenger-i për këtë llogari biznesi. Çdo pamje e mban tekstin të lexueshëm.",
+    "barLookHint": "Zgjidh si duket shiriti i mesazheve për ty. Çdo pamje e mban tekstin të lexueshëm.",
+    "barLookHintBusiness": "Zgjidh si duket shiriti i mesazheve për këtë llogari biznesi. Çdo pamje e mban tekstin të lexueshëm.",
     "team": "Ekipi juaj",
     "teamHint": "Kolegët bashkohen me një ftesë në adresën e punës. Pasi pranojnë, hyjnë në bisedën e ekipit dhe mund t'u përgjigjen blerësve.",
     "manageTeam": "Menaxho ekipin",
