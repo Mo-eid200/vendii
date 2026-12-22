@@ -656,6 +656,10 @@ async def handle_webhook(conn: AsyncConnection, settings: Settings, hub: dict[st
     """A person got a message in the hub while not looking: VENDII's bell, and an email when they are offline."""
     from vendii.modules.notify.service import email_account, notify
 
+    if event.get("type") == "deal.message":
+        from vendii.modules.integrations import deal_agent
+
+        return await deal_agent.on_webhook(conn, event.get("data") or {})
     if event.get("type") != "notification":
         return "ignored"
     data = event.get("data") or {}

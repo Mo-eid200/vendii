@@ -230,6 +230,11 @@ async def assistant(settings: Settings, ev: Event) -> None:
 
     if ev.type == "message.created" and ev.payload.get("kind") == "text":
         await agent.on_message(settings, ev.aggregate_id, uuid.UUID(ev.payload["message_id"]))
+    elif ev.type == "hub.buyer_message":
+        # A buyer wrote in a listing chat on the messages hub: the seller's assistant may answer there.
+        from vendii.modules.integrations import deal_agent
+
+        await deal_agent.on_buyer_message(settings, ev.payload)
     elif ev.type == "agent_session.started":
         await agent.run_session(settings, uuid.UUID(ev.payload["session_id"]))
 
@@ -269,12 +274,20 @@ async def workspace_sync(settings: Settings, ev: Event) -> None:
 
 
 async def negotiation_agent(settings: Settings, ev: Event) -> None:
+    from vendii.modules.integrations import deal_agent
     from vendii.modules.negotiation import agents
     from vendii.modules.negotiation.service import agent_step
 
     if ev.type == "offer.created":
         other = "seller" if ev.payload.get("side") == "buyer" else "buyer"
         await agent_step(settings, ev.aggregate_id, other)  # type: ignore[arg-type]
+        if settings.qpip_enabled:  # where it stands shows in the buyer's listing chat too
+            await deal_agent.on_offer(settings, ev.aggregate_id, ev.payload)
+        if ev.payload.get("side") == "buyer":
+            await deal_agent.report_ready(ev.aggregate_id)
+    elif ev.type in {"negotiation.confirmation_needed", "negotiation.agreed"} and settings.qpip_enabled:
+        await deal_agent.on_offer(settings, ev.aggregate_id, {
+            **ev.payload, "event": "agreed" if ev.type == "negotiation.confirmation_needed" else "confirmed"})
     elif ev.type == "negotiation.agent_enabled":
         await agent_step(settings, ev.aggregate_id, ev.payload["side"])
     elif ev.type == "hunt.matched":

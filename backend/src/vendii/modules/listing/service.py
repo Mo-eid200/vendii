@@ -457,6 +457,13 @@ async def change_status(settings: Settings, ctx: RequestContext, listing_id: uui
         # out while it was paused, which starts a fresh run instead of expiring again a minute later.
         if current in {"draft", "expired"} or (current == "paused" and (ends is None or ends <= datetime.now(UTC))):
             return await publish(settings, ctx, listing_id)
+    await apply_status(ctx, listing_id, body)
+    return await get(settings, ctx, listing_id)
+
+
+async def apply_status(ctx: RequestContext, listing_id: uuid.UUID, body: s.StatusChange) -> None:
+    """A status change other than going live (pause, sold, rented, archive, back to draft), with its checks and
+    events. Mark as sold in a listing chat uses it directly."""
     async with db.transaction(ctx) as conn:
         cur = await _load(conn, listing_id, lock=True)
         role = await _role(conn, ctx, cur, "edit_listing")
@@ -468,7 +475,6 @@ async def change_status(settings: Settings, ctx: RequestContext, listing_id: uui
         await emit(conn, ctx, event_type=f"listing.{body.status}", aggregate_type="listing", aggregate_id=listing_id,
                    payload={"from": cur["status"]})
         await show_in_search(conn, listing_id)
-    return await get(settings, ctx, listing_id)
 
 
 async def photo_allowance(conn: AsyncConnection, account_id: uuid.UUID) -> dict[str, Any]:

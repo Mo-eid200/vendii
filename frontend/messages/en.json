@@ -739,7 +739,10 @@
     "job_interview": "{company} wants to interview you for “{title}”",
     "job_offer": "{company} is making you an offer for “{title}”",
     "job_hired": "Congratulations! {company} hired you for “{title}”",
-    "job_rejected": "{company} won't be going ahead with your application for “{title}”"
+    "job_rejected": "{company} won't be going ahead with your application for “{title}”",
+    "chat_offer_reached": "A buyer reached {amount} on “{title}”. Open the chat to decide",
+    "chat_sold_asked": "{name} says you agreed on “{title}”. Mark it as sold to take it down",
+    "agent_report": "Your agent has {count} offers on “{title}”: pick who to continue with"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -4438,6 +4441,16 @@
     "stepDownHint": "It never drops all at once: the first drop, then smaller ones, each after a pause, never below your lowest price.",
     "saved": "Saved. The agent now answers on this listing.",
     "offersReport": "See the offers on this listing",
-    "allListings": "All my listings"
+    "allListings": "All my listings",
+    "offersTitle": "Offers in chats",
+    "offersHint": "Best first. You decide.",
+    "offerReached": "Reached your agent's price",
+    "offerAgentAt": "Your agent is at {price}",
+    "offerAgentAsking": "Your agent is at the asking price",
+    "offerYours": "You're continuing this chat yourself",
+    "offerAccept": "Accept",
+    "offerOpen": "Open",
+    "offersAll": "Show all {n}",
+    "signInFirst": "Sign in to VENDII to set up your AI agent."
   }
 }

@@ -46,6 +46,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("job_stage_news", 60, "vendii.modules.jobs.news:tick"),  # applicants hear when a company moves them on
     ("negotiation_agents", 60, "vendii.modules.negotiation.service:tick"),
     ("messaging_hub", 60, "vendii.modules.integrations.hub:tick"),  # listing chats close when the listing ends  # agents told to wait answer when due
+    ("chat_negotiator", 30, "vendii.modules.integrations.chat_negotiator:tick"),  # the agent comes back with the next price after its pause
     ("email_log_cleanup", 86400, "vendii.modules.notify.email_log:cleanup"),  # tabs that vanished go offline for others
 ]
 

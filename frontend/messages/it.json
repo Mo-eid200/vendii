@@ -652,7 +652,10 @@
     "job_interview": "{company} vuole farti un colloquio per “{title}”",
     "job_offer": "{company} ti sta facendo un'offerta per “{title}”",
     "job_hired": "Congratulazioni! {company} ti ha assunto per “{title}”",
-    "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”"
+    "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”",
+    "chat_offer_reached": "Un acquirente è arrivato a {amount} per “{title}”. Apri la chat per decidere",
+    "chat_sold_asked": "{name} dice che vi siete accordati su “{title}”. Segnalo come venduto per toglierlo",
+    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -3241,6 +3244,16 @@
     "stepDownHint": "Non scende mai tutto in una volta: il primo ribasso, poi ribassi più piccoli, ognuno dopo una pausa, mai sotto il tuo prezzo minimo.",
     "saved": "Salvato. L'agente ora risponde su questo annuncio.",
     "offersReport": "Vedi le offerte su questo annuncio",
-    "allListings": "Tutti i miei annunci"
+    "allListings": "Tutti i miei annunci",
+    "offersTitle": "Offerte nelle chat",
+    "offersHint": "Le migliori prima. Decidi tu.",
+    "offerReached": "Ha raggiunto il prezzo dell'agente",
+    "offerAgentAt": "Il tuo agente è a {price}",
+    "offerAgentAsking": "Il tuo agente è al prezzo richiesto",
+    "offerYours": "Stai continuando tu questa chat",
+    "offerAccept": "Accetta",
+    "offerOpen": "Apri",
+    "offersAll": "Mostra tutte ({n})",
+    "signInFirst": "Accedi a VENDII per impostare il tuo agente AI."
   }
 }

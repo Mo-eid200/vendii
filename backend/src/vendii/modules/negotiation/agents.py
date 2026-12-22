@@ -60,7 +60,7 @@ async def store_mandate(conn: AsyncConnection, nid: uuid.UUID, m: dict[str, Any]
 # latest answer, best offer first. Only the listing's owner reads it (listing_agent checks that).
 LISTING_REPORT_SQL = """
 SELECT n.id, n.status, n.round, n.max_rounds, n.agreed_amount, n.currency, n.seller_mode, n.opened_at,
-       b.display_name AS counterpart_name,
+       b.display_name AS counterpart_name, n.buyer_account_id,
        (SELECT max(o.amount) FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'buyer') AS best_offer,
        (SELECT min(o.amount) FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'buyer') AS lowest_offer,
        (SELECT o.amount FROM negotiation.offers o WHERE o.negotiation_id = n.id AND o.from_side = 'seller'
@@ -133,8 +133,15 @@ async def listing_agent(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str,
         a = await db.fetch_one(conn, "SELECT strategy, min_step_amount, reply_delay_minutes, status, negotiations_started, "
                                      "updated_at FROM negotiation.listing_agents WHERE listing_id = :l", {"l": listing_id})
         offers = await db.fetch_all(conn, LISTING_REPORT_SQL, {"l": listing_id})
+        size = await setting_int(conn, "negotiation.report_size", 5, lo=3, hi=10)
+        chats = {str(r["buyer_account_id"]): r for r in await db.fetch_all(
+            conn, "SELECT d.buyer_account_id, d.conversation_id, (a.paused_at IS NOT NULL) AS taken_over "
+                  "FROM integrations.qpip_deals d LEFT JOIN integrations.qpip_deal_agent a ON a.deal_key = d.deal_key "
+                  "WHERE d.listing_id = :l", {"l": listing_id})}
     seen = [r for r in offers if r["best_offer"] is not None]
-    report = {"negotiations": offers,
+    # The best offers first, one per buyer, with whether the seller already continues with that buyer personally.
+    best = [{**r, "chat": chats.get(str(r["buyer_account_id"]))} for r in seen[:size]]
+    report = {"negotiations": offers, "best": best, "size": size,
               "highest_offer": max((r["best_offer"] for r in seen), default=None),
               "lowest_offer": min((r["lowest_offer"] for r in seen), default=None)}
     return {"active": bool(a and a["status"] == "active"), **(a or {}), "report": report}

@@ -739,7 +739,10 @@
     "job_interview": "{company} dëshiron t'ju intervistojë për “{title}”",
     "job_offer": "{company} po ju bën një ofertë për “{title}”",
     "job_hired": "Urime! {company} ju punësoi për “{title}”",
-    "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”"
+    "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”",
+    "chat_offer_reached": "Një blerës arriti {amount} për “{title}”. Hapni bisedën për të vendosur",
+    "chat_sold_asked": "{name} thotë që ranë dakord për “{title}”. Shënojeni si të shitur për ta hequr",
+    "agent_report": "Agjenti juaj ka {count} oferta për “{title}”: zgjidhni me kë të vazhdoni"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -4304,6 +4307,16 @@
     "stepDownHint": "Nuk ulet kurrë menjëherë: ulja e parë, pastaj ulje më të vogla, secila pas një pauze, kurrë nën çmimin tënd më të ulët.",
     "saved": "U ruajt. Agjenti tani përgjigjet për këtë njoftim.",
     "offersReport": "Shih ofertat për këtë njoftim",
-    "allListings": "Të gjitha njoftimet e mia"
+    "allListings": "Të gjitha njoftimet e mia",
+    "offersTitle": "Ofertat në biseda",
+    "offersHint": "Më e mira e para. Vendosni ju.",
+    "offerReached": "Arriti çmimin e agjentit",
+    "offerAgentAt": "Agjenti juaj është te {price}",
+    "offerAgentAsking": "Agjenti juaj është te çmimi i kërkuar",
+    "offerYours": "Po e vazhdoni vetë këtë bisedë",
+    "offerAccept": "Prano",
+    "offerOpen": "Hap",
+    "offersAll": "Shfaqi të {n}",
+    "signInFirst": "Hyni në VENDII për të vendosur agjentin AI."
   }
 }

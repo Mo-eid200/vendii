@@ -27,7 +27,8 @@ export interface QpipDock {
   logout(): void;
   destroy(): void;
 }
-export interface DockSettingsRow { id: string; label: string; hint?: string; icon?: string }
+/** A row of ours in the bar's gear; with `url`, a page of ours that opens inside the bar (Q-pip 4.9.0+). */
+export interface DockSettingsRow { id: string; label: string; hint?: string; icon?: string; url?: string }
 export interface QpipDockSpace {
   id: string; tenantId: string; label?: string; scope?: string;
   /** The company the person is acting for, so the bar shows it instead of the person (Q-pip 4.7.1+). */
@@ -43,6 +44,8 @@ interface QpipSDK {
     onReady?: (e: unknown) => void;
     /** The gear (Q-pip 4.8.0+): sound and look picked in the bar, and VENDII's own rows pressed there. */
     settings?: DockSettingsRow[]; onSound?: (on: boolean) => void; onSkin?: (skin: string) => void; onSettings?: (row: { id: string }) => void;
+    /** Mark as sold in a listing chat (Q-pip 4.9.0+): the bar shows the button only when this is given. */
+    onDealAction?: (a: { space: string; conversationId: string; action: "sold"; side: "buyer" | "seller" | string }) => void;
   }): QpipDock;
 }
 
@@ -66,10 +69,25 @@ export function openChatFromLink(link: string | null | undefined): boolean {
   return Boolean(m?.[1] && openChat({ space: "vendii", conversationId: m[1] }));
 }
 
+/** Messages from a VENDII page shown inside the bar (its gear) to the page around the bar. */
+export const EMBED_WIRE = "vendii-embed";
+
+/** True when this page is shown inside the messages bar (framed by it), not as a page of its own. */
+export function insideBar(): boolean {
+  try { return typeof window !== "undefined" && window.top !== window; } catch { return true; }
+}
+
 export function openChat(detail: OpenChatDetail): boolean {
-  if (!dockLive()) return false;
-  window.dispatchEvent(new CustomEvent<OpenChatDetail>(OPEN_CHAT_EVENT, { detail }));
-  return true;
+  if (dockLive()) {
+    window.dispatchEvent(new CustomEvent<OpenChatDetail>(OPEN_CHAT_EVENT, { detail }));
+    return true;
+  }
+  // A page inside the bar: the page around the bar opens the chat in it.
+  if (insideBar() && window.top) {
+    window.top.postMessage({ source: EMBED_WIRE, type: "open-chat", ...detail }, window.location.origin);
+    return true;
+  }
+  return false;
 }
 
 const loading = new Map<string, Promise<QpipSDK>>();
