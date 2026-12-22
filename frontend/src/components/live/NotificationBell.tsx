@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import { usePresence as usePresenceAnim } from "@/lib/motion";
 import { disablePush, enablePush, pushState, refreshPush, type PushState } from "@/lib/push";
+import { openChatFromLink } from "@/lib/qpip";
 
 interface Notice { id: string; kind: string; title_key: string; params: Record<string, unknown>; link: string | null; read_at: string | null; created_at: string }
 
@@ -103,7 +104,7 @@ export function NotificationBell() {
             )}
             {q.data?.items.map((n) => (
               <li key={n.id}>
-                <Link href={n.link ?? "/account"} onClick={() => openNotice(n)}
+                <Link href={n.link ?? "/account"} onClick={(e) => { openNotice(n); if (openChatFromLink(n.link)) e.preventDefault(); }}
                       className={`flex gap-3 px-4 py-3 transition-colors hover:bg-canvas ${n.read_at ? "" : "bg-cobalt-tint/40"}`}>
                   <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${n.read_at ? "bg-canvas text-ink-soft" : "bg-cobalt text-on-cobalt"}`}>
                     {ICON[n.kind] ?? <Bell size={17} />}

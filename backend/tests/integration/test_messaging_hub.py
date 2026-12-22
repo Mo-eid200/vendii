@@ -320,6 +320,42 @@ def test_hub_webhook_rings_the_bell_and_refuses_forgeries(s, q) -> None:
         run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig))
 
 
+def test_a_listing_chat_rings_the_bell_of_the_account_it_belongs_to(s, q) -> None:
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    _set(s, "messaging.provider", '"qpip"')
+    # Bledi writes to Auto Tirana's listing as himself; Mira answers for the company.
+    out = run(hub.start_listing_chat(SETTINGS, ctx(BUYER), ORG_LID, "Hi", "client-0101"))
+
+    def ring(evt: str, who: uuid.UUID) -> None:
+        raw, ts, sig = _signed({"id": evt, "type": "notification", "tenant_id": "t_support", "data": {
+            "recipient": {"external_id": f"user:{who}"}, "online": True, "conversation": {"id": out["conversation_id"]},
+            "sender": {"name": "x"}, "message": {"preview": "y"}}})
+        assert run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig)) == {"status": "notified"}
+
+    ring("evt_c1", MANAGER)
+    ring("evt_c2", BUYER)
+    rows = s.query("SELECT account_id::text AS a FROM notify.notifications ORDER BY created_at", {})
+    assert [str(r["a"]) for r in rows] == [str(ORG_ACC), str(ACC[BUYER])], "the company's bell for its people, the buyer's own"
+    # A second message after the first was read rings again; a burst within half a minute shares one notification.
+    s.run("UPDATE notify.notifications SET read_at = now()")
+    ring("evt_c3", BUYER)
+    assert s.run(f"SELECT count(*) FROM notify.notifications WHERE account_id = '{ACC[BUYER]}' AND read_at IS NULL") == "1"
+
+
+def test_listing_chats_open_in_the_bar_once_the_hub_is_connected(s, q) -> None:
+    import pathlib
+
+    sql = (pathlib.Path(__file__).resolve().parents[2] / "migrations/sql/0051_listing_chats_in_bar.sql").read_text()
+    s.run(sql)
+    assert s.run("SELECT value::text FROM admin.settings WHERE key = 'messaging.provider'") == '"vendii"', \
+        "nothing changes before the hub is connected"
+    run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
+    s.run(sql)
+    assert s.run("SELECT value::text FROM admin.settings WHERE key = 'messaging.provider'") == '"qpip"'
+    assert run(hub.dock(SETTINGS, ctx(BUYER)))["listing_chats"] == "hub"
+    assert run(hub.start_listing_chat(SETTINGS, ctx(BUYER), LID, None, None))["provider"] == "qpip"
+
+
 def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q, monkeypatch) -> None:
     assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False, "nothing to show before the hub is connected"
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))

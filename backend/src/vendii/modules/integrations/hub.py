@@ -13,7 +13,8 @@ How it is split and linked:
   history stays, nobody can write. If the listing comes back, they reopen. Staff can read one only after one of
   its people reports it.
 * Business team spaces stay separate (workspace.py): one Q-pip company per business, on its paid plan.
-* `messaging.provider` decides where a new listing chat opens ('vendii' = VENDII's own messenger, or 'qpip').
+* `messaging.provider` decides where a new listing chat opens ('qpip' = the messages bar, the default once the hub
+  is connected, or 'vendii' = VENDII's own messenger).
   `messaging.dock` shows the floating messages bar to signed-in people (on by default since 0047).
 """
 
@@ -97,8 +98,8 @@ async def _flag(conn: AsyncConnection, key: str) -> bool:
 
 
 async def provider(conn: AsyncConnection) -> str:
-    p = str(await setting(conn, "messaging.provider", "vendii") or "vendii")
-    return p if p in {"vendii", "qpip"} else "vendii"
+    p = str(await setting(conn, "messaging.provider", "qpip") or "qpip")
+    return p if p in {"vendii", "qpip"} else "qpip"
 
 
 # --- status and set-up (owner dashboard) -------------------------------------------------------------------
@@ -666,11 +667,26 @@ async def handle_webhook(conn: AsyncConnection, settings: Settings, hub: dict[st
     if person is None:
         return "not_a_member"
     conv = data.get("conversation") or {}
+    # A listing chat belongs to an account: the buyer's (a person or the company they wrote for) and the seller's.
+    # The bell is per account, so it rings on the one this person reads that chat as.
+    target = person
+    if isinstance(conv.get("id"), str):
+        deal = await db.fetch_one(
+            conn, "SELECT d.buyer_account_id, l.account_id, l.managed_by_account_id FROM integrations.qpip_deals d "
+                  "JOIN listing.listings l ON l.id = d.listing_id WHERE d.conversation_id = :c", {"c": conv["id"]})
+        if deal is not None:
+            sides = [a for a in (deal["account_id"], deal["managed_by_account_id"], deal["buyer_account_id"]) if a]
+            target = await db.fetch_val(
+                conn, "SELECT a.id FROM identity.accounts a WHERE a.id = ANY(:s) AND a.status = 'active' AND (a.user_id = :u "
+                      "OR EXISTS (SELECT 1 FROM identity.organization_members m WHERE m.organization_id = a.organization_id "
+                      "AND m.user_id = :u AND m.removed_at IS NULL)) ORDER BY array_position(CAST(:s AS uuid[]), a.id) LIMIT 1",
+                {"s": sides, "u": uid}) or person
     ctx_title = ((data.get("context") or {}) if isinstance(data.get("context"), dict) else {}).get("title")
     sender = str((data.get("sender") or {}).get("name") or "")[:80]
     link = "/messages" + (f"?c={conv['id']}" if isinstance(conv.get("id"), str) and conv["id"].isascii() else "")
-    nid = await notify(conn, account_id=person, kind="new_message", title_key="notify.new_message", link=link,
-                       dedupe_window_s=600)
+    # Every new message rings; only a burst within half a minute shares one notification.
+    nid = await notify(conn, account_id=target, kind="new_message", title_key="notify.new_message", link=link,
+                       dedupe_window_s=30)
     if nid and not data.get("online"):
         try:
             await email_account(conn, settings, person, "new_message",
