@@ -76,7 +76,8 @@ SELECT n.id, n.status, n.round, n.max_rounds, n.agreed_amount, n.currency, n.sel
 class ListingAgentIn(BaseModel):
     floor_amount: int = Field(gt=0, description="lowest price you accept; sealed, never shown to anyone")
     strategy: Strategy = "balanced"
-    min_step_amount: int = Field(default=0, ge=0)
+    min_step_amount: int = Field(default=0, ge=0, description="the smallest drop at a time")
+    first_step_amount: int = Field(default=0, ge=0, description="the first drop; later drops shrink to the smallest")
     reply_delay_minutes: int = Field(default=0, ge=0, le=1440)
 
 
@@ -98,17 +99,22 @@ async def set_listing_agent(settings: Settings, ctx: RequestContext, listing_id:
             raise ValidationFailed("set a price on the listing first", code="needs_price")
         if body.floor_amount > row["price_amount"]:
             raise ValidationFailed("the lowest price cannot be above the asking price", code="floor_above_price")
+        if body.first_step_amount and body.min_step_amount and body.first_step_amount < body.min_step_amount:
+            raise ValidationFailed("the first drop cannot be smaller than the smallest drop", code="first_step_below_min")
         await quota.require(conn, row["account_id"], "agent_negotiations")
         await db.execute(
             conn,
             "INSERT INTO negotiation.listing_agents (listing_id, account_id, granted_by_user_id, reservation_amount_enc, "
-            "strategy, min_step_amount, reply_delay_minutes, status) VALUES (:l, :a, :u, :enc, :s, :step, :delay, 'active') "
+            "strategy, min_step_amount, first_step_amount, reply_delay_minutes, status) "
+            "VALUES (:l, :a, :u, :enc, :s, :step, :first, :delay, 'active') "
             "ON CONFLICT (listing_id) DO UPDATE SET reservation_amount_enc = EXCLUDED.reservation_amount_enc, "
-            "strategy = EXCLUDED.strategy, min_step_amount = EXCLUDED.min_step_amount, status = 'active', "
+            "strategy = EXCLUDED.strategy, min_step_amount = EXCLUDED.min_step_amount, "
+            "first_step_amount = EXCLUDED.first_step_amount, status = 'active', "
             "reply_delay_minutes = EXCLUDED.reply_delay_minutes, granted_by_user_id = EXCLUDED.granted_by_user_id",
             {"l": listing_id, "a": row["account_id"], "u": ctx.actor.require_user(),
              "enc": security.seal_amount(_key(settings), body.floor_amount, context=f"listing-agent:{listing_id}"),
-             "s": body.strategy, "step": body.min_step_amount, "delay": body.reply_delay_minutes})
+             "s": body.strategy, "step": body.min_step_amount, "first": body.first_step_amount,
+             "delay": body.reply_delay_minutes})
         # Negotiations already running on this listing get the agent too.
         running = await db.fetch_all(conn, "SELECT id FROM negotiation.negotiations WHERE listing_id = :l AND status = 'open' "
                                            "AND seller_mode <> 'agent' AND pending_offer_id IS NULL", {"l": listing_id})
@@ -132,6 +138,21 @@ async def listing_agent(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str,
               "highest_offer": max((r["best_offer"] for r in seen), default=None),
               "lowest_offer": min((r["lowest_offer"] for r in seen), default=None)}
     return {"active": bool(a and a["status"] == "active"), **(a or {}), "report": report}
+
+
+async def my_listing_agents(ctx: RequestContext) -> list[dict[str, Any]]:
+    """The account's open listings (as the owner or the managing broker) with how each one's agent is set: for the
+    messages bar's gear. The lowest price is sealed and never comes back; `floor_set` only says there is one."""
+    acc = ctx.actor.require_account()
+    async with db.read_only() as conn:
+        return await db.fetch_all(
+            conn, "SELECT l.id, l.title, l.public_code, l.price_amount, l.price_currency, l.price_negotiable AS negotiable, "
+                  "a.status AS agent_status, a.strategy, a.min_step_amount, a.first_step_amount, a.reply_delay_minutes, "
+                  "COALESCE(a.negotiations_started, 0) AS negotiations_started, a.listing_id IS NOT NULL AS floor_set "
+                  "FROM listing.listings l LEFT JOIN negotiation.listing_agents a ON a.listing_id = l.id "
+                  "WHERE (l.account_id = :a OR l.managed_by_account_id = :a) AND l.deleted_at IS NULL "
+                  "AND l.status IN ('active', 'reserved', 'under_offer') AND l.sector_key <> 'jobs' "
+                  "ORDER BY (a.status = 'active') DESC NULLS LAST, l.created_at DESC LIMIT 100", {"a": acc})
 
 
 async def stop_listing_agent(ctx: RequestContext, listing_id: uuid.UUID) -> None:

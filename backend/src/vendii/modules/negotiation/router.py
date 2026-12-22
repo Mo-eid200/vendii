@@ -66,6 +66,12 @@ async def confirm(negotiation_id: uuid.UUID, body: ConfirmIn, ctx: UserCtx) -> d
     return await service.confirm(ctx, negotiation_id, body.decision)
 
 
+@router.get("/v1/me/listing-agents")
+async def my_listing_agents(ctx: UserCtx) -> list[dict[str, Any]]:
+    """The listings of the account you act as, with each one's agent settings (the lowest price stays sealed)."""
+    return await agents.my_listing_agents(ctx)
+
+
 @router.get("/v1/listings/{listing_id}/agent")
 async def get_listing_agent(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
     return await agents.listing_agent(ctx, listing_id)

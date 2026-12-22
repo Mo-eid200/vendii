@@ -8,7 +8,8 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMyPresence, type MyPresence } from "@/lib/live";
 import { useWorkspace } from "@/lib/workspace";
-import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
+import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockSettingsRow, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
+import { AgentSheet } from "./AgentSheet";
 
 // Places with their own chat, or a composer at the bottom: the bar steps aside there.
 const HIDDEN = [/^\/inbox/, /^\/messages/, /^\/admin/, /^\/account\/workspace/, /^\/account\/deals\/./];
@@ -75,6 +76,23 @@ export function MessagingDock() {
   soundRef.current = sound;
   const dock = useRef<QpipDock | null>(null);
   const [mine, setMine] = useState(false);
+  const [agentOpen, setAgentOpen] = useState(false);
+  const ws = useWorkspace();
+  const tb = useTranslations("barSettings");
+  // The gear in the bar: VENDII's own rows, for the account being acted as.
+  const settingsRows: DockSettingsRow[] = [
+    { id: "agent", label: tb("agentRow"), hint: tb("agentRowHint"), icon: "bot" },
+    { id: "all", label: tb("allRow"), hint: tb("allRowHint"), icon: "gear" },
+  ];
+  const rowsRef = useRef(settingsRows);
+  rowsRef.current = settingsRows;
+  // Sound and look picked in the bar are kept per account, like the Communications center keeps them.
+  const savePresence = (patch: Partial<MyPresence> & { dock_skin?: string }) => {
+    void api<MyPresence>("/v1/me/presence", { method: "PUT", body: patch })
+      .then((out) => qc.setQueryData(["me-presence"], out))
+      .then(() => qc.invalidateQueries({ queryKey: ["messaging-dock"] }))
+      .catch(() => void qc.invalidateQueries({ queryKey: ["me-presence"] }));
+  };
   useEffect(() => {
     const read = () => setMine(dockHidden());
     read();
@@ -98,6 +116,17 @@ export function MessagingDock() {
           id: s.id, tenantId: s.tenant_id, label: s.label, scope: s.scope ?? undefined, as: s.as ?? undefined,
           getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
         })),
+        settings: rowsRef.current,
+        onSound: (on: boolean) => {
+          if (on === soundRef.current) return;
+          qc.setQueryData<MyPresence>(["me-presence"], (old) => (old ? { ...old, sound: on } : old));
+          savePresence({ sound: on });
+        },
+        onSkin: (skin: string) => savePresence({ dock_skin: skin }),
+        onSettings: ({ id }: { id: string }) => {
+          if (id === "agent") setAgentOpen(true);
+          else if (id === "all") router.push("/account/communications");
+        },
         // The listing card in a chat: stay inside VENDII when it points here.
         onNavigate: ({ url }) => {
           try {
@@ -128,6 +157,9 @@ export function MessagingDock() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- rebuilt only when the spaces or the language change
   }, [on, hidden, spacesKey, locale]);
 
+  // The gear's rows follow the language.
+  useEffect(() => { dock.current?.setSettings?.(rowsRef.current); }, [locale]);
+
   // The header's status (or the Communications center's) shows in the bar too.
   useEffect(() => { if (mode) dock.current?.setStatus?.(mode); }, [mode]);
 
@@ -157,5 +189,7 @@ export function MessagingDock() {
     return () => mo.disconnect();
   }, []);
 
-  return null;
+  if (!agentOpen) return null;
+  const acting = ws.business?.display_name ?? ws.personalName ?? "";
+  return <AgentSheet actingName={acting} onClose={() => setAgentOpen(false)} />;
 }

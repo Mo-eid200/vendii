@@ -3214,5 +3214,33 @@
     "already": "Fai già parte di questo team.",
     "taken": "Qualcuno nel team usa già questo indirizzo di lavoro.",
     "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale."
+  },
+  "barSettings": {
+    "close": "Chiudi",
+    "agentRow": "Agente AI per i tuoi annunci",
+    "agentRowHint": "Prezzo minimo, ribassi e attesa per ogni annuncio",
+    "allRow": "Tutte le impostazioni dei messaggi",
+    "allRowHint": "Stato, privacy, conferme di lettura e suoni",
+    "agentTitle": "Agente AI",
+    "forAccount": "Per {name}",
+    "scopeListings": "Risponde solo nelle chat sui tuoi annunci: domande e offerte degli acquirenti. Mai nelle chat del team, nei gruppi, nell'assistenza o nei messaggi personali.",
+    "scopeName": "Scrive a tuo nome, o come te nell'azienda per cui agisci, con una piccola etichetta \"Assistente AI\" così l'acquirente lo sa.",
+    "scopeNeverCloses": "Non chiude mai un affare. Quando un'offerta arriva alle tue condizioni ti chiede prima, e ciò a cui non sa rispondere arriva a te.",
+    "yourListings": "I tuoi annunci",
+    "onCount": "Attivo su {n} di {total}",
+    "loading": "Caricamento…",
+    "noListings": "Nessun annuncio aperto su questo account. Gli annunci che pubblichi qui compaiono con il loro interruttore.",
+    "rowOn": "Agente attivo · {strategy} · {n} trattative",
+    "rowPaused": "Agente in pausa",
+    "rowOff": "Agente spento",
+    "notNegotiable": "Questo annuncio dice che il prezzo non è trattabile. L'agente risponde alle domande e le offerte arrivano a te.",
+    "floorSetAgain": "Cifrato e impostato. Inseriscilo di nuovo per cambiarlo.",
+    "stepDown": "Come ribassa",
+    "firstStep": "Primo ribasso",
+    "smallestStep": "Ribasso minimo",
+    "stepDownHint": "Non scende mai tutto in una volta: il primo ribasso, poi ribassi più piccoli, ognuno dopo una pausa, mai sotto il tuo prezzo minimo.",
+    "saved": "Salvato. L'agente ora risponde su questo annuncio.",
+    "offersReport": "Vedi le offerte su questo annuncio",
+    "allListings": "Tutti i miei annunci"
   }
 }
