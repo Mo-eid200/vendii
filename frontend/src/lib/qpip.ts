@@ -25,7 +25,12 @@ export interface QpipDock {
   logout(): void;
   destroy(): void;
 }
-export interface QpipDockSpace { id: string; tenantId: string; label?: string; scope?: string; getSsoToken: () => Promise<string> }
+export interface QpipDockSpace {
+  id: string; tenantId: string; label?: string; scope?: string;
+  /** The company the person is acting for, so the bar shows it instead of the person (Q-pip 4.7.1+). */
+  as?: { name: string; avatar?: string | null };
+  getSsoToken: () => Promise<string>;
+}
 interface QpipSDK {
   mount(target: Element, opts: Record<string, unknown>): QpipHandle;
   widget(opts: Record<string, unknown>): QpipWidget;

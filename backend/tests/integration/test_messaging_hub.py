@@ -320,7 +320,7 @@ def test_hub_webhook_rings_the_bell_and_refuses_forgeries(s, q) -> None:
         run(workspace.handle_webhook(SETTINGS, raw, timestamp=ts, signature=sig))
 
 
-def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q) -> None:
+def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q, monkeypatch) -> None:
     assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is False, "nothing to show before the hub is connected"
     run(hub.connect(SETTINGS, ctx(STAFF, mfa=True)))
     assert run(hub.dock(SETTINGS, ctx(MANAGER)))["enabled"] is True, "on by default once the hub is connected"
@@ -329,6 +329,17 @@ def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q)
     assert off["enabled"] is False and off["spaces"], "the owner can turn the bar off; /messages still works"
     assert s.run("SELECT updated_by FROM admin.settings WHERE key = 'messaging.dock'") == str(STAFF)
     run(hub.save_settings(ctx(STAFF, mfa=True), provider_value=None, dock_value=True))
+    # The owner opening the bar for a company without a workspace makes it (the plan includes it); a member who
+    # is not an admin doesn't, and a failure never stops the bar.
+    made: list[uuid.UUID] = []
+
+    async def enable(settings, c, account_id):
+        made.append(account_id)
+        raise RuntimeError("q-pip down")
+
+    monkeypatch.setattr(workspace, "enable", enable)
+    assert run(hub.dock(SETTINGS, ctx(SALES, acting=ORG_ACC)))["enabled"] is True and made == []
+    assert run(hub.dock(SETTINGS, ctx(MANAGER, acting=ORG_ACC)))["enabled"] is True and made == [ORG_ACC]
     s.run(f"""INSERT INTO integrations.qpip_workspaces (account_id, tenant_id, plan_id, sso_secret_enc)
               VALUES ('{ORG_ACC}', 't_auto', 'free', '\\x00')""")
     # On their own account a member of a business sees their own listing chats, and the business's
@@ -340,6 +351,9 @@ def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q)
     spaces = run(hub.dock(SETTINGS, ctx(MANAGER, acting=ORG_ACC)))["spaces"]
     assert [(x["id"], x["tenant_id"]) for x in spaces] == [("vendii", "t_support"), (f"ws:{ORG_ACC}", "t_auto")]
     assert spaces[0]["scope"] == f"acc:{ORG_ACC}"
+    # The bar shows the company being acted for, and the person on their own account.
+    assert spaces[0]["as"] == {"name": "Auto Tirana", "avatar": None}
+    assert personal[0]["as"] is None
     assert [x["id"] for x in run(hub.dock(SETTINGS, ctx(BUYER)))["spaces"]] == ["vendii"]
     # The hub token lists every account the person may act for, so support can be written for the business.
     tok = run(hub.token(SETTINGS, ctx(MANAGER)))["token"]
