@@ -30,7 +30,7 @@ export interface DockConfig {
   enabled: boolean;
   embed_base: string | null;
   /** `scope` is the account being acted for: the hub then shows only that account's listing and support chats. */
-  spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team"; scope?: string | null }[];
+  spaces: { id: string; tenant_id: string; label: string; kind: "hub" | "team"; scope?: string | null; as?: { name: string; avatar?: string | null } | null }[];
   /** Where "Message the seller" opens: "hub" opens the bar at once, "vendii" keeps the box on the listing page. */
   listing_chats?: "hub" | "vendii";
   /** The bar's look: this account's choice, or the site's default. */
@@ -84,7 +84,7 @@ export function MessagingDock() {
   }, []);
   const hidden = mine || HIDDEN.some((r) => r.test(pathname));
   const on = Boolean(session && cfg.data?.enabled && cfg.data.embed_base && cfg.data.spaces.length);
-  const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}:${s.scope ?? ""}`).join(",");
+  const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}:${s.scope ?? ""}:${s.as?.name ?? ""}:${s.as?.avatar ?? ""}`).join(",");
 
   useEffect(() => {
     if (!on || hidden) return;
@@ -95,7 +95,7 @@ export function MessagingDock() {
       dock.current = sdk.dock({
         title: t("title"), lang: locale, theme: qpipTheme(), skin: cfg.data!.skin, sound: soundRef.current !== false, position: locale === "ar" ? "left" : "right",
         spaces: cfg.data!.spaces.map((s) => ({
-          id: s.id, tenantId: s.tenant_id, label: s.label, scope: s.scope ?? undefined,
+          id: s.id, tenantId: s.tenant_id, label: s.label, scope: s.scope ?? undefined, as: s.as ?? undefined,
           getSsoToken: () => api<{ token: string }>("/v1/messaging/dock/token", { method: "POST", body: { space: s.id } }).then((r) => r.token),
         })),
         // The listing card in a chat: stay inside VENDII when it points here.

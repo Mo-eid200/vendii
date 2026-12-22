@@ -32,6 +32,7 @@ from vendii.core.errors import Forbidden, NotAvailable, NotFound, UpstreamFailed
 from vendii.core.logging import log
 from vendii.core.outbox import audit
 from vendii.core.platform_settings import setting
+from vendii.modules.billing import quota
 from vendii.modules.integrations import qpip
 from vendii.modules.integrations.workspace import _open, _origin, _seal
 
@@ -315,14 +316,26 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
     uid = ctx.actor.require_user()
     base = settings.qpip_public_url.rstrip("/")
     acting = ctx.actor.account_id
+    if acting is not None and settings.qpip_enabled:
+        await _ensure_workspace(settings, ctx, uid, acting)
     async with db.read_only() as conn:
         hub = await _row(conn)
+        company = None if acting is None else await db.fetch_one(
+            conn, "SELECT a.display_name, (SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id "
+                  "AND v.variant IN ('square_256', 'square_96') ORDER BY v.variant = 'square_256' DESC LIMIT 1) AS logo_key "
+                  "FROM identity.accounts a WHERE a.id = :a AND a.kind = 'organization'", {"a": acting})
         on = await _flag(conn, "messaging.dock")
         chats_in_hub = await provider(conn) == "qpip"
         spaces: list[dict[str, Any]] = []
         if hub is not None:
+            # Acting for a company: the bar shows the company, not the person, so it is clear who is writing.
+            acting_as = None
+            if company is not None:
+                logo = company["logo_key"]
+                acting_as = {"name": company["display_name"],
+                             "avatar": f"{settings.s3_public_url.rstrip('/')}/{logo}" if logo and settings.s3_public_url else None}
             spaces.append({"id": HUB_SPACE, "tenant_id": hub["tenant_id"], "label": "VENDII", "kind": "hub",
-                           "scope": qpip.account_scope(acting) if acting is not None else None})
+                           "scope": qpip.account_scope(acting) if acting is not None else None, "as": acting_as})
             # The workspace of every business this person belongs to, whichever account they are acting as:
             # the bar shows it in its own Workspace tab (the business being acted for first).
             rows = await db.fetch_all(
@@ -344,6 +357,29 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
     return {"enabled": bool(on and ready), "embed_base": base or None, "spaces": spaces if ready else [],
             "listing_chats": "hub" if chats_in_hub and ready else "vendii",
             "skin": mine if mine in SKINS else site_skin, "site_skin": site_skin, "my_skin": mine}
+
+
+async def _ensure_workspace(settings: Settings, ctx: RequestContext, uid: uuid.UUID, account_id: uuid.UUID) -> None:
+    """A company's workspace (its people and groups in the bar) is made the first time its owner or an admin
+    opens the bar while acting for it, when the plan includes it. Never fails the bar: a problem is logged and
+    tried again on the next visit."""
+    from vendii.modules.integrations import workspace
+
+    async with db.read_only() as conn:
+        row = await db.fetch_one(
+            conn, "SELECT m.role, w.account_id AS has_ws FROM identity.accounts a "
+                  "JOIN identity.organization_members m ON m.organization_id = a.organization_id AND m.user_id = :u "
+                  "AND m.removed_at IS NULL LEFT JOIN integrations.qpip_workspaces w ON w.account_id = a.id "
+                  "WHERE a.id = :a AND a.kind = 'organization' AND a.status = 'active'", {"a": account_id, "u": uid})
+        if row is None or row["has_ws"] is not None or row["role"] not in workspace.ADMIN_ROLES:
+            return
+        plan = await quota.plan_for(conn, account_id)
+    if not plan["entitlements"].get("workspace"):
+        return
+    try:
+        await workspace.enable(settings, ctx, account_id)
+    except Exception as exc:  # the bar must open even when Q-pip can't be reached
+        log.warning(f"workspace_auto_enable_failed account={account_id} reason={getattr(exc, 'code', type(exc).__name__)}")
 
 
 async def _skin(conn: AsyncConnection) -> str:
