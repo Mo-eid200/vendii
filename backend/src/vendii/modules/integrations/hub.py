@@ -309,7 +309,7 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
       support.
     * A business: chats about the business's listings that this person answers, and the business's chats with
       VENDII support.
-    * Whatever the account: the workspace (people and groups) of each business the person belongs to.
+    * Acting for a business: also its workspace (its people and groups), in a tab of its own.
     The hub is one Q-pip company for everyone, so its space carries the acting account as a scope; deals and
     support chats are tagged with their accounts, and the bar shows only the matching ones.
     """
@@ -336,14 +336,13 @@ async def dock(settings: Settings, ctx: RequestContext) -> dict[str, Any]:
                              "avatar": f"{settings.s3_public_url.rstrip('/')}/{logo}" if logo and settings.s3_public_url else None}
             spaces.append({"id": HUB_SPACE, "tenant_id": hub["tenant_id"], "label": "VENDII", "kind": "hub",
                            "scope": qpip.account_scope(acting) if acting is not None else None, "as": acting_as})
-            # The workspace of every business this person belongs to, whichever account they are acting as:
-            # the bar shows it in its own Workspace tab (the business being acted for first).
-            rows = await db.fetch_all(
+            # The Workspace tab belongs to the company being acted for, and only to it: acting as yourself, the
+            # bar has your own chats and no workspace, so the two never mix.
+            rows = [] if acting is None else await db.fetch_all(
                 conn, "SELECT a.id, a.display_name, w.tenant_id FROM identity.organization_members m "
                       "JOIN identity.accounts a ON a.organization_id = m.organization_id AND a.status = 'active' "
                       "JOIN integrations.qpip_workspaces w ON w.account_id = a.id AND w.status = 'active' "
-                      "WHERE m.user_id = :u AND m.removed_at IS NULL "
-                      "ORDER BY (a.id = :a) DESC NULLS LAST, a.display_name LIMIT 3", {"u": uid, "a": acting})
+                      "WHERE m.user_id = :u AND m.removed_at IS NULL AND a.id = :a", {"u": uid, "a": acting})
             spaces += [{"id": f"ws:{r['id']}", "tenant_id": r["tenant_id"], "label": r["display_name"], "kind": "team"}
                        for r in rows]
         site_skin = await _skin(conn)

@@ -342,11 +342,10 @@ def test_messages_button_shows_once_turned_on_with_the_hub_and_team_spaces(s, q,
     assert run(hub.dock(SETTINGS, ctx(MANAGER, acting=ORG_ACC)))["enabled"] is True and made == [ORG_ACC]
     s.run(f"""INSERT INTO integrations.qpip_workspaces (account_id, tenant_id, plan_id, sso_secret_enc)
               VALUES ('{ORG_ACC}', 't_auto', 'free', '\\x00')""")
-    # On their own account a member of a business sees their own listing chats, and the business's
-    # workspace in its own tab.
+    # On their own account a member of a business sees only their own chats: no workspace, so the two
+    # identities never mix.
     personal = run(hub.dock(SETTINGS, ctx(MANAGER)))["spaces"]
-    assert [(x["id"], x.get("scope"), x["kind"]) for x in personal] == [
-        ("vendii", f"acc:{ACC[MANAGER]}", "hub"), (f"ws:{ORG_ACC}", None, "team")]
+    assert [(x["id"], x.get("scope"), x["kind"]) for x in personal] == [("vendii", f"acc:{ACC[MANAGER]}", "hub")]
     # Acting for the business: its team space, and the hub scoped to the business.
     spaces = run(hub.dock(SETTINGS, ctx(MANAGER, acting=ORG_ACC)))["spaces"]
     assert [(x["id"], x["tenant_id"]) for x in spaces] == [("vendii", "t_support"), (f"ws:{ORG_ACC}", "t_auto")]
