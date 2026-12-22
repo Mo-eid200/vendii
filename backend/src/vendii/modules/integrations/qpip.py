@@ -79,9 +79,14 @@ async def _call(settings: Settings, method: str, path: str, body: dict[str, Any]
 
 
 async def ensure_company(settings: Settings, account_id: uuid.UUID | str, *, name: str, plan_id: str, admin_email: str,
-                         admin_name: str, lang: str, allowed_origins: list[str]) -> dict[str, Any]:
+                         admin_name: str, lang: str, allowed_origins: list[str],
+                         admin_external_id: str | None = None) -> dict[str, Any]:
+    """`admin_external_id` (Q-pip 4.7.3+) ties the company's first admin to the person who signs in with SSO, so the
+    workspace never holds a second copy of them; older Q-pip ignores it."""
     body: dict[str, Any] = {"name": name[:120], "plan_id": plan_id, "admin_email": admin_email, "admin_name": admin_name[:120],
                             "lang": lang, "allowed_origins": allowed_origins}
+    if admin_external_id:
+        body["admin_external_id"] = admin_external_id
     if settings.qpip_webhook_url:
         body["webhook_url"] = settings.qpip_webhook_url
     return await _call(settings, "PUT", f"/integrations/companies/{ext_ref(account_id)}", body)

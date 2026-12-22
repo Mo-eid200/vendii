@@ -230,6 +230,8 @@ def test_workspace_sso_roles_webhook_to_bell_and_member_removal(s, fake_qpip) ->
     ws = run(workspace.enable(SETTINGS, ctx(OWNER, O_ACC), ORG_ACC))
     assert ws["workspace"]["tenant_id"] == "t_arta" and ws["workspace"]["plan_id"] == "free"
     assert fake_qpip[0][2]["allowed_origins"] == ["http://localhost:3000"]
+    # The admin Q-pip makes is the owner who signs in with SSO, not a second copy of them.
+    assert fake_qpip[0][2]["admin_external_id"] == f"user:{OWNER}"
     assert "sso-secret" not in s.run("SELECT encode(sso_secret_enc, 'escape') FROM integrations.qpip_workspaces")
 
     tok = run(workspace.token(SETTINGS, ctx(MEMBER, M_ACC), ORG_ACC))
