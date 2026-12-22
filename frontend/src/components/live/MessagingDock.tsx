@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMyPresence, type MyPresence } from "@/lib/live";
 import { useWorkspace } from "@/lib/workspace";
-import { loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockSettingsRow, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
+import { EMBED_WIRE, insideBar, loadQpip, OPEN_CHAT_EVENT, qpipTheme, type DockSettingsRow, type DockStatus, type OpenChatDetail, type QpipDock } from "@/lib/qpip";
 import { AgentSheet } from "./AgentSheet";
 
 // Places with their own chat, or a composer at the bottom: the bar steps aside there.
@@ -80,8 +80,10 @@ export function MessagingDock() {
   const ws = useWorkspace();
   const tb = useTranslations("barSettings");
   // The gear in the bar: VENDII's own rows, for the account being acted as.
+  // The AI agent opens inside the bar itself (a VENDII page the bar frames); an older bar calls onSettings instead.
+  const agentUrl = typeof window !== "undefined" ? `${window.location.origin}/embed/${locale}/agent` : undefined;
   const settingsRows: DockSettingsRow[] = [
-    { id: "agent", label: tb("agentRow"), hint: tb("agentRowHint"), icon: "bot" },
+    { id: "agent", label: tb("agentRow"), hint: tb("agentRowHint"), icon: "bot", url: agentUrl },
     { id: "all", label: tb("allRow"), hint: tb("allRowHint"), icon: "gear" },
   ];
   const rowsRef = useRef(settingsRows);
@@ -100,7 +102,8 @@ export function MessagingDock() {
     window.addEventListener("storage", read);
     return () => { window.removeEventListener(PREF_EVENT, read); window.removeEventListener("storage", read); };
   }, []);
-  const hidden = mine || HIDDEN.some((r) => r.test(pathname));
+  // Never a bar inside a page that is itself shown in the bar (or framed anywhere else).
+  const hidden = mine || HIDDEN.some((r) => r.test(pathname)) || insideBar();
   const on = Boolean(session && cfg.data?.enabled && cfg.data.embed_base && cfg.data.spaces.length);
   const spacesKey = (cfg.data?.spaces ?? []).map((s) => `${s.id}:${s.tenant_id}:${s.scope ?? ""}:${s.as?.name ?? ""}:${s.as?.avatar ?? ""}`).join(",");
 
@@ -126,6 +129,17 @@ export function MessagingDock() {
         onSettings: ({ id }: { id: string }) => {
           if (id === "agent") setAgentOpen(true);
           else if (id === "all") router.push("/account/communications");
+        },
+        // Mark as sold in a listing chat (the bar asked "are you sure?" first). The owner's press takes the listing
+        // down and closes its chats; a buyer's asks the owner to confirm. The bar shows what happened as a note.
+        onDealAction: ({ conversationId, action }) => {
+          if (action !== "sold") return;
+          void api(`/v1/messaging/listing-chats/${encodeURIComponent(conversationId)}/sold`, { method: "POST" })
+            .then(() => Promise.all([
+              qc.invalidateQueries({ queryKey: ["my-listing-agents"] }),
+              qc.invalidateQueries({ queryKey: ["mine"] }),
+            ]))
+            .catch(() => undefined);
         },
         // The listing card in a chat: stay inside VENDII when it points here.
         onNavigate: ({ url }) => {
@@ -178,8 +192,15 @@ export function MessagingDock() {
       const d = (e as CustomEvent<OpenChatDetail>).detail;
       if (d?.space && d.conversationId) dock.current?.open(d.space, d.conversationId, d.draft ? { draft: d.draft } : undefined);
     };
+    // A VENDII page inside the bar (the AI agent's Accept) asks for a chat the same way, by message.
+    const fromBar = (e: MessageEvent) => {
+      const d = e.data as ({ source?: string; type?: string } & Partial<OpenChatDetail>) | null;
+      if (e.origin !== window.location.origin || d?.source !== EMBED_WIRE || d.type !== "open-chat") return;
+      if (typeof d.space === "string" && typeof d.conversationId === "string") dock.current?.open(d.space, d.conversationId);
+    };
     window.addEventListener(OPEN_CHAT_EVENT, open);
-    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+    window.addEventListener("message", fromBar);
+    return () => { window.removeEventListener(OPEN_CHAT_EVENT, open); window.removeEventListener("message", fromBar); };
   }, []);
 
   // Follow the site's theme.

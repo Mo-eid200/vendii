@@ -671,6 +671,13 @@ export interface MyListingAgent {
   reply_delay_minutes: number | null; negotiations_started: number; floor_set: boolean;
 }
 
+/** A listing chat where the buyer bargained with the AI agent, for the owner's list (best offer first). */
+export interface ChatOffer {
+  conversation_id: string; buyer_name: string; best_offer: number | null; our_price: number | null; rung: number;
+  waiting: boolean; taken_over: boolean; updated_at: string;
+}
+export interface ChatOffers { space: string; currency: string | null; asking: number | null; chats: ChatOffer[] }
+
 export interface ListingAgentInfo {
   active: boolean;
   strategy?: Strategy;
