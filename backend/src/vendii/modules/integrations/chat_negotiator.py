@@ -42,9 +42,11 @@ DEFAULT_PAUSE = timedelta(minutes=3)
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:[ ,.\u066c]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|K|mijë|mije|mila|ألف|الف|آلاف|الاف)?(?!\w)")
 _HAGGLE = re.compile(
-    r"\b(last price|best price|lowest|discount|cheaper|less|offer|deal|negotia|final price|can you do|"
-    r"çmimi i fundit|zbritje|më lirë|ofert|ultimo prezzo|sconto|meno|offerta|trattabile)\b|"
-    r"آخر سعر|اخر سعر|أقل|اقل|خصم|تنزل|نزّل|نزل|عرض|بكام آخر|ممكن ب|هاخده ب|تفاوض", re.IGNORECASE)
+    r"\b(last price|best price|lowest|lower|discount|cheaper|less|offer|deal|negotia\w*|final price|can you do|"
+    r"too (?:much|expensive|high)|reduce|come down|"
+    r"çmimi i fundit|zbritje|më lirë|ul(?:ni|e)? çmimin|shtrenjtë|ofert\w*|"
+    r"ultimo prezzo|sconto|meno|offerta|trattabile|caro|ribasso)\b|"
+    r"آخر سعر|اخر سعر|أقل|اقل|خصم|تنزل|نزّل|نزل|عرض|بكام آخر|ممكن ب|هاخده ب|تفاوض|غالي|غالية|كتير", re.IGNORECASE)
 
 
 def parse_offer(text: str, asking: int) -> int | None:
@@ -295,3 +297,121 @@ async def offers(conn: AsyncConnection, listing_id: uuid.UUID) -> list[dict[str,
               "JOIN identity.accounts a ON a.id = d.buyer_account_id WHERE d.listing_id = :l AND d.closed_at IS NULL "
               "AND (s.best_offer IS NOT NULL OR s.our_price IS NOT NULL) "
               "ORDER BY s.best_offer DESC NULLS LAST, s.updated_at DESC LIMIT 50", {"l": listing_id})
+
+
+async def _my_listing(conn: AsyncConnection, ctx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
+    """The listing, when the account the person acts as owns or manages it."""
+    from vendii.core.errors import Forbidden, NotFound
+
+    acc = ctx.actor.require_account()
+    row = await db.fetch_one(conn, "SELECT id, account_id, managed_by_account_id, transaction_type, status, title, "
+                                   "price_amount, price_currency FROM listing.listings WHERE id = :l AND deleted_at IS NULL",
+                             {"l": listing_id})
+    if row is None:
+        raise NotFound("listing not found")
+    if acc not in {row["account_id"], row["managed_by_account_id"]}:
+        raise Forbidden("this is not your listing")
+    return dict(row)
+
+
+async def chat_offers(ctx: Any, listing_id: uuid.UUID) -> dict[str, Any]:
+    """The owner's list: each chat where a buyer bargained, best offer first, and where the agent stands in it."""
+    from vendii.modules.integrations.hub import HUB_SPACE
+
+    async with db.read_only() as conn:
+        listing = await _my_listing(conn, ctx, listing_id)
+        rows = await offers(conn, listing_id)
+    return {"space": HUB_SPACE, "currency": listing["price_currency"], "asking": listing["price_amount"],
+            "chats": [{k: v for k, v in r.items() if k != "deal_key"} for r in rows]}
+
+
+async def take_over(settings: Settings, ctx: Any, listing_id: uuid.UUID, conversation_id: str) -> dict[str, Any]:
+    """The owner presses Accept on a chat: the agent stops answering there and the owner continues personally.
+    The buyer sees a short note that the owner is continuing the conversation."""
+    from vendii.core.errors import NotFound
+    from vendii.core.outbox import audit
+    from vendii.modules.integrations.deal_agent import _note
+    from vendii.modules.integrations.hub import HUB_SPACE, _person
+
+    uid = ctx.actor.require_user()
+    async with db.transaction(ctx) as conn:
+        await _my_listing(conn, ctx, listing_id)
+        deal = await db.fetch_one(conn, "SELECT * FROM integrations.qpip_deals WHERE listing_id = :l AND conversation_id = :c",
+                                  {"l": listing_id, "c": conversation_id})
+        if deal is None:
+            raise NotFound("chat not found")
+        await db.execute(
+            conn, "INSERT INTO integrations.qpip_deal_agent (deal_key, paused_at, paused_by) VALUES (:k, now(), :u) "
+                  "ON CONFLICT (deal_key) DO UPDATE SET paused_at = coalesce(integrations.qpip_deal_agent.paused_at, now()), "
+                  "paused_by = coalesce(integrations.qpip_deal_agent.paused_by, :u), due_at = NULL, waiting_owner_at = NULL, "
+                  "updated_at = now()", {"k": deal["deal_key"], "u": uid})
+        await audit(conn, ctx, action="messaging.chat_taken_over", target_type="listing", target_id=listing_id,
+                    after={"conversation_id": conversation_id})
+        me = await _person(conn, uid)
+        lang = await db.fetch_val(conn, "SELECT due_lang FROM integrations.qpip_deal_agent WHERE deal_key = :k",
+                                  {"k": deal["deal_key"]})
+    try:
+        await qpip.hub_post(settings, deal["deal_key"], _note("taken_over", lang, name=(me or {}).get("name") or "The seller"),
+                            client_id=f"takeover-{deal['deal_key'][-24:]}")
+    except DomainError as exc:  # the chat is open either way
+        log.info(f"listing_chat_takeover_note_not_sent deal={deal['deal_key']} code={exc.code}")
+    return {"space": HUB_SPACE, "conversation_id": conversation_id}
+
+
+SOLD_NOTES = {
+    "buyer_asked": {"en": "{name} says you agreed. Press Mark as sold to take the listing down.",
+                    "sq": "{name} thotë që ranë dakord. Shtypni Shëno si të shitur për ta hequr njoftimin.",
+                    "it": "{name} dice che vi siete accordati. Premi Segna come venduto per togliere l'annuncio.",
+                    "ar": "{name} بيقول إنكم اتفقتوا. دوس «تم البيع» علشان الإعلان ينزل."},
+    "sold": {"en": "{name} marked this as sold. The listing is off VENDII now.",
+             "sq": "{name} e shënoi si të shitur. Njoftimi nuk është më në VENDII.",
+             "it": "{name} l'ha segnato come venduto. L'annuncio non è più su VENDII.",
+             "ar": "{name} علّم إنه اتباع. الإعلان اتشال من VENDII."},
+}
+
+
+async def mark_sold(settings: Settings, ctx: Any, conversation_id: str) -> dict[str, Any]:
+    """Mark as sold, pressed in a listing chat. The owner's press takes the listing off the platform (sold, or rented
+    for a rental), which also closes its chats. A buyer can't take someone's listing down: their press tells the owner,
+    in the chat and by a notification, to confirm it."""
+    from vendii.core.errors import Forbidden, NotFound
+    from vendii.modules.integrations.hub import _person
+    from vendii.modules.listing import schemas as ls
+    from vendii.modules.listing import service as listing_service
+    from vendii.modules.notify.service import notify
+
+    uid = ctx.actor.require_user()
+    acc = ctx.actor.require_account()
+    async with db.read_only() as conn:
+        deal = await db.fetch_one(
+            conn, "SELECT d.*, l.account_id, l.managed_by_account_id, l.transaction_type, l.title, l.status "
+                  "FROM integrations.qpip_deals d JOIN listing.listings l ON l.id = d.listing_id "
+                  "WHERE d.conversation_id = :c AND l.deleted_at IS NULL", {"c": conversation_id})
+        if deal is None:
+            raise NotFound("chat not found")
+        me = await _person(conn, uid)
+        lang = await db.fetch_val(conn, "SELECT due_lang FROM integrations.qpip_deal_agent WHERE deal_key = :k",
+                                  {"k": deal["deal_key"]})
+    name = (me or {}).get("name") or "VENDII user"
+    if acc in {deal["account_id"], deal["managed_by_account_id"]}:
+        status = "rented" if str(deal["transaction_type"]).startswith("rent") else "sold"
+        if deal["status"] not in {"sold", "rented"}:
+            await listing_service.apply_status(ctx, deal["listing_id"], ls.StatusChange(status=status))
+        try:
+            await qpip.hub_post(settings, deal["deal_key"], SOLD_NOTES["sold"].get(lang or "en", SOLD_NOTES["sold"]["en"])
+                                .format(name=name), client_id=f"sold-{deal['deal_key'][-24:]}")
+        except DomainError as exc:  # the chat may already be closed with the listing
+            log.info(f"listing_chat_sold_note_not_sent deal={deal['deal_key']} code={exc.code}")
+        return {"done": "sold", "status": status}
+    if acc != deal["buyer_account_id"]:
+        raise Forbidden("this is not your chat")
+    async with db.transaction(ctx) as conn:
+        await notify(conn, account_id=deal["managed_by_account_id"] or deal["account_id"], kind="confirm_needed",
+                     title_key="notify.chat_sold_asked", params={"name": name, "title": (deal["title"] or "")[:80]},
+                     link=f"/messages?c={conversation_id}", dedupe_window_s=600)
+    try:
+        await qpip.hub_post(settings, deal["deal_key"], SOLD_NOTES["buyer_asked"].get(lang or "en", SOLD_NOTES["buyer_asked"]["en"])
+                            .format(name=name), client_id=f"sold-ask-{deal['deal_key'][-20:]}")
+    except DomainError as exc:
+        log.info(f"listing_chat_sold_ask_not_sent deal={deal['deal_key']} code={exc.code}")
+    return {"done": "asked_owner"}

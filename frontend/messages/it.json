@@ -652,7 +652,10 @@
     "job_interview": "{company} vuole farti un colloquio per “{title}”",
     "job_offer": "{company} ti sta facendo un'offerta per “{title}”",
     "job_hired": "Congratulazioni! {company} ti ha assunto per “{title}”",
-    "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”"
+    "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”",
+    "chat_offer_reached": "Un acquirente è arrivato a {amount} per “{title}”. Apri la chat per decidere",
+    "chat_sold_asked": "{name} dice che vi siete accordati su “{title}”. Segnalo come venduto per toglierlo",
+    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare"
   },
   "billing": {
     "title": "Piano e consumi",

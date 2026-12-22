@@ -274,10 +274,9 @@ async def workspace_sync(settings: Settings, ev: Event) -> None:
 
 
 async def negotiation_agent(settings: Settings, ev: Event) -> None:
+    from vendii.modules.integrations import deal_agent
     from vendii.modules.negotiation import agents
     from vendii.modules.negotiation.service import agent_step
-
-    from vendii.modules.integrations import deal_agent
 
     if ev.type == "offer.created":
         other = "seller" if ev.payload.get("side") == "buyer" else "buyer"

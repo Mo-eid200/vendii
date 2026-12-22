@@ -739,7 +739,10 @@
     "job_interview": "{company} dëshiron t'ju intervistojë për “{title}”",
     "job_offer": "{company} po ju bën një ofertë për “{title}”",
     "job_hired": "Urime! {company} ju punësoi për “{title}”",
-    "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”"
+    "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”",
+    "chat_offer_reached": "Një blerës arriti {amount} për “{title}”. Hapni bisedën për të vendosur",
+    "chat_sold_asked": "{name} thotë që ranë dakord për “{title}”. Shënojeni si të shitur për ta hequr",
+    "agent_report": "Agjenti juaj ka {count} oferta për “{title}”: zgjidhni me kë të vazhdoni"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",

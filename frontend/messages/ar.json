@@ -739,7 +739,10 @@
     "job_interview": "تريد {company} إجراء مقابلة معك لوظيفة «{title}»",
     "job_offer": "تقدّم لك {company} عرضًا لوظيفة «{title}»",
     "job_hired": "تهانينا! اختارتك {company} لوظيفة «{title}»",
-    "job_rejected": "قررت {company} عدم المتابعة في طلبك لوظيفة «{title}»"
+    "job_rejected": "قررت {company} عدم المتابعة في طلبك لوظيفة «{title}»",
+    "chat_offer_reached": "مشتري وصل لـ {amount} على «{title}». افتح الشات وقرّر",
+    "chat_sold_asked": "{name} بيقول إنكم اتفقتوا على «{title}». علّمه «تم البيع» علشان ينزل",
+    "agent_report": "وكيلك عنده {count} عروض على «{title}»: اختار تكمل مع مين"
   },
   "sectors": {
     "real_estate": "عقارات",

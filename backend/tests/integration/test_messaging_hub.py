@@ -100,7 +100,7 @@ def s(monkeypatch):
 @pytest.fixture
 def q(monkeypatch):
     """A small Q-pip: the integration API calls VENDII makes, answered like Q-pip does."""
-    state: dict = {"calls": [], "deals": {}, "people": {}, "teams": {}, "locked": set(), "hook_shown": False}
+    state: dict = {"calls": [], "deals": {}, "people": {}, "teams": {}, "locked": set(), "hook_shown": False, "posts": []}
 
     async def call(settings, method, path, body=None, **kw):
         state["calls"].append((method, path, body))
@@ -127,6 +127,12 @@ def q(monkeypatch):
             staff = [{"external_id": k, "name": v.get("name"), "role": v["role"]} for k, v in state["people"].items()
                      if v.get("role") in {"agent", "admin"}]
             return {"people": {"staff": len(staff)}, "staff": staff, "teams": []}
+        if rest.startswith("/deals/") and rest.endswith("/messages"):
+            key = rest[7:-9]
+            if key.split(":")[1] in state["locked"]:
+                raise UpstreamFailed("Q-pip refused the request (409 LOCKED)", code="chat_closed", details={"status": 409})
+            state["posts"].append({"deal": key, **body})
+            return {"message": {"id": len(state["posts"])}}
         if rest.startswith("/deals/"):
             key = rest[7:]
             created = key not in state["deals"]
@@ -438,3 +444,135 @@ def test_the_bar_takes_the_site_skin_until_an_account_picks_its_own(s, q, monkey
     assert run(hub.dock(SETTINGS, ctx(SELLER)))["skin"] == "aurora", "and is only theirs"
     run(presence.update_mine(ctx(BUYER), presence.PresenceIn(dock_skin="")))
     assert run(hub.dock(SETTINGS, ctx(BUYER)))["skin"] == "aurora", "empty goes back to the site's look"
+
+
+# --- the AI agent bargains in the listing chat ------------------------------------------------------------------
+
+def _negotiating(s, monkeypatch, *, delay: int = 0) -> str:
+    """Elira's flat (asking 120,000) with her agent on: lowest 100,000, first drop 10,000, then down to 5,000 a time.
+    Bledi has a chat about it. Returns the chat's key."""
+    from vendii.modules.negotiation import agents
+
+    monkeypatch.setattr(agents, "get_settings", lambda: SETTINGS, raising=False)
+    run(agents.set_listing_agent(SETTINGS, ctx(SELLER), LID, agents.ListingAgentIn(
+        floor_amount=10_000_000, first_step_amount=1_000_000, min_step_amount=500_000, reply_delay_minutes=delay)))
+    key = hub.deal_key(LID, ACC[BUYER])
+    s.run(f"INSERT INTO integrations.qpip_deals (deal_key, listing_id, buyer_account_id, answered_by, conversation_id) "
+          f"VALUES ('{key}', '{LID}', '{ACC[BUYER]}', '{SELLER}', 'c_neg')")
+    return key
+
+
+def _buyer(key: str, text: str, mid: int) -> bool:
+    from vendii.modules.integrations import deal_agent
+
+    return run(deal_agent.on_buyer_message(SETTINGS, {"deal_key": key, "message_id": mid, "body": text}))
+
+
+def _ladder():
+    from vendii.modules.negotiation.ladder import Ladder, rungs
+
+    return rungs(Ladder(asking=12_000_000, floor=10_000_000, first_step=1_000_000, min_step=500_000, strategy="balanced"))
+
+
+def test_the_agent_never_drops_at_once_it_checks_then_comes_back_one_step_down(s, q, monkeypatch) -> None:
+    from vendii.modules.integrations import chat_negotiator
+
+    key = _negotiating(s, monkeypatch, delay=5)
+    r = _ladder()
+    assert r[0] == 12_000_000 and r[-1] == 10_000_000 and r[1] == 11_000_000, "the first drop, then smaller ones, to the floor"
+
+    assert _buyer(key, "Can you do 90k?", 1)
+    hold = q["posts"][-1]
+    assert hold["from"] == f"user:{SELLER}" and hold["agent"]["name"] == "Elira · AI", "in Elira's name, marked as AI"
+    assert "get back to you" in hold["body"] and not any(ch.isdigit() for ch in hold["body"]), "no price yet"
+    st = s.query(f"SELECT rung, best_offer, due_price, due_at > now() + interval '4 minutes' AS later "
+                 f"FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'", {})[0]
+    assert (st["rung"], st["best_offer"], st["due_price"], st["later"]) == (0, 9_000_000, r[1], True), \
+        "it comes back after the seller's pause, one step down"
+
+    # Pushing again before it comes back gives no second move.
+    assert _buyer(key, "Come on, 90k is fair", 2)
+    assert "still checking" in q["posts"][-1]["body"]
+    assert s.run(f"SELECT due_price FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'") == str(r[1])
+
+    assert run(chat_negotiator.tick(None)) == 0, "not before the pause is over"
+    s.run(f"UPDATE integrations.qpip_deal_agent SET due_at = now() - interval '1 second' WHERE deal_key = '{key}'")
+    assert run(chat_negotiator.tick(None)) == 1
+    price = q["posts"][-1]["body"]
+    assert "€110,000" in price and "100,000" not in price, "the next price, and never the lowest"
+    st = s.query(f"SELECT rung, our_price, due_at FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'", {})[0]
+    assert (st["rung"], st["our_price"], st["due_at"]) == (1, r[1], None)
+    assert run(chat_negotiator.tick(None)) == 0, "sent once"
+
+    # Down the ladder to the lowest price: there it says that's really the lowest, and stays there.
+    s.run(f"UPDATE integrations.qpip_deal_agent SET rung = {len(r) - 1}, our_price = {r[-1]} WHERE deal_key = '{key}'")
+    assert _buyer(key, "Lower please", 3)
+    assert "€100,000 is really the lowest" in q["posts"][-1]["body"]
+    assert s.run(f"SELECT due_at IS NULL FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'") == "t"
+
+
+def test_the_agent_answers_in_the_buyers_language(s, q, monkeypatch) -> None:
+    key = _negotiating(s, monkeypatch)
+    assert _buyer(key, "ممكن آخر سعر؟", 1)
+    assert "أرجعلك" in q["posts"][-1]["body"]
+    assert s.run(f"SELECT due_lang FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'") == "ar"
+
+
+def test_an_offer_at_its_price_goes_to_the_owner_who_takes_over_and_offers_rank_best_first(s, q, monkeypatch) -> None:
+    from vendii.modules.integrations import chat_negotiator
+
+    key = _negotiating(s, monkeypatch)
+    s.run(f"UPDATE integrations.qpip_deal_agent SET rung = 1, our_price = 11000000 WHERE deal_key = '{key}'") \
+        if s.run(f"SELECT count(*) FROM integrations.qpip_deal_agent WHERE deal_key = '{key}'") == "1" else \
+        s.run(f"INSERT INTO integrations.qpip_deal_agent (deal_key, rung, our_price) VALUES ('{key}', 1, 11000000)")
+    assert _buyer(key, "OK, I can do 110.000", 4)
+    body = q["posts"][-1]["body"]
+    assert "confirm with Elira" in body and "accepted" not in body.lower(), "it never closes the deal itself"
+    n = s.query(f"SELECT kind, link FROM notify.notifications WHERE account_id = '{ACC[SELLER]}'", {})[0]
+    assert n["kind"] == "confirm_needed" and n["link"] == "/messages?c=c_neg"
+
+    # A second buyer with a lower offer ranks below.
+    other = hub.deal_key(LID, ACC[SALES])
+    s.run(f"INSERT INTO integrations.qpip_deals (deal_key, listing_id, buyer_account_id, conversation_id) "
+          f"VALUES ('{other}', '{LID}', '{ACC[SALES]}', 'c_low'); "
+          f"INSERT INTO integrations.qpip_deal_agent (deal_key, best_offer) VALUES ('{other}', 9500000)")
+    out = run(chat_negotiator.chat_offers(ctx(SELLER), LID))
+    assert [(c["conversation_id"], c["best_offer"], c["waiting"]) for c in out["chats"]] == \
+        [("c_neg", 11_000_000, True), ("c_low", 9_500_000, False)]
+    with pytest.raises(Forbidden):
+        run(chat_negotiator.chat_offers(ctx(BUYER), LID))
+
+    # Accept: Elira continues herself; the buyer sees it and the agent stays out of that chat.
+    assert run(chat_negotiator.take_over(SETTINGS, ctx(SELLER), LID, "c_neg"))["conversation_id"] == "c_neg"
+    assert "continuing this conversation personally" in q["posts"][-1]["body"]
+    sent = len(q["posts"])
+    assert not _buyer(key, "So 110k then?", 5)
+    assert len(q["posts"]) == sent
+    with pytest.raises(NotFound):
+        run(chat_negotiator.take_over(SETTINGS, ctx(SELLER), LID, "c_nobody"))
+
+
+def test_mark_as_sold_takes_the_listing_down_and_a_buyer_only_asks_the_owner(s, q, monkeypatch) -> None:
+    from vendii.modules.integrations import chat_negotiator
+    from vendii.modules.listing import service as listing_service
+
+    _negotiating(s, monkeypatch)
+    changed: list = []
+
+    async def apply_status(c, listing_id, body) -> None:  # the listing's own status change (its checks need PostGIS)
+        changed.append((c.actor.user_id, listing_id, body.status))
+        s.run(f"UPDATE listing.listings SET status = '{body.status}' WHERE id = '{listing_id}'")
+
+    monkeypatch.setattr(listing_service, "apply_status", apply_status)
+    assert run(chat_negotiator.mark_sold(SETTINGS, ctx(BUYER), "c_neg")) == {"done": "asked_owner"}
+    assert s.run(f"SELECT status FROM listing.listings WHERE id = '{LID}'") == "active", "a buyer can't take it down"
+    assert "Mark as sold" in q["posts"][-1]["body"]
+    assert s.run(f"SELECT count(*) FROM notify.notifications WHERE account_id = '{ACC[SELLER]}' AND kind = 'confirm_needed'") == "1"
+    with pytest.raises(Forbidden):
+        run(chat_negotiator.mark_sold(SETTINGS, ctx(SALES), "c_neg"))
+
+    assert run(chat_negotiator.mark_sold(SETTINGS, ctx(SELLER), "c_neg")) == {"done": "sold", "status": "sold"}
+    assert changed == [(SELLER, LID, "sold")], "through the listing's own status change, as the owner"
+    assert "marked this as sold" in q["posts"][-1]["body"]
+    s.run(f"UPDATE listing.listings SET transaction_type = 'rent_long', status = 'active' WHERE id = '{LID}'")
+    assert run(chat_negotiator.mark_sold(SETTINGS, ctx(SELLER), "c_neg"))["status"] == "rented", "a rental is rented"

@@ -124,6 +124,32 @@ class TeamIn(BaseModel):
     members: list[uuid.UUID] = Field(default_factory=list, max_length=200)
 
 
+@router.get("/v1/listings/{listing_id}/chat-offers")
+async def listing_chat_offers(listing_id: uuid.UUID, ctx: UserCtx) -> dict[str, Any]:
+    """The owner's list of chats where buyers bargained with the AI agent, best offer first."""
+    from vendii.modules.integrations import chat_negotiator
+
+    return await chat_negotiator.chat_offers(ctx, listing_id)
+
+
+@router.post("/v1/listings/{listing_id}/chat-offers/{conversation_id}/accept",
+             dependencies=[limit("chat_take_over", per_ip=120, window_s=600)])
+async def accept_chat_offer(listing_id: uuid.UUID, conversation_id: str, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """The owner continues this chat personally: the AI agent stops answering there."""
+    from vendii.modules.integrations import chat_negotiator
+
+    return await chat_negotiator.take_over(settings, ctx, listing_id, conversation_id[:80])
+
+
+@router.post("/v1/messaging/listing-chats/{conversation_id}/sold",
+             dependencies=[limit("chat_sold", per_ip=60, window_s=600)])
+async def listing_chat_sold(conversation_id: str, ctx: UserCtx, settings: SettingsDep) -> dict[str, Any]:
+    """Mark as sold from the chat: the owner's press takes the listing down; a buyer's asks the owner to confirm."""
+    from vendii.modules.integrations import chat_negotiator
+
+    return await chat_negotiator.mark_sold(settings, ctx, conversation_id[:80])
+
+
 @router.get("/v1/admin/messaging")
 async def admin_status(ctx: Staff, settings: SettingsDep) -> dict[str, Any]:
     _need(ctx, "messaging.read")
