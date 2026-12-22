@@ -74,10 +74,14 @@ export function AgentSheet({ actingName, onClose: close }: { actingName: string;
   // Focus moves into the window when it opens, so the keyboard and screen readers land on it.
   const box = useRef<HTMLElement>(null);
   useEffect(() => { box.current?.focus({ preventScroll: true }); }, []);
+  // Beside the bar, never over it: the window stands just past the bar's own frame, measured, since the bar grows
+  // and shrinks (panel, chat windows) and sits on the left in Arabic. On a phone it is a sheet from the bottom.
+  const beside = useBesideBar();
 
   return (
     <section ref={box} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="agent-sheet-title"
-             className={`fixed inset-x-0 bottom-0 z-[2147483000] flex outline-none max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.28)] transition-[opacity,transform] duration-200 ease-out sm:inset-x-auto sm:end-[372px] sm:max-h-[min(640px,calc(100dvh-96px))] sm:w-[400px] ${leaving ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100 motion-safe:animate-[agentIn_.2s_ease-out]"}`}>
+             style={beside ? { insetInlineEnd: beside.end, insetInlineStart: "auto", width: beside.width } : undefined}
+             className={`fixed inset-x-0 bottom-0 z-[2147483000] flex outline-none max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.28)] transition-[opacity,transform] duration-200 ease-out sm:max-h-[min(640px,calc(100dvh-96px))] ${leaving ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100 motion-safe:animate-[agentIn_.2s_ease-out]"}`}>
       <style>{"@keyframes agentIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"}</style>
       <header className="flex items-center gap-3 border-b border-line px-4 py-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cobalt text-on-cobalt"><Bot size={17} /></span>
@@ -260,4 +264,30 @@ function ChatOfferList({ listingId, money, onOpenChat }: { listingId: string; mo
       )}
     </section>
   );
+}
+
+/**
+ * Where the window goes beside the bar: its distance from the screen's end edge (right, or left in Arabic) and its
+ * width, from the bar's frame as it is now. Null on a phone, or when there is no room beside the bar: then the
+ * window is a sheet from the bottom.
+ */
+function useBesideBar(): { end: number; width: number } | null {
+  const [pos, setPos] = useState<{ end: number; width: number } | null>(null);
+  useEffect(() => {
+    const measure = () => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[src*="/dock/"]');
+      const vw = document.documentElement.clientWidth;
+      if (!frame || window.innerWidth < 640) return setPos(null);
+      const r = frame.getBoundingClientRect();
+      const rtl = document.documentElement.dir === "rtl";
+      const end = Math.round((rtl ? r.right : vw - r.left) + 12);
+      const room = vw - end - 16;
+      setPos(room < 340 ? null : { end, width: Math.min(400, room) });
+    };
+    measure();
+    const t = setInterval(measure, 400);
+    window.addEventListener("resize", measure);
+    return () => { clearInterval(t); window.removeEventListener("resize", measure); };
+  }, []);
+  return pos;
 }
