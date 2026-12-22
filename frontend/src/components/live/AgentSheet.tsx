@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ChevronDown, Lock, MessageCircle, ShieldCheck, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AgentAllowance } from "@/components/deals/AgentAllowance";
 import { DelayPicker, delayLabel } from "@/components/deals/DelayPicker";
 import { StrategyPicker } from "@/components/deals/StrategyPicker";
@@ -14,7 +14,8 @@ import { formatMoney, toMinor } from "@/lib/format";
 import type { MyListingAgent, Strategy } from "@/lib/types";
 
 /**
- * The AI agent for the account the person is acting as, opened from the gear in the messages bar.
+ * The AI agent for the account the person is acting as, opened from the gear in the messages bar. It opens as a
+ * window of the bar, beside it, and leaves the rest of the page usable.
  * One row per open listing: on or off, the lowest price (sealed: set again to change it), how far it steps down at a
  * time, how it negotiates and how long it waits before answering. It answers in listing chats only and never closes
  * a deal on its own.
@@ -25,56 +26,61 @@ export function AgentSheet({ actingName, onClose: close }: { actingName: string;
   const onClose = () => {
     if (leaving) return;
     setLeaving(true);
-    setTimeout(close, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200);
+    setTimeout(close, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160);
   };
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   });
+  // Focus moves into the window when it opens, so the keyboard and screen readers land on it.
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => { box.current?.focus({ preventScroll: true }); }, []);
   const rows = useQuery({ queryKey: ["my-listing-agents"], queryFn: () => api<MyListingAgent[]>("/v1/me/listing-agents") });
   const [openId, setOpenId] = useState<string | null>(null);
   const on = rows.data?.filter((r) => r.agent_status === "active").length ?? 0;
 
+  // A window of the messages bar, like a chat: it stands beside the bar and leaves the page as it is (no dimming,
+  // nothing covered but its own corner). On a phone it rises from the bottom as a sheet.
   return (
-    <div className="fixed inset-0 z-[2147483000] flex justify-end" role="dialog" aria-modal="true" aria-labelledby="agent-sheet-title">
-      <button type="button" aria-label={t("close")} onClick={onClose}
-              className={`absolute inset-0 bg-ink/40 transition-opacity duration-200 ${leaving ? "opacity-0" : "opacity-100"}`} />
-      <section className={`relative flex h-full w-full max-w-md flex-col bg-surface shadow-2xl transition-transform duration-200 ${leaving ? "translate-x-full rtl:-translate-x-full" : "translate-x-0"}`}>
-        <header className="flex items-start gap-3 border-b border-line p-5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cobalt text-on-cobalt"><Bot size={20} /></span>
-          <div className="min-w-0 flex-1">
-            <h2 id="agent-sheet-title" className="text-lg font-bold">{t("agentTitle")}</h2>
-            <p className="text-sm text-ink-soft">{t("forAccount", { name: actingName })}</p>
-          </div>
-          <button type="button" className="btn-icon" aria-label={t("close")} onClick={onClose}><X size={18} /></button>
-        </header>
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          <ul className="space-y-2 rounded-[var(--radius-card)] bg-canvas p-4 text-sm text-ink-soft">
-            <li className="flex gap-2"><MessageCircle size={16} className="mt-0.5 shrink-0 text-cobalt" /> {t("scopeListings")}</li>
-            <li className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-trust" /> {t("scopeName")}</li>
-            <li className="flex gap-2"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-trust" /> {t("scopeNeverCloses")}</li>
-          </ul>
-          <AgentAllowance />
-          <div className="flex items-baseline justify-between">
-            <h3 className="font-bold">{t("yourListings")}</h3>
-            {rows.data && <span className="text-sm text-ink-soft">{t("onCount", { n: on, total: rows.data.length })}</span>}
-          </div>
-          {rows.isLoading && <p className="text-sm text-ink-soft">{t("loading")}</p>}
-          {rows.data?.length === 0 && (
-            <p className="rounded-[var(--radius-card)] border border-dashed border-line p-4 text-sm text-ink-soft">{t("noListings")}</p>
-          )}
-          <ul className="space-y-2">
-            {rows.data?.map((r) => (
-              <AgentRow key={r.id} row={r} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} />
-            ))}
-          </ul>
+    <section ref={box} tabIndex={-1} role="dialog" aria-modal="false" aria-labelledby="agent-sheet-title"
+             className={`fixed inset-x-0 bottom-0 z-[2147483000] flex outline-none max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-[0_-8px_40px_rgba(0,0,0,0.28)] transition-[opacity,transform] duration-200 ease-out sm:inset-x-auto sm:end-[340px] sm:max-h-[min(640px,calc(100dvh-96px))] sm:w-[400px] ${leaving ? "translate-y-4 opacity-0" : "translate-y-0 opacity-100 motion-safe:animate-[agentIn_.2s_ease-out]"}`}>
+      <style>{"@keyframes agentIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"}</style>
+      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cobalt text-on-cobalt"><Bot size={17} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 id="agent-sheet-title" className="text-sm font-bold leading-tight">{t("agentTitle")}</h2>
+          <p className="truncate text-xs text-ink-soft">{t("forAccount", { name: actingName })}</p>
         </div>
-        <footer className="border-t border-line p-4 text-center">
-          <Link href="/account/listings" className="text-sm font-semibold text-cobalt" onClick={onClose}>{t("allListings")}</Link>
-        </footer>
-      </section>
-    </div>
+        {rows.data && rows.data.length > 0 && (
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${on ? "bg-trust-tint text-trust" : "bg-canvas text-ink-soft"}`}>
+            {t("onCount", { n: on, total: rows.data.length })}
+          </span>
+        )}
+        <button type="button" className="btn-icon h-8 w-8" aria-label={t("close")} onClick={onClose}><X size={16} /></button>
+      </header>
+      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+        <ul className="space-y-1.5 text-xs text-ink-soft">
+          <li className="flex gap-2"><MessageCircle size={14} className="mt-0.5 shrink-0 text-cobalt" /> {t("scopeListings")}</li>
+          <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-trust" /> {t("scopeName")}</li>
+          <li className="flex gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-trust" /> {t("scopeNeverCloses")}</li>
+        </ul>
+        <AgentAllowance />
+        <h3 className="pt-1 text-xs font-bold uppercase tracking-wide text-ink-soft">{t("yourListings")}</h3>
+        {rows.isLoading && <p className="text-sm text-ink-soft">{t("loading")}</p>}
+        {rows.data?.length === 0 && (
+          <p className="rounded-[var(--radius-card)] border border-dashed border-line p-4 text-sm text-ink-soft">{t("noListings")}</p>
+        )}
+        <ul className="space-y-2">
+          {rows.data?.map((r) => (
+            <AgentRow key={r.id} row={r} open={openId === r.id} onToggle={() => setOpenId(openId === r.id ? null : r.id)} />
+          ))}
+        </ul>
+      </div>
+      <footer className="border-t border-line px-4 py-2.5 text-center">
+        <Link href="/account/listings" className="text-xs font-semibold text-cobalt" onClick={onClose}>{t("allListings")}</Link>
+      </footer>
+    </section>
   );
 }
 
