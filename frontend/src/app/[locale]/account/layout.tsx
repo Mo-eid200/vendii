@@ -17,6 +17,10 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
   const { session, ready } = useRequireAuth();
   const ws = useWorkspace();
   if (!ready || !session || !ws.ready) return <div className="container-page py-16"><div className="skeleton h-40" /></div>;
+  // Opening a company is a step of its own: no personal menu or "Personal account" card beside it.
+  if (pathname === "/account/business/new") {
+    return <div className="container-page py-6 lg:py-10"><div className="mx-auto max-w-4xl">{children}</div></div>;
+  }
 
   const business = ws.mode === "business";
   const groups = visibleNav(business ? BUSINESS : PERSONAL,

@@ -506,13 +506,19 @@
       "individualBody": "Buy, sell or rent as yourself, and look for jobs.",
       "business": "Business",
       "businessBody": "A company, agency or dealer, with a team and its own page.",
-      "businessNext": "You'll add the company's details right after this step.",
+      "businessNext": "Your company's dashboard opens right after. Add its logo and details there.",
       "close": "Close",
       "sideTitle": "Homes, vehicles and jobs, from people and businesses you can check.",
       "side1": "Verified sellers, companies and listings.",
       "side2": "Chat, offers and viewings in one place.",
       "side3": "Company accounts with a team, roles and their own page.",
-      "side4": "Free to start, as a person or a business."
+      "side4": "Free to start, as a person or a business.",
+      "companyName": "Company name",
+      "yourName": "Your full name",
+      "yourNameHint": "You'll be the company's owner. Listings show the company's name, not yours.",
+      "workEmail": "Work email",
+      "registerBusiness": "Create company account",
+      "joiningIntro": "Create your own account. The invitation then adds you to your company's team."
     }
   },
   "inbox": {
@@ -1514,6 +1520,11 @@
       "assistant": "Answers for you when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
       "communications": "Messages, the messages bar, your status, privacy and alerts."
+    },
+    "helloCompany": "{name} dashboard",
+    "setup": {
+      "title": "Finish setting up {name}",
+      "body": "Add the company logo and details. Buyers know a company by its logo on every listing."
     }
   },
   "assist": {
@@ -2563,7 +2574,9 @@
       "closedOn": "closed {date}",
       "handOver": "Hand over to",
       "pickColleague": "Pick a colleague"
-    }
+    },
+    "welcomeSetup": "Add the company logo and details below. Then verify your company e-mail, add your team and publish your first listing.",
+    "logoMissing": "Add the company logo to finish the company page. It shows on every listing, the company page and chats."
   },
   "apply": {
     "title": "Apply for this job",

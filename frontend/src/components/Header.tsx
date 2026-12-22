@@ -35,8 +35,10 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
     enabled: Boolean(session),
     staleTime: 5 * 60_000,
   });
+  const ws = useWorkspace();
+  // The avatar is the account being acted as (the person, or the company), so it changes when they switch.
   const profile = useQuery({
-    queryKey: ["my-profile", undefined],
+    queryKey: ["my-profile", "header", ws.business?.account_id ?? "personal"],
     queryFn: () => api<MyProfile>("/v1/me/profile"),
     enabled: Boolean(session),
     staleTime: 5 * 60_000,

@@ -15,11 +15,21 @@ class RegisterIn(BaseModel):
     password: str | None = Field(default=None, min_length=10, max_length=200)
     display_name: str = Field(min_length=2, max_length=80)
     locale: str = "en"
+    # A company signs up as a company: the person (display_name) and the company (company_name) are made together,
+    # so the account is known as a business from the first screen, not only once a later form is finished.
+    account_type: Literal["individual", "business"] = "individual"
+    company_name: str | None = Field(default=None, max_length=200)
 
     @field_validator("phone")
     @classmethod
     def _phone(cls, v: str | None) -> str | None:
         return loose_phone(v) if v else None  # normalised with the request country in the service
+
+    @field_validator("company_name")
+    @classmethod
+    def _company(cls, v: str | None) -> str | None:
+        v = " ".join(v.split()) if v else None
+        return v or None
 
     @model_validator(mode="after")
     def _one_identifier(self) -> RegisterIn:
@@ -27,6 +37,8 @@ class RegisterIn(BaseModel):
             raise ValueError("give an email or a phone number")
         if self.email and not self.password:
             raise ValueError("email sign-up needs a password (phone sign-up can use a code)")
+        if self.account_type == "business" and (not self.company_name or len(self.company_name) < 2):
+            raise ValueError("a business account needs the company name")
         return self
 
 
@@ -70,6 +82,8 @@ class TokenOut(BaseModel):
     expires_in: int
     account_id: uuid.UUID
     refresh_token: str | None = None  # also set as httpOnly cookie; returned for mobile apps
+    # Set when the sign-up opened a business: the account the client acts as from the first screen.
+    business_account_id: uuid.UUID | None = None
 
 
 class RefreshIn(BaseModel):

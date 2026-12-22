@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, Eye, Heart, MessageCircle, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CompanyGuide } from "@/components/account/CompanyGuide";
+import { CompanySetup } from "@/components/account/CompanySetup";
 import { ViewsChart } from "@/components/account/ViewsChart";
 import { TrustBadges, TrustScore } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
@@ -37,8 +38,11 @@ export default function AccountOverview() {
   const c = prof.data?.completeness;
   return (
     <div className="space-y-6">
-      <h1 className="text-[30px] font-bold">{t("hello")}</h1>
+      <h1 className="text-[30px] font-bold">
+        {ws.business ? t("helloCompany", { name: ws.business.display_name }) : t("hello")}
+      </h1>
 
+      {ws.mode === "business" && <CompanySetup />}
       {ws.mode === "business" && <CompanyGuide />}
 
       {d.unanswered > 0 && (

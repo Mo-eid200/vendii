@@ -7,6 +7,7 @@ import { AuthForm, type AccountType, type AuthTab } from "@/components/auth/Auth
 import { Logo } from "@/components/Logo";
 import { useRouter } from "@/i18n/routing";
 import { useAuth } from "./auth";
+import { actAsBusiness } from "./workspace";
 import { usePresence } from "./motion";
 import type { Session } from "./types";
 
@@ -21,15 +22,24 @@ export function safeNext(next: string | null | undefined): string | null {
 }
 
 /**
- * Where a person lands once signed in: a new business account goes on to its company details, anyone else back to
- * where they were headed.
+ * Where a person lands once signed in. A new company acts as the company straight away and opens on its company page,
+ * where it adds its logo and details; anyone else goes back to where they were headed.
  */
 export function useFinishAuth() {
   const { signIn } = useAuth();
   const router = useRouter();
   return useCallback((session: Session, type: AccountType | null, next: string | null, fallback: string | null) => {
+    if (type === "business") {
+      // An API from before company sign-up made no company: open one the old way.
+      if (!session.business_account_id) {
+        signIn(session);
+        return router.push("/account/business/new");
+      }
+      signIn(session);
+      actAsBusiness(session.business_account_id);
+      return router.push({ pathname: "/account/business", query: { welcome: "1" } });
+    }
     signIn(session);
-    if (type === "business") return router.push("/account/business/new");
     const to = safeNext(next) ?? fallback;
     if (to) router.replace(to);
   }, [signIn, router]);
