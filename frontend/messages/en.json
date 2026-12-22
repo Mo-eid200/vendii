@@ -4411,5 +4411,33 @@
     "already": "You're already on this team.",
     "taken": "Someone on the team already uses this work address.",
     "note": "Accepting links your VENDII account to this work address. The company sees your name and work address, not your personal e-mail."
+  },
+  "barSettings": {
+    "close": "Close",
+    "agentRow": "AI agent for your listings",
+    "agentRowHint": "Lowest price, step down and reply delay per listing",
+    "allRow": "All message settings",
+    "allRowHint": "Status, privacy, read receipts and sounds",
+    "agentTitle": "AI agent",
+    "forAccount": "For {name}",
+    "scopeListings": "It answers only in chats about your listings: the buyer's questions and offers. Never in team chats, groups, support or personal messages.",
+    "scopeName": "It writes in your name, or as you at the company you act for, with a small \"AI assistant\" label so the buyer knows.",
+    "scopeNeverCloses": "It never closes a deal. When an offer reaches your terms, it asks you first, and anything it can't answer comes to you.",
+    "yourListings": "Your listings",
+    "onCount": "On for {n} of {total}",
+    "loading": "Loading…",
+    "noListings": "No open listings on this account yet. Listings you post here show up with their agent switch.",
+    "rowOn": "Agent on · {strategy} · {n} talks",
+    "rowPaused": "Agent paused",
+    "rowOff": "Agent off",
+    "notNegotiable": "This listing says the price isn't negotiable. The agent still answers questions, and offers only come to you.",
+    "floorSetAgain": "Encrypted and set. Enter it again to change it.",
+    "stepDown": "How it steps down",
+    "firstStep": "First drop",
+    "smallestStep": "Smallest drop",
+    "stepDownHint": "It never drops all at once: the first drop, then smaller ones, each after a pause, never below your lowest price.",
+    "saved": "Saved. The agent now answers on this listing.",
+    "offersReport": "See the offers on this listing",
+    "allListings": "All my listings"
   }
 }

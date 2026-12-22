@@ -21,10 +21,13 @@ export interface QpipDock {
   setStatus?(status: DockStatus): void;
   /** The chime for new messages (Q-pip 4.6.1+): follows the person's Sounds setting. */
   setSound?(on: boolean): void;
+  /** VENDII's own rows in the bar's gear (Q-pip 4.8.0+). */
+  setSettings?(rows: DockSettingsRow[]): void;
   setLanguage(lang: string): void;
   logout(): void;
   destroy(): void;
 }
+export interface DockSettingsRow { id: string; label: string; hint?: string; icon?: string }
 export interface QpipDockSpace {
   id: string; tenantId: string; label?: string; scope?: string;
   /** The company the person is acting for, so the bar shows it instead of the person (Q-pip 4.7.1+). */
@@ -38,6 +41,8 @@ interface QpipSDK {
     spaces: QpipDockSpace[]; title?: string; position?: "left" | "right"; theme?: string; skin?: string; sound?: boolean; lang?: string;
     onUnread?: (n: number) => void; onStatus?: (status: DockStatus) => void; onNavigate?: (t: { url: string; context?: { type: string; ref: string } }) => void;
     onReady?: (e: unknown) => void;
+    /** The gear (Q-pip 4.8.0+): sound and look picked in the bar, and VENDII's own rows pressed there. */
+    settings?: DockSettingsRow[]; onSound?: (on: boolean) => void; onSkin?: (skin: string) => void; onSettings?: (row: { id: string }) => void;
   }): QpipDock;
 }
 

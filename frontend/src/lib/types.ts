@@ -664,6 +664,13 @@ export interface Hunt {
 }
 
 /** The seller's agent on one listing, with the report of every negotiation on it. */
+/** One of my listings with its agent, for the messages bar's gear. The lowest price never comes back. */
+export interface MyListingAgent {
+  id: string; title: string; public_code: string; price_amount: number | null; price_currency: string | null; negotiable: boolean;
+  agent_status: "active" | "paused" | null; strategy: Strategy | null; min_step_amount: number | null; first_step_amount: number | null;
+  reply_delay_minutes: number | null; negotiations_started: number; floor_set: boolean;
+}
+
 export interface ListingAgentInfo {
   active: boolean;
   strategy?: Strategy;

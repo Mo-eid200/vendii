@@ -4277,5 +4277,33 @@
     "already": "Jeni tashmë në këtë ekip.",
     "taken": "Dikush në ekip e përdor tashmë këtë adresë pune.",
     "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë pune. Kompania sheh emrin dhe adresën e punës, jo email-in tuaj personal."
+  },
+  "barSettings": {
+    "close": "Mbyll",
+    "agentRow": "Agjenti AI për njoftimet e tua",
+    "agentRowHint": "Çmimi më i ulët, uljet dhe pritja për çdo njoftim",
+    "allRow": "Të gjitha cilësimet e mesazheve",
+    "allRowHint": "Statusi, privatësia, leximi dhe tingujt",
+    "agentTitle": "Agjenti AI",
+    "forAccount": "Për {name}",
+    "scopeListings": "Përgjigjet vetëm në bisedat për njoftimet e tua: pyetjet dhe ofertat e blerësit. Asnjëherë në bisedat e ekipit, grupet, mbështetjen apo mesazhet personale.",
+    "scopeName": "Shkruan në emrin tënd, ose si ti në kompaninë për të cilën vepron, me një etiketë të vogël \"Asistent AI\" që blerësi ta dijë.",
+    "scopeNeverCloses": "Nuk mbyll kurrë një marrëveshje. Kur një ofertë arrin kushtet e tua të pyet më parë, dhe çfarë nuk di të përgjigjet vjen te ti.",
+    "yourListings": "Njoftimet e tua",
+    "onCount": "Aktiv në {n} nga {total}",
+    "loading": "Po ngarkohet…",
+    "noListings": "Ende nuk ka njoftime të hapura në këtë llogari. Njoftimet që poston këtu shfaqen me çelësin e agjentit.",
+    "rowOn": "Agjenti aktiv · {strategy} · {n} bisedime",
+    "rowPaused": "Agjenti në pauzë",
+    "rowOff": "Agjenti i fikur",
+    "notNegotiable": "Ky njoftim thotë se çmimi nuk negociohet. Agjenti u përgjigjet pyetjeve dhe ofertat vijnë te ti.",
+    "floorSetAgain": "I enkriptuar dhe i vendosur. Shkruaje sërish për ta ndryshuar.",
+    "stepDown": "Si ulet",
+    "firstStep": "Ulja e parë",
+    "smallestStep": "Ulja më e vogël",
+    "stepDownHint": "Nuk ulet kurrë menjëherë: ulja e parë, pastaj ulje më të vogla, secila pas një pauze, kurrë nën çmimin tënd më të ulët.",
+    "saved": "U ruajt. Agjenti tani përgjigjet për këtë njoftim.",
+    "offersReport": "Shih ofertat për këtë njoftim",
+    "allListings": "Të gjitha njoftimet e mia"
   }
 }

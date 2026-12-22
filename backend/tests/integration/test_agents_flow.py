@@ -186,3 +186,19 @@ def test_agent_waits_the_reply_delay_and_never_accepts_alone(s) -> None:
     assert run(service.agent_step(SETTINGS, nid, "seller")) in {"counter", "escalate", "request_approval"}
     assert s.run(f"SELECT next_step_at IS NULL FROM negotiation.mandates WHERE negotiation_id = '{nid}' AND side = 'seller'") == "t"
     assert s.run("SELECT count(*) FROM negotiation.mandates WHERE auto_accept") == "0"
+
+
+def test_the_bar_lists_my_listings_with_their_agents_and_never_the_lowest_price(s) -> None:
+    rows = run(agents.my_listing_agents(ctx(SELLER, SELLER_ACC)))
+    assert [str(r["id"]) for r in rows] == [str(LID)] and rows[0]["agent_status"] is None and rows[0]["floor_set"] is False
+    run(agents.set_listing_agent(SETTINGS, ctx(SELLER, SELLER_ACC), LID,
+                                 agents.ListingAgentIn(floor_amount=10_000_000, first_step_amount=100_000,
+                                                       min_step_amount=50_000, reply_delay_minutes=15)))
+    r = run(agents.my_listing_agents(ctx(SELLER, SELLER_ACC)))[0]
+    assert (r["agent_status"], r["first_step_amount"], r["min_step_amount"], r["reply_delay_minutes"], r["floor_set"]) == \
+        ("active", 100_000, 50_000, 15, True)
+    with pytest.raises(ValidationFailed):  # the first drop is the biggest one
+        run(agents.set_listing_agent(SETTINGS, ctx(SELLER, SELLER_ACC), LID,
+                                     agents.ListingAgentIn(floor_amount=10_000_000, first_step_amount=10_000, min_step_amount=50_000)))
+    assert not any("reservation" in k or "floor_amount" in k for k in r), "the lowest price stays sealed"
+    assert run(agents.my_listing_agents(ctx(BUYER, BUYER_ACC))) == [], "only the account's own listings"
