@@ -14,6 +14,7 @@ from vendii.core.deps import SettingsDep, UserCtx
 from vendii.core.errors import Forbidden
 from vendii.modules.admin import service
 from vendii.modules.listing import mediation as md
+from vendii.modules.notify import broadcasts
 
 
 async def staff_ctx(ctx: UserCtx) -> RequestContext:
@@ -85,6 +86,72 @@ async def admin_unsuppress(email: str, ctx: Staff) -> dict[str, Any]:
 
     service._require(ctx, "settings.write")
     return await email_log.unsuppress(ctx, email)
+
+
+# --- announcements by email (news & offers; opt-in readers only) ----------------------------------------------------
+
+@router.get("/news")
+async def admin_news(ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.read")
+    return {"items": await broadcasts.list_(ctx), "locales": list(broadcasts.EMAIL_LOCALES)}
+
+
+@router.post("/news/audience")
+async def admin_news_audience(body: broadcasts.Audience, ctx: Staff) -> dict[str, Any]:
+    """How many people an audience reaches today (only those who turned news on)."""
+    service._require(ctx, "ads.read")
+    return {"count": await broadcasts.audience_size(body)}
+
+
+@router.post("/news")
+async def admin_news_create(body: broadcasts.BroadcastIn, ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.write")
+    return await broadcasts.create(ctx, body)
+
+
+@router.get("/news/{broadcast_id}")
+async def admin_news_one(broadcast_id: uuid.UUID, ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.read")
+    return await broadcasts.get(ctx, broadcast_id)
+
+
+@router.put("/news/{broadcast_id}")
+async def admin_news_update(broadcast_id: uuid.UUID, body: broadcasts.BroadcastIn, ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.write")
+    return await broadcasts.update(ctx, broadcast_id, body)
+
+
+@router.delete("/news/{broadcast_id}", status_code=204)
+async def admin_news_delete(broadcast_id: uuid.UUID, ctx: Staff) -> None:
+    service._require(ctx, "ads.write")
+    await broadcasts.delete(ctx, broadcast_id)
+
+
+@router.get("/news/{broadcast_id}/preview")
+async def admin_news_preview(broadcast_id: uuid.UUID, ctx: Staff, settings: SettingsDep,
+                             locale: Annotated[str, Query(pattern=r"^[a-z]{2}$")] = "en") -> dict[str, Any]:
+    service._require(ctx, "ads.read")
+    return await broadcasts.preview(settings, ctx, broadcast_id, locale)
+
+
+@router.post("/news/{broadcast_id}/test")
+async def admin_news_test(broadcast_id: uuid.UUID, ctx: Staff, settings: SettingsDep,
+                          locale: Annotated[str, Query(pattern=r"^[a-z]{2}$")] = "en") -> dict[str, Any]:
+    """Send it to your own address only."""
+    service._require(ctx, "ads.write")
+    return await broadcasts.send_test(settings, ctx, broadcast_id, locale)
+
+
+@router.post("/news/{broadcast_id}/send")
+async def admin_news_send(broadcast_id: uuid.UUID, ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.write")
+    return await broadcasts.start(ctx, broadcast_id)
+
+
+@router.post("/news/{broadcast_id}/cancel")
+async def admin_news_cancel(broadcast_id: uuid.UUID, ctx: Staff) -> dict[str, Any]:
+    service._require(ctx, "ads.write")
+    return await broadcasts.cancel(ctx, broadcast_id)
 
 
 @router.post("/system/reindex")

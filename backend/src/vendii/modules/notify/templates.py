@@ -374,6 +374,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "body": "Reason: {reason}. Edit the listing and publish it again.", "cta": "Edit listing"},
         "sq": {"subject": "Njoftimi juaj ka nevojë për ndryshime", "title": "“{title}” nuk u publikua",
                "body": "Arsyeja: {reason}. Ndryshojeni dhe publikojeni përsëri.", "cta": "Ndrysho njoftimin"},
+        "it": {"subject": "Il tuo annuncio va modificato", "title": "“{title}” non è stato pubblicato",
+               "body": "Motivo: {reason}. Modifica l'annuncio e pubblicalo di nuovo.", "cta": "Modifica l'annuncio"},
         "ar": {"subject": "إعلانك يحتاج تعديلات", "title": "لم يُنشر «{title}»",
                "body": "السبب: {reason}. عدّل الإعلان وانشره مرة أخرى.", "cta": "تعديل الإعلان"},
     },
@@ -382,6 +384,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "body": "Reply quickly — fast responders get the “Responds fast” badge.", "cta": "Open conversation"},
         "sq": {"subject": "Mesazh i ri për “{title}”", "title": "{sender} ju dërgoi një mesazh",
                "body": "Përgjigjuni shpejt — kush përgjigjet shpejt merr shenjën “Përgjigjet shpejt”.", "cta": "Hap bisedën"},
+        "it": {"subject": "Nuovo messaggio su “{title}”", "title": "{sender} ti ha scritto",
+               "body": "Rispondi presto: chi risponde in fretta riceve il badge “Risponde subito”.", "cta": "Apri la conversazione"},
         "ar": {"subject": "رسالة جديدة بخصوص «{title}»", "title": "أرسل لك {sender} رسالة",
                "body": "ردّ بسرعة — أصحاب الردود السريعة يحصلون على شارة «يرد بسرعة».", "cta": "فتح المحادثة"},
     },
@@ -398,6 +402,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
     "saved_search_match": {
         "en": {"subject": "New match: {title}", "title": "A new listing matches “{search}”", "body": "{title}", "cta": "See it"},
         "sq": {"subject": "Përputhje e re: {title}", "title": "Një njoftim i ri përputhet me “{search}”", "body": "{title}", "cta": "Shikoje"},
+        "it": {"subject": "Nuovo risultato: {title}", "title": "Un nuovo annuncio corrisponde a “{search}”", "body": "{title}",
+               "cta": "Guardalo"},
         "ar": {"subject": "نتيجة جديدة: {title}", "title": "إعلان جديد يطابق «{search}»", "body": "{title}", "cta": "عرضه"},
     },
     "offer_received": {

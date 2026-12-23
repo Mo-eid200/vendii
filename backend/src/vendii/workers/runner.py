@@ -47,7 +47,8 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("negotiation_agents", 60, "vendii.modules.negotiation.service:tick"),
     ("messaging_hub", 60, "vendii.modules.integrations.hub:tick"),  # listing chats close when the listing ends  # agents told to wait answer when due
     ("chat_negotiator", 30, "vendii.modules.integrations.chat_negotiator:tick"),  # the agent comes back with the next price after its pause
-    ("email_log_cleanup", 86400, "vendii.modules.notify.email_log:cleanup"),  # tabs that vanished go offline for others
+    ("email_log_cleanup", 86400, "vendii.modules.notify.email_log:cleanup"),
+    ("email_news", 60, "vendii.modules.notify.broadcasts:tick"),  # announcements go out a batch a minute  # tabs that vanished go offline for others
 ]
 
 
