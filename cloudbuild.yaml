@@ -1,4 +1,5 @@
-# Backend deploy on every push to main: build the image, run the database migrations with it, then put it live.
+# Backend deploy on every push to main: build the image, run the database migrations with it, then put it live,
+# then move the background worker to the same image.
 #
 # The migrations run BEFORE the new code serves traffic, so a page never meets a table that is not there yet. If a
 # migration fails, the build stops and the site keeps running the previous version: nothing half-deployed.
@@ -13,6 +14,7 @@ substitutions:
   _SERVICE_NAME: vendii-api
   _DEPLOY_REGION: europe-west3
   _MIGRATE_JOB: vendii-migrate
+  _WORKER_SERVICE: vendii-worker
   _TRIGGER_ID: manual
 
 options:
@@ -54,6 +56,22 @@ steps:
       - --image=${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}
       - --update-labels=managed-by=gcp-cloud-build-deploy-cloud-run,commit-sha=${COMMIT_SHA},gcb-build-id=${BUILD_ID},gcb-trigger-id=${_TRIGGER_ID}
       - --quiet
+
+  # The background worker (events, emails, reminders, expiry, announcements) runs the same image as its own always-on
+  # service. It is created once with infra/cloudrun/create-worker.sh; until then this step only says so.
+  - id: deploy-worker
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        if gcloud run services describe "${_WORKER_SERVICE}" --region "${_DEPLOY_REGION}" --format="value(metadata.name)" >/dev/null 2>&1; then
+          gcloud run services update "${_WORKER_SERVICE}" --region "${_DEPLOY_REGION}" --image "${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}" --quiet
+        else
+          echo "No ${_WORKER_SERVICE} service yet: create it once with infra/cloudrun/create-worker.sh"
+        fi
 
 images:
   - ${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/vendii/${_SERVICE_NAME}:${COMMIT_SHA}

@@ -37,3 +37,27 @@ gcloud iam service-accounts add-iam-policy-binding "$RUNSA" --member="serviceAcc
 
 Then, in the Console: Cloud Build → Triggers → the trigger above → Edit → Configuration: **Cloud Build configuration
 file (yaml or json)**, Location: **Repository**, file: `cloudbuild.yaml` → Save. Its substitution values stay as they are.
+
+## The background worker (`vendii-worker`)
+
+Everything VENDII does in the background runs in `vendii worker`: moving events from the database to Redis, the
+emails (welcome, security alerts, offers, invoices, announcements), push notifications, listing expiry and reminders,
+viewings, rentals, the AI agents' next steps, media processing and clean-ups. Without it those things wait.
+
+It runs as its own Cloud Run service with the same image as `vendii-api`, the CPU always on and exactly one
+instance, reachable only from inside Google Cloud. Create it once in Cloud Shell:
+
+```
+git clone https://github.com/Mo-eid200/vendii.git ~/vendii 2>/dev/null || git -C ~/vendii pull
+bash ~/vendii/infra/cloudrun/create-worker.sh
+```
+
+The script copies `vendii-api`'s image, environment variables, secrets, service account and network settings, so
+nothing has to be entered by hand. From then on every deploy also moves the worker to the new image
+(`deploy-worker` in `cloudbuild.yaml`). Check it in the dashboard (Overview → System: relay and consumers alive) or:
+
+```
+gcloud run services logs read vendii-worker --region europe-west3 --limit 30
+```
+
+Run the script again after adding or changing an environment variable on `vendii-api`, so the worker gets it too.
