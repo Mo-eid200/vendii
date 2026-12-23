@@ -876,7 +876,43 @@
       "intro": "Le conversazioni dei clienti con il team VENDII. Le tue chat restano in Messaggi.",
       "settings": "Impostazioni assistenza"
     },
-    "newsNav": "Annunci via email"
+    "newsNav": "Annunci via email",
+    "inbox": {
+      "addresses": "Indirizzi",
+      "savedReplies": "Risposte salvate",
+      "mine": "Assegnate a me",
+      "unassigned": "Senza responsabile",
+      "hasNotes": "Ha note interne",
+      "assignedTo": "A {who}",
+      "assignee": "Chi se ne occupa",
+      "nobody": "Nessuno",
+      "meName": "{name} (io)",
+      "takeIt": "Prendila",
+      "letGo": "Lasciala",
+      "internalNote": "Nota interna",
+      "deleteNote": "Elimina nota",
+      "deleteNoteConfirm": "Eliminare questa nota?",
+      "noteSaved": "Nota aggiunta",
+      "replyTab": "Rispondi",
+      "noteTab": "Nota interna",
+      "insertSaved": "Inserisci una risposta salvata…",
+      "saveAsReply": "Salva come risposta",
+      "savedReplyName": "Nome della risposta",
+      "savedReplySaved": "Risposta salvata",
+      "noteHint": "Le note le vede solo il team. Non arrivano mai al cliente.",
+      "notePlaceholder": "Scrivi una nota per il team…",
+      "addNote": "Aggiungi nota",
+      "savedRepliesHint": "Risposte usate spesso dal team. Scegline una mentre rispondi; {name} diventa il nome della persona.",
+      "noSavedReplies": "Ancora nessuna risposta salvata.",
+      "everyMailbox": "Tutti gli indirizzi",
+      "edit": "Modifica",
+      "delete": "Elimina",
+      "editReply": "Modifica risposta",
+      "newReply": "Nuova risposta",
+      "savedReplyBody": "Testo della risposta",
+      "deleteReplyConfirm": "Eliminare la risposta \"{title}\"?",
+      "save": "Salva"
+    }
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -3324,5 +3360,72 @@
       "cancelled": "Fermato"
     },
     "counts": "{sent} di {total} · {failed} non riusciti · {skipped} saltati"
+  },
+  "emailTabs": {
+    "label": "Viste email",
+    "log": "Email inviate",
+    "templates": "Modelli",
+    "invitations": "Inviti ai team"
+  },
+  "emailGallery": {
+    "title": "Modelli email",
+    "subtitle": "Tutte le {n} email che VENDII invia, disegnate dallo stesso codice che le invia, con dati di esempio.",
+    "loadFailed": "Impossibile caricare i modelli.",
+    "search": "Cerca email o mittenti",
+    "language": "Lingua",
+    "version": "Versione",
+    "view": {
+      "html": "Design",
+      "text": "Solo testo"
+    },
+    "sendTest": "Mandami una prova",
+    "testSent": "Prova inviata a {email}",
+    "subject": "Oggetto",
+    "from": "Da",
+    "replyTo": "Le risposte vanno a",
+    "noReplyTo": "Nessuno (no-reply)",
+    "sampleNote": "Nomi e numeri di esempio. La prova arriva solo al tuo indirizzo, con [TEST].",
+    "pick": "Scegli un'email",
+    "group": {
+      "account": "Account",
+      "security": "Sicurezza",
+      "team": "Team",
+      "listings": "Annunci",
+      "rentals": "Affitti",
+      "deals": "Trattative e mediazione",
+      "jobs": "Lavoro",
+      "activity": "Messaggi e ricerche",
+      "billing": "Fatturazione",
+      "marketing": "Marketing e novità",
+      "staff": "Avvisi al team"
+    }
+  },
+  "emailInvites": {
+    "title": "Inviti ai team",
+    "subtitle": "Ogni invito che un'azienda ha inviato per aggiungere un collega: se è entrato e cosa è successo all'email.",
+    "last30": "ultimi 30 giorni",
+    "search": "Indirizzo di lavoro o azienda",
+    "loadFailed": "Impossibile caricare gli inviti.",
+    "empty": "Ancora nessun invito.",
+    "who": "Invitato",
+    "company": "Azienda",
+    "stateCol": "Stato",
+    "email": "Email",
+    "when": "Ultima modifica",
+    "state": {
+      "waiting": "In attesa",
+      "accepted": "Entrato",
+      "expired": "Scaduto",
+      "withdrawn": "Ritirato"
+    },
+    "role": {
+      "admin": "Amministratore",
+      "manager": "Manager",
+      "agent": "Agente",
+      "member": "Membro"
+    },
+    "by": "invitato da {who}",
+    "expires": "il link scade {when}",
+    "sentTimes": "{n, plural, one {inviato una volta} other {inviato # volte}}"
   }
 }

@@ -114,3 +114,25 @@ def test_previews_cover_every_email_in_every_language(tmp_path) -> None:
     assert n > len(COPY) * len(LANGS)
     html = (tmp_path / "team_invite.ar.html").read_text()
     assert 'dir="rtl"' in html and "file:///logo.png" in html and (tmp_path / "index.html").is_file()
+
+
+def test_gallery_lists_every_email_and_renders_each_language() -> None:
+    from vendii.config import Settings
+    from vendii.modules.notify import gallery
+
+    settings = Settings.model_construct(mail_from="VENDII <no-reply@vendii.net>", mail_reply_to=None,
+                                        mail_from_security="VENDII Security <security@vendii.net>",
+                                        mail_from_billing="", mail_from_team="VENDII Teams <team@vendii.net>",
+                                        mail_from_support="", mail_from_news="VENDII <news@vendii.net>")
+    rows = {r["name"]: r for r in gallery.catalog(settings)}
+    assert rows["team_invite"]["sender"] == "VENDII Teams <team@vendii.net>" and rows["team_invite"]["group"] == "team"
+    assert rows["security_alert.password_changed"]["reply_to"] == "security@vendii.net"
+    assert rows["invoice_issued"]["sender"] == "VENDII <no-reply@vendii.net>"  # billing@ not set: falls back
+    assert rows["staff_notice"]["languages"] == ["en"] and set(rows["otp"]["languages"]) == {"en", "sq", "it", "ar"}
+    ar = gallery.show("team_invite", "ar")
+    assert 'dir="rtl"' in ar["html"] and ar["subject"]
+    assert gallery.show("staff_notice", "ar")["locale"] == "ar"  # English-only emails still open
+    from vendii.core.errors import NotFound
+
+    with pytest.raises(NotFound):
+        gallery.show("nope", "en")

@@ -267,3 +267,21 @@ def test_a_live_channel_for_a_business_ends_when_the_member_leaves_the_team(s) -
     assert run(_socket_refusal(COLLEAGUE, C_ACC, acc)) == "cannot act for that account"
     s.run(f"UPDATE identity.users SET status = 'suspended' WHERE id = '{COLLEAGUE}'")
     assert run(_socket_refusal(COLLEAGUE, C_ACC, C_ACC)) == "account not active"
+
+
+def test_staff_see_every_invitation_with_its_email_status(s) -> None:
+    biz = _open(s)
+    _verify_domain(s, biz)
+    run(business.invite_member(SETTINGS, biz, business.InviteIn(email="arben@acme-homes.al", role="agent")))
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al")
+    s.run("INSERT INTO notify.email_log (to_email, subject, kind, status) VALUES "
+          "('arben@acme-homes.al', 'x', 'team_invite', 'bounced');")
+    view = run(business.staff_invites())
+    rows = {r["work_email"]: r for r in view["items"]}
+    assert rows["arben@acme-homes.al"]["state"] == "waiting" and rows["arben@acme-homes.al"]["email_status"] == "bounced"
+    assert rows["besa@acme-homes.al"]["state"] == "accepted" and rows["besa@acme-homes.al"]["company"] == "Acme Homes"
+    assert view["last_30_days"]["waiting"] >= 1 and view["last_30_days"]["accepted"] >= 1
+    assert [r["work_email"] for r in run(business.staff_invites(q="arben"))["items"]] == ["arben@acme-homes.al"]
+    assert all(r["state"] == "accepted" for r in run(business.staff_invites(state="accepted"))["items"])
+    with pytest.raises(ValidationFailed):
+        run(business.staff_invites(state="nope"))

@@ -789,7 +789,41 @@
       "to": "إلى",
       "subject": "الموضوع",
       "message": "الرسالة",
-      "cancel": "إلغاء"
+      "cancel": "إلغاء",
+      "addresses": "العناوين",
+      "savedReplies": "ردود جاهزة",
+      "mine": "المسندة لي",
+      "unassigned": "بدون مسؤول",
+      "hasNotes": "عليها ملاحظات داخلية",
+      "assignedTo": "مع {who}",
+      "assignee": "المسؤول عنها",
+      "nobody": "لا أحد",
+      "meName": "{name} (أنا)",
+      "takeIt": "خذها",
+      "letGo": "اتركها",
+      "internalNote": "ملاحظة داخلية",
+      "deleteNote": "حذف الملاحظة",
+      "deleteNoteConfirm": "حذف هذه الملاحظة؟",
+      "noteSaved": "تمت إضافة الملاحظة",
+      "replyTab": "رد",
+      "noteTab": "ملاحظة داخلية",
+      "insertSaved": "أدرج ردًا جاهزًا…",
+      "saveAsReply": "احفظ كرد جاهز",
+      "savedReplyName": "اسم الرد الجاهز",
+      "savedReplySaved": "تم حفظ الرد الجاهز",
+      "noteHint": "الملاحظات يراها الفريق فقط ولا تصل للعميل أبدًا.",
+      "notePlaceholder": "اكتب ملاحظة للفريق…",
+      "addNote": "أضف الملاحظة",
+      "savedRepliesHint": "ردود يستخدمها الفريق كثيرًا. اختر واحدًا أثناء الرد؛ {name} يتحول للاسم الأول للشخص.",
+      "noSavedReplies": "لا توجد ردود جاهزة بعد.",
+      "everyMailbox": "كل العناوين",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "editReply": "تعديل الرد الجاهز",
+      "newReply": "رد جاهز جديد",
+      "savedReplyBody": "نص الرد",
+      "deleteReplyConfirm": "حذف الرد الجاهز \"{title}\"؟",
+      "save": "حفظ"
     },
     "pricingNav": "التسعير",
     "pricing": {
@@ -4521,5 +4555,72 @@
       "cancelled": "أُوقف"
     },
     "counts": "{sent} من {total} · {failed} فشل · {skipped} تخطّي"
+  },
+  "emailTabs": {
+    "label": "أقسام البريد",
+    "log": "الإيميلات المرسلة",
+    "templates": "القوالب",
+    "invitations": "دعوات الفرق"
+  },
+  "emailGallery": {
+    "title": "قوالب الإيميلات",
+    "subtitle": "كل الـ {n} إيميل التي ترسلها VENDII، مرسومة بنفس الكود الذي يرسلها، ببيانات تجريبية.",
+    "loadFailed": "تعذر تحميل القوالب.",
+    "search": "ابحث في الإيميلات أو المرسلين",
+    "language": "اللغة",
+    "version": "النسخة",
+    "view": {
+      "html": "التصميم",
+      "text": "نص فقط"
+    },
+    "sendTest": "ابعت لي تجربة",
+    "testSent": "تم إرسال التجربة إلى {email}",
+    "subject": "العنوان",
+    "from": "من",
+    "replyTo": "الردود تذهب إلى",
+    "noReplyTo": "لا أحد (no-reply)",
+    "sampleNote": "الأسماء والأرقام تجريبية. التجربة تصل لعنوانك أنت فقط، وعليها [TEST].",
+    "pick": "اختر إيميل",
+    "group": {
+      "account": "الحساب",
+      "security": "الأمان",
+      "team": "الفرق",
+      "listings": "الإعلانات",
+      "rentals": "الإيجار",
+      "deals": "الصفقات والوساطة",
+      "jobs": "الوظائف",
+      "activity": "الرسائل والبحث",
+      "billing": "الفواتير",
+      "marketing": "التسويق والأخبار",
+      "staff": "تنبيهات الفريق"
+    }
+  },
+  "emailInvites": {
+    "title": "دعوات الفرق",
+    "subtitle": "كل دعوة أرسلتها شركة لإضافة زميل: هل انضم، وماذا حدث للإيميل.",
+    "last30": "آخر 30 يومًا",
+    "search": "عنوان العمل أو الشركة",
+    "loadFailed": "تعذر تحميل الدعوات.",
+    "empty": "لا توجد دعوات بعد.",
+    "who": "المدعو",
+    "company": "الشركة",
+    "stateCol": "الحالة",
+    "email": "الإيميل",
+    "when": "آخر تغيير",
+    "state": {
+      "waiting": "في الانتظار",
+      "accepted": "انضم",
+      "expired": "انتهت",
+      "withdrawn": "سُحبت"
+    },
+    "role": {
+      "admin": "مسؤول",
+      "manager": "مدير",
+      "agent": "وكيل",
+      "member": "عضو"
+    },
+    "by": "دعاه {who}",
+    "expires": "الرابط ينتهي {when}",
+    "sentTimes": "{n, plural, one {أُرسلت مرة} two {أُرسلت مرتين} few {أُرسلت # مرات} many {أُرسلت # مرة} other {أُرسلت # مرة}}"
   }
 }

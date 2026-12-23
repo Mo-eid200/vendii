@@ -21,6 +21,7 @@ pgsession.install_stubs()
 
 from vendii.config import Settings  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
+from vendii.core.errors import NotFound, ValidationFailed  # noqa: E402
 from vendii.modules.inbox import service  # noqa: E402
 
 STAFF = uuid.UUID("00000000-0000-7000-8000-0000000c0001")
@@ -120,3 +121,49 @@ def test_unknown_address_goes_to_catch_all_and_compose(s) -> None:
     assert upd["status"] == "spam"
     assert all(t["id"] != tid for t in run(service.threads(None, None, None)))
     assert any(t["id"] == tid for t in run(service.threads(None, "spam", None)))
+
+
+OTHER = uuid.UUID("00000000-0000-7000-8000-0000000c0002")
+CTX2 = RequestContext(actor=Actor(kind="staff", user_id=OTHER, account_id=None, locale="en",
+                                  staff_permissions=frozenset({"inbox.read", "inbox.write"})), trace_id="t2", country="AL")
+
+
+def test_assign_counts_notes_and_saved_replies(s) -> None:
+    fake: FakeResend = s.fake
+    s.run(f"INSERT INTO identity.users (id, email) VALUES ('{OTHER}', 'agent@vendii.test');"
+          f"INSERT INTO admin.staff_members (user_id, role_key) VALUES ('{STAFF}', 'support'), ('{OTHER}', 'support');")
+    a = deliver(fake, "in-10", **{"from": "a@x.com", "to": ["support@vendii.net"], "subject": "One", "text": "1"})
+    b = deliver(fake, "in-11", **{"from": "b@x.com", "to": ["support@vendii.net"], "subject": "Two", "text": "2"})
+    assert a and b
+    assert {p["email"] for p in run(service.people())} >= {"desk@vendii.test", "agent@vendii.test"}
+    c = run(service.counts(STAFF))
+    assert c["unassigned"] == 2 and c["mine"] == 0 and c["unread"] == 2
+
+    th = run(service.update(CTX, a, None, None, None, "me"))
+    assert th["assignee_user_id"] == STAFF and th["assignee_name"] == "desk@vendii.test"
+    assert [t["id"] for t in run(service.threads(None, None, None, assignee="me", me=STAFF))] == [a]
+    assert [t["id"] for t in run(service.threads(None, None, None, assignee="none", me=STAFF))] == [b]
+    run(service.update(CTX, b, None, None, None, str(OTHER)))  # hand it to a colleague
+    assert run(service.counts(OTHER))["mine"] == 1 and run(service.counts(STAFF))["unassigned"] == 0
+    assert run(service.update(CTX, b, None, None, None, None))["assignee_user_id"] is None  # back to nobody
+    assert run(service.update(CTX, a, "closed", None, None))["assignee_user_id"] == STAFF  # untouched when left out
+    with pytest.raises(ValidationFailed):  # not someone on the team
+        run(service.update(CTX, a, None, None, None, str(uuid.uuid4())))
+
+    notes = run(service.add_note(CTX, a, "  She already paid by bank transfer.  "))
+    assert [n["body"] for n in notes] == ["She already paid by bank transfer."]
+    th = run(service.thread(CTX, a))
+    assert th["notes"][0]["author"] == "desk@vendii.test" and len(fake.sent) == 0  # a note never goes out
+    assert [t["note_count"] for t in run(service.threads(None, "closed", None)) if t["id"] == a] == [1]
+    with pytest.raises(NotFound):  # only its author removes it
+        run(service.delete_note(CTX2, notes[0]["id"]))
+    assert run(service.delete_note(CTX, notes[0]["id"])) == {"deleted": True}
+
+    every = run(service.save_reply(CTX, "Payment steps", "Hi {name}, open Billing…", None))
+    mine = run(service.save_reply(CTX, "Ad sizes", "Banners are 1200×300.", "marketing@vendii.net"))
+    assert {r["title"] for r in run(service.saved_replies("support@vendii.net"))} == {"Payment steps"}
+    assert {r["title"] for r in run(service.saved_replies("marketing@vendii.net"))} == {"Payment steps", "Ad sizes"}
+    upd = run(service.save_reply(CTX, "Payment steps v2", "Updated", None, every["id"]))
+    assert upd["title"] == "Payment steps v2"
+    assert run(service.delete_reply(CTX, mine["id"])) == {"deleted": True}
+    assert len(run(service.saved_replies(None))) == 1

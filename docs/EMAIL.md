@@ -41,6 +41,18 @@ A reply goes back to the same address, which has its own mailbox in Dashboard â†
 All of them have defaults, so none has to be set. Each must be on the domain verified in Resend.
 `VENDII_MAIL_LOGO_URL` changes the logo (default: `<site>/email/vendii-logo.png`).
 
+## Where it lives in the dashboard
+
+| Page | What it is for | Permission |
+| --- | --- | --- |
+| `/admin/inbox` | The team inbox: every VENDII address (support@, info@, marketing@, admin@, security@, billing@, team@, news@). Read, reply from the address, write a new message, close, mark spam. **Assigned to me** and **Nobody has it yet** filters with counts; pick who handles each conversation; **internal notes** the customer never sees; **saved replies** (`{name}` becomes the person's first name). | `inbox.read` / `inbox.write` |
+| `/admin/r/mailboxes` | Add or change an address: sender name, signature, who gets a notice when mail arrives, catch-all. Linked from the inbox as **Addresses**. | `inbox.write` |
+| `/admin/email` | Every email the platform sent and what the receiving server said (sent, delivered, bounced, spamâ€¦), plus addresses we stopped writing to. | `system.read` |
+| `/admin/email/templates` | Every email in every language, drawn by the same code that sends it, with sample data: subject, From, Reply-To, design and plain text. **Send me a test** goes only to your own address, marked [TEST]. | `system.read` |
+| `/admin/email/invitations` | Every company team invitation: who, which company, joined or not, and the delivery status of its email. | `system.read` |
+| `/admin/news` | Announcements to people who switched on news. | `ads.read` / `ads.write` |
+| `/account/notifications` | Each user's own email switches, with news off until they turn it on. | signed in |
+
 ## Rules
 
 - Codes, invoices, security alerts and team invitations always go out. Everything else can be turned off per kind

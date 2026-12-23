@@ -954,7 +954,43 @@
       "intro": "Bisedat e klientëve me ekipin VENDII. Bisedat e tua mbeten te Mesazhet.",
       "settings": "Cilësimet e mbështetjes"
     },
-    "newsNav": "Njoftime me email"
+    "newsNav": "Njoftime me email",
+    "inbox": {
+      "addresses": "Adresat",
+      "savedReplies": "Përgjigje të ruajtura",
+      "mine": "Të miat",
+      "unassigned": "Pa përgjegjës",
+      "hasNotes": "Ka shënime të brendshme",
+      "assignedTo": "Te {who}",
+      "assignee": "Kush e merret",
+      "nobody": "Askush",
+      "meName": "{name} (unë)",
+      "takeIt": "Merre",
+      "letGo": "Lëshoje",
+      "internalNote": "Shënim i brendshëm",
+      "deleteNote": "Fshi shënimin",
+      "deleteNoteConfirm": "Të fshihet ky shënim?",
+      "noteSaved": "Shënimi u shtua",
+      "replyTab": "Përgjigju",
+      "noteTab": "Shënim i brendshëm",
+      "insertSaved": "Fut një përgjigje të ruajtur…",
+      "saveAsReply": "Ruaje si përgjigje",
+      "savedReplyName": "Emri i përgjigjes",
+      "savedReplySaved": "Përgjigja u ruajt",
+      "noteHint": "Shënimet i sheh vetëm ekipi. Nuk shkojnë kurrë te klienti.",
+      "notePlaceholder": "Shkruaj një shënim për ekipin…",
+      "addNote": "Shto shënimin",
+      "savedRepliesHint": "Përgjigje që ekipi përdor shpesh. Zgjidh një gjatë përgjigjes; {name} bëhet emri i personit.",
+      "noSavedReplies": "Ende asnjë përgjigje e ruajtur.",
+      "everyMailbox": "Të gjitha adresat",
+      "edit": "Ndrysho",
+      "delete": "Fshi",
+      "editReply": "Ndrysho përgjigjen",
+      "newReply": "Përgjigje e re",
+      "savedReplyBody": "Teksti i përgjigjes",
+      "deleteReplyConfirm": "Të fshihet përgjigja \"{title}\"?",
+      "save": "Ruaj"
+    }
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -4387,5 +4423,72 @@
       "cancelled": "Ndaluar"
     },
     "counts": "{sent} nga {total} · {failed} dështuan · {skipped} u anashkaluan"
+  },
+  "emailTabs": {
+    "label": "Pamjet e emailit",
+    "log": "Emailet e dërguara",
+    "templates": "Shabllonet",
+    "invitations": "Ftesat e ekipeve"
+  },
+  "emailGallery": {
+    "title": "Shabllonet e emailit",
+    "subtitle": "Të {n} emailet që dërgon VENDII, të vizatuara nga i njëjti kod që i dërgon, me të dhëna shembull.",
+    "loadFailed": "Shabllonet nuk u ngarkuan.",
+    "search": "Kërko emaile ose dërgues",
+    "language": "Gjuha",
+    "version": "Versioni",
+    "view": {
+      "html": "Dizajni",
+      "text": "Vetëm tekst"
+    },
+    "sendTest": "Më dërgo një provë",
+    "testSent": "Prova u dërgua te {email}",
+    "subject": "Subjekti",
+    "from": "Nga",
+    "replyTo": "Përgjigjet shkojnë te",
+    "noReplyTo": "Askush (no-reply)",
+    "sampleNote": "Emra dhe numra shembull. Prova shkon vetëm te adresa jote, me shenjën [TEST].",
+    "pick": "Zgjidh një email",
+    "group": {
+      "account": "Llogaria",
+      "security": "Siguria",
+      "team": "Ekipet",
+      "listings": "Njoftimet",
+      "rentals": "Qiratë",
+      "deals": "Marrëveshjet dhe ndërmjetësimi",
+      "jobs": "Punët",
+      "activity": "Mesazhet dhe kërkimet",
+      "billing": "Faturimi",
+      "marketing": "Marketingu dhe lajmet",
+      "staff": "Njoftime për ekipin"
+    }
+  },
+  "emailInvites": {
+    "title": "Ftesat e ekipeve",
+    "subtitle": "Çdo ftesë që një kompani dërgoi për të shtuar një koleg: nëse u bashkua dhe çfarë ndodhi me emailin.",
+    "last30": "30 ditët e fundit",
+    "search": "Adresa e punës ose kompania",
+    "loadFailed": "Ftesat nuk u ngarkuan.",
+    "empty": "Ende asnjë ftesë.",
+    "who": "I ftuari",
+    "company": "Kompania",
+    "stateCol": "Gjendja",
+    "email": "Emaili",
+    "when": "Ndryshimi i fundit",
+    "state": {
+      "waiting": "Në pritje",
+      "accepted": "U bashkua",
+      "expired": "Skadoi",
+      "withdrawn": "U tërhoq"
+    },
+    "role": {
+      "admin": "Administrator",
+      "manager": "Menaxher",
+      "agent": "Agjent",
+      "member": "Anëtar"
+    },
+    "by": "ftuar nga {who}",
+    "expires": "lidhja mbaron {when}",
+    "sentTimes": "{n, plural, one {dërguar një herë} other {dërguar # herë}}"
   }
 }
