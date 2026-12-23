@@ -126,13 +126,10 @@ def _join(s, biz: RequestContext, user: uuid.UUID, acc: uuid.UUID, work_email: s
 def test_colleagues_join_by_an_invitation_to_their_work_address(s) -> None:
     biz = _open(s)
     _verify_domain(s, biz)
-    for bad, code in (("besa@gmail.com", "free_mail_domain"), ("besa@other.al", "domain_mismatch")):
-        with pytest.raises(ValidationFailed) as e:
-            run(business.invite_member(SETTINGS, biz, business.InviteIn(email=bad)))
-        assert e.value.code == code
     pending = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="Besa@Acme-Homes.al", role="agent",
                                                                           title="Sales")))
-    assert [(i["work_email"], i["role"], i["title"]) for i in pending] == [("besa@acme-homes.al", "agent", "Sales")]
+    assert [(i["work_email"], i["role"], i["title"], i["company_email"], i["expired"]) for i in pending] == \
+        [("besa@acme-homes.al", "agent", "Sales", True, False)], "on the company's own domain, waiting 7 days"
     mail = s.sent[-1]
     assert mail["to"] == "besa@acme-homes.al" and "Acme Homes" in mail["subject"]
     token = mail["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
@@ -183,15 +180,20 @@ def test_an_invitation_can_be_withdrawn_and_expires(s) -> None:
     assert run(business.invite_preview(token))["state"] == "open"
 
 
-def test_inviting_needs_the_company_domain_and_a_manager(s) -> None:
+def test_any_email_can_be_invited_and_only_a_manager_invites(s) -> None:
+    # A business with no website or proved domain can still invite, and to a personal address too.
     out = run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(
         kind="business", legal_name="No Site Shpk", trade_name="No Site", logo_media_id=LOGO)))
     nosite = ctx(OWNER, uuid.UUID(str(out["account_id"])))
-    with pytest.raises(ValidationFailed) as e:
-        run(business.invite_member(SETTINGS, nosite, business.InviteIn(email="a@nosite.al")))
-    assert e.value.code == "company_domain_needed"
+    [inv] = run(business.invite_member(SETTINGS, nosite, business.InviteIn(email="Besa.K@gmail.com")))
+    assert inv["work_email"] == "besa.k@gmail.com" and inv["company_email"] is False and not inv["expired"]
     biz = _open(s)
-    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al", role="agent")
+    _verify_domain(s, biz)
+    [gm] = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="arben@gmail.com")))
+    assert gm["company_email"] is False
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@other.al", role="agent")
+    joined = {m["user_id"]: m for m in run(business.members(biz))}
+    assert joined[COLLEAGUE]["work_email"] == "besa@other.al" and joined[COLLEAGUE]["company_email"] is False
     colleague = replace(biz, actor=replace(biz.actor, user_id=COLLEAGUE))
     with pytest.raises(Forbidden):  # an agent cannot invite
         run(business.invite_member(SETTINGS, colleague, business.InviteIn(email="x@acme-homes.al")))
@@ -285,3 +287,41 @@ def test_staff_see_every_invitation_with_its_email_status(s) -> None:
     assert all(r["state"] == "accepted" for r in run(business.staff_invites(state="accepted"))["items"])
     with pytest.raises(ValidationFailed):
         run(business.staff_invites(state="nope"))
+
+
+def test_an_invitation_to_a_proved_address_shows_in_notifications_and_accepts_inside(s) -> None:
+    biz = _open(s)
+    _verify_domain(s, biz)
+    # Besa's account has proved this work address, so she also sees the invitation inside VENDII.
+    s.run(f"UPDATE identity.users SET email = 'besa@acme-homes.al', email_verified_at = now() WHERE id = '{COLLEAGUE}';")
+    run(business.invite_member(SETTINGS, biz, business.InviteIn(email="besa@acme-homes.al", role="agent")))
+    assert s.run(f"SELECT title_key || ' ' || link FROM notify.notifications WHERE account_id = '{C_ACC}' "
+                 "AND kind = 'team_invite'") == "notify.team_invite /account/team-invites"
+    besa = ctx(COLLEAGUE, C_ACC)
+    [mine] = run(business.my_invites(besa))
+    assert (mine["company"], mine["role"], mine["work_email"]) == ("Acme Homes", "agent", "besa@acme-homes.al")
+    with pytest.raises(NotFound):  # someone else can't take it by id
+        run(business.accept_my_invite(ctx(OWNER, O_ACC), mine["id"]))
+    out = run(business.accept_my_invite(besa, mine["id"]))
+    assert out["company"] == "Acme Homes" and out["role"] == "agent"
+    assert run(business.my_invites(besa)) == []
+    assert COLLEAGUE in {m["user_id"] for m in run(business.members(biz))}
+
+
+def test_an_unproved_address_gets_no_notification_until_it_is_proved(s) -> None:
+    biz = _open(s)
+    _verify_domain(s, biz)
+    s.run(f"UPDATE identity.users SET email = 'besa@acme-homes.al', email_verified_at = NULL WHERE id = '{COLLEAGUE}';")
+    run(business.invite_member(SETTINGS, biz, business.InviteIn(email="besa@acme-homes.al")))
+    assert s.run(f"SELECT count(*) FROM notify.notifications WHERE account_id = '{C_ACC}'") == "0"
+    assert run(business.my_invites(ctx(COLLEAGUE, C_ACC))) == []
+    # She proves the address (e.g. signs up with it): the waiting invitation reaches her notifications.
+    s.run(f"UPDATE identity.users SET email_verified_at = now() WHERE id = '{COLLEAGUE}';")
+
+    async def go() -> int:
+        from vendii.core import db as core_db
+
+        async with core_db.engine().begin() as conn:
+            return await business.notify_pending_invites(conn, COLLEAGUE)
+    assert run(go()) == 1
+    assert s.run(f"SELECT count(*) FROM notify.notifications WHERE account_id = '{C_ACC}' AND kind = 'team_invite'") == "1"

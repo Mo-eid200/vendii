@@ -75,8 +75,9 @@ def team_invite(lang: str) -> RenderedEmail:
     return render("team_invite", lang, {"inviter": "Erion Hoxha", "company": "Kodra Real Estate",
                                         "role": ROLE_WORDS.get(lang, ROLE_WORDS["en"])["manager"], "email": "ana@kodra.al"},
                   cta_url=f"{SITE}/{lang}/join/team?t=7f3a9c2e", status=("status", words["pending"], "signal"),
-                  details=[("company", "Kodra Real Estate"), ("invited_by", "Erion Hoxha"), ("role", "manager"),
-                           ("work_email", "ana@kodra.al"), ("expires", words["days"].format(n=INVITE_TTL.days))])
+                  hero="Kodra Real Estate",
+                  details=[("role", "manager"), ("work_email", "ana@kodra.al"),
+                           ("expires", words["days"].format(n=INVITE_TTL.days))])
 
 
 NEWS = {

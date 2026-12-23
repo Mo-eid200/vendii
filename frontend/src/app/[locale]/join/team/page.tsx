@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Building2, CheckCircle2, Loader2, MailCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -13,7 +13,7 @@ import { useWorkspace } from "@/lib/workspace";
 
 interface Preview {
   company: string; account_id: string; handle: string | null; logo: string | null; role: string; title: string | null;
-  work_email: string; state: "open" | "expired" | "revoked" | "accepted"; expires_at: string;
+  work_email: string; state: "open" | "expired" | "revoked" | "accepted"; expires_at: string | null;
 }
 
 /** A colleague opens the link from their work inbox, signs in to their own account, and joins the business's team. */
@@ -24,7 +24,11 @@ export default function JoinTeamRoute() {
 function JoinTeam() {
   const t = useTranslations("joinTeam");
   const tb = useTranslations("business");
-  const token = useSearchParams().get("t") ?? "";
+  const sp = useSearchParams();
+  const token = sp.get("t") ?? "";
+  // Back from signing in or creating an account (go=1): accept straight away, which is what they came to do.
+  const autoAccept = sp.get("go") === "1";
+  const tried = useRef(false);
   const { session, ready } = useAuth();
   const ws = useWorkspace();
   const router = useRouter();
@@ -55,6 +59,13 @@ function JoinTeam() {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (autoAccept && !tried.current && session && inv?.state === "open" && !joined) {
+      tried.current = true;
+      void accept();
+    }
+  }, [autoAccept, session, inv?.state, joined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (token.length < 20 || look.isError) {
     return <Shell><p className="text-center text-ink-soft">{t("invalid")}</p></Shell>;
@@ -94,8 +105,11 @@ function JoinTeam() {
         </button>
       ) : (
         <div className="space-y-2">
-          <Link href={{ pathname: "/login", query: { next: `/join/team?t=${token}` } }} className="btn-primary w-full">{t("signIn")}</Link>
-          <p className="text-center text-sm text-ink-soft">{t("noAccount")}</p>
+          <Link href={{ pathname: "/login", query: { tab: "register", email: inv.work_email, next: `/join/team?t=${token}&go=1` } }}
+                className="btn-primary w-full">{t("createAccount")}</Link>
+          <Link href={{ pathname: "/login", query: { email: inv.work_email, next: `/join/team?t=${token}&go=1` } }}
+                className="btn-ghost w-full">{t("signInInstead")}</Link>
+          <p className="text-center text-sm text-ink-soft">{t("thenJoin", { company })}</p>
         </div>
       )}
       {error && <p className="rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert">{error}</p>}

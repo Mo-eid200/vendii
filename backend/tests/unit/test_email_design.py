@@ -136,3 +136,21 @@ def test_gallery_lists_every_email_and_renders_each_language() -> None:
 
     with pytest.raises(NotFound):
         gallery.show("nope", "en")
+
+
+def test_production_links_never_point_at_localhost() -> None:
+    prod = Settings(env="prod", web_origins=["https://vendii.net"], _env_file=None)  # type: ignore[call-arg]
+    assert prod.public_web_url == "https://vendii.net" and prod.public_web_url_fell_back
+    assert Settings(env="prod", _env_file=None).public_web_url == "https://vendii.net"  # type: ignore[call-arg]
+    assert Settings(env="prod", public_web_url="https://www.vendii.net",  # type: ignore[call-arg]
+                    _env_file=None).public_web_url == "https://www.vendii.net"
+    assert Settings(env="dev", _env_file=None).public_web_url == "http://localhost:3000"  # type: ignore[call-arg]
+
+
+def test_team_invite_features_the_company_and_puts_the_button_first() -> None:
+    from vendii.modules.notify.previews import team_invite
+
+    html = team_invite("en").html
+    assert "Kodra Real Estate" in html and "invited you to the team as a manager" in html
+    assert html.index("Accept the invitation") < html.index("Sign in, or create your free VENDII account")
+    assert "The AI Marketplace" in html and "Homes · Cars · Jobs" not in html

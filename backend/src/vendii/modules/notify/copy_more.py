@@ -9,7 +9,7 @@ from __future__ import annotations
 
 # The layout around every email, in the reader's language.
 CHROME: dict[str, dict[str, str]] = {
-    "en": {"tagline": "Buy · Sell · Rent · Hire", "footer_tagline": "Homes · Cars · Jobs",
+    "en": {"tagline": "The AI Marketplace", "footer_tagline": "Buy, sell, rent and hire, with an AI agent on your side",
            "context": "You're receiving this email because of your VENDII account or something you did on VENDII.",
            "context_news": "You're receiving this because you chose to hear VENDII news and offers. You can stop at any time.",
            "context_staff": "Internal notice for the VENDII team.",
@@ -18,7 +18,7 @@ CHROME: dict[str, dict[str, str]] = {
            "settings": "Email settings", "unsubscribe": "Unsubscribe",
            "cant_click": "Button not working?", "copy_link": "Copy this link into your browser:",
            "hello": "Hi {name},", "details": "Details", "security": "Security notice", "next": "Next steps"},
-    "sq": {"tagline": "Bli · Shit · Jep me qira · Punëso", "footer_tagline": "Prona · Makina · Punë",
+    "sq": {"tagline": "Tregu me AI", "footer_tagline": "Bli, shit, jep me qira dhe punëso, me një agjent AI në anën tënde",
            "context": "E merrni këtë email për shkak të llogarisë suaj VENDII ose diçkaje që bëtë në VENDII.",
            "context_news": "E merrni këtë sepse zgjodhët të merrni lajme dhe oferta nga VENDII. Mund të ndaloni në çdo kohë.",
            "context_staff": "Njoftim i brendshëm për ekipin e VENDII.",
@@ -27,7 +27,7 @@ CHROME: dict[str, dict[str, str]] = {
            "settings": "Cilësimet e email-it", "unsubscribe": "Çregjistrohu",
            "cant_click": "Butoni nuk punon?", "copy_link": "Kopjojeni këtë lidhje në shfletues:",
            "hello": "Përshëndetje {name},", "details": "Detajet", "security": "Shënim sigurie", "next": "Hapat e ardhshëm"},
-    "it": {"tagline": "Compra · Vendi · Affitta · Assumi", "footer_tagline": "Case · Auto · Lavoro",
+    "it": {"tagline": "Il marketplace con l'AI", "footer_tagline": "Compra, vendi, affitta e assumi, con un agente AI al tuo fianco",
            "context": "Ricevi questa email per il tuo account VENDII o per qualcosa che hai fatto su VENDII.",
            "context_news": "Ricevi questa email perché hai scelto di ricevere novità e offerte di VENDII. Puoi smettere quando vuoi.",
            "context_staff": "Avviso interno per il team VENDII.",
@@ -36,7 +36,7 @@ CHROME: dict[str, dict[str, str]] = {
            "settings": "Impostazioni email", "unsubscribe": "Annulla l'iscrizione",
            "cant_click": "Il pulsante non funziona?", "copy_link": "Copia questo link nel browser:",
            "hello": "Ciao {name},", "details": "Dettagli", "security": "Nota di sicurezza", "next": "Prossimi passi"},
-    "ar": {"tagline": "اشترِ · بِع · أجّر · وظّف", "footer_tagline": "عقارات · سيارات · وظائف",
+    "ar": {"tagline": "سوق الذكاء الاصطناعي", "footer_tagline": "بِع واشترِ وأجّر ووظّف، ومعك وكيل ذكي يعمل لحسابك",
            "context": "وصلتك هذه الرسالة بسبب حسابك على VENDII أو شيء قمت به على VENDII.",
            "context_news": "وصلتك هذه الرسالة لأنك اخترت استلام أخبار وعروض VENDII. يمكنك الإيقاف في أي وقت.",
            "context_staff": "إشعار داخلي لفريق VENDII.",
@@ -331,10 +331,10 @@ NEW_COPY: dict[str, dict[str, dict[str, str]]] = {
 # Extra parts for templates that already existed.
 EXTRA_PARTS: dict[str, dict[str, dict[str, str]]] = {
     "team_invite": {
-        "en": {"notice": "This invitation is for your work address only and can be accepted once."},
-        "sq": {"notice": "Kjo ftesë vlen vetëm për adresën tuaj të punës dhe mund të pranohet një herë."},
-        "it": {"notice": "Questo invito vale solo per il tuo indirizzo di lavoro e si può accettare una volta."},
-        "ar": {"notice": "هذه الدعوة لبريد عملك فقط ويمكن قبولها مرة واحدة."},
+        "en": {"notice": "This invitation is for this email address only and can be accepted once. It waits for you for 7 days, even if you create your account later."},
+        "sq": {"notice": "Kjo ftesë vlen vetëm për këtë adresë email-i dhe mund të pranohet një herë. Ju pret 7 ditë, edhe nëse e krijoni llogarinë më vonë."},
+        "it": {"notice": "Questo invito vale solo per questo indirizzo email e si può accettare una volta. Ti aspetta per 7 giorni, anche se crei l'account più tardi."},
+        "ar": {"notice": "هذه الدعوة لهذا البريد فقط ويمكن قبولها مرة واحدة، وتنتظرك 7 أيام حتى لو أنشأت حسابك لاحقًا."},
     },
 }
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import secrets
 import uuid
 from dataclasses import replace
@@ -498,8 +499,8 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
         )
     can_see_email = row["my_role"] in MANAGE_ROLES
     # Colleagues see each other's work address (it is the company's); a personal login address only managers see.
-    return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id}
-            for r in rows]
+    return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id,
+             "company_email": is_company_email(r["work_email"], row)} for r in rows]
 
 
 # --- adding colleagues: an invitation to their work address, which they accept from their own account -----------
@@ -519,20 +520,25 @@ def _company_domain(row: dict[str, Any]) -> str | None:
     return website_domain(row.get("website"))
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+
+
 def check_work_email(email: str, row: dict[str, Any]) -> str:
-    """A colleague's work address must be on the company's own domain, never a free mailbox."""
-    domain = email_domain(email)
+    """Any email can be invited, a company address or a personal one (many small businesses work from Gmail).
+    Only the owner of that address can accept: through the link sent to it, or from an account that proved it."""
+    if not EMAIL_RE.match(email or ""):
+        raise ValidationFailed("enter a valid email address", code="bad_email",
+                               details={"fields": [{"field": "email", "code": "bad_email"}]})
+    return email_domain(email)
+
+
+def is_company_email(email: str | None, row: dict[str, Any]) -> bool:
+    """True when the address is on the company's own domain: shown as a verified company email."""
+    if not email:
+        return False
     company = _company_domain(row)
-    if company is None:
-        raise ValidationFailed("confirm the company e-mail or add the company website first, so colleagues can be "
-                               "added by their work address", code="company_domain_needed")
-    if domain in FREE_MAIL_DOMAINS:
-        raise ValidationFailed("use the colleague's work address on the company domain, not a free mailbox",
-                               code="free_mail_domain", details={"fields": [{"field": "email", "code": "free_mail_domain"}]})
-    if not domain_matches(domain, company):
-        raise ValidationFailed(f"the work address must be on {company}", code="domain_mismatch",
-                               details={"fields": [{"field": "email", "code": "domain_mismatch"}], "company_domain": company})
-    return domain
+    domain = email_domain(email)
+    return bool(company) and domain not in FREE_MAIL_DOMAINS and domain_matches(domain, company)
 
 
 async def invites(ctx: RequestContext) -> list[dict[str, Any]]:
@@ -547,7 +553,7 @@ async def invites(ctx: RequestContext) -> list[dict[str, Any]]:
             "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual' "
             "WHERE i.organization_id = :o AND i.accepted_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC",
             {"o": row["id"]})
-    return [dict(r) for r in rows]
+    return [{**dict(r), "company_email": is_company_email(r["work_email"], row)} for r in rows]
 
 
 async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, Any], *, email: str, role: str,
@@ -565,10 +571,8 @@ async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, A
     who = inviter or row["display_name"]
     mail = render("team_invite", locale, {"inviter": who, "company": row["display_name"],
                                           "role": ROLE_WORDS.get(locale, ROLE_WORDS["en"])[role], "email": email},
-                  cta_url=url,
-                  details=[("company", row["display_name"]), ("invited_by", who),
-                           ("role", role), ("work_email", email),
-                           ("expires", words["days"].format(n=INVITE_TTL.days))],
+                  cta_url=url, hero=row["display_name"],
+                  details=[("role", role), ("work_email", email), ("expires", words["days"].format(n=INVITE_TTL.days))],
                   status=("status", words["pending"], "signal"))
     await channels.send_email(settings, to=email, subject=mail.subject, html=mail.html, text=mail.text,
                               tags={"kind": "team_invite"})
@@ -612,6 +616,7 @@ async def invite_member(settings: Settings, ctx: RequestContext, body: InviteIn)
                               code="invite_limit")
         await audit(conn, ctx, action="organization.member_invite", target_type="organization", target_id=row["id"],
                     after={"work_email": email, "role": body.role})
+        await notify_invitee(conn, email, row["display_name"])
     await _mail_invite(settings, ctx, row, email=email, role=body.role, token=token)
     return await invites(ctx)
 
@@ -684,29 +689,34 @@ async def accept_invite(ctx: RequestContext, body: InviteTokenIn) -> dict[str, A
             raise ValidationFailed({"accepted": "this invitation was already used", "revoked": "this invitation was withdrawn",
                                     "expired": "this invitation has expired; ask for a new one"}[state],
                                    code=f"invite_{state}")
-        member = await db.fetch_one(conn, "SELECT removed_at FROM identity.organization_members WHERE organization_id = :o "
-                                          "AND user_id = :u", {"o": inv["organization_id"], "u": uid})
-        if member and member["removed_at"] is None:
-            raise Conflict("you are already on this team", code="already_member")
-        if await db.fetch_val(conn, "SELECT 1 FROM identity.organization_members WHERE organization_id = :o "
-                                    "AND work_email = :e AND removed_at IS NULL", {"o": inv["organization_id"], "e": inv["work_email"]}):
-            raise Conflict("someone on the team already uses this work address", code="work_email_taken")
-        await db.execute(
-            conn,
-            "INSERT INTO identity.organization_members (organization_id, user_id, role, title, invited_by, work_email, "
-            "work_email_verified_at) VALUES (:o, :u, :r, :t, :by, :e, now()) "
-            "ON CONFLICT (organization_id, user_id) DO UPDATE SET role = EXCLUDED.role, title = EXCLUDED.title, "
-            "removed_at = NULL, joined_at = now(), invited_by = EXCLUDED.invited_by, work_email = EXCLUDED.work_email, "
-            "work_email_verified_at = now()",
-            {"o": inv["organization_id"], "u": uid, "r": inv["role"], "t": inv["title"], "by": inv["invited_by"],
-             "e": inv["work_email"]})
-        await db.execute(conn, "UPDATE identity.organization_invites SET accepted_at = now(), accepted_by = :u WHERE id = :i",
-                         {"u": uid, "i": inv["id"]})
-        await audit(conn, ctx, action="organization.member_add", target_type="organization", target_id=inv["organization_id"],
-                    after={"user_id": str(uid), "role": inv["role"], "work_email": inv["work_email"], "via": "invite"})
-        await emit(conn, ctx, event_type="identity.member_added", aggregate_type="account", aggregate_id=inv["account_id"],
-                   payload={"user_id": str(uid), "role": inv["role"], "business": inv["company"]})
+        await _join(conn, ctx, inv, uid)
     return {"account_id": inv["account_id"], "company": inv["company"], "role": inv["role"]}
+
+
+async def _join(conn: AsyncConnection, ctx: RequestContext, inv: dict[str, Any], uid: uuid.UUID) -> None:
+    """Put the person on the team from an open invitation (the caller has checked how they proved the address)."""
+    member = await db.fetch_one(conn, "SELECT removed_at FROM identity.organization_members WHERE organization_id = :o "
+                                      "AND user_id = :u", {"o": inv["organization_id"], "u": uid})
+    if member and member["removed_at"] is None:
+        raise Conflict("you are already on this team", code="already_member")
+    if await db.fetch_val(conn, "SELECT 1 FROM identity.organization_members WHERE organization_id = :o "
+                                "AND work_email = :e AND removed_at IS NULL", {"o": inv["organization_id"], "e": inv["work_email"]}):
+        raise Conflict("someone on the team already uses this work address", code="work_email_taken")
+    await db.execute(
+        conn,
+        "INSERT INTO identity.organization_members (organization_id, user_id, role, title, invited_by, work_email, "
+        "work_email_verified_at) VALUES (:o, :u, :r, :t, :by, :e, now()) "
+        "ON CONFLICT (organization_id, user_id) DO UPDATE SET role = EXCLUDED.role, title = EXCLUDED.title, "
+        "removed_at = NULL, joined_at = now(), invited_by = EXCLUDED.invited_by, work_email = EXCLUDED.work_email, "
+        "work_email_verified_at = now()",
+        {"o": inv["organization_id"], "u": uid, "r": inv["role"], "t": inv["title"], "by": inv["invited_by"],
+         "e": inv["work_email"]})
+    await db.execute(conn, "UPDATE identity.organization_invites SET accepted_at = now(), accepted_by = :u WHERE id = :i",
+                     {"u": uid, "i": inv["id"]})
+    await audit(conn, ctx, action="organization.member_add", target_type="organization", target_id=inv["organization_id"],
+                after={"user_id": str(uid), "role": inv["role"], "work_email": inv["work_email"], "via": "invite"})
+    await emit(conn, ctx, event_type="identity.member_added", aggregate_type="account", aggregate_id=inv["account_id"],
+               payload={"user_id": str(uid), "role": inv["role"], "business": inv["company"]})
 
 
 async def change_member(ctx: RequestContext, user_id: uuid.UUID, patch: MemberPatch) -> list[dict[str, Any]]:
@@ -783,3 +793,75 @@ async def staff_invites(q: str | None = None, state: str | None = None, limit: i
             conn, f"SELECT {state_sql} AS state, count(*) AS n FROM identity.organization_invites i "
                   "WHERE i.created_at > now() - interval '30 days' GROUP BY 1")
     return {"items": [dict(r) for r in rows], "last_30_days": {s: 0 for s in INVITE_STATES} | {r["state"]: int(r["n"]) for r in totals}}
+
+
+# --- the invitee's side: invitations to an address they already proved, accepted from inside VENDII -------------
+
+INVITE_NOTICE_LINK = "/account/team-invites"
+
+
+async def notify_invitee(conn: AsyncConnection, email: str, company: str) -> None:
+    """If the invited work address already belongs to a VENDII account that proved it, the invitation also shows in
+    that person's notifications, where they can accept it without the email link."""
+    from vendii.modules.notify.service import notify
+
+    acc = await db.fetch_val(
+        conn, "SELECT a.id FROM identity.users u JOIN identity.accounts a ON a.user_id = u.id AND a.kind = 'individual' "
+              "WHERE u.email = :e AND u.email_verified_at IS NOT NULL AND u.status = 'active' LIMIT 1", {"e": email})
+    if acc:
+        await notify(conn, account_id=acc, kind="team_invite", title_key="notify.team_invite",
+                     params={"company": company}, link=INVITE_NOTICE_LINK, dedupe_window_s=3600)
+
+
+async def notify_pending_invites(conn: AsyncConnection, user_id: Any) -> int:
+    """After someone proves their email: a notification for each open invitation waiting for that address."""
+    rows = await db.fetch_all(
+        conn, "SELECT a.display_name AS company FROM identity.users u JOIN identity.organization_invites i "
+              "ON i.work_email = u.email JOIN identity.accounts a ON a.organization_id = i.organization_id "
+              "AND a.kind = 'organization' WHERE u.id = :u AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL "
+              "AND i.revoked_at IS NULL AND i.expires_at > now()", {"u": user_id})
+    email = await db.fetch_val(conn, "SELECT email::text FROM identity.users WHERE id = :u", {"u": user_id})
+    for r in rows:
+        await notify_invitee(conn, email, r["company"])
+    return len(rows)
+
+
+async def my_invites(ctx: RequestContext) -> list[dict[str, Any]]:
+    """Open invitations addressed to the signed-in person's own proved email."""
+    uid = ctx.actor.require_user()
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(
+            conn,
+            "SELECT i.id, i.role, i.title, i.expires_at, i.created_at, a.id AS account_id, a.display_name AS company, "
+            "a.handle, (SELECT v.storage_key FROM media.variants v WHERE v.asset_id = a.avatar_media_id "
+            "AND v.variant = 'square_96') AS logo, coalesce(nullif(pa.display_name, ''), '') AS invited_by_name, "
+            "i.work_email::text AS work_email "
+            "FROM identity.users u JOIN identity.organization_invites i ON i.work_email = u.email "
+            "JOIN identity.accounts a ON a.organization_id = i.organization_id AND a.kind = 'organization' "
+            "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual' "
+            "WHERE u.id = :u AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL "
+            "AND i.expires_at > now() ORDER BY i.created_at DESC", {"u": uid})
+    return [dict(r) for r in rows]
+
+
+async def accept_my_invite(ctx: RequestContext, invite_id: uuid.UUID) -> dict[str, Any]:
+    """Accept from inside VENDII. Owning the account whose proved email is the invited work address is the proof,
+    the same thing the email link proves."""
+    uid = ctx.actor.require_user()
+    async with db.transaction(ctx) as conn:
+        inv = await db.fetch_one(
+            conn,
+            "SELECT i.*, i.work_email::text AS work_email, a.id AS account_id, a.display_name AS company "
+            "FROM identity.organization_invites i JOIN identity.accounts a ON a.organization_id = i.organization_id "
+            "AND a.kind = 'organization' JOIN identity.users u ON u.id = :u AND u.email = i.work_email "
+            "AND u.email_verified_at IS NOT NULL WHERE i.id = :i FOR UPDATE OF i", {"i": invite_id, "u": uid})
+        if inv is None:
+            raise NotFound("invitation not found", code="invite_not_found")
+        inv = dict(inv)
+        state = _invite_state(inv)
+        if state != "open":
+            raise ValidationFailed({"accepted": "this invitation was already used", "revoked": "this invitation was withdrawn",
+                                    "expired": "this invitation has expired; ask for a new one"}[state],
+                                   code=f"invite_{state}")
+        await _join(conn, ctx, inv, uid)
+    return {"account_id": inv["account_id"], "company": inv["company"], "role": inv["role"]}

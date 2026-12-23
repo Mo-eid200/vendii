@@ -655,7 +655,8 @@
     "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”",
     "chat_offer_reached": "Un acquirente è arrivato a {amount} per “{title}”. Apri la chat per decidere",
     "chat_sold_asked": "{name} dice che vi siete accordati su “{title}”. Segnalo come venduto per toglierlo",
-    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare"
+    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare",
+    "team_invite": "{company} ti ha invitato nel suo team"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1225,8 +1226,8 @@
       "onPage": "Nella pagina dell'azienda",
       "hideFromPage": "Togli dalla pagina",
       "inviteTitle": "Invita un collega",
-      "inviteIntro": "Usa il suo indirizzo di lavoro. Riceve un link, accede al proprio account VENDII e accetta, e solo allora entra nel team.",
-      "workEmail": "Email di lavoro",
+      "inviteIntro": "Invitalo via email, aziendale o personale. Accetta dal suo account VENDII, o ne crea uno gratis, ed entra nel team. L'invito aspetta 7 giorni e puoi ritirarlo quando vuoi.",
+      "workEmail": "Email",
       "titleOptional": "Ruolo in azienda (facoltativo)",
       "invite": "Invia invito",
       "sentTo": "Invito inviato a {email}.",
@@ -1242,7 +1243,9 @@
       "errNeedDomain": "Conferma prima l'email aziendale (o aggiungi il sito), così i colleghi si aggiungono con l'indirizzo di lavoro.",
       "verifyCompany": "Conferma l'email aziendale",
       "errLimit": "Questo indirizzo ha ricevuto abbastanza inviti. Chiedi al collega di controllare la posta e lo spam.",
-      "workVerified": "Email di lavoro confermata"
+      "workVerified": "Email di lavoro confermata",
+      "errEmail": "Inserisci un indirizzo email valido.",
+      "companyEmail": "Email aziendale"
     },
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
@@ -3260,7 +3263,10 @@
     "invalid": "Questo link di invito non è valido.",
     "already": "Fai già parte di questo team.",
     "taken": "Qualcuno nel team usa già questo indirizzo di lavoro.",
-    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale."
+    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo email. L'azienda vede il tuo nome e questo indirizzo, non le altre tue email.",
+    "createAccount": "Crea un account gratuito ed entra",
+    "signInInstead": "Ho già un account",
+    "thenJoin": "In entrambi i casi entri in {company} subito dopo."
   },
   "barSettings": {
     "close": "Chiudi",
@@ -3427,5 +3433,12 @@
     "by": "invitato da {who}",
     "expires": "il link scade {when}",
     "sentTimes": "{n, plural, one {inviato una volta} other {inviato # volte}}"
+  },
+  "myInvites": {
+    "title": "Inviti ai team",
+    "subtitle": "Aziende che hanno invitato il tuo indirizzo di lavoro nel loro team su VENDII. Accetta per entrare.",
+    "empty": "Nessun invito in attesa.",
+    "by": "invitato da {who}",
+    "expires": "scade {when}"
   }
 }
