@@ -21,6 +21,11 @@ async def account_mail(settings: Any, ev: Any) -> None:
     from vendii.modules.notify.service import email_account, email_user
 
     async with db.engine().begin() as conn:
+        if ev.type == "identity.email_verified":
+            # A company may have invited this address before the account existed: show it in their notifications.
+            from vendii.modules.identity.business import notify_pending_invites
+
+            await notify_pending_invites(conn, ev.aggregate_id)
         if ev.type in {"identity.user_registered", "identity.email_verified"}:
             # A welcome, once, and only to an address its owner proved (anyone can type someone else's email).
             u = await db.fetch_one(

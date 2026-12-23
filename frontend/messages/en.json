@@ -742,7 +742,8 @@
     "job_rejected": "{company} won't be going ahead with your application for “{title}”",
     "chat_offer_reached": "A buyer reached {amount} on “{title}”. Open the chat to decide",
     "chat_sold_asked": "{name} says you agreed on “{title}”. Mark it as sold to take it down",
-    "agent_report": "Your agent has {count} offers on “{title}”: pick who to continue with"
+    "agent_report": "Your agent has {count} offers on “{title}”: pick who to continue with",
+    "team_invite": "{company} invited you to join their team"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -4455,7 +4456,10 @@
     "invalid": "This invitation link is not valid.",
     "already": "You're already on this team.",
     "taken": "Someone on the team already uses this work address.",
-    "note": "Accepting links your VENDII account to this work address. The company sees your name and work address, not your personal e-mail."
+    "note": "Accepting links your VENDII account to this work address. The company sees your name and work address, not your personal e-mail.",
+    "createAccount": "Create a free account and join",
+    "signInInstead": "I already have an account",
+    "thenJoin": "Either way, you join {company} right after."
   },
   "barSettings": {
     "close": "Close",
@@ -4622,5 +4626,12 @@
     "by": "invited by {who}",
     "expires": "link ends {when}",
     "sentTimes": "{n, plural, one {sent once} other {sent # times}}"
+  },
+  "myInvites": {
+    "title": "Team invitations",
+    "subtitle": "Companies that invited your work address to their team on VENDII. Accept to join.",
+    "empty": "No invitations waiting for you.",
+    "by": "invited by {who}",
+    "expires": "ends {when}"
   }
 }

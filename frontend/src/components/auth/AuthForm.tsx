@@ -22,8 +22,10 @@ type MaybeMfa = Session | { mfa_required: true; mfa_token: string };
  * screen; its logo and details follow on the company page. Someone joining a company's team from an invitation signs
  * up as a person: the invitation adds them to that company.
  */
-export function AuthForm({ next, initialTab = "signin", initialType = "individual", oauthError, onDone, onReset }: {
+export function AuthForm({ next, initialTab = "signin", initialType = "individual", initialEmail, oauthError, onDone, onReset }: {
   next?: string | null; initialTab?: AuthTab; initialType?: AccountType; oauthError?: string | null;
+  /** Opens on email with this address filled in (an invitation sent to a work address). */
+  initialEmail?: string | null;
   onDone(session: Session, type: AccountType | null): void;
   /** Called when the person follows "Forgot your password?", so a panel can close first. */
   onReset?(): void;
@@ -31,7 +33,7 @@ export function AuthForm({ next, initialTab = "signin", initialType = "individua
   const t = useTranslations("auth");
   const te = useTranslations("errors");
   const [tab, setTab] = useState<AuthTab>(initialTab);
-  const [method, setMethod] = useState<Method>("phone");
+  const [method, setMethod] = useState<Method>(initialEmail ? "email" : "phone");
   // An invitation to a company's team adds the person to that company, so they don't open a company of their own.
   const joining = Boolean(next?.startsWith("/join/team"));
   const [type, setType] = useState<AccountType>(joining ? "individual" : initialType);
@@ -47,7 +49,7 @@ export function AuthForm({ next, initialTab = "signin", initialType = "individua
     if (!whatsappOn && method === "phone") setMethod("email");
   }, [whatsappOn, method]);
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail ?? "");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");

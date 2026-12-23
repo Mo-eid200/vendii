@@ -399,6 +399,17 @@ async def team_invite_accept(body: business.InviteTokenIn, ctx: UserCtx) -> dict
     return await business.accept_invite(ctx, body)
 
 
+@router.get("/v1/me/team-invites")
+async def my_team_invites(ctx: UserCtx) -> dict[str, object]:
+    """Invitations to join a company's team, sent to the work address this account has proved."""
+    return {"items": await business.my_invites(ctx)}
+
+
+@router.post("/v1/me/team-invites/{invite_id}/accept", dependencies=[limit("team_invite_accept", per_ip=30, window_s=600)])
+async def my_team_invite_accept(invite_id: uuid.UUID, ctx: UserCtx) -> dict[str, object]:
+    return await business.accept_my_invite(ctx, invite_id)
+
+
 @router.patch("/v1/business/members/{user_id}")
 async def business_change_member(user_id: uuid.UUID, body: business.MemberPatch, ctx: UserCtx) -> dict[str, object]:
     return {"items": await business.change_member(ctx, user_id, body)}

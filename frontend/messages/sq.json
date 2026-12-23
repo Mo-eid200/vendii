@@ -742,7 +742,8 @@
     "job_rejected": "{company} nuk do të vazhdojë me aplikimin tuaj për “{title}”",
     "chat_offer_reached": "Një blerës arriti {amount} për “{title}”. Hapni bisedën për të vendosur",
     "chat_sold_asked": "{name} thotë që ranë dakord për “{title}”. Shënojeni si të shitur për ta hequr",
-    "agent_report": "Agjenti juaj ka {count} oferta për “{title}”: zgjidhni me kë të vazhdoni"
+    "agent_report": "Agjenti juaj ka {count} oferta për “{title}”: zgjidhni me kë të vazhdoni",
+    "team_invite": "{company} ju ftoi në ekipin e saj"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -4323,7 +4324,10 @@
     "invalid": "Kjo lidhje ftese nuk është e vlefshme.",
     "already": "Jeni tashmë në këtë ekip.",
     "taken": "Dikush në ekip e përdor tashmë këtë adresë pune.",
-    "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë pune. Kompania sheh emrin dhe adresën e punës, jo email-in tuaj personal."
+    "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë pune. Kompania sheh emrin dhe adresën e punës, jo email-in tuaj personal.",
+    "createAccount": "Krijo llogari falas dhe bashkohu",
+    "signInInstead": "Kam tashmë llogari",
+    "thenJoin": "Sido që të jetë, bashkoheni me {company} menjëherë pas."
   },
   "barSettings": {
     "close": "Mbyll",
@@ -4490,5 +4494,12 @@
     "by": "ftuar nga {who}",
     "expires": "lidhja mbaron {when}",
     "sentTimes": "{n, plural, one {dërguar një herë} other {dërguar # herë}}"
+  },
+  "myInvites": {
+    "title": "Ftesat e ekipeve",
+    "subtitle": "Kompanitë që ftuan adresën tuaj të punës në ekipin e tyre në VENDII. Pranoni për t'u bashkuar.",
+    "empty": "Asnjë ftesë në pritje.",
+    "by": "ftuar nga {who}",
+    "expires": "mbaron {when}"
   }
 }

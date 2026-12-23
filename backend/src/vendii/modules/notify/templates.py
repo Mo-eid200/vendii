@@ -28,21 +28,37 @@ RTL = {"ar"}
 COPY: dict[str, dict[str, dict[str, str]]] = {
     "team_invite": {
         # Sent to a colleague's work address; accepting it proves the address and puts them on the business's team.
-        "en": {"subject": "{inviter} invited you to {company}'s team on VENDII", "title": "Join {company} on VENDII",
-               "body": "{inviter} added you as {role} with your work address {email}. Sign in to your own VENDII account "
-                       "(or create one) and accept to join the team. The link works for 7 days.",
+        # Works with or without an account: the join page signs them in, or opens a free account, then joins them.
+        "en": {"subject": "{inviter} invited you to join {company} on VENDII", "title": "You're invited to join {company}",
+               "hero": "{inviter} invited you to the team as {role}",
+               "body": "Accept to join {company}'s team on VENDII with your work address {email}. Already on VENDII? "
+                       "Sign in and you're in. New here? Create your free account in a minute and you join the team "
+                       "right after.",
+               "steps": "Press Accept the invitation|Sign in, or create your free VENDII account|You're on the team, "
+                        "ready to post and answer for {company}",
                "cta": "Accept the invitation", "foot": "If you don't work at {company}, ignore this email."},
-        "sq": {"subject": "{inviter} ju ftoi në ekipin e {company} në VENDII", "title": "Bashkohuni me {company} në VENDII",
-               "body": "{inviter} ju shtoi si {role} me adresën tuaj të punës {email}. Hyni në llogarinë tuaj VENDII "
-                       "(ose krijoni një) dhe pranoni për t'u bashkuar me ekipin. Lidhja vlen 7 ditë.",
+        "sq": {"subject": "{inviter} ju ftoi të bashkoheni me {company} në VENDII", "title": "Jeni të ftuar në {company}",
+               "hero": "{inviter} ju ftoi në ekip si {role}",
+               "body": "Pranoni për t'u bashkuar me ekipin e {company} në VENDII me adresën tuaj të punës {email}. "
+                       "Keni llogari? Hyni dhe jeni brenda. Të rinj këtu? Krijoni llogarinë falas për një minutë dhe "
+                       "bashkoheni me ekipin menjëherë pas saj.",
+               "steps": "Shtypni Prano ftesën|Hyni, ose krijoni llogarinë tuaj falas në VENDII|Jeni në ekip, gati të "
+                        "publikoni dhe të përgjigjeni për {company}",
                "cta": "Prano ftesën", "foot": "Nëse nuk punoni në {company}, injorojeni këtë email."},
-        "it": {"subject": "{inviter} ti ha invitato nel team di {company} su VENDII", "title": "Unisciti a {company} su VENDII",
-               "body": "{inviter} ti ha aggiunto come {role} con il tuo indirizzo di lavoro {email}. Accedi al tuo account "
-                       "VENDII (o creane uno) e accetta per entrare nel team. Il link vale 7 giorni.",
+        "it": {"subject": "{inviter} ti ha invitato a unirti a {company} su VENDII", "title": "Sei invitato in {company}",
+               "hero": "{inviter} ti ha invitato nel team come {role}",
+               "body": "Accetta per entrare nel team di {company} su VENDII con il tuo indirizzo di lavoro {email}. "
+                       "Hai già un account? Accedi e sei dentro. Nuovo su VENDII? Crea il tuo account gratuito in un "
+                       "minuto ed entri nel team subito dopo.",
+               "steps": "Premi Accetta l'invito|Accedi, o crea il tuo account VENDII gratuito|Sei nel team, pronto a "
+                        "pubblicare e rispondere per {company}",
                "cta": "Accetta l'invito", "foot": "Se non lavori in {company}, ignora questa email."},
-        "ar": {"subject": "دعاك {inviter} للانضمام إلى فريق {company} على VENDII", "title": "انضم إلى {company} على VENDII",
-               "body": "أضافك {inviter} بصفة {role} على بريد العمل {email}. سجّل الدخول إلى حسابك في VENDII "
-                       "(أو أنشئ حسابًا) واقبل الدعوة للانضمام إلى الفريق. الرابط صالح 7 أيام.",
+        "ar": {"subject": "دعاك {inviter} للانضمام إلى {company} على VENDII", "title": "أنت مدعو للانضمام إلى {company}",
+               "hero": "دعاك {inviter} إلى الفريق بصفة {role}",
+               "body": "اقبل الدعوة لتنضم إلى فريق {company} على VENDII ببريد عملك {email}. لديك حساب؟ سجّل الدخول "
+                       "وتنضم فورًا. جديد على VENDII؟ أنشئ حسابك المجاني في دقيقة وتنضم إلى الفريق مباشرة بعدها.",
+               "steps": "اضغط «قبول الدعوة»|سجّل الدخول، أو أنشئ حسابك المجاني على VENDII|أنت الآن في الفريق، جاهز "
+                        "للنشر والرد باسم {company}",
                "cta": "قبول الدعوة", "foot": "إن لم تكن تعمل في {company}، تجاهل هذه الرسالة."},
     },
     "otp": {
@@ -558,12 +574,13 @@ def _prefs_line(lang: str, unsubscribe_url: str | None, settings_url: str | None
 def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str | None = None,
            overrides: dict[str, str] | None = None, unsubscribe_url: str | None = None,
            details: list[tuple[str, str]] | None = None, status: tuple[str, str, str] | None = None,
-           name: str | None = None) -> RenderedEmail:
+           name: str | None = None, hero: str | None = None) -> RenderedEmail:
     """One email in the reader's language, inside the VENDII layout, with a plain-text twin.
 
     details: facts for the card, as (label key from copy_more.LABELS or a label of its own, value).
     status: (label key, text, tone) shown as a coloured pill under the facts.
-    name: the reader's name, for a greeting line."""
+    name: the reader's name, for a greeting line.
+    hero: a name to feature in a card above the title (the company of an invitation), with the copy's "hero" line."""
     lang = locale if locale in COPY[template] else "en"
     copy = {**COPY[template]["en"], **COPY[template][lang], **(overrides or {})}
     # One template can carry several versions of its copy ("title.interview"), picked by params["variant"].
@@ -592,19 +609,23 @@ def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str |
             for k, v in (details or []) if str(v).strip()]
     pill = (labels.get(status[0], status[0]), status[1], status[2]) if status else None
 
-    blocks = [design.badge(BADGES.get(lang, BADGES["en"]).get(badge_key, BADGES["en"][badge_key]), tone),
-              design.title(title, align)]
+    blocks = [design.badge(BADGES.get(lang, BADGES["en"]).get(badge_key, BADGES["en"][badge_key]), tone)]
+    if hero:
+        blocks.append(design.hero_card(hero, _fmt(part("hero"), params)))
+    blocks.append(design.title(title, align))
     blocks.append(design.subtitle(sub, align, tone if tone != "danger" else "cobalt") if sub
                   else '<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>')
     blocks.append(design.greeting(name, words["hello"], align))
     blocks.append(design.paragraphs(body, align))
     if code:
         blocks.append(design.code_box(str(code)))
+    if hero and cta and url:  # an invitation: the one thing to do goes right under what it is
+        blocks.append(design.button(cta, url))
     if steps:
         blocks.append(design.steps(words["next"], steps, align))
     if rows or pill:
         blocks.append(design.details(words["details"], rows, align, status=pill))
-    if cta and url:
+    if cta and url and not hero:
         blocks.append(design.button(cta, url))
     if note:
         blocks.append(design.notice(words["security"], note, align, "danger" if template in {"otp", "security_alert"}

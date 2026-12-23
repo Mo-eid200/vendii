@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -144,6 +144,19 @@ class Settings(BaseSettings):
             return [o.strip() for o in v.split(",") if o.strip()]
         return v
 
+    @model_validator(mode="after")
+    def _real_site_in_prod(self) -> Settings:
+        """Every link in an email (invitations, sign-in, alerts) is built on public_web_url. In production a local
+        or plain-http value would send people to their own computer (http://localhost:3000/...), so it falls back to
+        the site's first https origin, else https://vendii.net. VENDII_PUBLIC_WEB_URL should still be set."""
+        if self.is_prod and _is_local_or_plain(self.public_web_url):
+            site = next((o for o in self.web_origins if not _is_local_or_plain(o)), "https://vendii.net")
+            object.__setattr__(self, "public_web_url", site.rstrip("/"))
+            object.__setattr__(self, "public_web_url_fell_back", True)
+        return self
+
+    public_web_url_fell_back: bool = False
+
     @property
     def qpip_enabled(self) -> bool:
         return bool(self.qpip_base_url and self.qpip_platform_key.get_secret_value())
@@ -190,6 +203,8 @@ class Settings(BaseSettings):
         if not self.public_api_url.startswith("https://") or any(h in self.public_api_url for h in local):
             out.append(f"VENDII_PUBLIC_API_URL is {self.public_api_url!r}: OAuth callbacks and links need the "
                        "public https address")
+        if self.public_web_url_fell_back or _is_local_or_plain(self.public_web_url):
+            out.append(f"VENDII_PUBLIC_WEB_URL is not set to the public site: links in emails use {self.public_web_url!r}")
         if any(any(h in o for h in local) or o.startswith("http://") for o in self.web_origins):
             out.append("VENDII_WEB_ORIGINS lists a local or plain-http origin")
         if self.env == "staging" and not self.cookie_secure:
@@ -207,6 +222,11 @@ class Settings(BaseSettings):
         if not self.resend_api_key.get_secret_value():
             raise RuntimeError("VENDII_RESEND_API_KEY is required in prod (emails)")
         # WhatsApp is optional until its production integration is configured.
+
+
+def _is_local_or_plain(url: str) -> bool:
+    u = (url or "").strip().lower()
+    return not u.startswith("https://") or any(h in u for h in ("localhost", "127.0.0.1", "0.0.0.0"))  # noqa: S104 (a check, not a bind)
 
 
 @lru_cache

@@ -655,7 +655,8 @@
     "job_rejected": "{company} non proseguirà con la tua candidatura per “{title}”",
     "chat_offer_reached": "Un acquirente è arrivato a {amount} per “{title}”. Apri la chat per decidere",
     "chat_sold_asked": "{name} dice che vi siete accordati su “{title}”. Segnalo come venduto per toglierlo",
-    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare"
+    "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare",
+    "team_invite": "{company} ti ha invitato nel suo team"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -3260,7 +3261,10 @@
     "invalid": "Questo link di invito non è valido.",
     "already": "Fai già parte di questo team.",
     "taken": "Qualcuno nel team usa già questo indirizzo di lavoro.",
-    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale."
+    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale.",
+    "createAccount": "Crea un account gratuito ed entra",
+    "signInInstead": "Ho già un account",
+    "thenJoin": "In entrambi i casi entri in {company} subito dopo."
   },
   "barSettings": {
     "close": "Chiudi",
@@ -3427,5 +3431,12 @@
     "by": "invitato da {who}",
     "expires": "il link scade {when}",
     "sentTimes": "{n, plural, one {inviato una volta} other {inviato # volte}}"
+  },
+  "myInvites": {
+    "title": "Inviti ai team",
+    "subtitle": "Aziende che hanno invitato il tuo indirizzo di lavoro nel loro team su VENDII. Accetta per entrare.",
+    "empty": "Nessun invito in attesa.",
+    "by": "invitato da {who}",
+    "expires": "scade {when}"
   }
 }

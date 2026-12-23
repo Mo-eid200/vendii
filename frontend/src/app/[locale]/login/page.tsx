@@ -43,6 +43,7 @@ function Login() {
         <div className="w-full max-w-md">
           <AuthForm next={next} initialTab={params.get("tab") === "register" ? "register" : "signin"}
                     initialType={params.get("type") === "business" ? "business" : "individual"}
+                    initialEmail={/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(params.get("email") ?? "") ? params.get("email") : null}
                     oauthError={params.get("oauth_error")}
                     onDone={(s, type) => { signedInHere.current = true; finish(s, type, next, "/"); }} />
         </div>

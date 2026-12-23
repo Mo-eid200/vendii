@@ -84,6 +84,23 @@ def greeting(name: str | None, hello: str, align: str) -> str:
             f'{e(hello.format(name=name))}</p>')
 
 
+def hero_card(name: str, caption: str) -> str:
+    """A featured name in a card (the company that invites you): a brand-gradient monogram, the name, one line."""
+    initial = next((ch for ch in name.strip() if ch.isalnum()), "V").upper()
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 22px 0;">'
+            f'<tr><td align="center" bgcolor="{SURFACE}" style="text-align:center;background:{SURFACE};border:1px solid {LINE};'
+            f'border-radius:18px;padding:26px 20px 22px 20px;">'
+            f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 14px auto;"><tr>'
+            f'<td width="64" height="64" align="center" valign="middle" bgcolor="{BRAND}" style="width:64px;height:64px;'
+            f'border-radius:20px;background:{BRAND};background-image:linear-gradient(135deg,#22b8f5 0%,#4f5bf2 35%,#a33cf0 65%,'
+            f'#f0458f 100%);text-align:center;color:#ffffff;font-size:28px;font-weight:800;line-height:64px;'
+            f'font-family:-apple-system,\'Segoe UI\',Roboto,Arial,sans-serif;">{e(initial)}</td></tr></table>'
+            f'<p style="margin:0 0 4px 0;color:{INK};font-size:20px;font-weight:700;letter-spacing:-0.3px;line-height:1.3;'
+            f'text-align:center;">{e(name)}</p>'
+            f'<p style="margin:0;color:{INK_SOFT};font-size:14px;line-height:1.6;text-align:center;">{e(caption)}</p>'
+            f'</td></tr></table>')
+
+
 def code_box(code: str) -> str:
     """A sign-in or verification code: big, spaced, left-to-right even in Arabic, easy to copy."""
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:6px 0 22px 0;">'
