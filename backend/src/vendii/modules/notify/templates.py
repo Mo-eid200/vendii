@@ -601,7 +601,7 @@ def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str |
     if code:
         blocks.append(design.code_box(str(code)))
     if steps:
-        blocks.append(design.details(words["next"], [(f"{i}.", s) for i, s in enumerate(steps, 1)], align))
+        blocks.append(design.steps(words["next"], steps, align))
     if rows or pill:
         blocks.append(design.details(words["details"], rows, align, status=pill))
     if cta and url:

@@ -122,6 +122,25 @@ def details(heading: str, rows: list[tuple[str, str]], align: str, *, status: tu
             f'cellspacing="0" border="0" style="width:100%;">{"".join(trs)}</table></td></tr></table></td></tr></table>')
 
 
+def steps(heading: str, items: list[str], align: str) -> str:
+    """A short numbered list in a card, each number at the start of its line in the reading direction."""
+    if not items:
+        return ""
+    pad = "padding-left:12px;" if align == "left" else "padding-right:12px;"
+    trs = "".join(
+        f'<tr><td width="26" valign="top" style="width:26px;padding:7px 0;text-align:{align};"><span style="display:inline-block;'
+        f'width:22px;height:22px;line-height:22px;border-radius:11px;background:#1c2340;color:#8aa0ff;font-size:12px;'
+        f'font-weight:700;text-align:center;">{i}</span></td><td valign="top" style="padding:8px 0;{pad}color:{INK};'
+        f'font-size:14px;line-height:1.5;text-align:{align};">{e(text)}</td></tr>'
+        for i, text in enumerate(items, 1))
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:4px 0 24px 0;">'
+            f'<tr><td bgcolor="{SURFACE}" style="background:{SURFACE};border:1px solid {LINE};border-radius:14px;padding:16px 20px 12px 20px;">'
+            f'<p style="margin:0 0 6px 0;color:{INK_FAINT};font-size:11px;font-weight:700;letter-spacing:0.12em;'
+            f'text-transform:uppercase;text-align:{align};">{e(heading)}</p>'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">{trs}</table>'
+            f'</td></tr></table>')
+
+
 def button(label: str, url: str) -> str:
     """A button that also draws in Outlook for Windows (VML), centred, in the brand colour."""
     u, lbl = e(url), e(label)

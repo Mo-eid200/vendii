@@ -186,3 +186,21 @@ def vapid_keys() -> None:
 
     click.echo(f"VENDII_VAPID_PUBLIC_KEY={b64(pub)}")
     click.echo(f"VENDII_VAPID_PRIVATE_KEY={b64(priv)}")
+
+
+@main.group()
+def emails() -> None:
+    """The email templates."""
+
+
+@emails.command("preview")
+@click.option("--out", "out_dir", default="email-previews", show_default=True, help="Folder to write the HTML into.")
+@click.option("--logo", "logo_url", default=None, help="Use this logo address instead of the site's (e.g. file:///…).")
+def emails_preview(out_dir: str, logo_url: str | None) -> None:
+    """Write every email, in every language, with sample data (nothing is sent). Open index.html in a browser."""
+    from pathlib import Path
+
+    from vendii.modules.notify.previews import write
+
+    n = write(Path(out_dir), logo_url=logo_url)
+    click.echo(f"{n} emails written to {Path(out_dir).resolve()}/index.html")

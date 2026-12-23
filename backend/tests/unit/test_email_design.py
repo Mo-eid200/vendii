@@ -105,3 +105,12 @@ def test_blocks_escape_everything() -> None:
     assert "<i>" not in design.paragraphs("<i>x</i>", "left")
     assert "<i>" not in design.details("H", [("<i>", "<i>")], "left")
     assert design.safe_url("http://evil.test") is None and design.safe_url("https://vendii.net")
+
+
+def test_previews_cover_every_email_in_every_language(tmp_path) -> None:
+    from vendii.modules.notify.previews import write
+
+    n = write(tmp_path, logo_url="file:///logo.png")
+    assert n > len(COPY) * len(LANGS)
+    html = (tmp_path / "team_invite.ar.html").read_text()
+    assert 'dir="rtl"' in html and "file:///logo.png" in html and (tmp_path / "index.html").is_file()
