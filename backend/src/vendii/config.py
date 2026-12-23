@@ -77,6 +77,15 @@ class Settings(BaseSettings):
     resend_webhook_secret: SecretStr = SecretStr("")
     mail_from: str = "VENDII <no-reply@vendii.net>"
     mail_reply_to: str | None = None
+    # Who each kind of email comes from (like OpenQCore): a reply goes back to that same address, so it lands in
+    # that mailbox of the team inbox. Each can be changed on its own; all must be on the domain verified in Resend.
+    mail_from_security: str = "VENDII Security <security@vendii.net>"
+    mail_from_billing: str = "VENDII Billing <billing@vendii.net>"
+    mail_from_team: str = "VENDII Teams <team@vendii.net>"
+    mail_from_support: str = "VENDII Support <support@vendii.net>"
+    mail_from_news: str = "VENDII <news@vendii.net>"
+    # The logo at the top of every email (a PNG on a public https address). Empty: <site>/email/vendii-logo.png
+    mail_logo_url: str = ""
     whatsapp_token: SecretStr = SecretStr("")
     whatsapp_phone_number_id: str = ""
     whatsapp_otp_template: str = "vendii_otp"

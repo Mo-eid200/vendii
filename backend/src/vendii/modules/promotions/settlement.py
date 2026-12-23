@@ -102,11 +102,14 @@ async def _alert_finance(conn: AsyncConnection, settings: Settings, kind: str, o
     if not to:
         return
     from vendii.modules.notify.channels import send_email
+    from vendii.modules.notify.templates import render_staff
 
     subject = f"[VENDII payments] {reason.replace('_', ' ')} · {kind} {order_id}"
+    mail = render_staff(subject, ["Refund it from the gateway, then note it on the payment in the dashboard."],
+                        cta_url=f"{settings.public_web_url.rstrip('/')}/en/admin",
+                        facts=[("Reason", reason.replace("_", " ")), ("Order", f"{kind} {order_id}")])
     try:
-        await send_email(settings, to=to, subject=subject, html=f"<p>{subject}</p><p>Refund it from the gateway, "
-                         "then note it on the payment in the dashboard.</p>", text=subject, tags={"kind": "payments_alert"})
+        await send_email(settings, to=to, subject=subject, html=mail.html, text=mail.text, tags={"kind": "payments_alert"})
     except Exception as exc:  # the flag on the payment is the record; the email is a courtesy
         log.info(f"payments_alert_email_skipped reason={exc}")
 

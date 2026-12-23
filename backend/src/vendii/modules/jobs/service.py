@@ -155,6 +155,11 @@ async def apply(ctx: RequestContext, listing_id: uuid.UUID, body: ApplyIn) -> di
             {"id": app_id, "l": listing_id, "a": account, "u": ctx.actor.user_id, "c": conv, "cv": body.cv_asset_id,
              "p": db.jsonb(profile), "ans": db.jsonb(answers), "m": matches, "mm": mismatches, "n": body.note.strip(),
              "fit": fit, "visa": body.needs_visa})
+        # The company hears about the new applicant (the worker emails its owners and admins).
+        from vendii.core.outbox import emit
+
+        await emit(conn, ctx, event_type="job.application_received", aggregate_type="listing", aggregate_id=listing_id,
+                   payload={"application_id": str(app_id), "conversation_id": str(conv)})
     return {"application_id": app_id, "conversation_id": conv, "match_score": fit}
 
 
