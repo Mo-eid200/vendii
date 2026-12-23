@@ -806,7 +806,8 @@
       "data": "Tutte le tabelle della piattaforma, divise per attività",
       "team": "Chi è nel team, i ruoli e i paesi di ognuno",
       "messaging": "Assistenza VENDII, chat sugli annunci, agenti e team su Q-pip",
-      "supportDesk": "Rispondi ai clienti: Mie, In attesa, Tutte"
+      "supportDesk": "Rispondi ai clienti: Mie, In attesa, Tutte",
+      "news": "Novità e offerte via email, a chi le ha chieste"
     },
     "emailNav": "Email",
     "verify": {
@@ -874,7 +875,8 @@
       "title": "Assistenza clienti",
       "intro": "Le conversazioni dei clienti con il team VENDII. Le tue chat restano in Messaggi.",
       "settings": "Impostazioni assistenza"
-    }
+    },
+    "newsNav": "Annunci via email"
   },
   "sell": {
     "draftsSaved": "Hai {n} annunci non finiti",
@@ -1683,7 +1685,11 @@
       "listing_expired": "Il mio annuncio è scaduto",
       "listing_published": "Il mio annuncio è online",
       "listing_in_review": "Il mio annuncio è in verifica",
-      "job_update": "Aggiornamenti sulle mie candidature di lavoro"
+      "job_update": "Aggiornamenti sulle mie candidature di lavoro",
+      "job_application": "Nuovi candidati per le mie offerte di lavoro",
+      "team_joined": "Un collega è entrato nel mio team",
+      "listing_closed": "Il mio annuncio è segnato come venduto o affittato",
+      "news": "Novità e offerte di VENDII"
     },
     "alwaysSent": "Codici di accesso, avvisi di sicurezza e ricevute vengono sempre inviati.",
     "saveFailed": "Non siamo riusciti a salvare. Riprova.",
@@ -1693,7 +1699,9 @@
     "stopAll": "Ferma tutte queste email",
     "manage": "Impostazioni email",
     "badLink": "Questo link non funziona",
-    "badLinkBody": "Potrebbe essere incompleto. Accedi per scegliere le tue email dal tuo account."
+    "badLinkBody": "Potrebbe essere incompleto. Accedi per scegliere le tue email dal tuo account.",
+    "newsTitle": "Novità e offerte",
+    "newsHint": "Novità sul prodotto, consigli e offerte di VENDII, ogni tanto. Disattivate finché non le attivi."
   },
   "landing": {
     "deal": {
@@ -3255,5 +3263,66 @@
     "offerOpen": "Apri",
     "offersAll": "Mostra tutte ({n})",
     "signInFirst": "Accedi a VENDII per impostare il tuo agente AI."
+  },
+  "newsAdmin": {
+    "title": "Annunci via email",
+    "subtitle": "Invia via email novità e offerte di VENDII. Le ricevono solo le persone che hanno attivato le novità nelle impostazioni email, ognuna nella sua lingua, con un link per disiscriversi con un clic.",
+    "new": "Nuovo annuncio",
+    "failed": "Qualcosa è andato storto. Riprova.",
+    "empty": "Ancora nessun annuncio.",
+    "name": "Nome",
+    "namePlaceholder": "Lancio auto, dicembre",
+    "nameHint": "Questo nome lo vede solo il team.",
+    "versions": "Testo in ogni lingua",
+    "versionsHint": "Scrivine almeno una. Ognuno riceve la sua lingua, o l'inglese se non c'è, o la prima scritta.",
+    "lang": {
+      "en": "Inglese",
+      "sq": "Albanese",
+      "it": "Italiano",
+      "ar": "Arabo"
+    },
+    "subject": "Oggetto",
+    "preheader": "Riga di anteprima nella casella",
+    "headline": "Titolo (facoltativo, si usa l'oggetto)",
+    "body": "Testo",
+    "bodyHint": "Riga vuota = nuovo paragrafo. **grassetto**, [testo del link](https://…) e righe che iniziano con \"- \" per un elenco.",
+    "buttonLabel": "Testo del pulsante (facoltativo)",
+    "buttonLink": "Link del pulsante",
+    "buttonLinkHint": "Una pagina del sito come /cars (si apre nella lingua di chi legge), o un indirizzo completo https://.",
+    "audience": "Chi lo riceve",
+    "account": {
+      "all": "Tutti",
+      "individual": "Privati",
+      "business": "Aziende"
+    },
+    "country": "Paese (facoltativo)",
+    "countryHint": "Due lettere, come AL. Vuoto: ogni paese.",
+    "languages": "Lingue (facoltativo)",
+    "languagesHint": "Nessuna scelta: ogni lingua.",
+    "counting": "Sto contando…",
+    "reach": "{count, plural, =0 {Ancora nessuno a cui inviarlo} one {Raggiunge # persona} other {Raggiunge # persone}}",
+    "consent": "Contano solo le persone che hanno attivato \"Novità e offerte di VENDII\", mai un indirizzo rimbalzato o che ha segnalato spam.",
+    "save": "Salva bozza",
+    "preview": "Anteprima",
+    "test": "Inviami una prova",
+    "send": "Invia",
+    "close": "Chiudi",
+    "testSent": "Prova inviata a {email}.",
+    "sendConfirm": "Inviare ora questo annuncio a {count} persone? Non si può annullare.",
+    "cancelConfirm": "Fermare l'invio? Chi l'ha già ricevuto lo tiene.",
+    "deleteConfirm": "Eliminare questa bozza?",
+    "statusCol": "Stato",
+    "progress": "Inviati",
+    "when": "Data",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "stop": "Ferma",
+    "status": {
+      "draft": "Bozza",
+      "sending": "In invio",
+      "sent": "Inviato",
+      "cancelled": "Fermato"
+    },
+    "counts": "{sent} di {total} · {failed} non riusciti · {skipped} saltati"
   }
 }

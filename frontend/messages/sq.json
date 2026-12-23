@@ -876,7 +876,8 @@
       "mediation": "Blerës dhe qiramarrës që kërkuan ndërmjetësimin e VENDII",
       "team": "Kush është në ekip, rolet dhe vendet e tyre",
       "messaging": "Mbështetja e VENDII, bisedat për njoftime, agjentët dhe ekipet në Q-pip",
-      "supportDesk": "Përgjigju klientëve: Të miat, Në pritje, Të gjitha"
+      "supportDesk": "Përgjigju klientëve: Të miat, Në pritje, Të gjitha",
+      "news": "Lajme dhe oferta me email, për ata që i kërkuan"
     },
     "system": {
       "ok": "Gjithçka punon",
@@ -952,7 +953,8 @@
       "title": "Mbështetja",
       "intro": "Bisedat e klientëve me ekipin VENDII. Bisedat e tua mbeten te Mesazhet.",
       "settings": "Cilësimet e mbështetjes"
-    }
+    },
+    "newsNav": "Njoftime me email"
   },
   "voice": {
     "placeholder": "Kërko ose thuaj çfarë të duhet",
@@ -2820,7 +2822,11 @@
       "listing_expired": "Njoftimi im mbaroi",
       "listing_published": "Njoftimi im është online",
       "listing_in_review": "Njoftimi im po kontrollohet",
-      "job_update": "Përditësime për aplikimet e mia për punë"
+      "job_update": "Përditësime për aplikimet e mia për punë",
+      "job_application": "Aplikantë të rinj për punët e mia",
+      "team_joined": "Një koleg u bashkua me ekipin tim",
+      "listing_closed": "Njoftimi im u shënua si i shitur ose i dhënë me qira",
+      "news": "Lajme dhe oferta nga VENDII"
     },
     "alwaysSent": "Kodet e hyrjes, njoftimet e sigurisë dhe faturat dërgohen gjithmonë.",
     "saveFailed": "Nuk mundëm ta ruajmë. Provo përsëri.",
@@ -2830,7 +2836,9 @@
     "stopAll": "Ndalo të gjitha këto email-e",
     "manage": "Cilësimet e email-it",
     "badLink": "Kjo lidhje nuk funksionon",
-    "badLinkBody": "Mund të jetë e paplotë. Hyr për të zgjedhur email-et nga llogaria jote."
+    "badLinkBody": "Mund të jetë e paplotë. Hyr për të zgjedhur email-et nga llogaria jote.",
+    "newsTitle": "Lajme dhe oferta",
+    "newsHint": "Lajme për produktin, këshilla dhe oferta nga VENDII herë pas here. Joaktive derisa t'i aktivizoni."
   },
   "landing": {
     "deal": {
@@ -4318,5 +4326,66 @@
     "offerOpen": "Hap",
     "offersAll": "Shfaqi të {n}",
     "signInFirst": "Hyni në VENDII për të vendosur agjentin AI."
+  },
+  "newsAdmin": {
+    "title": "Njoftime me email",
+    "subtitle": "Dërgoni me email lajme dhe oferta nga VENDII. I marrin vetëm ata që aktivizuan lajmet te cilësimet e email-it, secili në gjuhën e vet, me një lidhje çregjistrimi me një klik.",
+    "new": "Njoftim i ri",
+    "failed": "Diçka shkoi keq. Provoni përsëri.",
+    "empty": "Ende asnjë njoftim.",
+    "name": "Emri",
+    "namePlaceholder": "Lançimi i makinave, dhjetor",
+    "nameHint": "Këtë emër e sheh vetëm ekipi.",
+    "versions": "Teksti në çdo gjuhë",
+    "versionsHint": "Shkruani të paktën një. Secili merr gjuhën e vet, ose anglishten nëse nuk është shkruar, ose të parën e shkruar.",
+    "lang": {
+      "en": "Anglisht",
+      "sq": "Shqip",
+      "it": "Italisht",
+      "ar": "Arabisht"
+    },
+    "subject": "Subjekti",
+    "preheader": "Rreshti i parashikimit në inbox",
+    "headline": "Titulli (opsional, përdoret subjekti)",
+    "body": "Teksti",
+    "bodyHint": "Rresht bosh = paragraf i ri. **i trashë**, [teksti i lidhjes](https://…) dhe rreshta që fillojnë me \"- \" për listë.",
+    "buttonLabel": "Teksti i butonit (opsional)",
+    "buttonLink": "Lidhja e butonit",
+    "buttonLinkHint": "Një faqe e sajtit si /cars (hapet në gjuhën e lexuesit), ose një adresë e plotë https://.",
+    "audience": "Kush e merr",
+    "account": {
+      "all": "Të gjithë",
+      "individual": "Individë",
+      "business": "Biznese"
+    },
+    "country": "Shteti (opsional)",
+    "countryHint": "Dy shkronja, si AL. Bosh: çdo shtet.",
+    "languages": "Gjuhët (opsional)",
+    "languagesHint": "Asnjë e zgjedhur: çdo gjuhë.",
+    "counting": "Duke numëruar…",
+    "reach": "{count, plural, =0 {Ende askush për t'i dërguar} one {Arrin # person} other {Arrin # persona}}",
+    "consent": "Numërohen vetëm ata që aktivizuan \"Lajme dhe oferta nga VENDII\", kurrë adresa që u kthyen ose raportuan spam.",
+    "save": "Ruaj draftin",
+    "preview": "Parashiko",
+    "test": "Më dërgo një provë",
+    "send": "Dërgo",
+    "close": "Mbyll",
+    "testSent": "Prova u dërgua te {email}.",
+    "sendConfirm": "Ta dërgojmë këtë njoftim te {count} persona tani? Nuk mund të tërhiqet.",
+    "cancelConfirm": "Të ndalet dërgimi? Kush e ka marrë e mban.",
+    "deleteConfirm": "Të fshihet ky draft?",
+    "statusCol": "Statusi",
+    "progress": "Dërguar",
+    "when": "Data",
+    "edit": "Ndrysho",
+    "delete": "Fshi",
+    "stop": "Ndalo",
+    "status": {
+      "draft": "Draft",
+      "sending": "Po dërgohet",
+      "sent": "Dërguar",
+      "cancelled": "Ndaluar"
+    },
+    "counts": "{sent} nga {total} · {failed} dështuan · {skipped} u anashkaluan"
   }
 }

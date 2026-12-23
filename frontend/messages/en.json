@@ -977,7 +977,8 @@
       "mediation": "Buyers and tenants who asked VENDII to mediate",
       "team": "Who's on the team, their roles and their countries",
       "messaging": "VENDII's support, listing chats, agents and teams on Q-pip",
-      "supportDesk": "Answer customers: Mine, Waiting, All"
+      "supportDesk": "Answer customers: Mine, Waiting, All",
+      "news": "News and offers by email, to people who opted in"
     },
     "system": {
       "ok": "Everything is running",
@@ -1053,7 +1054,8 @@
       "title": "Support desk",
       "intro": "Customers' conversations with the VENDII team. Your own chats stay in Messages.",
       "settings": "Support settings"
-    }
+    },
+    "newsNav": "Announcements"
   },
   "voice": {
     "placeholder": "Search or say what you need",
@@ -2954,7 +2956,11 @@
       "listing_expired": "My listing has ended",
       "listing_published": "My listing is live",
       "listing_in_review": "My listing is being checked",
-      "job_update": "Updates on my job applications"
+      "job_update": "Updates on my job applications",
+      "job_application": "New applicants for my jobs",
+      "team_joined": "A colleague joined my team",
+      "listing_closed": "My listing was marked sold or rented",
+      "news": "VENDII news and offers"
     },
     "alwaysSent": "Sign-in codes, security alerts and receipts are always sent.",
     "saveFailed": "We couldn't save that. Please try again.",
@@ -2964,7 +2970,9 @@
     "stopAll": "Stop all these emails",
     "manage": "Email settings",
     "badLink": "This link doesn't work",
-    "badLinkBody": "It may be incomplete. Sign in to choose your emails from your account."
+    "badLinkBody": "It may be incomplete. Sign in to choose your emails from your account.",
+    "newsTitle": "News and offers",
+    "newsHint": "Product news, tips and offers from VENDII, now and then. Off unless you turn it on."
   },
   "landing": {
     "deal": {
@@ -4452,5 +4460,66 @@
     "offerOpen": "Open",
     "offersAll": "Show all {n}",
     "signInFirst": "Sign in to VENDII to set up your AI agent."
+  },
+  "newsAdmin": {
+    "title": "Announcements",
+    "subtitle": "Email VENDII news and offers. Only people who turned news on in their email settings get them, each in their own language, with a one-click way out.",
+    "new": "New announcement",
+    "failed": "Something went wrong. Try again.",
+    "empty": "No announcements yet.",
+    "name": "Name",
+    "namePlaceholder": "Cars launch, December",
+    "nameHint": "Only the team sees this name.",
+    "versions": "Text in each language",
+    "versionsHint": "Write at least one. People get their own language, or English if it isn't written, or the first one written.",
+    "lang": {
+      "en": "English",
+      "sq": "Albanian",
+      "it": "Italian",
+      "ar": "Arabic"
+    },
+    "subject": "Subject",
+    "preheader": "Preview line in the inbox",
+    "headline": "Headline (optional, the subject is used)",
+    "body": "Text",
+    "bodyHint": "Empty line = new paragraph. **bold**, [link text](https://…) and lines starting with \"- \" for a list.",
+    "buttonLabel": "Button text (optional)",
+    "buttonLink": "Button link",
+    "buttonLinkHint": "A page of the site like /cars (opens in the reader's language), or a full https:// address.",
+    "audience": "Who gets it",
+    "account": {
+      "all": "Everyone",
+      "individual": "People",
+      "business": "Businesses"
+    },
+    "country": "Country (optional)",
+    "countryHint": "Two letters, like AL. Empty: every country.",
+    "languages": "Languages (optional)",
+    "languagesHint": "None picked: every language.",
+    "counting": "Counting…",
+    "reach": "{count, plural, =0 {Nobody to send to yet} one {Reaches # person} other {Reaches # people}}",
+    "consent": "Only people who turned on \"VENDII news and offers\" are counted, never an address that bounced or reported spam.",
+    "save": "Save draft",
+    "preview": "Preview",
+    "test": "Send me a test",
+    "send": "Send",
+    "close": "Close",
+    "testSent": "Test sent to {email}.",
+    "sendConfirm": "Send this announcement to {count} people now? It can't be unsent.",
+    "cancelConfirm": "Stop sending? People who already got it keep it.",
+    "deleteConfirm": "Delete this draft?",
+    "statusCol": "Status",
+    "progress": "Sent",
+    "when": "Date",
+    "edit": "Edit",
+    "delete": "Delete",
+    "stop": "Stop",
+    "status": {
+      "draft": "Draft",
+      "sending": "Sending",
+      "sent": "Sent",
+      "cancelled": "Stopped"
+    },
+    "counts": "{sent} of {total} · {failed} failed · {skipped} skipped"
   }
 }
