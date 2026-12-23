@@ -80,6 +80,45 @@ async def admin_email_log(ctx: Staff, q: str | None = None, status: str | None =
     return await email_log.staff_view(q=q, status=status)
 
 
+@router.get("/email-templates")
+async def admin_email_templates(ctx: Staff, settings: SettingsDep) -> list[dict[str, Any]]:
+    """Every email the platform sends, with who it comes from and its languages (the gallery)."""
+    from vendii.modules.notify import gallery
+
+    service._require(ctx, "system.read")
+    return gallery.catalog(settings)
+
+
+@router.get("/email-templates/{name}")
+async def admin_email_template(name: str, ctx: Staff, locale: str = "en") -> dict[str, str]:
+    from vendii.modules.notify import gallery
+
+    service._require(ctx, "system.read")
+    return gallery.show(name[:80], locale[:5])
+
+
+class TemplateTestIn(BaseModel):
+    locale: str = Field(default="en", max_length=5)
+
+
+@router.post("/email-templates/{name}/test")
+async def admin_email_template_test(name: str, body: TemplateTestIn, ctx: Staff, settings: SettingsDep) -> dict[str, str]:
+    """Sends it to the signed-in staff member's own address only, marked [TEST]."""
+    from vendii.modules.notify import gallery
+
+    service._require(ctx, "system.read")
+    return await gallery.send_test(settings, ctx, name[:80], body.locale)
+
+
+@router.get("/team-invitations")
+async def admin_team_invitations(ctx: Staff, q: str | None = None, state: str | None = None) -> dict[str, Any]:
+    """Every company team invitation: who, which company, joined or not, and how its email did."""
+    from vendii.modules.identity import business
+
+    service._require(ctx, "system.read")
+    return await business.staff_invites(q=(q or "")[:200] or None, state=state)
+
+
 @router.delete("/email-suppressions/{email}")
 async def admin_unsuppress(email: str, ctx: Staff) -> dict[str, Any]:
     from vendii.modules.notify import email_log

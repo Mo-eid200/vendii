@@ -378,22 +378,62 @@ async def mailboxes() -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-async def threads(mailbox: str | None, status: str | None, q: str | None) -> list[dict[str, Any]]:
+ASSIGNEE_SQL = ("(SELECT coalesce(nullif(a.display_name, ''), u.email::text) FROM identity.users u "
+                "LEFT JOIN identity.accounts a ON a.user_id = u.id AND a.kind = 'individual' WHERE u.id = {col})")
+
+
+async def threads(mailbox: str | None, status: str | None, q: str | None, *, assignee: str | None = None,
+                  me: uuid.UUID | None = None) -> list[dict[str, Any]]:
+    """The conversation list. assignee: "me" (needs me), "none" (nobody has it yet) or None (everyone)."""
+    if assignee not in (None, "me", "none"):
+        raise ValidationFailed("unknown assignee filter", code="bad_filter")
     async with db.read_only() as conn:
         rows = await db.fetch_all(
             conn, "SELECT id, mailbox, subject, counterpart_email, counterpart_name, status, unread, message_count, snippet, "
-                  "last_message_at, assignee_user_id FROM admin.inbox_threads "
+                  f"last_message_at, assignee_user_id, {ASSIGNEE_SQL.format(col='t.assignee_user_id')} AS assignee_name, "
+                  "(SELECT count(*) FROM admin.inbox_notes n WHERE n.thread_id = t.id) AS note_count "
+                  "FROM admin.inbox_threads t "
                   "WHERE (CAST(:b AS text) IS NULL OR mailbox = :b) "
                   "AND (CAST(:s AS text) IS NULL AND status <> 'spam' OR status = CAST(:s AS text)) "
+                  "AND (CAST(:who AS text) IS NULL OR (CAST(:who AS text) = 'me' AND assignee_user_id = CAST(:me AS uuid)) "
+                  "     OR (CAST(:who AS text) = 'none' AND assignee_user_id IS NULL)) "
                   "AND (CAST(:q AS text) IS NULL OR subject ILIKE '%' || :q || '%' OR counterpart_email ILIKE '%' || :q || '%' "
                   "     OR coalesce(counterpart_name, '') ILIKE '%' || :q || '%' OR coalesce(snippet, '') ILIKE '%' || :q || '%') "
-                  "ORDER BY last_message_at DESC LIMIT 200", {"b": mailbox, "s": status, "q": (q or "").strip() or None})
+                  "ORDER BY last_message_at DESC LIMIT 200",
+            {"b": mailbox, "s": status, "q": (q or "").strip() or None, "who": assignee, "me": me})
+    return [dict(r) for r in rows]
+
+
+async def counts(me: uuid.UUID | None) -> dict[str, int]:
+    """The numbers beside the filters: what is mine, what nobody has picked up, and each status (spam apart)."""
+    async with db.read_only() as conn:
+        row = await db.fetch_one(
+            conn, "SELECT count(*) FILTER (WHERE status <> 'spam' AND status <> 'closed' AND assignee_user_id = CAST(:me AS uuid)) AS mine, "
+                  "count(*) FILTER (WHERE status IN ('open', 'pending') AND assignee_user_id IS NULL) AS unassigned, "
+                  "count(*) FILTER (WHERE status <> 'spam' AND unread) AS unread, "
+                  "count(*) FILTER (WHERE status = 'open') AS open, count(*) FILTER (WHERE status = 'pending') AS pending, "
+                  "count(*) FILTER (WHERE status = 'closed') AS closed, count(*) FILTER (WHERE status = 'spam') AS spam "
+                  "FROM admin.inbox_threads", {"me": me})
+    assert row is not None
+    return {k: int(v or 0) for k, v in dict(row).items()}
+
+
+async def people() -> list[dict[str, Any]]:
+    """Staff who can read the inbox: who a conversation can be handed to."""
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(
+            conn, "SELECT DISTINCT u.id AS user_id, u.email::text AS email, "
+                  "coalesce(nullif(a.display_name, ''), u.email::text) AS name FROM admin.staff_members m "
+                  "JOIN admin.staff_roles r ON r.key = m.role_key JOIN identity.users u ON u.id = m.user_id "
+                  "LEFT JOIN identity.accounts a ON a.user_id = u.id AND a.kind = 'individual' "
+                  "WHERE r.key = 'owner' OR 'inbox.read' = ANY(r.permissions) ORDER BY name")
     return [dict(r) for r in rows]
 
 
 async def thread(ctx: RequestContext, thread_id: uuid.UUID, mark_read: bool = False) -> dict[str, Any]:
     async with db.transaction(ctx) as conn:
-        t = await db.fetch_one(conn, "SELECT * FROM admin.inbox_threads WHERE id = :id", {"id": thread_id})
+        t = await db.fetch_one(conn, f"SELECT t.*, {ASSIGNEE_SQL.format(col='t.assignee_user_id')} AS assignee_name "
+                                     "FROM admin.inbox_threads t WHERE id = :id", {"id": thread_id})
         if t is None:
             raise NotFound("conversation not found")
         if mark_read and t["unread"]:
@@ -403,23 +443,107 @@ async def thread(ctx: RequestContext, thread_id: uuid.UUID, mark_read: bool = Fa
                   "m.body_html, m.attachments, m.created_at, u.email::text AS author FROM admin.inbox_messages m "
                   "LEFT JOIN identity.users u ON u.id = m.author_user_id WHERE m.thread_id = :t ORDER BY m.created_at, m.id",
             {"t": thread_id})
-    return {**dict(t), "unread": False if mark_read else t["unread"], "messages": [dict(m) for m in msgs]}
+        notes = await _notes(conn, thread_id)
+    return {**dict(t), "unread": False if mark_read else t["unread"], "messages": [dict(m) for m in msgs], "notes": notes}
+
+
+async def _notes(conn: AsyncConnection, thread_id: uuid.UUID) -> list[dict[str, Any]]:
+    rows = await db.fetch_all(
+        conn, f"SELECT n.id, n.body, n.created_at, n.author_user_id, {ASSIGNEE_SQL.format(col='n.author_user_id')} AS author "
+              "FROM admin.inbox_notes n WHERE n.thread_id = :t ORDER BY n.created_at, n.id", {"t": thread_id})
+    return [dict(r) for r in rows]
+
+
+UNSET: Any = object()
 
 
 async def update(ctx: RequestContext, thread_id: uuid.UUID, status: str | None, unread: bool | None,
-                 mailbox: str | None) -> dict[str, Any]:
+                 mailbox: str | None, assignee: Any = UNSET) -> dict[str, Any]:
+    """Change a conversation. assignee: "me", None (nobody), a staff member's user id, or UNSET to leave it."""
     if status is not None and status not in STATUSES:
         raise ValidationFailed("unknown status", code="bad_status")
     async with db.transaction(ctx) as conn:
         if mailbox and not await db.fetch_val(conn, "SELECT 1 FROM admin.mailboxes WHERE address = :a", {"a": mailbox}):
             raise NotFound("mailbox not found")
+        who: Any = None
+        if assignee is not UNSET and assignee is not None:
+            who = ctx.actor.user_id if assignee == "me" else assignee
+            try:
+                who = uuid.UUID(str(who))
+            except ValueError as e:
+                raise ValidationFailed("pick someone from the team", code="bad_assignee") from e
+            if not any(p["user_id"] == who for p in await people()):
+                raise ValidationFailed("that person can't read the inbox", code="bad_assignee")
         done = await db.fetch_val(
             conn, "UPDATE admin.inbox_threads SET status = coalesce(:s, status), unread = coalesce(:u, unread), "
-                  "mailbox = coalesce(:b, mailbox) WHERE id = :id RETURNING 1",
-            {"s": status, "u": unread, "b": mailbox, "id": thread_id})
+                  "mailbox = coalesce(:b, mailbox), "
+                  "assignee_user_id = CASE WHEN :set_a THEN CAST(:a AS uuid) ELSE assignee_user_id END "
+                  "WHERE id = :id RETURNING 1",
+            {"s": status, "u": unread, "b": mailbox, "id": thread_id, "set_a": assignee is not UNSET, "a": who})
         if not done:
             raise NotFound("conversation not found")
     return await thread(ctx, thread_id)
+
+
+# --- notes (inside VENDII only) and saved replies -------------------------------------------------------------
+
+async def add_note(ctx: RequestContext, thread_id: uuid.UUID, body: str) -> list[dict[str, Any]]:
+    body = (body or "").strip()
+    if not body:
+        raise ValidationFailed("write the note first", code="empty_note")
+    async with db.transaction(ctx) as conn:
+        if not await db.fetch_val(conn, "SELECT 1 FROM admin.inbox_threads WHERE id = :id", {"id": thread_id}):
+            raise NotFound("conversation not found")
+        await db.execute(conn, "INSERT INTO admin.inbox_notes (thread_id, author_user_id, body) VALUES (:t, :u, :b)",
+                         {"t": thread_id, "u": ctx.actor.user_id, "b": body[:5000]})
+        return await _notes(conn, thread_id)
+
+
+async def delete_note(ctx: RequestContext, note_id: uuid.UUID) -> dict[str, bool]:
+    """Only the person who wrote a note removes it."""
+    async with db.transaction(ctx) as conn:
+        done = await db.fetch_val(conn, "DELETE FROM admin.inbox_notes WHERE id = :id AND author_user_id = :u RETURNING 1",
+                                  {"id": note_id, "u": ctx.actor.user_id})
+    if not done:
+        raise NotFound("note not found")
+    return {"deleted": True}
+
+
+async def saved_replies(mailbox: str | None = None) -> list[dict[str, Any]]:
+    """Replies saved for every mailbox, plus the ones saved for this mailbox."""
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(
+            conn, "SELECT id, title, body, mailbox, created_at, updated_at FROM admin.inbox_saved_replies "
+                  "WHERE CAST(:b AS text) IS NULL OR mailbox IS NULL OR mailbox = :b ORDER BY lower(title)", {"b": mailbox})
+    return [dict(r) for r in rows]
+
+
+async def save_reply(ctx: RequestContext, title: str, body: str, mailbox: str | None,
+                     reply_id: uuid.UUID | None = None) -> dict[str, Any]:
+    title, body = (title or "").strip(), (body or "").strip()
+    if not title or not body:
+        raise ValidationFailed("give the reply a name and a text", code="empty_reply")
+    async with db.transaction(ctx) as conn:
+        if mailbox and not await db.fetch_val(conn, "SELECT 1 FROM admin.mailboxes WHERE address = :a", {"a": mailbox}):
+            raise NotFound("mailbox not found")
+        p = {"t": title[:120], "b": body[:20000], "m": mailbox or None, "u": ctx.actor.user_id, "id": reply_id}
+        if reply_id is None:
+            row = await db.fetch_one(conn, "INSERT INTO admin.inbox_saved_replies (title, body, mailbox, created_by) "
+                                           "VALUES (:t, :b, :m, :u) RETURNING id, title, body, mailbox, created_at, updated_at", p)
+        else:
+            row = await db.fetch_one(conn, "UPDATE admin.inbox_saved_replies SET title = :t, body = :b, mailbox = :m "
+                                           "WHERE id = :id RETURNING id, title, body, mailbox, created_at, updated_at", p)
+    if row is None:
+        raise NotFound("saved reply not found")
+    return dict(row)
+
+
+async def delete_reply(ctx: RequestContext, reply_id: uuid.UUID) -> dict[str, bool]:
+    async with db.transaction(ctx) as conn:
+        done = await db.fetch_val(conn, "DELETE FROM admin.inbox_saved_replies WHERE id = :id RETURNING 1", {"id": reply_id})
+    if not done:
+        raise NotFound("saved reply not found")
+    return {"deleted": True}
 
 
 async def attachment_url(settings: Settings, message_id: uuid.UUID, attachment_id: str) -> str:

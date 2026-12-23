@@ -7,6 +7,8 @@ Open the index in a browser; nothing here touches the database or Resend.
 from __future__ import annotations
 
 import string
+from collections.abc import Callable
+from functools import partial
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -90,32 +92,52 @@ NEWS = {
 }
 
 
+def builders(lang: str) -> dict[str, Callable[[], RenderedEmail]]:
+    """Every email worth looking at, by name ("template" or "template.variant"), for one language, in a stable order.
+    Each value renders on call, so listing the names costs nothing."""
+    out: dict[str, Callable[[], RenderedEmail]] = {"team_invite": lambda: team_invite(lang)}
+    special = {t for t, *_ in SPECIAL}
+    for template, variant, details, path in SPECIAL:
+        name = f"{template}.{variant}" if variant else template
+        out[name] = partial(_special, lang, template, variant, details, path)
+    for template in sorted(COPY):
+        if template in special or template == "team_invite":
+            continue
+        out[template] = partial(_plain, lang, template)
+    out["news"] = partial(_news, lang)
+    if lang == "en":
+        out["staff_notice"] = _staff
+    return out
+
+
+def _special(lang: str, template: str, variant: str, details: list[tuple[str, str]], path: str) -> RenderedEmail:
+    url = f"{SITE}/{lang}{path}" if path else None
+    return render(template, lang, _params(template, variant), cta_url=url, details=details,
+                  name="Ana" if template == "welcome" else None,
+                  unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=preview"
+                  if template in {"team_joined", "listing_closed", "job_application", "job_update"} else None)
+
+
+def _plain(lang: str, template: str) -> RenderedEmail:
+    return render(template, lang, _params(template, ""), cta_url=f"{SITE}/{lang}/account",
+                  unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=preview")
+
+
+def _news(lang: str) -> RenderedEmail:
+    subject, title, body, cta = NEWS.get(lang, NEWS["en"])
+    return render_news(lang, subject=subject, title=title, body=body, cta_label=cta,
+                       cta_url=f"{SITE}/{lang}/cars", unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=p")
+
+
+def _staff() -> RenderedEmail:
+    return render_staff("New message in support@vendii.net", ["Read and answer it in the team inbox."],
+                        cta_label="Open it in the dashboard", cta_url=f"{SITE}/en/admin/inbox",
+                        facts=[("From", "client@example.com"), ("Subject", "Question about AP-48213")])
+
+
 def all_previews() -> list[tuple[str, str, RenderedEmail]]:
     """(name, language, email) for every template and language, special versions included."""
-    out: list[tuple[str, str, RenderedEmail]] = []
-    special = {t for t, *_ in SPECIAL}
-    for lang in LANGS:
-        out.append(("team_invite", lang, team_invite(lang)))
-        for template, variant, details, path in SPECIAL:
-            name = f"{template}.{variant}" if variant else template
-            url = f"{SITE}/{lang}{path}" if path else None
-            out.append((name, lang, render(template, lang, _params(template, variant), cta_url=url, details=details,
-                                           name="Ana" if template == "welcome" else None,
-                                           unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=preview"
-                                           if template in {"team_joined", "listing_closed", "job_application",
-                                                           "job_update"} else None)))
-        for template in sorted(COPY):
-            if template in special or template == "team_invite":
-                continue
-            out.append((template, lang, render(template, lang, _params(template, ""), cta_url=f"{SITE}/{lang}/account",
-                                               unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=preview")))
-        subject, title, body, cta = NEWS.get(lang, NEWS["en"])
-        out.append(("news", lang, render_news(lang, subject=subject, title=title, body=body, cta_label=cta,
-                                              cta_url=f"{SITE}/{lang}/cars", unsubscribe_url=f"{SITE}/{lang}/unsubscribe?t=p")))
-    out.append(("staff_notice", "en", render_staff("New message in support@vendii.net", ["Read and answer it in the team inbox."],
-                                                   cta_label="Open it in the dashboard", cta_url=f"{SITE}/en/admin/inbox",
-                                                   facts=[("From", "client@example.com"), ("Subject", "Question about AP-48213")])))
-    return out
+    return [(name, lang, build()) for lang in LANGS for name, build in builders(lang).items()]
 
 
 def write(out_dir: Path, *, logo_url: str | None = None) -> int:

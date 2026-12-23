@@ -746,3 +746,40 @@ async def remove_member(ctx: RequestContext, user_id: uuid.UUID) -> list[dict[st
         await emit(conn, ctx, event_type="identity.member_removed", aggregate_type="account",
                    aggregate_id=row["account_id"], payload={"user_id": str(user_id)})
     return [] if leaving else await members(ctx)
+
+
+# --- the platform's view: every team invitation and what became of its email --------------------------------------
+
+INVITE_STATES = ("waiting", "expired", "accepted", "withdrawn")
+
+
+async def staff_invites(q: str | None = None, state: str | None = None, limit: int = 200) -> dict[str, Any]:
+    """For VENDII staff (Dashboard → Email → Invitations): who was invited to which company, by whom, whether they
+    joined, and the delivery status of the last invitation email. Counts cover the last 30 days."""
+    if state is not None and state not in INVITE_STATES:
+        raise ValidationFailed("unknown state", code="bad_state")
+    state_sql = ("CASE WHEN i.accepted_at IS NOT NULL THEN 'accepted' WHEN i.revoked_at IS NOT NULL THEN 'withdrawn' "
+                 "WHEN i.expires_at <= now() THEN 'expired' ELSE 'waiting' END")
+    async with db.read_only() as conn:
+        rows = await db.fetch_all(
+            conn,
+            f"SELECT * FROM (SELECT i.id, i.work_email::text AS work_email, i.role, i.title, i.sent_count, i.last_sent_at, "
+            f"i.expires_at, i.accepted_at, i.revoked_at, i.created_at, {state_sql} AS state, "
+            "a.display_name AS company, a.handle AS company_handle, "
+            "coalesce(nullif(pa.display_name, ''), iu.email::text) AS invited_by, "
+            "(SELECT l.status FROM notify.email_log l WHERE l.to_email = i.work_email AND l.kind = 'team_invite' "
+            " ORDER BY l.created_at DESC LIMIT 1) AS email_status, "
+            "(SELECT l.error FROM notify.email_log l WHERE l.to_email = i.work_email AND l.kind = 'team_invite' "
+            " ORDER BY l.created_at DESC LIMIT 1) AS email_error "
+            "FROM identity.organization_invites i "
+            "LEFT JOIN identity.accounts a ON a.organization_id = i.organization_id AND a.kind = 'organization' "
+            "LEFT JOIN identity.users iu ON iu.id = i.invited_by "
+            "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual') x "
+            "WHERE (CAST(:s AS text) IS NULL OR x.state = CAST(:s AS text)) "
+            "AND (CAST(:q AS text) IS NULL OR x.work_email ILIKE '%' || :q || '%' OR coalesce(x.company, '') ILIKE '%' || :q || '%') "
+            "ORDER BY x.created_at DESC LIMIT :lim",
+            {"s": state, "q": (q or "").strip() or None, "lim": max(1, min(limit, 500))})
+        totals = await db.fetch_all(
+            conn, f"SELECT {state_sql} AS state, count(*) AS n FROM identity.organization_invites i "
+                  "WHERE i.created_at > now() - interval '30 days' GROUP BY 1")
+    return {"items": [dict(r) for r in rows], "last_30_days": {s: 0 for s in INVITE_STATES} | {r["state"]: int(r["n"]) for r in totals}}

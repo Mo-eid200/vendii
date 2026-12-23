@@ -789,7 +789,41 @@
       "to": "To",
       "subject": "Subject",
       "message": "Message",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "addresses": "Addresses",
+      "savedReplies": "Saved replies",
+      "mine": "Assigned to me",
+      "unassigned": "Nobody has it yet",
+      "hasNotes": "Has internal notes",
+      "assignedTo": "With {who}",
+      "assignee": "Who handles it",
+      "nobody": "Nobody",
+      "meName": "{name} (me)",
+      "takeIt": "Take it",
+      "letGo": "Let go",
+      "internalNote": "Internal note",
+      "deleteNote": "Delete note",
+      "deleteNoteConfirm": "Delete this note?",
+      "noteSaved": "Note added",
+      "replyTab": "Reply",
+      "noteTab": "Internal note",
+      "insertSaved": "Insert a saved reply…",
+      "saveAsReply": "Save as reply",
+      "savedReplyName": "Name of the saved reply",
+      "savedReplySaved": "Saved reply stored",
+      "noteHint": "Only the team sees notes. They never go to the customer.",
+      "notePlaceholder": "Write a note for the team…",
+      "addNote": "Add note",
+      "savedRepliesHint": "Answers the team uses often. Pick one while replying; {name} becomes the person's first name.",
+      "noSavedReplies": "No saved replies yet.",
+      "everyMailbox": "Every address",
+      "edit": "Edit",
+      "delete": "Delete",
+      "editReply": "Edit saved reply",
+      "newReply": "New saved reply",
+      "savedReplyBody": "The reply text",
+      "deleteReplyConfirm": "Delete the saved reply \"{title}\"?",
+      "save": "Save"
     },
     "pricingNav": "Pricing",
     "pricing": {
@@ -4521,5 +4555,72 @@
       "cancelled": "Stopped"
     },
     "counts": "{sent} of {total} · {failed} failed · {skipped} skipped"
+  },
+  "emailTabs": {
+    "label": "Email views",
+    "log": "Sent emails",
+    "templates": "Templates",
+    "invitations": "Team invitations"
+  },
+  "emailGallery": {
+    "title": "Email templates",
+    "subtitle": "All {n} emails VENDII sends, drawn by the same code that sends them, with sample data.",
+    "loadFailed": "Could not load the templates.",
+    "search": "Search emails or senders",
+    "language": "Language",
+    "version": "Version",
+    "view": {
+      "html": "Design",
+      "text": "Plain text"
+    },
+    "sendTest": "Send me a test",
+    "testSent": "Test sent to {email}",
+    "subject": "Subject",
+    "from": "From",
+    "replyTo": "Replies go to",
+    "noReplyTo": "Nobody (no-reply)",
+    "sampleNote": "Sample names and numbers. The test goes only to your own address, marked [TEST].",
+    "pick": "Pick an email",
+    "group": {
+      "account": "Account",
+      "security": "Security",
+      "team": "Teams",
+      "listings": "Listings",
+      "rentals": "Rentals",
+      "deals": "Deals and mediation",
+      "jobs": "Jobs",
+      "activity": "Messages and searches",
+      "billing": "Billing",
+      "marketing": "Marketing and news",
+      "staff": "Team notices"
+    }
+  },
+  "emailInvites": {
+    "title": "Team invitations",
+    "subtitle": "Every invitation a company sent to add a colleague: whether they joined, and what happened to the email.",
+    "last30": "last 30 days",
+    "search": "Work address or company",
+    "loadFailed": "Could not load the invitations.",
+    "empty": "No invitations yet.",
+    "who": "Invited",
+    "company": "Company",
+    "stateCol": "State",
+    "email": "Email",
+    "when": "Last change",
+    "state": {
+      "waiting": "Waiting",
+      "accepted": "Joined",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    },
+    "role": {
+      "admin": "Admin",
+      "manager": "Manager",
+      "agent": "Agent",
+      "member": "Member"
+    },
+    "by": "invited by {who}",
+    "expires": "link ends {when}",
+    "sentTimes": "{n, plural, one {sent once} other {sent # times}}"
   }
 }

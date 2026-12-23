@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, MailX, RotateCcw, Search } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useDeferredValue, useState } from "react";
+import { EmailTabs } from "@/components/admin/EmailTabs";
 import { ProblemNote } from "@/components/billing/bits";
 import { api } from "@/lib/api";
 
@@ -50,6 +51,7 @@ export default function AdminEmailPage() {
         <h1 className="flex items-center gap-2 font-display text-2xl font-bold"><Mail size={22} /> {t("title")}</h1>
         <p className="mt-1 text-sm text-ink-soft">{t("subtitle")}</p>
       </header>
+      <EmailTabs />
 
       <div className="flex flex-wrap gap-2">
         {STATUSES.map((s) => (

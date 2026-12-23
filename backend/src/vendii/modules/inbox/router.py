@@ -70,6 +70,18 @@ class UpdateIn(BaseModel):
     status: str | None = Field(default=None, max_length=10)
     unread: bool | None = None
     mailbox: str | None = Field(default=None, max_length=200)
+    # "me", a staff member's user id, or null for nobody. Leave it out to keep whoever has it.
+    assignee: str | None = Field(default=None, max_length=40)
+
+
+class NoteIn(BaseModel):
+    body: str = Field(min_length=1, max_length=5000)
+
+
+class SavedReplyIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=20000)
+    mailbox: str | None = Field(default=None, max_length=200)
 
 
 @router.get("/v1/admin/inbox/mailboxes")
@@ -81,9 +93,52 @@ async def boxes(ctx: Staff) -> list[dict[str, Any]]:
 @router.get("/v1/admin/inbox")
 async def list_threads(ctx: Staff, mailbox: str | None = Query(default=None, max_length=200),
                        status: str | None = Query(default=None, max_length=10),
-                       q: str | None = Query(default=None, max_length=200)) -> list[dict[str, Any]]:
+                       q: str | None = Query(default=None, max_length=200),
+                       assignee: str | None = Query(default=None, max_length=10)) -> list[dict[str, Any]]:
     _need(ctx, "inbox.read")
-    return await service.threads(mailbox, status, q)
+    return await service.threads(mailbox, status, q, assignee=assignee, me=ctx.actor.user_id)
+
+
+@router.get("/v1/admin/inbox/counts")
+async def counts(ctx: Staff) -> dict[str, int]:
+    _need(ctx, "inbox.read")
+    return await service.counts(ctx.actor.user_id)
+
+
+@router.get("/v1/admin/inbox/people")
+async def people(ctx: Staff) -> list[dict[str, Any]]:
+    _need(ctx, "inbox.read")
+    return await service.people()
+
+
+@router.get("/v1/admin/inbox/replies")
+async def saved_replies(ctx: Staff, mailbox: str | None = Query(default=None, max_length=200)) -> list[dict[str, Any]]:
+    _need(ctx, "inbox.read")
+    return await service.saved_replies(mailbox)
+
+
+@router.post("/v1/admin/inbox/replies")
+async def create_saved_reply(body: SavedReplyIn, ctx: Staff) -> dict[str, Any]:
+    _need(ctx, "inbox.write")
+    return await service.save_reply(ctx, body.title, body.body, body.mailbox)
+
+
+@router.put("/v1/admin/inbox/replies/{reply_id}")
+async def update_saved_reply(reply_id: uuid.UUID, body: SavedReplyIn, ctx: Staff) -> dict[str, Any]:
+    _need(ctx, "inbox.write")
+    return await service.save_reply(ctx, body.title, body.body, body.mailbox, reply_id)
+
+
+@router.delete("/v1/admin/inbox/replies/{reply_id}")
+async def delete_saved_reply(reply_id: uuid.UUID, ctx: Staff) -> dict[str, bool]:
+    _need(ctx, "inbox.write")
+    return await service.delete_reply(ctx, reply_id)
+
+
+@router.delete("/v1/admin/inbox/notes/{note_id}")
+async def delete_note(note_id: uuid.UUID, ctx: Staff) -> dict[str, bool]:
+    _need(ctx, "inbox.write")
+    return await service.delete_note(ctx, note_id)
 
 
 @router.get("/v1/admin/inbox/{thread_id}")
@@ -107,7 +162,14 @@ async def compose(body: ComposeIn, ctx: Staff, settings: SettingsDep) -> dict[st
 @router.patch("/v1/admin/inbox/{thread_id}")
 async def update(thread_id: uuid.UUID, body: UpdateIn, ctx: Staff) -> dict[str, Any]:
     _need(ctx, "inbox.write")
-    return await service.update(ctx, thread_id, body.status, body.unread, body.mailbox)
+    assignee = body.assignee if "assignee" in body.model_fields_set else service.UNSET
+    return await service.update(ctx, thread_id, body.status, body.unread, body.mailbox, assignee)
+
+
+@router.post("/v1/admin/inbox/{thread_id}/notes")
+async def add_note(thread_id: uuid.UUID, body: NoteIn, ctx: Staff) -> list[dict[str, Any]]:
+    _need(ctx, "inbox.write")
+    return await service.add_note(ctx, thread_id, body.body)
 
 
 @router.get("/v1/admin/inbox/messages/{message_id}/attachments/{attachment_id}")
