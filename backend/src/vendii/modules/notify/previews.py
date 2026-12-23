@@ -69,14 +69,15 @@ def _params(template: str, variant: str) -> dict[str, Any]:
 
 
 def team_invite(lang: str) -> RenderedEmail:
-    from vendii.modules.identity.business import ROLE_WORDS
+    from vendii.modules.identity.business import INVITE_TTL, ROLE_WORDS
 
     words = {**WORDS["en"], **WORDS.get(lang, {})}
     return render("team_invite", lang, {"inviter": "Erion Hoxha", "company": "Kodra Real Estate",
                                         "role": ROLE_WORDS.get(lang, ROLE_WORDS["en"])["manager"], "email": "ana@kodra.al"},
                   cta_url=f"{SITE}/{lang}/join/team?t=7f3a9c2e", status=("status", words["pending"], "signal"),
                   hero="Kodra Real Estate",
-                  details=[("role", "manager"), ("work_email", "ana@kodra.al")])
+                  details=[("role", "manager"), ("work_email", "ana@kodra.al"),
+                           ("expires", words["days"].format(n=INVITE_TTL.days))])
 
 
 NEWS = {

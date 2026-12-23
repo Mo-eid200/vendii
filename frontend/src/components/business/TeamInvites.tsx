@@ -12,7 +12,7 @@ type Role = (typeof ROLES)[number];
 
 export interface TeamInvite {
   id: string; work_email: string; role: Role; title: string | null; sent_count: number; last_sent_at: string;
-  expires_at: string | null; expired: boolean; invited_by_name: string; company_email?: boolean;
+  expires_at: string; expired: boolean; invited_by_name: string; company_email?: boolean;
 }
 
 export function useTeamInvites(accountId: string | undefined, enabled = true) {
@@ -123,7 +123,7 @@ export function TeamInvites({ accountId }: { accountId: string }) {
                   <p className="text-ink-soft">
                     {t(`roles.${i.role}`)}{i.title ? ` · ${i.title}` : ""} · {t("team.sentTimes", { count: i.sent_count })} ·{" "}
                     {i.expired ? <span className="font-semibold text-danger">{t("team.expired")}</span>
-                      : i.expires_at ? t("team.expiresOn", { date: date(i.expires_at) }) : t("team.waitingOpen")}
+                      : t("team.expiresOn", { date: date(i.expires_at) })}
                   </p>
                 </div>
                 <button type="button" className="btn-ghost h-9 text-sm" disabled={busy !== null}

@@ -128,8 +128,8 @@ def test_colleagues_join_by_an_invitation_to_their_work_address(s) -> None:
     _verify_domain(s, biz)
     pending = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="Besa@Acme-Homes.al", role="agent",
                                                                           title="Sales")))
-    assert [(i["work_email"], i["role"], i["title"], i["company_email"], i["expires_at"]) for i in pending] == \
-        [("besa@acme-homes.al", "agent", "Sales", True, None)], "open until accepted, on the company's own domain"
+    assert [(i["work_email"], i["role"], i["title"], i["company_email"], i["expired"]) for i in pending] == \
+        [("besa@acme-homes.al", "agent", "Sales", True, False)], "on the company's own domain, waiting 7 days"
     mail = s.sent[-1]
     assert mail["to"] == "besa@acme-homes.al" and "Acme Homes" in mail["subject"]
     token = mail["html"].split("join/team?t=", 1)[1].split('"', 1)[0]

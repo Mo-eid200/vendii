@@ -2391,7 +2391,7 @@
       "onPage": "Në faqen e kompanisë",
       "hideFromPage": "Hiqe nga faqja",
       "inviteTitle": "Ftoni një koleg",
-      "inviteIntro": "Ftojeni me email, të kompanisë ose personal. E pranon nga llogaria e vet në VENDII, ose krijon një falas, dhe bashkohet me ekipin. Ftesa mbetet e hapur derisa ta pranojë ose ta tërhiqni.",
+      "inviteIntro": "Ftojeni me email, të kompanisë ose personal. E pranon nga llogaria e vet në VENDII, ose krijon një falas, dhe bashkohet me ekipin. Ftesa pret 7 ditë dhe mund ta tërhiqni kurdo.",
       "workEmail": "Email",
       "titleOptional": "Titulli (opsional)",
       "invite": "Dërgo ftesën",
@@ -2410,8 +2410,7 @@
       "errLimit": "Kjo adresë ka marrë mjaft ftesa. Kërkojini kolegut të kontrollojë inbox-in dhe spam-in.",
       "workVerified": "Email-i i punës u konfirmua",
       "errEmail": "Shkruani një email të vlefshëm.",
-      "companyEmail": "Email i kompanisë",
-      "waitingOpen": "e hapur derisa ta pranojë"
+      "companyEmail": "Email i kompanisë"
     },
     "logo": "Logoja e kompanisë",
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",

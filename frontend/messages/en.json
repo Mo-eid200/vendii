@@ -2523,7 +2523,7 @@
       "onPage": "On the company page",
       "hideFromPage": "Take off the page",
       "inviteTitle": "Invite a colleague",
-      "inviteIntro": "Invite them by email, a company address or a personal one. They accept from their own VENDII account, or create one for free, and then join the team. The invitation stays open until they accept or you withdraw it.",
+      "inviteIntro": "Invite them by email, a company address or a personal one. They accept from their own VENDII account, or create one for free, and then join the team. The invitation waits 7 days, and you can withdraw it any time.",
       "workEmail": "Email",
       "titleOptional": "Title (optional)",
       "invite": "Send invitation",
@@ -2542,8 +2542,7 @@
       "errLimit": "This address has had enough invitations. Ask your colleague to check their inbox and spam folder.",
       "workVerified": "Work e-mail confirmed",
       "errEmail": "Enter a valid email address.",
-      "companyEmail": "Company email",
-      "waitingOpen": "open until they accept"
+      "companyEmail": "Company email"
     },
     "logo": "Company logo",
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",

@@ -1226,7 +1226,7 @@
       "onPage": "Nella pagina dell'azienda",
       "hideFromPage": "Togli dalla pagina",
       "inviteTitle": "Invita un collega",
-      "inviteIntro": "Invitalo via email, aziendale o personale. Accetta dal suo account VENDII, o ne crea uno gratis, ed entra nel team. L'invito resta aperto finché non accetta o lo ritiri.",
+      "inviteIntro": "Invitalo via email, aziendale o personale. Accetta dal suo account VENDII, o ne crea uno gratis, ed entra nel team. L'invito aspetta 7 giorni e puoi ritirarlo quando vuoi.",
       "workEmail": "Email",
       "titleOptional": "Ruolo in azienda (facoltativo)",
       "invite": "Invia invito",
@@ -1245,8 +1245,7 @@
       "errLimit": "Questo indirizzo ha ricevuto abbastanza inviti. Chiedi al collega di controllare la posta e lo spam.",
       "workVerified": "Email di lavoro confermata",
       "errEmail": "Inserisci un indirizzo email valido.",
-      "companyEmail": "Email aziendale",
-      "waitingOpen": "aperto finché non accetta"
+      "companyEmail": "Email aziendale"
     },
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
