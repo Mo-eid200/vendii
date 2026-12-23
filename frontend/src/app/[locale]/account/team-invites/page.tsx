@@ -10,7 +10,7 @@ import { mediaUrl } from "@/lib/media";
 import { useWorkspace } from "@/lib/workspace";
 
 interface Invite {
-  id: string; role: string; title: string | null; expires_at: string; account_id: string; company: string;
+  id: string; role: string; title: string | null; expires_at: string | null; account_id: string; company: string;
   logo: string | null; invited_by_name: string; work_email: string;
 }
 
@@ -80,7 +80,8 @@ export default function MyTeamInvitesPage() {
                 {inv.invited_by_name ? ` · ${t("by", { who: inv.invited_by_name })}` : ""}
               </p>
               <p className="text-xs text-ink-faint">
-                <span dir="ltr">{inv.work_email}</span> · {t("expires", { when: f.relativeTime(new Date(inv.expires_at)) })}
+                <span dir="ltr">{inv.work_email}</span>
+                {inv.expires_at ? ` · ${t("expires", { when: f.relativeTime(new Date(inv.expires_at)) })}` : ""}
               </p>
             </div>
             <button type="button" className="btn-primary" disabled={busy !== null} onClick={() => void accept(inv)}>

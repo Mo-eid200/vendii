@@ -31,7 +31,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
         # Works with or without an account: the join page signs them in, or opens a free account, then joins them.
         "en": {"subject": "{inviter} invited you to join {company} on VENDII", "title": "You're invited to join {company}",
                "hero": "{inviter} invited you to the team as {role}",
-               "body": "Accept to join {company}'s team on VENDII with your work address {email}. Already on VENDII? "
+               "body": "Accept to join {company}'s team on VENDII with your email {email}. Already on VENDII? "
                        "Sign in and you're in. New here? Create your free account in a minute and you join the team "
                        "right after.",
                "steps": "Press Accept the invitation|Sign in, or create your free VENDII account|You're on the team, "
@@ -39,7 +39,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "cta": "Accept the invitation", "foot": "If you don't work at {company}, ignore this email."},
         "sq": {"subject": "{inviter} ju ftoi të bashkoheni me {company} në VENDII", "title": "Jeni të ftuar në {company}",
                "hero": "{inviter} ju ftoi në ekip si {role}",
-               "body": "Pranoni për t'u bashkuar me ekipin e {company} në VENDII me adresën tuaj të punës {email}. "
+               "body": "Pranoni për t'u bashkuar me ekipin e {company} në VENDII me email-in tuaj {email}. "
                        "Keni llogari? Hyni dhe jeni brenda. Të rinj këtu? Krijoni llogarinë falas për një minutë dhe "
                        "bashkoheni me ekipin menjëherë pas saj.",
                "steps": "Shtypni Prano ftesën|Hyni, ose krijoni llogarinë tuaj falas në VENDII|Jeni në ekip, gati të "
@@ -47,7 +47,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "cta": "Prano ftesën", "foot": "Nëse nuk punoni në {company}, injorojeni këtë email."},
         "it": {"subject": "{inviter} ti ha invitato a unirti a {company} su VENDII", "title": "Sei invitato in {company}",
                "hero": "{inviter} ti ha invitato nel team come {role}",
-               "body": "Accetta per entrare nel team di {company} su VENDII con il tuo indirizzo di lavoro {email}. "
+               "body": "Accetta per entrare nel team di {company} su VENDII con la tua email {email}. "
                        "Hai già un account? Accedi e sei dentro. Nuovo su VENDII? Crea il tuo account gratuito in un "
                        "minuto ed entri nel team subito dopo.",
                "steps": "Premi Accetta l'invito|Accedi, o crea il tuo account VENDII gratuito|Sei nel team, pronto a "
@@ -55,7 +55,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "cta": "Accetta l'invito", "foot": "Se non lavori in {company}, ignora questa email."},
         "ar": {"subject": "دعاك {inviter} للانضمام إلى {company} على VENDII", "title": "أنت مدعو للانضمام إلى {company}",
                "hero": "دعاك {inviter} إلى الفريق بصفة {role}",
-               "body": "اقبل الدعوة لتنضم إلى فريق {company} على VENDII ببريد عملك {email}. لديك حساب؟ سجّل الدخول "
+               "body": "اقبل الدعوة لتنضم إلى فريق {company} على VENDII ببريدك {email}. لديك حساب؟ سجّل الدخول "
                        "وتنضم فورًا. جديد على VENDII؟ أنشئ حسابك المجاني في دقيقة وتنضم إلى الفريق مباشرة بعدها.",
                "steps": "اضغط «قبول الدعوة»|سجّل الدخول، أو أنشئ حسابك المجاني على VENDII|أنت الآن في الفريق، جاهز "
                         "للنشر والرد باسم {company}",

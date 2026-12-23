@@ -331,10 +331,10 @@ NEW_COPY: dict[str, dict[str, dict[str, str]]] = {
 # Extra parts for templates that already existed.
 EXTRA_PARTS: dict[str, dict[str, dict[str, str]]] = {
     "team_invite": {
-        "en": {"notice": "This invitation is for your work address only and can be accepted once."},
-        "sq": {"notice": "Kjo ftesë vlen vetëm për adresën tuaj të punës dhe mund të pranohet një herë."},
-        "it": {"notice": "Questo invito vale solo per il tuo indirizzo di lavoro e si può accettare una volta."},
-        "ar": {"notice": "هذه الدعوة لبريد عملك فقط ويمكن قبولها مرة واحدة."},
+        "en": {"notice": "This invitation is for this email address only and can be accepted once. It stays open until you accept it."},
+        "sq": {"notice": "Kjo ftesë vlen vetëm për këtë adresë email-i dhe mund të pranohet një herë. Mbetet e hapur derisa ta pranoni."},
+        "it": {"notice": "Questo invito vale solo per questo indirizzo email e si può accettare una volta. Resta aperto finché non lo accetti."},
+        "ar": {"notice": "هذه الدعوة لهذا البريد فقط ويمكن قبولها مرة واحدة، وتبقى مفتوحة حتى تقبلها."},
     },
 }
 

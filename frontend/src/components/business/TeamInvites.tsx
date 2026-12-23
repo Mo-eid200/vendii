@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MailCheck, RotateCw, Send, X } from "lucide-react";
+import { BadgeCheck, Loader2, MailCheck, RotateCw, Send, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import { Link } from "@/i18n/routing";
@@ -12,7 +12,7 @@ type Role = (typeof ROLES)[number];
 
 export interface TeamInvite {
   id: string; work_email: string; role: Role; title: string | null; sent_count: number; last_sent_at: string;
-  expires_at: string; expired: boolean; invited_by_name: string;
+  expires_at: string | null; expired: boolean; invited_by_name: string; company_email?: boolean;
 }
 
 export function useTeamInvites(accountId: string | undefined, enabled = true) {
@@ -51,7 +51,8 @@ export function TeamInvites({ accountId }: { accountId: string }) {
       const p = err instanceof ApiError ? err.problem : null;
       const domain = (p?.details as { company_domain?: string } | undefined)?.company_domain ?? "";
       setError(
-        p?.code === "free_mail_domain" ? { text: t("team.errFree") }
+        p?.code === "bad_email" ? { text: t("team.errEmail") }
+          : p?.code === "free_mail_domain" ? { text: t("team.errFree") }
           : p?.code === "domain_mismatch" ? { text: t("team.errDomain", { domain }) }
             : p?.code === "company_domain_needed" ? { text: t("team.errNeedDomain"), verify: true }
               : p?.code === "already_member" ? { text: t("team.already") }
@@ -84,7 +85,7 @@ export function TeamInvites({ accountId }: { accountId: string }) {
         <label className="block">
           <span className="label">{t("team.workEmail")}</span>
           <input className="field" type="email" dir="ltr" required autoComplete="off" value={email}
-                 onChange={(e) => setEmail(e.target.value)} placeholder="name@company.al" />
+                 onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
         </label>
         <label className="block">
           <span className="label">{t("team.role")}</span>
@@ -115,10 +116,14 @@ export function TeamInvites({ accountId }: { accountId: string }) {
             {items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                 <div className="me-auto min-w-0">
-                  <p className="truncate font-semibold" dir="ltr">{i.work_email}</p>
+                  <p className="flex items-center gap-1.5 font-semibold">
+                    <span className="truncate" dir="ltr">{i.work_email}</span>
+                    {i.company_email && <BadgeCheck size={15} className="shrink-0 text-trust" aria-label={t("team.companyEmail")} />}
+                  </p>
                   <p className="text-ink-soft">
                     {t(`roles.${i.role}`)}{i.title ? ` · ${i.title}` : ""} · {t("team.sentTimes", { count: i.sent_count })} ·{" "}
-                    {i.expired ? <span className="font-semibold text-danger">{t("team.expired")}</span> : t("team.expiresOn", { date: date(i.expires_at) })}
+                    {i.expired ? <span className="font-semibold text-danger">{t("team.expired")}</span>
+                      : i.expires_at ? t("team.expiresOn", { date: date(i.expires_at) }) : t("team.waitingOpen")}
                   </p>
                 </div>
                 <button type="button" className="btn-ghost h-9 text-sm" disabled={busy !== null}

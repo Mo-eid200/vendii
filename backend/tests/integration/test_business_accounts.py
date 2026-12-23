@@ -126,13 +126,10 @@ def _join(s, biz: RequestContext, user: uuid.UUID, acc: uuid.UUID, work_email: s
 def test_colleagues_join_by_an_invitation_to_their_work_address(s) -> None:
     biz = _open(s)
     _verify_domain(s, biz)
-    for bad, code in (("besa@gmail.com", "free_mail_domain"), ("besa@other.al", "domain_mismatch")):
-        with pytest.raises(ValidationFailed) as e:
-            run(business.invite_member(SETTINGS, biz, business.InviteIn(email=bad)))
-        assert e.value.code == code
     pending = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="Besa@Acme-Homes.al", role="agent",
                                                                           title="Sales")))
-    assert [(i["work_email"], i["role"], i["title"]) for i in pending] == [("besa@acme-homes.al", "agent", "Sales")]
+    assert [(i["work_email"], i["role"], i["title"], i["company_email"], i["expires_at"]) for i in pending] == \
+        [("besa@acme-homes.al", "agent", "Sales", True, None)], "open until accepted, on the company's own domain"
     mail = s.sent[-1]
     assert mail["to"] == "besa@acme-homes.al" and "Acme Homes" in mail["subject"]
     token = mail["html"].split("join/team?t=", 1)[1].split('"', 1)[0]
@@ -183,15 +180,20 @@ def test_an_invitation_can_be_withdrawn_and_expires(s) -> None:
     assert run(business.invite_preview(token))["state"] == "open"
 
 
-def test_inviting_needs_the_company_domain_and_a_manager(s) -> None:
+def test_any_email_can_be_invited_and_only_a_manager_invites(s) -> None:
+    # A business with no website or proved domain can still invite, and to a personal address too.
     out = run(business.create_business(ctx(OWNER, O_ACC), business.BusinessIn(
         kind="business", legal_name="No Site Shpk", trade_name="No Site", logo_media_id=LOGO)))
     nosite = ctx(OWNER, uuid.UUID(str(out["account_id"])))
-    with pytest.raises(ValidationFailed) as e:
-        run(business.invite_member(SETTINGS, nosite, business.InviteIn(email="a@nosite.al")))
-    assert e.value.code == "company_domain_needed"
+    [inv] = run(business.invite_member(SETTINGS, nosite, business.InviteIn(email="Besa.K@gmail.com")))
+    assert inv["work_email"] == "besa.k@gmail.com" and inv["company_email"] is False and not inv["expired"]
     biz = _open(s)
-    _join(s, biz, COLLEAGUE, C_ACC, "besa@acme-homes.al", role="agent")
+    _verify_domain(s, biz)
+    [gm] = run(business.invite_member(SETTINGS, biz, business.InviteIn(email="arben@gmail.com")))
+    assert gm["company_email"] is False
+    _join(s, biz, COLLEAGUE, C_ACC, "besa@other.al", role="agent")
+    joined = {m["user_id"]: m for m in run(business.members(biz))}
+    assert joined[COLLEAGUE]["work_email"] == "besa@other.al" and joined[COLLEAGUE]["company_email"] is False
     colleague = replace(biz, actor=replace(biz.actor, user_id=COLLEAGUE))
     with pytest.raises(Forbidden):  # an agent cannot invite
         run(business.invite_member(SETTINGS, colleague, business.InviteIn(email="x@acme-homes.al")))

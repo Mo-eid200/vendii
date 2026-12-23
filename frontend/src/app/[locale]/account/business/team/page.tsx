@@ -17,7 +17,7 @@ type Role = "owner" | (typeof ROLES)[number];
 interface Member {
   user_id: string; role: Role; display_name: string | null; handle: string | null; email: string | null;
   avatar: string | null; joined_at: string; me: boolean; title: string | null; show_on_profile: boolean;
-  work_email: string | null; work_email_verified_at: string | null;
+  work_email: string | null; work_email_verified_at: string | null; company_email?: boolean;
 }
 
 /** Colleagues who can act for the business: list, invite by work e-mail, change role, remove; leave yourself. */
@@ -153,7 +153,11 @@ export default function TeamPage() {
               {m.work_email ? (
                 <p className="flex items-center gap-1 truncate text-sm text-ink-soft">
                   <span dir="ltr" className="truncate">{m.work_email}</span>
-                  {m.work_email_verified_at && <BadgeCheck size={15} className="shrink-0 text-trust" aria-label={t("team.workVerified")} />}
+                  {m.company_email && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-trust/10 px-2 py-0.5 text-[11px] font-semibold text-trust">
+                      <BadgeCheck size={13} /> {t("team.companyEmail")}
+                    </span>
+                  )}
                 </p>
               ) : m.email && <p className="truncate text-sm text-ink-soft" dir="ltr">{m.email}</p>}
               {m.show_on_profile && (

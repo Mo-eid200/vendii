@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import secrets
 import uuid
 from dataclasses import replace
@@ -498,13 +499,12 @@ async def members(ctx: RequestContext) -> list[dict[str, Any]]:
         )
     can_see_email = row["my_role"] in MANAGE_ROLES
     # Colleagues see each other's work address (it is the company's); a personal login address only managers see.
-    return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id}
-            for r in rows]
+    return [{**dict(r), "email": r["email"] if can_see_email else None, "me": r["user_id"] == ctx.actor.user_id,
+             "company_email": is_company_email(r["work_email"], row)} for r in rows]
 
 
 # --- adding colleagues: an invitation to their work address, which they accept from their own account -----------
 
-INVITE_TTL = timedelta(days=7)
 INVITE_MAX_SENDS = 5
 
 
@@ -519,35 +519,40 @@ def _company_domain(row: dict[str, Any]) -> str | None:
     return website_domain(row.get("website"))
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+
+
 def check_work_email(email: str, row: dict[str, Any]) -> str:
-    """A colleague's work address must be on the company's own domain, never a free mailbox."""
-    domain = email_domain(email)
+    """Any email can be invited, a company address or a personal one (many small businesses work from Gmail).
+    Only the owner of that address can accept: through the link sent to it, or from an account that proved it."""
+    if not EMAIL_RE.match(email or ""):
+        raise ValidationFailed("enter a valid email address", code="bad_email",
+                               details={"fields": [{"field": "email", "code": "bad_email"}]})
+    return email_domain(email)
+
+
+def is_company_email(email: str | None, row: dict[str, Any]) -> bool:
+    """True when the address is on the company's own domain: shown as a verified company email."""
+    if not email:
+        return False
     company = _company_domain(row)
-    if company is None:
-        raise ValidationFailed("confirm the company e-mail or add the company website first, so colleagues can be "
-                               "added by their work address", code="company_domain_needed")
-    if domain in FREE_MAIL_DOMAINS:
-        raise ValidationFailed("use the colleague's work address on the company domain, not a free mailbox",
-                               code="free_mail_domain", details={"fields": [{"field": "email", "code": "free_mail_domain"}]})
-    if not domain_matches(domain, company):
-        raise ValidationFailed(f"the work address must be on {company}", code="domain_mismatch",
-                               details={"fields": [{"field": "email", "code": "domain_mismatch"}], "company_domain": company})
-    return domain
+    domain = email_domain(email)
+    return bool(company) and domain not in FREE_MAIL_DOMAINS and domain_matches(domain, company)
 
 
 async def invites(ctx: RequestContext) -> list[dict[str, Any]]:
-    """Open invitations (waiting, or expired and ready to resend). Owners and admins only."""
+    """Open invitations (waiting until accepted or withdrawn; older ones may carry an end date). Owners and admins."""
     async with db.read_only() as conn:
         row = await _org_of(conn, ctx, manage=True)
         rows = await db.fetch_all(
             conn,
             "SELECT i.id, i.work_email::text AS work_email, i.role, i.title, i.sent_count, i.last_sent_at, i.expires_at, "
-            "i.created_at, coalesce(pa.display_name, '') AS invited_by_name, (i.expires_at <= now()) AS expired "
+            "i.created_at, coalesce(pa.display_name, '') AS invited_by_name, coalesce(i.expires_at <= now(), false) AS expired "
             "FROM identity.organization_invites i "
             "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual' "
             "WHERE i.organization_id = :o AND i.accepted_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC",
             {"o": row["id"]})
-    return [dict(r) for r in rows]
+    return [{**dict(r), "company_email": is_company_email(r["work_email"], row)} for r in rows]
 
 
 async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, Any], *, email: str, role: str,
@@ -566,7 +571,7 @@ async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, A
     mail = render("team_invite", locale, {"inviter": who, "company": row["display_name"],
                                           "role": ROLE_WORDS.get(locale, ROLE_WORDS["en"])[role], "email": email},
                   cta_url=url, hero=row["display_name"],
-                  details=[("role", role), ("work_email", email), ("expires", words["days"].format(n=INVITE_TTL.days))],
+                  details=[("role", role), ("work_email", email)],
                   status=("status", words["pending"], "signal"))
     await channels.send_email(settings, to=email, subject=mail.subject, html=mail.html, text=mail.text,
                               tags={"kind": "team_invite"})
@@ -601,7 +606,7 @@ async def invite_member(settings: Settings, ctx: RequestContext, body: InviteIn)
             "invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at, last_sent_at = now(), "
             "sent_count = identity.organization_invites.sent_count + 1",
             {"o": row["id"], "e": email, "r": body.role, "t": (body.title or "").strip() or None, "h": _token_hash(token),
-             "by": ctx.actor.user_id, "x": datetime.now(UTC) + INVITE_TTL})
+             "by": ctx.actor.user_id, "x": None})
         sent = await db.fetch_val(conn, "SELECT sent_count FROM identity.organization_invites WHERE organization_id = :o "
                                         "AND work_email = :e AND accepted_at IS NULL AND revoked_at IS NULL",
                                   {"o": row["id"], "e": email})
@@ -655,7 +660,8 @@ def _invite_state(inv: dict[str, Any]) -> str:
         return "accepted"
     if inv["revoked_at"] is not None:
         return "revoked"
-    return "expired" if inv["expires_at"] <= datetime.now(UTC) else "open"
+    # Invitations stay open until accepted or withdrawn; only ones made before that rule carry an end date.
+    return "expired" if inv["expires_at"] is not None and inv["expires_at"] <= datetime.now(UTC) else "open"
 
 
 async def invite_preview(token: str) -> dict[str, Any]:
@@ -763,7 +769,7 @@ async def staff_invites(q: str | None = None, state: str | None = None, limit: i
     if state is not None and state not in INVITE_STATES:
         raise ValidationFailed("unknown state", code="bad_state")
     state_sql = ("CASE WHEN i.accepted_at IS NOT NULL THEN 'accepted' WHEN i.revoked_at IS NOT NULL THEN 'withdrawn' "
-                 "WHEN i.expires_at <= now() THEN 'expired' ELSE 'waiting' END")
+                 "WHEN i.expires_at IS NOT NULL AND i.expires_at <= now() THEN 'expired' ELSE 'waiting' END")
     async with db.read_only() as conn:
         rows = await db.fetch_all(
             conn,
@@ -813,7 +819,7 @@ async def notify_pending_invites(conn: AsyncConnection, user_id: Any) -> int:
         conn, "SELECT a.display_name AS company FROM identity.users u JOIN identity.organization_invites i "
               "ON i.work_email = u.email JOIN identity.accounts a ON a.organization_id = i.organization_id "
               "AND a.kind = 'organization' WHERE u.id = :u AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL "
-              "AND i.revoked_at IS NULL AND i.expires_at > now()", {"u": user_id})
+              "AND i.revoked_at IS NULL AND (i.expires_at IS NULL OR i.expires_at > now())", {"u": user_id})
     email = await db.fetch_val(conn, "SELECT email::text FROM identity.users WHERE id = :u", {"u": user_id})
     for r in rows:
         await notify_invitee(conn, email, r["company"])
@@ -834,7 +840,7 @@ async def my_invites(ctx: RequestContext) -> list[dict[str, Any]]:
             "JOIN identity.accounts a ON a.organization_id = i.organization_id AND a.kind = 'organization' "
             "LEFT JOIN identity.accounts pa ON pa.user_id = i.invited_by AND pa.kind = 'individual' "
             "WHERE u.id = :u AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL "
-            "AND i.expires_at > now() ORDER BY i.created_at DESC", {"u": uid})
+            "AND (i.expires_at IS NULL OR i.expires_at > now()) ORDER BY i.created_at DESC", {"u": uid})
     return [dict(r) for r in rows]
 
 

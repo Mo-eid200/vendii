@@ -9,7 +9,7 @@ import { ProblemNote } from "@/components/billing/bits";
 import { api } from "@/lib/api";
 
 interface Row {
-  id: string; work_email: string; role: string; title: string | null; sent_count: number; last_sent_at: string; expires_at: string;
+  id: string; work_email: string; role: string; title: string | null; sent_count: number; last_sent_at: string; expires_at: string | null;
   accepted_at: string | null; revoked_at: string | null; created_at: string; state: State; company: string | null;
   company_handle: string | null; invited_by: string | null; email_status: string | null; email_error: string | null;
 }
@@ -91,7 +91,7 @@ export default function EmailInvitationsPage() {
                   </td>
                   <td className="px-4 py-2.5">
                     <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATE_TONE[r.state]}`}>{t(`state.${r.state}`)}</span>
-                    {r.state === "waiting" && (
+                    {r.state === "waiting" && r.expires_at && (
                       <p className="mt-1 text-xs text-ink-soft">{t("expires", { when: f.relativeTime(new Date(r.expires_at)) })}</p>
                     )}
                   </td>

@@ -2523,8 +2523,8 @@
       "onPage": "On the company page",
       "hideFromPage": "Take off the page",
       "inviteTitle": "Invite a colleague",
-      "inviteIntro": "Use their work address. They get a link, sign in to their own VENDII account and accept, and only then join the team.",
-      "workEmail": "Work e-mail",
+      "inviteIntro": "Invite them by email, a company address or a personal one. They accept from their own VENDII account, or create one for free, and then join the team. The invitation stays open until they accept or you withdraw it.",
+      "workEmail": "Email",
       "titleOptional": "Title (optional)",
       "invite": "Send invitation",
       "sentTo": "Invitation sent to {email}.",
@@ -2540,7 +2540,10 @@
       "errNeedDomain": "Confirm the company e-mail (or add the company website) first, so colleagues can be added by their work address.",
       "verifyCompany": "Confirm company e-mail",
       "errLimit": "This address has had enough invitations. Ask your colleague to check their inbox and spam folder.",
-      "workVerified": "Work e-mail confirmed"
+      "workVerified": "Work e-mail confirmed",
+      "errEmail": "Enter a valid email address.",
+      "companyEmail": "Company email",
+      "waitingOpen": "open until they accept"
     },
     "logo": "Company logo",
     "logoHint": "Square, at least 256 × 256. Shown on your listings and company page.",
@@ -4456,7 +4459,7 @@
     "invalid": "This invitation link is not valid.",
     "already": "You're already on this team.",
     "taken": "Someone on the team already uses this work address.",
-    "note": "Accepting links your VENDII account to this work address. The company sees your name and work address, not your personal e-mail.",
+    "note": "Accepting links your VENDII account to this email address. The company sees your name and this address, not your other emails.",
     "createAccount": "Create a free account and join",
     "signInInstead": "I already have an account",
     "thenJoin": "Either way, you join {company} right after."

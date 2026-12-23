@@ -13,7 +13,7 @@ import { useWorkspace } from "@/lib/workspace";
 
 interface Preview {
   company: string; account_id: string; handle: string | null; logo: string | null; role: string; title: string | null;
-  work_email: string; state: "open" | "expired" | "revoked" | "accepted"; expires_at: string;
+  work_email: string; state: "open" | "expired" | "revoked" | "accepted"; expires_at: string | null;
 }
 
 /** A colleague opens the link from their work inbox, signs in to their own account, and joins the business's team. */

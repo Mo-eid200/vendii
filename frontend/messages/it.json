@@ -1226,8 +1226,8 @@
       "onPage": "Nella pagina dell'azienda",
       "hideFromPage": "Togli dalla pagina",
       "inviteTitle": "Invita un collega",
-      "inviteIntro": "Usa il suo indirizzo di lavoro. Riceve un link, accede al proprio account VENDII e accetta, e solo allora entra nel team.",
-      "workEmail": "Email di lavoro",
+      "inviteIntro": "Invitalo via email, aziendale o personale. Accetta dal suo account VENDII, o ne crea uno gratis, ed entra nel team. L'invito resta aperto finché non accetta o lo ritiri.",
+      "workEmail": "Email",
       "titleOptional": "Ruolo in azienda (facoltativo)",
       "invite": "Invia invito",
       "sentTo": "Invito inviato a {email}.",
@@ -1243,7 +1243,10 @@
       "errNeedDomain": "Conferma prima l'email aziendale (o aggiungi il sito), così i colleghi si aggiungono con l'indirizzo di lavoro.",
       "verifyCompany": "Conferma l'email aziendale",
       "errLimit": "Questo indirizzo ha ricevuto abbastanza inviti. Chiedi al collega di controllare la posta e lo spam.",
-      "workVerified": "Email di lavoro confermata"
+      "workVerified": "Email di lavoro confermata",
+      "errEmail": "Inserisci un indirizzo email valido.",
+      "companyEmail": "Email aziendale",
+      "waitingOpen": "aperto finché non accetta"
     },
     "logo": "Logo aziendale",
     "logoHint": "Quadrato, almeno 256 × 256. Appare sui tuoi annunci e sulla pagina aziendale.",
@@ -3261,7 +3264,7 @@
     "invalid": "Questo link di invito non è valido.",
     "already": "Fai già parte di questo team.",
     "taken": "Qualcuno nel team usa già questo indirizzo di lavoro.",
-    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo di lavoro. L'azienda vede il tuo nome e l'indirizzo di lavoro, non la tua email personale.",
+    "note": "Accettando colleghi il tuo account VENDII a questo indirizzo email. L'azienda vede il tuo nome e questo indirizzo, non le altre tue email.",
     "createAccount": "Crea un account gratuito ed entra",
     "signInInstead": "Ho già un account",
     "thenJoin": "In entrambi i casi entri in {company} subito dopo."

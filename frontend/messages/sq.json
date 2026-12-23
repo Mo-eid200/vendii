@@ -2391,8 +2391,8 @@
       "onPage": "Në faqen e kompanisë",
       "hideFromPage": "Hiqe nga faqja",
       "inviteTitle": "Ftoni një koleg",
-      "inviteIntro": "Përdorni adresën e tij të punës. Merr një lidhje, hyn në llogarinë e vet VENDII dhe pranon, dhe vetëm atëherë bashkohet me ekipin.",
-      "workEmail": "Email-i i punës",
+      "inviteIntro": "Ftojeni me email, të kompanisë ose personal. E pranon nga llogaria e vet në VENDII, ose krijon një falas, dhe bashkohet me ekipin. Ftesa mbetet e hapur derisa ta pranojë ose ta tërhiqni.",
+      "workEmail": "Email",
       "titleOptional": "Titulli (opsional)",
       "invite": "Dërgo ftesën",
       "sentTo": "Ftesa u dërgua te {email}.",
@@ -2408,7 +2408,10 @@
       "errNeedDomain": "Konfirmoni fillimisht email-in e kompanisë (ose shtoni faqen e internetit), që kolegët të shtohen me adresën e punës.",
       "verifyCompany": "Konfirmo email-in e kompanisë",
       "errLimit": "Kjo adresë ka marrë mjaft ftesa. Kërkojini kolegut të kontrollojë inbox-in dhe spam-in.",
-      "workVerified": "Email-i i punës u konfirmua"
+      "workVerified": "Email-i i punës u konfirmua",
+      "errEmail": "Shkruani një email të vlefshëm.",
+      "companyEmail": "Email i kompanisë",
+      "waitingOpen": "e hapur derisa ta pranojë"
     },
     "logo": "Logoja e kompanisë",
     "logoHint": "Katror, të paktën 256 × 256. Shfaqet në njoftimet dhe faqen tënde.",
@@ -4324,7 +4327,7 @@
     "invalid": "Kjo lidhje ftese nuk është e vlefshme.",
     "already": "Jeni tashmë në këtë ekip.",
     "taken": "Dikush në ekip e përdor tashmë këtë adresë pune.",
-    "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë pune. Kompania sheh emrin dhe adresën e punës, jo email-in tuaj personal.",
+    "note": "Pranimi e lidh llogarinë tuaj VENDII me këtë adresë email-i. Kompania sheh emrin tuaj dhe këtë adresë, jo email-et e tjera.",
     "createAccount": "Krijo llogari falas dhe bashkohu",
     "signInInstead": "Kam tashmë llogari",
     "thenJoin": "Sido që të jetë, bashkoheni me {company} menjëherë pas."
