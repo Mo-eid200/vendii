@@ -37,3 +37,12 @@ CREATE INDEX ix_broadcast_recipients_queued ON notify.broadcast_recipients (broa
 INSERT INTO admin.settings (key, value, description) VALUES
  ('notify.news_batch', '50', 'How many announcement emails the worker sends each minute (Resend''s plan sets the ceiling).')
 ON CONFLICT (key) DO NOTHING;
+
+-- The addresses the emails now come from get their own mailbox in the team inbox, so a reply lands in the right
+-- place (Dashboard → Inbox). Mail to any other address still goes to the catch-all (info@).
+INSERT INTO admin.mailboxes (address, name, description, is_catch_all, sort) VALUES
+  ('security@vendii.net', 'VENDII Security', 'Replies to security alerts', false, 50),
+  ('billing@vendii.net',  'VENDII Billing',  'Invoices, receipts and payments', false, 60),
+  ('team@vendii.net',     'VENDII Teams',    'Replies to team invitations and team news', false, 70),
+  ('news@vendii.net',     'VENDII News',     'Replies to announcements', false, 80)
+ON CONFLICT (address) DO NOTHING;
