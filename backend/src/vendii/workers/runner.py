@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import os
 import signal
 from collections.abc import Awaitable, Callable
 
@@ -12,6 +13,7 @@ from vendii.core import db
 from vendii.core.logging import configure_logging, log
 from vendii.core.redis import close_redis, init_redis
 from vendii.workers.consumers import GROUPS, run_group
+from vendii.workers.health import serve_health
 from vendii.workers.relay import run_relay
 
 PERIODIC: list[tuple[str, int, str]] = [
@@ -104,8 +106,11 @@ async def main(only: list[str] | None = None) -> None:
     if not only or "periodic" in only:
         tasks += [asyncio.create_task(periodic(n, s, q, stop)) for n, s, q in PERIODIC]
         tasks += [asyncio.create_task(python_job(n, s, t, stop)) for n, s, t in PYTHON_JOBS]
+    health = await serve_health(tasks) if os.environ.get("PORT") else None
     await stop.wait()
     log.info("worker_stopping")
+    if health is not None:
+        health.close()
     for t in tasks:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
