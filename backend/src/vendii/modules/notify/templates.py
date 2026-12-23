@@ -1,14 +1,27 @@
-"""Transactional email templates: one HTML layout, short localized copy, RTL for Arabic.
+"""Transactional email templates: short localized copy inside one branded layout (design.py), RTL for Arabic.
 
-Kept in code (not a template engine) because there are few of them and every string is escaped.
-Copy can be overridden per language from the dashboard: namespace "emails", key "<template>.<part>".
+Kept in code (not a template engine): every string is escaped by the design blocks. The layout itself is
+emails/layout.html. Copy can be overridden per language from the dashboard: namespace "emails", key
+"<template>.<part>" (parts: subject, title, subtitle, body, steps, cta, notice, foot; "<part>.<variant>" too).
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from html import escape
 from typing import Any
+
+from vendii.modules.notify import design
+from vendii.modules.notify.copy_more import (
+    BADGES,
+    CATEGORY,
+    CHROME,
+    EXTRA_PARTS,
+    LABELS,
+    NEW_COPY,
+    OTP_VARIANTS,
+    ROLES,
+)
 
 RTL = {"ar"}
 
@@ -361,6 +374,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "body": "Reason: {reason}. Edit the listing and publish it again.", "cta": "Edit listing"},
         "sq": {"subject": "Njoftimi juaj ka nevojë për ndryshime", "title": "“{title}” nuk u publikua",
                "body": "Arsyeja: {reason}. Ndryshojeni dhe publikojeni përsëri.", "cta": "Ndrysho njoftimin"},
+        "it": {"subject": "Il tuo annuncio va modificato", "title": "“{title}” non è stato pubblicato",
+               "body": "Motivo: {reason}. Modifica l'annuncio e pubblicalo di nuovo.", "cta": "Modifica l'annuncio"},
         "ar": {"subject": "إعلانك يحتاج تعديلات", "title": "لم يُنشر «{title}»",
                "body": "السبب: {reason}. عدّل الإعلان وانشره مرة أخرى.", "cta": "تعديل الإعلان"},
     },
@@ -369,6 +384,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
                "body": "Reply quickly — fast responders get the “Responds fast” badge.", "cta": "Open conversation"},
         "sq": {"subject": "Mesazh i ri për “{title}”", "title": "{sender} ju dërgoi një mesazh",
                "body": "Përgjigjuni shpejt — kush përgjigjet shpejt merr shenjën “Përgjigjet shpejt”.", "cta": "Hap bisedën"},
+        "it": {"subject": "Nuovo messaggio su “{title}”", "title": "{sender} ti ha scritto",
+               "body": "Rispondi presto: chi risponde in fretta riceve il badge “Risponde subito”.", "cta": "Apri la conversazione"},
         "ar": {"subject": "رسالة جديدة بخصوص «{title}»", "title": "أرسل لك {sender} رسالة",
                "body": "ردّ بسرعة — أصحاب الردود السريعة يحصلون على شارة «يرد بسرعة».", "cta": "فتح المحادثة"},
     },
@@ -385,6 +402,8 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
     "saved_search_match": {
         "en": {"subject": "New match: {title}", "title": "A new listing matches “{search}”", "body": "{title}", "cta": "See it"},
         "sq": {"subject": "Përputhje e re: {title}", "title": "Një njoftim i ri përputhet me “{search}”", "body": "{title}", "cta": "Shikoje"},
+        "it": {"subject": "Nuovo risultato: {title}", "title": "Un nuovo annuncio corrisponde a “{search}”", "body": "{title}",
+               "cta": "Guardalo"},
         "ar": {"subject": "نتيجة جديدة: {title}", "title": "إعلان جديد يطابق «{search}»", "body": "{title}", "cta": "عرضه"},
     },
     "offer_received": {
@@ -478,6 +497,15 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
 }
 
 
+for _name, _langs in NEW_COPY.items():
+    COPY[_name] = _langs
+for _lang, _parts in OTP_VARIANTS.items():
+    COPY["otp"].setdefault(_lang, {}).update(_parts)
+for _name, _langs in EXTRA_PARTS.items():
+    for _lang, _parts in _langs.items():
+        COPY[_name].setdefault(_lang, {}).update(_parts)
+
+
 @dataclass(frozen=True)
 class RenderedEmail:
     subject: str
@@ -497,48 +525,158 @@ UNSUBSCRIBE = {"en": "Don't want these emails? Turn them off", "ar": "لا تر�
                "sq": "Nuk i doni këto email-e? Çaktivizojini", "it": "Non vuoi queste email? Disattivale"}
 
 
+def _site() -> tuple[str, str]:
+    """The site's address and the logo's (a public PNG; mail apps can't show SVG)."""
+    from vendii.config import get_settings
+
+    s = get_settings()
+    web = s.public_web_url.rstrip("/")
+    return web, s.mail_logo_url or f"{web}/email/vendii-logo.png"
+
+
+def _chrome(lang: str) -> dict[str, str]:
+    return {**CHROME["en"], **CHROME.get(lang, {})}
+
+
+def _prefs_line(lang: str, unsubscribe_url: str | None, settings_url: str | None, *, news: bool = False) -> str:
+    """The way out, at the foot of every optional email: turn this kind off, or open email settings."""
+    words = _chrome(lang)
+    links = []
+    if unsubscribe_url and design.safe_url(unsubscribe_url):
+        text = words["unsubscribe"] if news else UNSUBSCRIBE.get(lang, UNSUBSCRIBE["en"])
+        links.append(f'<a class="footer-link" href="{design.e(unsubscribe_url)}" target="_blank" '
+                     f'style="color:#afb4bd;text-decoration:underline;">{design.e(text)}</a>')
+    if settings_url and design.safe_url(settings_url):
+        links.append(f'<a class="footer-link" href="{design.e(settings_url)}" target="_blank" '
+                     f'style="color:#afb4bd;text-decoration:underline;">{design.e(words["settings"])}</a>')
+    if not links:
+        return ""
+    sep = '<span style="color:#40454f;">&nbsp;&bull;&nbsp;</span>'
+    return f'<p style="margin:0 0 14px 0;color:#7b818c;font-size:11px;line-height:1.9;">{sep.join(links)}</p>'
+
+
 def render(template: str, locale: str, params: dict[str, Any], *, cta_url: str | None = None,
-           overrides: dict[str, str] | None = None, unsubscribe_url: str | None = None) -> RenderedEmail:
+           overrides: dict[str, str] | None = None, unsubscribe_url: str | None = None,
+           details: list[tuple[str, str]] | None = None, status: tuple[str, str, str] | None = None,
+           name: str | None = None) -> RenderedEmail:
+    """One email in the reader's language, inside the VENDII layout, with a plain-text twin.
+
+    details: facts for the card, as (label key from copy_more.LABELS or a label of its own, value).
+    status: (label key, text, tone) shown as a coloured pill under the facts.
+    name: the reader's name, for a greeting line."""
     lang = locale if locale in COPY[template] else "en"
     copy = {**COPY[template]["en"], **COPY[template][lang], **(overrides or {})}
     # One template can carry several versions of its copy ("title.interview"), picked by params["variant"].
     variant = str(params.get("variant") or "")
 
-    def part(name: str, default: str = "") -> str:
-        return copy.get(f"{name}.{variant}") or copy.get(name, default) if variant else copy.get(name, default)
+    def part(key: str, default: str = "") -> str:
+        return copy.get(f"{key}.{variant}") or copy.get(key, default) if variant else copy.get(key, default)
 
+    words = _chrome(lang)
+    labels = {**LABELS["en"], **LABELS.get(lang, {})}
     subject = _fmt(part("subject"), params)
     title = _fmt(part("title"), params)
+    sub = _fmt(part("subtitle"), params)
     body = _fmt(part("body"), params)
     foot = _fmt(part("foot"), params)
+    note = _fmt(part("notice"), params)
+    steps = [s for s in _fmt(part("steps"), params).split("|") if s.strip()]
     code = params.get("code") if template == "otp" else None
     direction = "rtl" if lang in RTL else "ltr"
     align = "right" if direction == "rtl" else "left"
-    button = ""
-    cta = part("cta")
-    if cta_url and cta and cta_url.startswith(("https://", "http://localhost")):
-        button = (f'<p style="margin:28px 0 0"><a href="{escape(cta_url, quote=True)}" style="display:inline-block;'
-                  f'background:#2747D6;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:10px">'
-                  f'{escape(cta)}</a></p>')
-    code_block = (f'<p style="font:700 34px/1.2 ui-monospace,Menlo,monospace;letter-spacing:8px;margin:24px 0;'
-                  f'color:#182033;direction:ltr;text-align:{align}">{escape(str(code))}</p>') if code else ""
-    unsub_html = ""
-    if unsubscribe_url and unsubscribe_url.startswith(("https://", "http://localhost")):
-        unsub_html = (f'<p style="font-size:12px;color:#8A93A8;margin:20px 0 0"><a href="{escape(unsubscribe_url, quote=True)}" '
-                      f'style="color:#8A93A8">{escape(UNSUBSCRIBE.get(lang, UNSUBSCRIBE["en"]))}</a></p>')
-    html = f"""<!doctype html><html lang="{lang}" dir="{direction}"><body style="margin:0;background:#F3F5F8;padding:32px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;
- font-family:-apple-system,Segoe UI,Roboto,'Noto Sans Arabic',Arial,sans-serif;color:#182033;text-align:{align}">
-<tr><td style="padding:28px 32px 0;font-weight:800;font-size:20px">VENDII</td></tr>
-<tr><td style="padding:20px 32px 32px">
-<h1 style="font-size:22px;line-height:1.3;margin:0 0 12px">{escape(title)}</h1>
-<p style="font-size:16px;line-height:1.6;margin:0;color:#46506A">{escape(body)}</p>
-{code_block}{button}
-{f'<p style="font-size:13px;color:#8A93A8;margin:28px 0 0">{escape(foot)}</p>' if foot else ''}
-{unsub_html}
-</td></tr></table></td></tr></table></body></html>"""
-    text = "\n\n".join(x for x in (title, body, str(code) if code else "", cta_url or "", foot,
-                                    f"{UNSUBSCRIBE.get(lang, UNSUBSCRIBE['en'])}: {unsubscribe_url}" if unsub_html else "")
-                        if x)
+    url = cta_url if design.safe_url(cta_url) and not (cta_url or "").startswith("mailto:") else None
+    cta = part("cta") if url else ""
+    badge_key, tone = CATEGORY.get(template, ("account", "cobalt"))
+    roles = {**ROLES["en"], **ROLES.get(lang, {})}
+    rows = [(labels.get(k, k), roles.get(str(v), str(v)) if k == "role" else str(v))
+            for k, v in (details or []) if str(v).strip()]
+    pill = (labels.get(status[0], status[0]), status[1], status[2]) if status else None
+
+    blocks = [design.badge(BADGES.get(lang, BADGES["en"]).get(badge_key, BADGES["en"][badge_key]), tone),
+              design.title(title, align)]
+    blocks.append(design.subtitle(sub, align, tone if tone != "danger" else "cobalt") if sub
+                  else '<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>')
+    blocks.append(design.greeting(name, words["hello"], align))
+    blocks.append(design.paragraphs(body, align))
+    if code:
+        blocks.append(design.code_box(str(code)))
+    if steps:
+        blocks.append(design.steps(words["next"], steps, align))
+    if rows or pill:
+        blocks.append(design.details(words["details"], rows, align, status=pill))
+    if cta and url:
+        blocks.append(design.button(cta, url))
+    if note:
+        blocks.append(design.notice(words["security"], note, align, "danger" if template in {"otp", "security_alert"}
+                                    else "neutral"))
+    if url:
+        blocks.append(design.link_box(words["cant_click"], words["copy_link"], url, align))
+    if foot:
+        blocks.append(design.small(foot, align))
+
+    web, logo = _site()
+    chrome = {**words, "context": words["context"]}
+    settings_url = f"{web}/{lang}/account/notifications" if unsubscribe_url else None
+    html = design.page(lang=lang, direction=direction, title_text=title, preheader=sub or body[:140] or title,
+                       content=design.section("".join(blocks)), chrome=chrome, home_url=web, logo_url=logo,
+                       prefs_line=_prefs_line(lang, unsubscribe_url, settings_url))
+
+    lines = [title, sub, body, str(code) if code else ""]
+    lines += [f"{i}. {s}" for i, s in enumerate(steps, 1)]
+    lines += [f"{label}: {value}" for label, value in rows]
+    if pill:
+        lines.append(f"{pill[0]}: {pill[1]}")
+    lines += [f"{cta}: {url}" if cta and url else (url or ""), note, foot]
+    if unsubscribe_url and design.safe_url(unsubscribe_url):
+        lines.append(f"{UNSUBSCRIBE.get(lang, UNSUBSCRIBE['en'])}: {unsubscribe_url}")
+    lines.append(f"VENDII · {words['powered']} · {words['address']}")
+    text = "\n\n".join(x for x in lines if x)
+    return RenderedEmail(subject=subject, html=html, text=text)
+
+
+# --- announcements (news) -------------------------------------------------------------------------------------------
+
+def render_news(locale: str, *, subject: str, title: str, body: str, preheader: str = "", cta_label: str = "",
+                cta_url: str | None = None, unsubscribe_url: str | None = None) -> RenderedEmail:
+    """An announcement written in the dashboard. body takes a tiny markdown (design.markdown)."""
+    lang = locale if locale in CHROME else "en"
+    words = _chrome(lang)
+    direction = "rtl" if lang in RTL else "ltr"
+    align = "right" if direction == "rtl" else "left"
+    url = cta_url if design.safe_url(cta_url) and not (cta_url or "").startswith("mailto:") else None
+    blocks = [design.badge(BADGES.get(lang, BADGES["en"])["news"], "signal"), design.title(title or subject, align),
+              '<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>', design.markdown(body, align)]
+    if url and cta_label:
+        blocks.append(design.button(cta_label, url))
+    web, logo = _site()
+    html = design.page(lang=lang, direction=direction, title_text=title or subject, preheader=preheader or title or subject,
+                       content=design.section("".join(blocks)), chrome={**words, "context": words["context_news"]},
+                       home_url=web, logo_url=logo,
+                       prefs_line=_prefs_line(lang, unsubscribe_url, f"{web}/{lang}/account/notifications", news=True))
+    plain = re.sub(r"\[([^\]]+)\]\((https://[^)]+)\)", r"\1 (\2)", body).replace("**", "")
+    lines = [title or subject, plain, f"{cta_label}: {url}" if url and cta_label else "",
+             f"{words['unsubscribe']}: {unsubscribe_url}" if unsubscribe_url else "",
+             f"VENDII · {words['powered']} · {words['address']}"]
+    return RenderedEmail(subject=subject, html=html, text="\n\n".join(x for x in lines if x))
+
+
+# --- notices for the VENDII team (marketing desk, finance, team inbox) -------------------------------------------------
+
+def render_staff(subject: str, lines: list[str], *, cta_label: str = "Open in the dashboard",
+                 cta_url: str | None = None, facts: list[tuple[str, str]] | None = None) -> RenderedEmail:
+    """English, short, for people who work on VENDII. Same layout, so these look as cared for as the rest."""
+    words = _chrome("en")
+    url = cta_url if design.safe_url(cta_url) else None
+    blocks = [design.badge("VENDII team", "neutral"), design.title(subject, "left"),
+              '<div style="height:12px;line-height:12px;font-size:1px;">&nbsp;</div>',
+              design.paragraphs("\n\n".join(lines), "left")]
+    if facts:
+        blocks.append(design.details(words["details"], facts, "left"))
+    if url:
+        blocks.append(design.button(cta_label, url))
+    web, logo = _site()
+    html = design.page(lang="en", direction="ltr", title_text=subject, preheader=lines[0] if lines else subject,
+                       content=design.section("".join(blocks)), chrome={**words, "context": words["context_staff"]},
+                       home_url=web, logo_url=logo)
+    text = "\n\n".join([subject, *lines, *(f"{k}: {v}" for k, v in (facts or [])), url or ""]).strip()
     return RenderedEmail(subject=subject, html=html, text=text)

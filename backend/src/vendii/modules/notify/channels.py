@@ -32,9 +32,10 @@ def whatsapp_ready(settings: Settings) -> bool:
 
 
 async def send_otp(settings: Settings, *, channel: str, destination: str, code: str, locale: str,
-                   country: str | None = None) -> None:
+                   country: str | None = None, purpose: str = "login") -> None:
     if channel == "email":
-        mail = render("otp", locale, {"code": code})
+        # One wording per purpose: signing in, confirming an address, resetting a password, a company's work email.
+        mail = render("otp", locale, {"code": code, "variant": purpose if purpose != "login" else ""})
         await send_email(settings, to=destination, subject=mail.subject, html=mail.html, text=mail.text,
                          tags={"kind": "otp"})
         return
@@ -92,21 +93,42 @@ async def send_whatsapp_otp(settings: Settings, *, phone: str, code: str, locale
         raise ChannelUnavailable("could not send the WhatsApp code")
 
 
+SENDER_NAMES = ("security", "billing", "team", "support", "news")
+
+
+def sender_for(settings: Settings, kind: str | None, sender: str | None = None) -> tuple[str, str | None]:
+    """(From, Reply-To) for one email. Like OpenQCore: each kind of email comes from its own address (security@,
+    billing@, team@, support@, news@) and a reply goes back to that same address, which lands in that mailbox of the
+    team inbox. Everything else comes from no-reply@, answered at VENDII_MAIL_REPLY_TO when that is set."""
+    from vendii.modules.notify.copy_more import SENDER
+
+    name = sender or SENDER.get(kind or "")
+    if name in SENDER_NAMES:
+        value = str(getattr(settings, f"mail_from_{name}", "") or "").strip()
+        if value:
+            address = value[value.find("<") + 1:value.rfind(">")] if "<" in value else value
+            return value, address
+    return settings.mail_from, settings.mail_reply_to
+
+
 async def send_email(settings: Settings, *, to: str, subject: str, html: str, text: str,
                      tags: dict[str, str] | None = None, idempotency_key: str | None = None,
-                     unsubscribe_url: str | None = None) -> None:
+                     unsubscribe_url: str | None = None, sender: str | None = None,
+                     reply_to: str | None = None) -> None:
     from vendii.modules.notify import email_log
 
     kind = (tags or {}).get("kind")
+    mail_from, default_reply_to = sender_for(settings, kind, sender)
+    reply_to = reply_to or default_reply_to
     key = settings.resend_api_key.get_secret_value()
     if key and await email_log.suppressed(to, kind):
         # This address bounced for good or reported us as spam: writing again only hurts the domain's reputation.
         await email_log.record(to, subject, kind, provider_id=None, status="suppressed")
         return
     if key:
-        payload: dict[str, Any] = {"from": settings.mail_from, "to": [to], "subject": subject, "html": html, "text": text}
-        if settings.mail_reply_to:
-            payload["reply_to"] = settings.mail_reply_to
+        payload: dict[str, Any] = {"from": mail_from, "to": [to], "subject": subject, "html": html, "text": text}
+        if reply_to:
+            payload["reply_to"] = reply_to
         if tags:
             payload["tags"] = [{"name": k, "value": v} for k, v in tags.items()]
         if unsubscribe_url and unsubscribe_url.startswith("https://"):
@@ -133,7 +155,9 @@ async def send_email(settings: Settings, *, to: str, subject: str, html: str, te
 
     def _smtp() -> None:  # dev: Mailpit
         msg = EmailMessage()
-        msg["From"], msg["To"], msg["Subject"] = settings.mail_from, to, subject
+        msg["From"], msg["To"], msg["Subject"] = mail_from, to, subject
+        if reply_to:
+            msg["Reply-To"] = reply_to
         msg.set_content(text)
         msg.add_alternative(html, subtype="html")
         with smtplib.SMTP(os.environ.get("VENDII_SMTP_HOST", "localhost"), int(os.environ.get("VENDII_SMTP_PORT", "1025")),

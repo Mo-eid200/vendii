@@ -328,7 +328,7 @@ async def request_email_code(settings: Settings, ctx: RequestContext, body: Emai
              "e": expires, "o": row["id"]},
         )
     await channels.send_otp(settings, channel="email", destination=email, code=code, locale=ctx.actor.locale,
-                            country=ctx.country)
+                            country=ctx.country, purpose="verify_business_email")
     return {"challenge_id": challenge_id, "expires_at": expires, "domain": domain}
 
 
@@ -558,10 +558,18 @@ async def _mail_invite(settings: Settings, ctx: RequestContext, row: dict[str, A
     async with db.read_only() as conn:
         inviter = await db.fetch_val(conn, "SELECT display_name FROM identity.accounts WHERE user_id = :u "
                                            "AND kind = 'individual'", {"u": ctx.actor.user_id})
+    from vendii.modules.notify.copy_more import WORDS
+
     url = f"{settings.public_web_url.rstrip('/')}/{locale}/join/team?t={token}"
-    mail = render("team_invite", locale, {"inviter": inviter or row["display_name"], "company": row["display_name"],
+    words = {**WORDS["en"], **WORDS.get(locale, {})}
+    who = inviter or row["display_name"]
+    mail = render("team_invite", locale, {"inviter": who, "company": row["display_name"],
                                           "role": ROLE_WORDS.get(locale, ROLE_WORDS["en"])[role], "email": email},
-                  cta_url=url)
+                  cta_url=url,
+                  details=[("company", row["display_name"]), ("invited_by", who),
+                           ("role", role), ("work_email", email),
+                           ("expires", words["days"].format(n=INVITE_TTL.days))],
+                  status=("status", words["pending"], "signal"))
     await channels.send_email(settings, to=email, subject=mail.subject, html=mail.html, text=mail.text,
                               tags={"kind": "team_invite"})
 

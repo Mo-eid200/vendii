@@ -220,6 +220,7 @@ async def claim_unverified_email(conn: AsyncConnection, ctx: RequestContext, use
         ttl = 3600
     await revoke_user(user_id, accounts, ttl, keep_new=True)
     await audit(conn, ctx, action="user.email_claimed", target_type="user", target_id=uuid.UUID(str(user_id)))
+    await emit(conn, ctx, event_type="identity.email_verified", aggregate_type="user", aggregate_id=uuid.UUID(str(user_id)))
     return True
 
 
@@ -310,7 +311,7 @@ async def request_otp(settings: Settings, ctx: RequestContext, body: s.OtpReques
         )
     try:
         await channels.send_otp(settings, channel=body.channel, destination=body.destination, code=code,
-                                locale=ctx.actor.locale, country=ctx.country)
+                                locale=ctx.actor.locale, country=ctx.country, purpose=body.purpose)
     except (channels.ChannelUnavailable, httpx.HTTPError) as exc:
         # The code never left: drop it so asking again works at once, and tell the person what to do.
         async with db.transaction(ctx) as conn:
@@ -400,6 +401,8 @@ async def verify_otp(settings: Settings, ctx: RequestContext, body: s.OtpVerifyI
                                                                  {"u": user_id})]
             await revoke_user(user_id, accounts, settings.access_token_ttl_s, keep_new=True)
             await audit(conn, ctx, action="user.password_reset", target_type="user", target_id=user_id)
+            await emit(conn, ctx, event_type="identity.security_changed", aggregate_type="user",
+                       aggregate_id=uuid.UUID(str(user_id)), payload={"change": "password_changed"})
             # A new password is not a second factor: an authenticator still has to be passed.
             return await _session_or_challenge(conn, settings, user_id)
 
@@ -418,6 +421,8 @@ async def verify_otp(settings: Settings, ctx: RequestContext, body: s.OtpVerifyI
         else:
             await db.execute(conn, "UPDATE identity.users SET email = :e, email_verified_at = now() WHERE id = :u",
                              {"e": dest, "u": ctx.actor.user_id})
+            await emit(conn, ctx, event_type="identity.email_verified", aggregate_type="user",
+                       aggregate_id=uuid.UUID(str(ctx.actor.user_id)))
             kind = "email"
         account_id = ctx.actor.require_account()
         await db.execute(

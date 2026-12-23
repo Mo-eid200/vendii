@@ -11,7 +11,8 @@ interface Prefs { all: boolean; kinds: Record<string, boolean> }
 // The order they're shown in; the server decides which kinds can be turned off at all.
 const KINDS = [
   "new_message", "team_message", "offer_received", "confirm_needed", "deal_agreed", "saved_search_match",
-  "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "job_update",
+  "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "listing_closed", "job_update",
+  "job_application", "team_joined",
 ] as const;
 
 /** Which emails you get. Security emails (codes, sign-in alerts, receipts) always go out and aren't listed here. */
@@ -63,6 +64,17 @@ export default function EmailPreferences() {
                       onChange={(v) => void change(v && !data.all ? { all: true, kinds: { [k]: true } } : { kinds: { [k]: v } })} />
             </div>
           ))}
+        </div>
+      )}
+      {data && "news" in data.kinds && (
+        // News and offers: off unless the person turns them on (consent), with its own switch.
+        <div className="panel flex items-center gap-4 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">{t("newsTitle")}</p>
+            <p className="text-sm text-ink-soft">{t("newsHint")}</p>
+          </div>
+          <Switch on={data.all && data.kinds.news === true} label={t("kinds.news")}
+                  onChange={(v) => void change(v && !data.all ? { all: true, kinds: { news: true } } : { kinds: { news: v } })} />
         </div>
       )}
       <p className="text-sm text-ink-soft">{t("alwaysSent")}</p>

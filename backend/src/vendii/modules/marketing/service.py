@@ -356,12 +356,14 @@ async def _alert_desk(conn: AsyncConnection, settings: Settings, order: dict[str
     if not to:
         return
     from vendii.modules.notify.channels import send_email
+    from vendii.modules.notify.templates import render_staff
 
     link = f"{settings.public_web_url.rstrip('/')}/en/admin/marketing?order={order['id']}"
     subject = f"[VENDII marketing] {what.replace('_', ' ')} · {order['public_code']}"
+    mail = render_staff(subject, [f"Marketing order {order['public_code']}: {what.replace('_', ' ')}."],
+                        cta_url=link, facts=[("Order", str(order["public_code"])), ("Event", what.replace("_", " "))])
     try:
-        await send_email(settings, to=to, subject=subject, html=f'<p>{subject}</p><p><a href="{link}">Open in the dashboard</a></p>',
-                         text=f"{subject}\n{link}", tags={"kind": "marketing_desk"})
+        await send_email(settings, to=to, subject=subject, html=mail.html, text=mail.text, tags={"kind": "marketing_desk"})
     except Exception as exc:  # the order stands; the email is a courtesy
         from vendii.core.logging import log
 

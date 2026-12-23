@@ -18,9 +18,13 @@ from vendii.config import Settings
 from vendii.core import db
 from vendii.core.errors import ValidationFailed
 
-# Emails a person may switch off. The rest (codes, invoices, credit notes) are part of using an account.
+# Emails a person may switch off. The rest (codes, invoices, credit notes, security alerts, team invitations) are
+# part of using an account.
 OPTIONAL = ("new_message", "team_message", "offer_received", "confirm_needed", "deal_agreed", "saved_search_match",
-            "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "job_update")
+            "listing_expiring", "listing_expired", "listing_published", "listing_in_review", "job_update",
+            "job_application", "team_joined", "listing_closed", "news")
+# Off until the person turns them on: news and offers (announcements) are sent only with consent.
+OPT_IN = ("news",)
 ALL = "*"
 
 
@@ -50,6 +54,8 @@ async def wants_email(conn: AsyncConnection, user_id: Any, kind: str) -> bool:
         return True
     rows = await db.fetch_all(conn, "SELECT kind, channels FROM notify.preferences WHERE user_id = :u AND kind IN (:k, '*')",
                               {"u": user_id, "k": kind})
+    if kind in OPT_IN and not any(r["kind"] == kind and "email" in r["channels"] for r in rows):
+        return False
     return all("email" in r["channels"] for r in rows)
 
 
@@ -57,7 +63,7 @@ async def get(conn: AsyncConnection, user_id: Any) -> dict[str, Any]:
     rows = {r["kind"]: r["channels"] for r in await db.fetch_all(
         conn, "SELECT kind, channels FROM notify.preferences WHERE user_id = :u", {"u": user_id})}
     return {"all": "email" in rows.get(ALL, ["email"]),
-            "kinds": {k: "email" in rows.get(k, ["email"]) for k in OPTIONAL}}
+            "kinds": {k: "email" in rows.get(k, [] if k in OPT_IN else ["email"]) for k in OPTIONAL}}
 
 
 async def set_email(conn: AsyncConnection, user_id: Any, kind: str, on: bool) -> None:

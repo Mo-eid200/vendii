@@ -15,3 +15,4 @@ coverage/
 # local env files
 .env*.local
 *.tsbuildinfo
+email-previews/

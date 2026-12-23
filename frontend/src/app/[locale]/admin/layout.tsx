@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BadgePercent, ExternalLink, FolderTree, Globe2, Handshake, Headset, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, MessagesSquare, ReceiptText, ShieldCheck, UserCog, X } from "lucide-react";
+import { BadgeCheck, BadgePercent, ExternalLink, FolderTree, Globe2, Handshake, Headset, Inbox, KeyRound, LayoutDashboard, Megaphone, Mail, Menu, MessagesSquare, Newspaper, ReceiptText, ShieldCheck, UserCog, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type ReactNode } from "react";
 import { ModeSwitch } from "@/components/account/ModeSwitch";
@@ -68,6 +68,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { key: "money", items: [
       { href: "/admin/pricing", label: t("pricingNav"), hint: t("hint.pricing"), icon: <BadgePercent size={17} />, show: can("ads.read") },
       { href: "/admin/marketing", label: t("marketingDesk"), hint: t("hint.marketing"), icon: <Megaphone size={17} />, show: can("ads.read") },
+      { href: "/admin/news", label: t("newsNav"), hint: t("hint.news"), icon: <Newspaper size={17} />, show: can("ads.read") },
       { href: "/admin/invoices", label: t("invoicesNav"), hint: t("hint.invoices"), icon: <ReceiptText size={17} />, show: can("finance.read") },
     ] },
     { key: "setup", items: [

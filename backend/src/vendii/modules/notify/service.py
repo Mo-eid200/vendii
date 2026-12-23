@@ -47,7 +47,8 @@ async def notify(conn: AsyncConnection, *, account_id: uuid.UUID | str, kind: st
 
 
 async def email_account(conn: AsyncConnection, settings: Any, account_id: uuid.UUID | str, template: str,
-                        params: dict[str, Any], link_path: str | None = None) -> bool:
+                        params: dict[str, Any], link_path: str | None = None, *,
+                        details: list[tuple[str, str]] | None = None, exclude_user: Any = None) -> bool:
     """Email the people behind an account (a person, or an organisation's owners/admins) in their language.
     Skips users without an email, deleted users, and users who turned email off for this kind."""
     from vendii.modules.notify.channels import ChannelUnavailable, send_email
@@ -65,6 +66,8 @@ async def email_account(conn: AsyncConnection, settings: Any, account_id: uuid.U
     from vendii.modules.notify import prefs
 
     for r in rows:
+        if exclude_user is not None and str(r["id"]) == str(exclude_user):
+            continue
         if not await prefs.wants_email(conn, r["id"], template):
             continue
         overrides = {row["key"].split(".", 1)[1]: row["value"] for row in await db.fetch_all(
@@ -76,7 +79,8 @@ async def email_account(conn: AsyncConnection, settings: Any, account_id: uuid.U
             tok = prefs.token(settings, r["id"], template)
             unsubscribe = f"{settings.public_web_url.rstrip('/')}/{r['locale']}/unsubscribe?t={tok}"
             one_click = f"{settings.public_api_url.rstrip('/')}/v1/email/unsubscribe?t={tok}"
-        mail = render(template, r["locale"], params, cta_url=url, overrides=overrides, unsubscribe_url=unsubscribe)
+        mail = render(template, r["locale"], params, cta_url=url, overrides=overrides, unsubscribe_url=unsubscribe,
+                      details=details)
         try:
             await send_email(settings, to=r["email"], subject=mail.subject, html=mail.html, text=mail.text,
                              tags={"kind": template}, unsubscribe_url=one_click)
@@ -84,3 +88,30 @@ async def email_account(conn: AsyncConnection, settings: Any, account_id: uuid.U
         except ChannelUnavailable:
             continue
     return sent
+
+
+async def email_user(conn: AsyncConnection, settings: Any, user_id: uuid.UUID | str, template: str,
+                     params: dict[str, Any], link_path: str | None = None, *,
+                     details: list[tuple[str, str]] | None = None, name: str | None = None) -> bool:
+    """Email one person (not an account): welcome and security alerts. Same language, overrides and opt-outs as
+    email_account; security alerts are not optional, so only the welcome can be switched off."""
+    from vendii.modules.notify import prefs
+    from vendii.modules.notify.channels import ChannelUnavailable, send_email
+    from vendii.modules.notify.templates import render
+
+    r = await db.fetch_one(conn, "SELECT id, email::text AS email, locale FROM identity.users WHERE id = :u "
+                                 "AND email IS NOT NULL AND status = 'active' AND deleted_at IS NULL", {"u": user_id})
+    if r is None or not await prefs.wants_email(conn, r["id"], template):
+        return False
+    overrides = {row["key"].split(".", 1)[1]: row["value"] for row in await db.fetch_all(
+        conn, "SELECT key, value FROM i18n.ui_strings WHERE namespace = 'emails' AND locale = :l AND key LIKE :p "
+              "AND status = 'approved'", {"l": r["locale"], "p": f"{template}.%"})}
+    web = settings.public_web_url.rstrip("/")
+    url = f"{web}/{r['locale']}{link_path}" if link_path else None
+    mail = render(template, r["locale"], params, cta_url=url, overrides=overrides, details=details, name=name)
+    try:
+        await send_email(settings, to=r["email"], subject=mail.subject, html=mail.html, text=mail.text,
+                         tags={"kind": template})
+    except ChannelUnavailable:
+        return False
+    return True

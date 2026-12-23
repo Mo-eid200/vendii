@@ -109,8 +109,12 @@ async def saved_search_matcher(settings: Settings, ev: Event) -> None:
 
 
 async def notifier(settings: Settings, ev: Event) -> None:
+    from vendii.modules.notify.account_mail import ACCOUNT_MAIL_EVENTS, account_mail
     from vendii.modules.notify.service import email_account, notify, push_realtime
 
+    if ev.type in ACCOUNT_MAIL_EVENTS:
+        await account_mail(settings, ev)
+        return
     if ev.type == "listing.published":
         # Followers of a business page hear about its new listing or job. Its own transaction, first: if it fails
         # the event is retried before the owner's email goes out, and a post already announced is skipped.
@@ -157,6 +161,11 @@ async def notifier(settings: Settings, ev: Event) -> None:
                     continue  # the "price agreed" line: both people already get the deal_agreed notice and email
                 fresh = await notify(conn, account_id=r["account_id"], kind="new_message", title_key="notify.new_message",
                                      link=f"/inbox?c={ev.aggregate_id}", dedupe_window_s=600)
+                # A job application opens its chat with the CV: the company gets the applicant email instead.
+                if fresh and await db.fetch_val(
+                        conn, "SELECT 1 FROM listing.job_applications WHERE conversation_id = :c "
+                              "AND created_at > now() - interval '10 minutes'", {"c": ev.aggregate_id}):
+                    fresh = None
                 if fresh:  # one email per conversation burst, not one per message
                     conv = await db.fetch_one(
                         conn, "SELECT c.title, a.display_name FROM messaging.conversations c "

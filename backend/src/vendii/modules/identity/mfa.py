@@ -19,7 +19,7 @@ from vendii.core import db, security
 from vendii.core.context import RequestContext
 from vendii.core.errors import Conflict, Unauthenticated, ValidationFailed
 from vendii.core.ids import uuid7
-from vendii.core.outbox import audit
+from vendii.core.outbox import audit, emit
 
 MFA_TOKEN_TTL = 300
 
@@ -86,6 +86,8 @@ async def confirm(settings: Settings, ctx: RequestContext, code: str) -> dict[st
                                    "last_step": step, "recovery": [security.sha256_hex(r) for r in recovery]})})
         await db.execute(conn, "UPDATE identity.users SET mfa_enabled = true WHERE id = :u", {"u": uid})
         await audit(conn, ctx, action="user.mfa_enabled", target_type="user", target_id=uid)
+        await emit(conn, ctx, event_type="identity.security_changed", aggregate_type="user", aggregate_id=uid,
+                   payload={"change": "mfa_on"})
         issued = await _issue(conn, settings, uid, mfa=True)
     return {"recovery_codes": recovery, "session": issued}
 
@@ -109,6 +111,8 @@ async def complete_login(settings: Settings, ctx: RequestContext, mfa_token: str
             cred["recovery"] = [h for h in cred["recovery"] if h != digest]
             await audit(conn, ctx, action="user.mfa_recovery_code_used", target_type="user", target_id=uid,
                         after={"remaining": len(cred["recovery"])})
+            await emit(conn, ctx, event_type="identity.security_changed", aggregate_type="user", aggregate_id=uid,
+                       payload={"change": "recovery_code_used"})
         await db.execute(conn, "UPDATE identity.mfa_factors SET credential = CAST(:c AS jsonb) WHERE id = :id",
                          {"c": db.jsonb(cred), "id": row["id"]})
         return await _issue(conn, settings, uid, mfa=True)

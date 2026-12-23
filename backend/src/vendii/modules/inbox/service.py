@@ -255,17 +255,18 @@ async def _tell_team(conn: AsyncConnection, settings: Settings, box: dict[str, A
                      counterpart: str, subject: str) -> None:
     """A short notice to the people who answer this mailbox; the message itself stays in the dashboard."""
     from vendii.modules.notify.channels import send_email
+    from vendii.modules.notify.templates import render_staff
 
     link = f"{settings.public_web_url.rstrip('/')}/en/admin/inbox?thread={thread_id}"
     for to in box["notify_emails"] or []:
         if not to or to.lower() == box["address"]:
             continue
         subj = f"[{box['address'].split('@')[0]}] {subject or '(no subject)'}"[:200]
-        html = (f"<p>New message in <b>{html_lib.escape(box['address'])}</b></p>"
-                f"<p>From: {html_lib.escape(counterpart)}<br>Subject: {html_lib.escape(subject or '(no subject)')}</p>"
-                f'<p><a href="{html_lib.escape(link)}">Open it in the dashboard</a></p>')
+        mail = render_staff(f"New message in {box['address']}", ["Read and answer it in the team inbox."],
+                            cta_label="Open it in the dashboard", cta_url=link,
+                            facts=[("From", counterpart), ("Subject", subject or "(no subject)")])
         try:
-            await send_email(settings, to=to, subject=subj, html=html, text=f"{subj}\n{link}", tags={"kind": "inbox_notice"})
+            await send_email(settings, to=to, subject=subj, html=mail.html, text=mail.text, tags={"kind": "inbox_notice"})
         except Exception as e:  # the message is filed either way
             log.info(f"inbox_notice_failed reason={e}")
 
