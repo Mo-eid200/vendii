@@ -32,13 +32,17 @@ export function useViewingTime(locale: string) {
   }), [locale]);
 }
 
+/** A vehicle's viewing is an inspection or a test drive: the same booking, its own words for these keys. */
+const CAR_KEYS = new Set(["book", "how", "kind.viewing", "noSlots", "notePlaceholder", "how2", "manage"]);
+
 /**
  * Booking a viewing from the listing page: pick in person or by video, a day, a free time (in the property's own
  * time zone), add a note, send. The seller confirms or proposes another time; until then the slot stays open.
  * A visitor who already asked sees where their request stands instead.
  */
-export function ViewingRequest({ listingId, code }: { listingId: string; code: string }) {
-  const t = useTranslations("viewings");
+export function ViewingRequest({ listingId, code, vehicle = false }: { listingId: string; code: string; vehicle?: boolean }) {
+  const tv = useTranslations("viewings");
+  const t = (key: string, values?: Record<string, string>) => tv(vehicle && CAR_KEYS.has(key) ? `car.${key}` : key, values);
   const locale = useLocale();
   const router = useRouter();
   const qc = useQueryClient();

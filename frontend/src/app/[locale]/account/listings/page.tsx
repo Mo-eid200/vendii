@@ -148,7 +148,9 @@ function AccountListings() {
           const canEdit = mayChange && EDITABLE.includes(r.status);
           // A listing that isn't public has no public page yet; its owner opens it where it can be changed.
           const href = PUBLIC.includes(r.status) ? `/l/${r.public_code}` : canEdit ? `/sell?edit=${r.id}` : null;
-          const showHandler = inBusiness && !(pickAgent && r.owned && r.sector_key === "real_estate" && agents.length > 0);
+          // Homes and vehicles both get a handler picked per listing (job posts are handled by whoever hires).
+          const assignable = r.sector_key === "real_estate" || r.sector_key === "vehicles";
+          const showHandler = inBusiness && !(pickAgent && r.owned && assignable && agents.length > 0);
           return (
             <li key={r.id} className={`panel ${renewId === r.id ? "ring-2 ring-cobalt" : ""}`}>
               <div className="flex flex-wrap items-center gap-4 p-4">
@@ -175,7 +177,7 @@ function AccountListings() {
                       {r.handler_name ? t("handledBy", { name: r.handler_name }) : t("handledByColleague")}
                     </p>
                   )}
-                  {pickAgent && r.owned && r.sector_key === "real_estate" && agents.length > 0 && (
+                  {pickAgent && r.owned && assignable && agents.length > 0 && (
                     <label className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-ink-soft">
                       <UserRoundCheck size={15} />
                       <span className="sr-only">{t("listingAgent")}</span>
@@ -203,13 +205,13 @@ function AccountListings() {
                       <UsersRound size={14} /> {t("applicants", { n: r.applications ?? 0 })}
                     </Link>
                   )}
-                  {mayChange && r.sector_key === "real_estate" && !["deleted", "sold", "rented"].includes(r.status) && (
+                  {mayChange && assignable && !["deleted", "sold", "rented"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
                   )}
                   {mayChange && r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
                   )}
-                  {mayChange && r.sector_key === "real_estate" && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
+                  {mayChange && assignable && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/verify`} className="chip"><ShieldCheck size={14} /> {t("verify")}</Link>
                   )}
                   {mayChange && ["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (

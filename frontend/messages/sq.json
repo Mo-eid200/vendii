@@ -101,7 +101,7 @@
     "mapFailed": "Harta nuk u ngarkua. Lista tregon të gjitha rezultatet.",
     "close": "Mbyll",
     "verifiedOnly": "Vetëm të verifikuarat",
-    "verifiedOnlyHint": "Prona të cilave ekipi ynë ua kontrolloi dokumentet",
+    "verifiedOnlyHint": "Njoftime të cilave ekipi ynë ua kontrolloi dokumentet",
     "seller": {
       "title": "Ofruar nga",
       "owner": "Pronar",
@@ -1858,7 +1858,8 @@
     "business": "Për bizneset",
     "jobs": "Punë",
     "property": "Prona sipas qytetit",
-    "newProjects": "Projekte të reja"
+    "newProjects": "Projekte të reja",
+    "vehiclesHub": "Automjete sipas markës dhe qytetit"
   },
   "pagination": {
     "label": "Faqet",
@@ -2410,7 +2411,8 @@
       "developer": "Zhvillues",
       "property_manager": "Administrim pronash",
       "service_provider": "Ofrues shërbimesh",
-      "other": "Tjetër"
+      "other": "Tjetër",
+      "car_rental": "Kompani me qira makinash"
     },
     "legalName": "Emri ligjor",
     "legalNameHint": "Siç është regjistruar, p.sh. Acme Shpk",
@@ -3106,6 +3108,17 @@
       "time_passed": "Ajo orë ka kaluar.",
       "bad_time": "Zgjidhni një orë të paktën një orë nga tani, brenda 60 ditëve.",
       "failed": "Diçka shkoi keq. Ju lutemi provoni përsëri."
+    },
+    "car": {
+      "book": "Rezervo provë makine ose inspektim",
+      "how": "Si dëshiron ta shohësh automjetin?",
+      "kind": {
+        "viewing": "Personalisht / provë"
+      },
+      "noSlots": "Nuk ka orare të lira për provë në dy javët e ardhshme.",
+      "notePlaceholder": "Pyetje për automjetin, nëse do provë makine…",
+      "how2": "Shitësi e konfirmon ose propozon një orë tjetër. Vendi i saktë ndahet pasi të konfirmohet.",
+      "manage": "Menaxho kërkesat për provë"
     }
   },
   "showcase": {
@@ -3162,6 +3175,12 @@
       "too_many_hours": "Shumë intervale kohore.",
       "end_before_start": "Çdo interval duhet të mbarojë pasi fillon.",
       "hours_overlap": "Dy intervale në të njëjtën ditë mbivendosen."
+    },
+    "car": {
+      "tourHint": "Pamje 360° e makinës: Kuula, Matterport ose YouTube 360.",
+      "viewings": "Prano kërkesa për provë dhe inspektim",
+      "viewingsHint": "Blerësit zgjedhin një orë nga oraret e tua për ta parë ose provuar automjetin; ti konfirmon secilën.",
+      "virtualHint": "Një xhiro me video live për ata që nuk mund të vijnë."
     }
   },
   "verifyListing": {
@@ -3215,6 +3234,15 @@
       "listing_closed": "Ky njoftim nuk është publik, ndaj nuk mund të verifikohet.",
       "bad_media": "Një nga skedarët nuk mund të përdoret. Ngarkojeni sërish.",
       "documents_required": "Shtoni të paktën një skedar."
+    },
+    "car": {
+      "title": "Verifiko këtë automjet",
+      "how1": "Dërgo dokumente që tregojnë se automjeti është real dhe se mund ta shesësh, si leja e qarkullimit dhe dokumenti i pronësisë.",
+      "methodHint": {
+        "documents": "Më e shpejta. Ngarko lejen e qarkullimit dhe dokumentet e pronësisë.",
+        "visit": "Një anëtar i ekipit e kontrollon automjetin personalisht. Jo në çdo qytet."
+      },
+      "noteVisitPlaceholder": "Për shembull: ditët e javës pas orës 17 në autosallon, pyet për Arbenin"
     }
   },
   "agency": {
@@ -4613,5 +4641,36 @@
     "empty": "Asnjë ftesë në pritje.",
     "by": "ftuar nga {who}",
     "expires": "mbaron {when}"
+  },
+  "carLoan": {
+    "title": "Kredi makine: kësti mujor",
+    "perMonth": "/ muaj",
+    "down": "Paradhënia",
+    "rate": "Interesi",
+    "years": "Vite",
+    "loan": "Kredia {amount}.",
+    "disclaimer": "Vetëm orientuese. Banka ose autosalloni shton tarifa dhe sigurime."
+  },
+  "vehicleLanding": {
+    "deal": {
+      "for-sale": "në shitje",
+      "for-rent": "me qira ditore",
+      "long-term-rent": "me qira afatgjatë"
+    },
+    "dealNav": {
+      "for-sale": "Bli",
+      "for-rent": "Qira ditore",
+      "long-term-rent": "Qira afatgjatë"
+    },
+    "dealCrumb": "Automjete {deal}",
+    "all": "Automjete",
+    "withMake": "{type} {make}",
+    "title": "{type} {deal} në {place}",
+    "titleCountry": "{type} {deal} në Shqipëri",
+    "types": "Sipas llojit të automjetit",
+    "makes": "Sipas markës",
+    "hubCrumb": "Automjete",
+    "hubTitle": "Automjete në Shqipëri",
+    "hubIntro": "Makina, motoçikleta dhe furgona për të blerë ose me qira, sipas markës, qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive."
   }
 }

@@ -1,4 +1,7 @@
-"""A real estate listing's showcase: a video tour, a 3D tour and floor plans, plus whether it takes viewings.
+"""A listing's showcase: a video tour, a 3D/360 tour and floor plans, plus whether it takes viewings.
+
+Property and vehicle listings have one. A vehicle's has no floor plans (a 360 tour of the car instead) and its
+viewings are inspections or test drives.
 
 Video and 3D tours are links to the services people already use (YouTube, Vimeo, Matterport, Kuula, Klapty), never
 uploaded files: a phone video would need transcoding to play everywhere and its location data stripped first. Every
@@ -23,6 +26,7 @@ from vendii.core.errors import NotAvailable, NotFound, ValidationFailed
 from vendii.core.outbox import audit
 
 MAX_PLANS = 10
+SECTORS = ("real_estate", "vehicles")
 Kind = Literal["video", "tour"]
 
 _YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
@@ -167,8 +171,10 @@ async def update(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID,
         if cur is None:
             raise NotFound("listing not found")
         await _role(conn, ctx, cur, "edit_listing")
-        if cur["sector_key"] != "real_estate":
-            raise NotAvailable("tours and floor plans are for property listings", code="showcase_real_estate_only")
+        if cur["sector_key"] not in SECTORS:
+            raise NotAvailable("tours are for property and vehicle listings", code="showcase_real_estate_only")
+        if cur["sector_key"] != "real_estate" and floor_plans:
+            raise ValidationFailed("floor plans are for property listings", code="plans_real_estate_only")
         if ids:
             ok = await db.fetch_all(
                 conn, "SELECT id FROM media.assets WHERE id = ANY(:ids) AND kind = 'image' AND purpose = 'listing' "

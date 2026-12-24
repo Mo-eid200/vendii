@@ -51,7 +51,7 @@ class SearchQuery:
     min_promotion: int | None = None      # 4 = Halo spotlight, 3 = Top and above
     page: int | None = None               # numbered pages (1-based); ignores keyset and uses an offset
     only_listing_id: str | None = None    # saved-search matcher
-    verified: bool = False                # only listings staff verified (real estate)
+    verified: bool = False                # only listings staff verified (property and vehicles)
     seller: tuple[str, ...] = ()          # owner / broker / company: who is offering it
 
 

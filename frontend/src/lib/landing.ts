@@ -1,4 +1,4 @@
-import type { Crumb, DealSlug } from "./types";
+import type { Crumb, DealSlug, VehicleDealSlug } from "./types";
 
 /** next-intl's t() for the "landing" namespace (server or client). */
 type T = (key: string, values?: Record<string, string | number>) => string;
@@ -22,5 +22,28 @@ export function landingTitle(t: T, deal: DealSlug, cat: { name?: string; leaf?: 
 export function crumbLabel(t: T, c: Crumb): string {
   if (c.kind === "deal") return t("dealCrumb", { deal: t(`deal.${c.deal ?? "for-sale"}`) });
   if (c.kind === "type") return typeName(t, c);
+  return c.name ?? "";
+}
+
+// --- vehicles: /vehicles/{deal}[/{type}][/{make}][/{city}[/{area}]] ------------------------------------------------
+
+export const VEHICLE_DEAL_SLUGS: readonly VehicleDealSlug[] = ["for-sale", "for-rent", "long-term-rent"];
+
+/** "Cars", "BMW Cars" (word order per language), or "Vehicles" when no type is chosen. */
+export function vehicleTypeName(t: T, cat: { name?: string } | null | undefined, make?: string | null): string {
+  const type = cat?.name ?? t("all");
+  return make ? t("withMake", { make, type }) : type;
+}
+
+/** The vehicle page's H1 and title: "BMW Cars for sale in Tirana" in every language's own word order. */
+export function vehicleLandingTitle(t: T, deal: VehicleDealSlug, cat: { name?: string } | null | undefined,
+                                    make: string | null | undefined, place: string | null | undefined): string {
+  const values = { type: vehicleTypeName(t, cat, make), deal: t(`deal.${deal}`) };
+  return place ? t("title", { ...values, place }) : t("titleCountry", values);
+}
+
+/** Label of one breadcrumb on a vehicle listing or landing page (t: the "vehicleLanding" namespace). */
+export function vehicleCrumbLabel(t: T, c: Crumb): string {
+  if (c.kind === "deal") return t("dealCrumb", { deal: t(`deal.${c.deal ?? "for-sale"}`) });
   return c.name ?? "";
 }

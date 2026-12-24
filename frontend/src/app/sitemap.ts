@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { api } from "@/lib/api";
 import { locales } from "@/i18n/routing";
 
-/** Every live listing, seller, section, property landing page and new-build project, in every language (with hreflang alternates).
+/** Every live listing, seller, section, property and vehicle landing page and new-build project, in every language (with hreflang alternates).
  * Rebuilt every 15 min. */
 export const revalidate = 900;
 
@@ -14,6 +14,8 @@ type Map = {
   sectors: string[];
   /** Property landing pages with enough live listings, e.g. "for-rent/apartments/tirana". */
   landings?: { path: string; count: number; updated_at: string | null }[];
+  /** Vehicle landing pages, e.g. "for-sale/cars/bmw/tirana". */
+  vehicle_landings?: { path: string; count: number; updated_at: string | null }[];
   /** Published new-build projects. */
   projects?: { slug: string; updated_at: string | null }[];
 };
@@ -33,6 +35,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...data.sectors.map((s) => entry(`/search?sector=${s}`, null, 0.8, "hourly")),
     entry("/property", null, 0.8, "daily"),
     ...(data.landings ?? []).map((p) => entry(`/property/${p.path}`, p.updated_at, p.path.split("/").length <= 2 ? 0.8 : 0.6)),
+    entry("/vehicles", null, 0.8, "daily"),
+    ...(data.vehicle_landings ?? []).map((p) => entry(`/vehicles/${p.path}`, p.updated_at, p.path.split("/").length <= 2 ? 0.8 : 0.6)),
     entry("/projects", null, 0.7, "daily"),
     ...(data.projects ?? []).map((p) => entry(`/projects/${p.slug}`, p.updated_at, 0.7, "weekly")),
     entry("/pricing", null, 0.4, "weekly"),

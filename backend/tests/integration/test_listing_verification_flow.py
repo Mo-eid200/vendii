@@ -17,7 +17,7 @@ pgsession.install_stubs()
 from vendii.config import Settings  # noqa: E402
 from vendii.core import redis as vredis  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Conflict, Forbidden, NotAvailable, NotFound, ValidationFailed  # noqa: E402
+from vendii.core.errors import Conflict, Forbidden, NotFound, ValidationFailed  # noqa: E402
 from vendii.modules.listing import verification as vf  # noqa: E402
 from vendii.modules.media import service as media_service  # noqa: E402
 from vendii.modules.notify import service as notify_service  # noqa: E402
@@ -136,9 +136,8 @@ def test_request_approve_badge_and_privacy(s) -> None:
         with pytest.raises(ValidationFailed) as e:
             run(vf.request(SETTINGS, SELLER_CTX, LID, method="documents", document_asset_ids=[bad], note=None))
         assert e.value.code == "bad_media"
-    with pytest.raises(NotAvailable) as car:
-        run(vf.request(SETTINGS, SELLER_CTX, CAR, method="visit", document_asset_ids=[], note=None))
-    assert car.value.code == "verification_real_estate_only"
+    # A vehicle can be verified too (its registration and ownership papers, or a visit).
+    assert run(vf.get(SETTINGS, SELLER_CTX, CAR))["eligible"]
 
     out = run(vf.request(SETTINGS, SELLER_CTX, LID, method="documents", document_asset_ids=[DOC, PHOTO, DOC],
                          note="Title deed and the latest utility bill"))

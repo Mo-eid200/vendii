@@ -1,6 +1,6 @@
-"""Reading an agency's listing feed: a VENDII XML or CSV file the agency already exports. Pure functions, no I/O.
+"""Reading an agency's or dealership's listing feed (property or vehicles): a VENDII XML or CSV file the agency already exports. Pure functions, no I/O.
 
-XML: any root element; each listing is an element named listing, property, ad, item or offer. Fields are child
+XML: any root element; each listing is an element named listing, property, vehicle, car, ad, item or offer. Fields are child
 elements (case and namespaces ignored). Attributes come either as <attributes><attr key="rooms">3</attr></attributes>
 or as plain children whose name is not a known field (<rooms>3</rooms>). Photos are <images><image>url</image>…
 or repeated <image>/<photo> elements. A DOCTYPE or ENTITY declaration rejects the whole file: a feed never needs one
@@ -27,10 +27,10 @@ from vendii.core.money import parse_human_amount
 
 MAX_FIELD = 8000
 
-ITEM_TAGS = {"listing", "property", "ad", "item", "offer", "realty"}
+ITEM_TAGS = {"listing", "property", "ad", "item", "offer", "realty", "vehicle", "car"}
 ALIASES = {
     "id": "id", "external_id": "id", "ref": "id", "reference": "id", "code": "id", "listing_id": "id", "property_id": "id",
-    "category": "category", "type": "category", "property_type": "category",
+    "category": "category", "type": "category", "property_type": "category", "vehicle_type": "category",
     "transaction": "transaction", "transaction_type": "transaction", "offer_type": "transaction", "deal": "transaction",
     "title": "title", "name": "title", "headline": "title",
     "description": "description", "body": "description", "text": "description", "details": "description",
@@ -64,11 +64,28 @@ CATEGORY_WORDS: dict[str, str] = {
     "land": "land", "plot": "land", "lot": "land", "toke": "land", "tokë": "land", "truall": "land", "terreno": "land",
     "أرض": "land",
 }
+# Words dealerships use for a vehicle type.
+CATEGORY_WORDS.update({
+    "car": "cars", "cars": "cars", "auto": "cars", "automobile": "cars", "makina": "cars", "makine": "cars",
+    "makinë": "cars", "automjet": "cars", "automjete": "cars", "sedan": "cars", "suv": "cars", "hatchback": "cars",
+    "coupe": "cars", "wagon": "cars", "estate_car": "cars", "سيارة": "cars", "سيارات": "cars",
+    "electric_car": "electric_cars", "electric_cars": "electric_cars", "ev": "electric_cars",
+    "makine_elektrike": "electric_cars", "makina_elektrike": "electric_cars",
+    "motorcycle": "motorcycles", "motorcycles": "motorcycles", "motorbike": "motorcycles", "motor": "motorcycles",
+    "moto": "motorcycles", "motocikleta": "motorcycles", "motoçikleta": "motorcycles", "دراجة_نارية": "motorcycles",
+    "scooter": "scooters", "scooters": "scooters", "skuter": "scooters",
+    "van": "commercial_vehicles", "vans": "commercial_vehicles", "truck": "commercial_vehicles",
+    "trucks": "commercial_vehicles", "furgon": "commercial_vehicles", "kamion": "commercial_vehicles",
+    "commercial_vehicle": "commercial_vehicles", "commercial_vehicles": "commercial_vehicles", "شاحنة": "commercial_vehicles",
+})
 CATEGORY_PATHS: dict[str, str] = {
     "apartments": "real_estate.residential.apartments", "houses": "real_estate.residential.houses",
     "villas": "real_estate.residential.villas", "rooms": "real_estate.residential.rooms",
     "offices": "real_estate.commercial.offices", "shops": "real_estate.commercial.shops",
     "warehouses": "real_estate.commercial.warehouses", "land": "real_estate.land",
+    "cars": "vehicles.cars", "electric_cars": "vehicles.electric_vehicles.electric_cars",
+    "motorcycles": "vehicles.motorcycles", "scooters": "vehicles.scooters",
+    "commercial_vehicles": "vehicles.commercial_vehicles",
 }
 TRANSACTION_WORDS: dict[str, str] = {
     "sale": "sale", "sell": "sale", "for_sale": "sale", "buy": "sale", "shitje": "sale", "shitet": "sale",
@@ -144,11 +161,11 @@ def _word(v: str) -> str:
 
 
 def category_path(raw: str) -> str | None:
-    """A VENDII real estate path, or the agency's word for the property type."""
+    """A VENDII property or vehicle path, or the seller's word for the type."""
     w = raw.strip().lower()
     if w in CATEGORY_PATHS.values():
         return w
-    if w.startswith("real_estate."):
+    if w.startswith(("real_estate.", "vehicles.")):
         return None
     last = _word(w.rsplit(".", 1)[-1].rsplit("/", 1)[-1])
     slug = CATEGORY_WORDS.get(last) or CATEGORY_WORDS.get(last.rstrip("s"))
@@ -159,9 +176,11 @@ def transaction(raw: str) -> str | None:
     return TRANSACTION_WORDS.get(_word(raw)) if raw.strip() else None
 
 
-def period(raw: str, tx: str) -> str | None:
+def period(raw: str, tx: str, sector: str | None = None) -> str | None:
     if raw.strip():
         return PERIOD_WORDS.get(_word(raw))
+    if sector == "vehicles" and tx == "rent_short":
+        return "day"   # cars are hired by the day, homes let by the night
     return DEFAULT_PERIOD.get(tx)
 
 

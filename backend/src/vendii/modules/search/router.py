@@ -120,7 +120,7 @@ async def search(
     cursor: str | None = None,
     page: Annotated[int | None, Query(ge=1, le=100)] = None,
     promoted: Annotated[int | None, Query(ge=1, le=4, description="minimum promotion level (4 = Halo)")] = None,
-    verified: Annotated[bool, Query(description="only listings staff verified (real estate)")] = False,
+    verified: Annotated[bool, Query(description="only listings staff verified (property and vehicles)")] = False,
     seller: Annotated[str | None, Query(max_length=40, description="owner, broker, company (comma list)")] = None,
 ) -> dict[str, Any]:
     """Attribute filters: a.<key>=min..max | a.<key>=v1,v2 | a.<key>=true"""

@@ -119,7 +119,7 @@
     "mapFailed": "Impossibile caricare la mappa. L'elenco mostra comunque tutti i risultati.",
     "close": "Chiudi",
     "verifiedOnly": "Solo verificati",
-    "verifiedOnlyHint": "Immobili di cui il nostro team ha controllato i documenti",
+    "verifiedOnlyHint": "Annunci di cui il nostro team ha controllato i documenti",
     "seller": {
       "title": "Offerto da",
       "owner": "Proprietario",
@@ -171,7 +171,8 @@
     "business": "Per le aziende",
     "jobs": "Lavoro",
     "property": "Immobili per città",
-    "newProjects": "Nuovi progetti"
+    "newProjects": "Nuovi progetti",
+    "vehiclesHub": "Veicoli per marca e città"
   },
   "pagination": {
     "label": "Pagine",
@@ -1155,7 +1156,8 @@
       "developer": "Costruttore",
       "property_manager": "Gestione immobili",
       "service_provider": "Fornitore di servizi",
-      "other": "Altro"
+      "other": "Altro",
+      "car_rental": "Noleggio auto"
     },
     "legalName": "Ragione sociale",
     "legalNameHint": "Come registrata, es. Acme Shpk",
@@ -1880,6 +1882,17 @@
       "time_passed": "Quell'orario è passato.",
       "bad_time": "Scegli un orario ad almeno un'ora da ora, entro 60 giorni.",
       "failed": "Qualcosa è andato storto. Riprova."
+    },
+    "car": {
+      "book": "Prenota un test drive o un'ispezione",
+      "how": "Come vuoi vedere il veicolo?",
+      "kind": {
+        "viewing": "Di persona / test drive"
+      },
+      "noSlots": "Nessun orario libero per un test drive nelle prossime due settimane.",
+      "notePlaceholder": "Domande sul veicolo, se vuoi un test drive…",
+      "how2": "Il venditore conferma o propone un altro orario. Il luogo esatto viene condiviso dopo la conferma.",
+      "manage": "Gestisci le richieste di test drive"
     }
   },
   "showcase": {
@@ -1936,6 +1949,12 @@
       "too_many_hours": "Troppe fasce orarie.",
       "end_before_start": "Ogni fascia deve finire dopo l'inizio.",
       "hours_overlap": "Due fasce dello stesso giorno si sovrappongono."
+    },
+    "car": {
+      "tourHint": "Una vista a 360° dell'auto: Kuula, Matterport o YouTube 360.",
+      "viewings": "Accetta richieste di test drive e ispezione",
+      "viewingsHint": "Gli acquirenti scelgono un orario tra i tuoi per vedere o provare il veicolo; tu confermi ognuno.",
+      "virtualHint": "Un giro video in diretta per chi non può venire."
     }
   },
   "verifyListing": {
@@ -1989,6 +2008,15 @@
       "listing_closed": "Questo annuncio non è online, quindi non può essere verificato.",
       "bad_media": "Uno dei file non può essere usato. Caricalo di nuovo.",
       "documents_required": "Aggiungi almeno un file."
+    },
+    "car": {
+      "title": "Fai verificare questo veicolo",
+      "how1": "Invia documenti che mostrano che il veicolo esiste e che puoi venderlo, come la carta di circolazione e la prova di proprietà.",
+      "methodHint": {
+        "documents": "Il più rapido. Carica la carta di circolazione e i documenti di proprietà.",
+        "visit": "Un membro del team controlla il veicolo di persona. Non disponibile in ogni città."
+      },
+      "noteVisitPlaceholder": "Per esempio: nei giorni feriali dopo le 17 in concessionaria, chiedi di Arben"
     }
   },
   "agency": {
@@ -3597,5 +3625,36 @@
       "orFile": "carica la pagina salvata",
       "orText": "incolla il testo dell'annuncio"
     }
+  },
+  "carLoan": {
+    "title": "Finanziamento auto: rata mensile",
+    "perMonth": "/ mese",
+    "down": "Anticipo",
+    "rate": "Tasso d'interesse",
+    "years": "Anni",
+    "loan": "Prestito {amount}.",
+    "disclaimer": "Solo indicativo. La banca o il concessionario aggiungono spese e assicurazione."
+  },
+  "vehicleLanding": {
+    "deal": {
+      "for-sale": "in vendita",
+      "for-rent": "a noleggio giornaliero",
+      "long-term-rent": "a noleggio lungo termine"
+    },
+    "dealNav": {
+      "for-sale": "Compra",
+      "for-rent": "Noleggio giornaliero",
+      "long-term-rent": "Noleggio lungo termine"
+    },
+    "dealCrumb": "Veicoli {deal}",
+    "all": "Veicoli",
+    "withMake": "{type} {make}",
+    "title": "{type} {deal} a {place}",
+    "titleCountry": "{type} {deal} in Albania",
+    "types": "Per tipo di veicolo",
+    "makes": "Per marca",
+    "hubCrumb": "Veicoli",
+    "hubTitle": "Veicoli in Albania",
+    "hubIntro": "Auto, moto e furgoni da comprare o noleggiare, per marca, città e zona, con i prezzi abituali degli annunci attivi."
   }
 }

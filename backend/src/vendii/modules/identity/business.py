@@ -44,7 +44,7 @@ OTP_TTL = timedelta(minutes=10)
 OTP_MAX_ATTEMPTS = 5
 MANAGE_ROLES = {"owner", "admin"}
 Role = Literal["admin", "manager", "agent", "member"]
-OrgKind = Literal["business", "real_estate_agency", "developer", "dealership", "property_manager",
+OrgKind = Literal["business", "real_estate_agency", "developer", "dealership", "car_rental", "property_manager",
                   "service_provider", "other"]
 
 # Free and personal mailbox providers: an address there proves nothing about a company.

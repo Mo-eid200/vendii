@@ -29,7 +29,8 @@ export default function ShowcaseEditor() {
 
   if (listing.isLoading) return <div className="space-y-3"><div className="skeleton h-16" /><div className="skeleton h-64" /></div>;
   const l = listing.data;
-  if (!l || l.sector_key !== "real_estate") return <p className="panel p-6 text-ink-soft">{t("notFound")}</p>;
+  if (!l || (l.sector_key !== "real_estate" && l.sector_key !== "vehicles")) return <p className="panel p-6 text-ink-soft">{t("notFound")}</p>;
+  const vehicle = l.sector_key === "vehicles";
 
   return (
     <div className="space-y-6">
@@ -43,14 +44,18 @@ export default function ShowcaseEditor() {
           <p className="truncate text-ink-soft" dir="auto">{l.title}</p>
         </div>
       </div>
-      <ShowcaseForm listingId={id} initial={l.showcase ?? null} />
+      <ShowcaseForm listingId={id} initial={l.showcase ?? null} vehicle={vehicle} />
       {hours.data && <HoursForm listingId={id} initial={hours.data} />}
     </div>
   );
 }
 
-function ShowcaseForm({ listingId, initial }: { listingId: string; initial: Showcase | null }) {
-  const t = useTranslations("showcaseEdit");
+/** A vehicle has no floor plans; its tour is a 360 view of the car and its viewings are inspections or test drives. */
+const CAR_KEYS = new Set(["tourHint", "viewings", "viewingsHint", "virtualHint"]);
+
+function ShowcaseForm({ listingId, initial, vehicle }: { listingId: string; initial: Showcase | null; vehicle: boolean }) {
+  const ts = useTranslations("showcaseEdit");
+  const t = (key: string, values?: Record<string, string | number>) => ts(vehicle && CAR_KEYS.has(key) ? `car.${key}` : key, values);
   const qc = useQueryClient();
   const [video, setVideo] = useState(initial?.video?.url ?? "");
   const [tour, setTour] = useState(initial?.tour?.url ?? "");
@@ -147,7 +152,7 @@ function ShowcaseForm({ listingId, initial }: { listingId: string; initial: Show
         </label>
       </div>
 
-      <div>
+      {!vehicle && <div>
         <div className="mb-2 flex items-center gap-2">
           <h2 className="inline-flex items-center gap-1.5 font-semibold"><LayoutPanelTop size={16} className="text-cobalt" /> {t("plans")}</h2>
           <span className="text-sm text-ink-soft tabular">{plans.length}/{MAX_PLANS}</span>
@@ -175,7 +180,7 @@ function ShowcaseForm({ listingId, initial }: { listingId: string; initial: Show
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
 
       <div className="space-y-3 border-t border-line pt-5">
         <label className="flex items-start gap-3">

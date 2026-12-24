@@ -1,6 +1,7 @@
-"""Viewings of real estate listings.
+"""Viewings of real estate listings, and inspections or test drives of vehicle listings.
 
-A buyer picks one of the listing's open slots (in person or by video call) and adds a note. The seller, or the broker
+A buyer picks one of the listing's open slots (in person or by video call) and adds a note. For a vehicle the same
+appointment is an inspection or a test drive; nothing else differs. The seller, or the broker
 who manages the listing, confirms it, proposes another time or declines. Either side can propose a new time (the
 other then answers), and either can cancel. The participant whose response is 'pending' is the one who answers next.
 Two confirmed viewings of one listing never overlap (the database refuses it), one buyer keeps one open request per
@@ -27,6 +28,7 @@ from vendii.modules.scheduling import slots as sl
 KINDS = ("viewing", "virtual_viewing")
 OPEN = ("proposed", "rescheduled")
 LIVE = ("proposed", "rescheduled", "confirmed")
+SECTORS = ("real_estate", "vehicles")   # listings that take viewings (a vehicle: inspection or test drive)
 Side = Literal["guest", "host"]
 
 LISTING_SQL = """
@@ -98,7 +100,7 @@ async def _can_host(conn: AsyncConnection, ctx: RequestContext, listing: dict[st
 def _ensure_open(listing: dict[str, Any]) -> None:
     from vendii.modules.listing.domain import PUBLIC
 
-    if listing["sector_key"] != "real_estate" or listing["status"] not in PUBLIC:
+    if listing["sector_key"] not in SECTORS or listing["status"] not in PUBLIC:
         raise NotAvailable("this listing does not take viewing requests", code="viewings_unavailable")
     if not listing["viewings_enabled"]:
         raise NotAvailable("the owner is not taking viewing requests right now", code="viewings_paused")
@@ -164,7 +166,7 @@ async def slots(ctx: RequestContext, listing_id: uuid.UUID, now: datetime | None
                  ORDER BY lower(time_range) LIMIT 1""", {"l": listing_id, "me": ctx.actor.account_id, "now": now})
             if mine_id is not None:
                 mine = await _out(conn, ctx, await _appt(conn, mine_id), now=now)
-        available = (listing["sector_key"] == "real_estate" and listing["viewings_enabled"]
+        available = (listing["sector_key"] in SECTORS and listing["viewings_enabled"]
                      and listing["status"] in ("active", "reserved", "under_offer"))
         days = sl.open_slots(now, rules, hours or list(sl.DEFAULT_HOURS),
                              await _busy(conn, listing_id, now, rules.horizon_days)) if available else []
