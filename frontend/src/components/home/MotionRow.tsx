@@ -128,12 +128,9 @@ export function MotionRow({ id, title, subtitle, accent, items, locale, labels, 
           onFocusCapture={() => hold(6000)}
         >
           {shown.map((item, i) => (
-            // The repeats that make the row endless are real links too: pointing at one shows the hand and a click
-            // opens the listing (an `inert` copy ignored the mouse, and most cards on screen are copies). Screen
-            // readers and Tab still meet each listing once.
-            <div key={`${item.id}-${i}`} dir={rtl ? "rtl" : "ltr"} aria-hidden={i >= items.length || undefined}
+            <div key={`${item.id}-${i}`} dir={rtl ? "rtl" : "ltr"} aria-hidden={i >= items.length || undefined} inert={i >= items.length || undefined}
                  className="w-[78vw] shrink-0 sm:w-[300px] lg:w-[320px]">
-              <ListingCard item={item} locale={locale} labels={labels} priority={i < 2} tabbable={i < items.length} />
+              <ListingCard item={item} locale={locale} labels={labels} priority={i < 2} />
             </div>
           ))}
         </div>
