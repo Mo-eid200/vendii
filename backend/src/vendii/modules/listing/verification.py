@@ -1,10 +1,12 @@
-"""Verified listings (real estate).
+"""Verified listings (real estate and vehicles).
 
-The owner of a property listing, or the broker who manages it, asks for a check: either sends proof (the ownership
-papers, a power of attorney, a recent utility bill in their name) or asks for a visit. Staff look at the proof or
+The owner of a property or vehicle listing, or the broker who manages it, asks for a check: either sends proof (the
+ownership papers, a power of attorney, a recent utility bill in their name; for a vehicle its registration and
+ownership papers) or asks for a visit. Staff look at the proof or
 visit, then approve or reject with a reason. An approved listing shows a "Verified" badge on its page and its search
 card, and buyers can filter on it. The badge lasts a set time (admin setting) and falls away on its own when what was
-checked changes: where the property is, what kind it is, its size, or who offers it (a database trigger does that).
+checked changes: where it is, what kind it is, its size (a property) or its identity (a vehicle's VIN, make, model and
+year), or who offers it (a database trigger does that).
 
 The proof stays private: the files are uploaded with purpose 'verification', only their uploader can open them, and
 staff get short-lived links that are written to the audit log each time. Checking is free; whether to charge for it
@@ -33,6 +35,7 @@ MAX_REJECTIONS = 3            # rejected requests per listing in REJECTION_WINDO
 REJECTION_WINDOW = timedelta(days=30)
 REQUESTABLE = ("draft", "pending_review", "active", "paused", "reserved", "under_offer")
 DOC_URL_TTL_S = 300
+VERIFIABLE = ("real_estate", "vehicles")   # sectors whose listings can carry the "Verified" badge
 
 LISTING_SQL = """
 SELECT l.id, l.public_code, l.title, l.account_id, l.managed_by_account_id, l.status, l.sector_key, l.country_code
@@ -126,7 +129,7 @@ async def get(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) ->
         cur = await _current(conn, listing_id)
         docs = await _documents(conn, settings, list(cur["document_asset_ids"] or [])) if cur else []
         rejected = await _recent_rejections(conn, listing_id)
-    return {"listing_id": listing_id, "eligible": listing["sector_key"] == "real_estate",
+    return {"listing_id": listing_id, "eligible": listing["sector_key"] in VERIFIABLE,
             "verified": is_live(cur), "current": public(cur), "files": docs,
             "attempts_left": max(0, MAX_REJECTIONS - rejected)}
 
@@ -157,8 +160,9 @@ async def request(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
     async with db.transaction(ctx) as conn:
         listing = await _listing(conn, listing_id, lock=True)
         await _role(conn, ctx, listing, "edit_listing")
-        if listing["sector_key"] != "real_estate":
-            raise NotAvailable("verification is for property listings", code="verification_real_estate_only")
+        if listing["sector_key"] not in VERIFIABLE:
+            # The code keeps its old name: clients already map it to "not available for this listing".
+            raise NotAvailable("verification is for property and vehicle listings", code="verification_real_estate_only")
         if listing["status"] not in REQUESTABLE:
             raise NotAvailable("this listing is closed", code="listing_closed")
         live = await db.fetch_one(conn, "SELECT status FROM listing.verifications WHERE listing_id = :id "

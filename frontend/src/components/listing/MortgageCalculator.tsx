@@ -13,13 +13,15 @@ export function monthlyPayment(principal: number, annualRatePct: number, years: 
   return (principal * r) / (1 - (1 + r) ** -n);
 }
 
-export function MortgageCalculator({ price, currency }: { price: number; currency: string }) {
-  const t = useTranslations("mortgage");
+/** A home loan by default; for a vehicle the same calculator with car-loan terms (shorter, smaller deposit). */
+export function MortgageCalculator({ price, currency, kind = "home" }: { price: number; currency: string; kind?: "home" | "car" }) {
+  const car = kind === "car";
+  const t = useTranslations(car ? "carLoan" : "mortgage");
   const locale = useLocale();
   const id = useId();
-  const [downPct, setDownPct] = useState(30);
-  const [rate, setRate] = useState(4.5);
-  const [years, setYears] = useState(25);
+  const [downPct, setDownPct] = useState(car ? 20 : 30);
+  const [rate, setRate] = useState(car ? 7 : 4.5);
+  const [years, setYears] = useState(car ? 5 : 25);
   const loan = Math.round(price * (1 - downPct / 100));
   const pay = Math.round(monthlyPayment(loan, rate, years));
   const fmt = (v: number) => formatMoney({ amount: v, currency }, locale);
@@ -30,7 +32,7 @@ export function MortgageCalculator({ price, currency }: { price: number; currenc
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         <Slider id={`${id}-d`} label={t("down")} value={downPct} min={0} max={80} step={5} suffix="%" onChange={setDownPct} />
         <Slider id={`${id}-r`} label={t("rate")} value={rate} min={1} max={12} step={0.1} suffix="%" onChange={setRate} />
-        <Slider id={`${id}-y`} label={t("years")} value={years} min={5} max={35} step={1} suffix="" onChange={setYears} />
+        <Slider id={`${id}-y`} label={t("years")} value={years} min={car ? 1 : 5} max={car ? 8 : 35} step={1} suffix="" onChange={setYears} />
       </div>
       <p className="mt-3 text-sm text-ink-soft">{t("loan", { amount: fmt(loan) ?? "" })} {t("disclaimer")}</p>
     </section>

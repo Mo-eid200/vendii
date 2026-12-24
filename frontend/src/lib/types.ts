@@ -192,21 +192,22 @@ export interface PriceHistory {
 }
 
 export type DealSlug = "for-sale" | "for-rent" | "short-stay";
+export type VehicleDealSlug = "for-sale" | "for-rent" | "long-term-rent";
 
 export interface Crumb {
-  kind: "deal" | "type" | "city" | "area";
-  deal?: DealSlug;
+  kind: "deal" | "type" | "make" | "city" | "area";
+  deal?: DealSlug | VehicleDealSlug;
   name?: string;
   /** For a type: false for a group such as "Residential". */
   leaf?: boolean;
-  /** Landing page path under /property, e.g. "for-rent/apartments/tirana". */
+  /** Landing page path under /property (or /vehicles), e.g. "for-rent/apartments/tirana". */
   path: string;
 }
 
 export interface LandingLink {
   name?: string;
   slug?: string;
-  deal?: DealSlug;
+  deal?: DealSlug | VehicleDealSlug;
   tx?: string;
   depth?: number;
   leaf?: boolean;
@@ -217,9 +218,12 @@ export interface LandingLink {
 
 export interface LandingPage {
   path: string;
+  sector?: "real_estate" | "vehicles";
   deal: DealSlug;
   tx: "sale" | "rent_long" | "rent_short";
   category: { path: string; slug: string; name: string; depth: number; leaf: boolean } | null;
+  /** Vehicles only: the make (brand) the page is narrowed to. */
+  make?: { slug: string; name: string } | null;
   city: { path: string; slug: string; name: string } | null;
   area: { path: string; slug: string; name: string } | null;
   /** Query for /v1/search and the /search page. */
@@ -227,12 +231,17 @@ export interface LandingPage {
   count: number;
   indexable: boolean;
   updated_at: string | null;
-  stats: { currency: string; unit: "minor"; period: "once" | "month" | "night"; count: number; p25: number; median: number; p75: number; per_m2_median?: number } | null;
+  stats: { currency: string; unit: "minor"; period: "once" | "month" | "night" | "day"; count: number; p25: number; median: number; p75: number; per_m2_median?: number } | null;
   places: LandingLink[];
   types: LandingLink[];
   deals: LandingLink[];
+  /** Vehicles only: makes with live listings on this page. */
+  makes?: LandingLink[];
   breadcrumbs: Crumb[];
 }
+
+/** A vehicle landing page: the same shape, with vehicle deals. */
+export type VehicleLandingPage = Omit<LandingPage, "deal"> & { deal: VehicleDealSlug };
 
 export interface Category {
   id: string;

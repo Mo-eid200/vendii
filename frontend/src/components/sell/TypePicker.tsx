@@ -94,7 +94,8 @@ export function TypePicker({ categories, value, onChange, shortStaysOn }: {
 
   const deals: { key: Deal; icon: LucideIcon }[] = category && category.sector_key !== "jobs" ? [
     ...(category.transaction_types.includes("sale") ? [{ key: "sale" as Deal, icon: KeyRound }] : []),
-    ...(category.sector_key === "real_estate" && category.transaction_types.includes("sale") ? [{ key: "installments" as Deal, icon: Wallet }] : []),
+    ...((category.sector_key === "real_estate" || category.sector_key === "vehicles") && category.transaction_types.includes("sale")
+      ? [{ key: "installments" as Deal, icon: Wallet }] : []),
     ...(category.transaction_types.some((k) => k === "rent_long" || k === "rent_short") ? [{ key: "rent" as Deal, icon: Package }] : []),
   ] : [];
   const periods: Period[] = category ? [

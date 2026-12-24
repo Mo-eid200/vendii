@@ -25,6 +25,7 @@ export function Footer() {
           [t("property"), "/property"],
           [t("newProjects"), "/projects"],
           [t("vehicles"), { pathname: "/search", query: { sector: "vehicles" } }],
+          [t("vehiclesHub"), "/vehicles"],
           [t("jobs"), { pathname: "/search", query: { sector: "jobs" } }],
           [t("pros"), "/pros"],
         ]} />

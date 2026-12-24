@@ -109,3 +109,19 @@ def test_hashes_track_content_and_photos_separately() -> None:
     assert ff.images_hash(a) != ff.images_hash(b)
     b.title = "Apartment two"
     assert ff.content_hash(a) != ff.content_hash(b)
+
+
+def test_dealership_feeds_map_vehicle_types() -> None:
+    assert ff.category_path("Car") == "vehicles.cars"
+    assert ff.category_path("SUV") == "vehicles.cars"
+    assert ff.category_path("Vehicles/Motorcycles") == "vehicles.motorcycles"
+    assert ff.category_path("furgon") == "vehicles.commercial_vehicles"
+    assert ff.category_path("electric car") == "vehicles.electric_vehicles.electric_cars"
+    assert ff.category_path("vehicles.cars") == "vehicles.cars"
+    assert ff.category_path("vehicles.made_up") is None
+    # cars are hired by the day; homes stay by the night
+    assert ff.period("", "rent_short", "vehicles") == "day"
+    assert ff.period("", "rent_short", "real_estate") == "night"
+    xml = b"<feed><vehicle id='v1'><type>car</type><title>Golf 7 2018</title><make>Volkswagen</make></vehicle></feed>"
+    parsed = ff.parse(xml)
+    assert parsed.items[0].category == "car" and parsed.items[0].attributes["make"] == "Volkswagen"

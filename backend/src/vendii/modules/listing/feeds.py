@@ -250,14 +250,14 @@ async def _resolve(conn: AsyncConnection, ctx: RequestContext, item: ff.FeedItem
 
     path = ff.category_path(item.category)
     if path is None:
-        raise _Skip("bad_category", f"unknown property type “{item.category[:40]}”")
+        raise _Skip("bad_category", f"unknown property or vehicle type “{item.category[:40]}”")
     tx = ff.transaction(item.transaction)
     if tx is None:
         raise _Skip("bad_transaction", f"unknown transaction “{item.transaction[:40]}”")
     cat = await db.fetch_one(conn, "SELECT id, sector_key FROM catalog.categories WHERE path = CAST(:p AS ltree) "
                                    "AND is_active AND is_leaf", {"p": path})
     if cat is None:
-        raise _Skip("bad_category", "this property type is not open on VENDII")
+        raise _Skip("bad_category", "this type is not open on VENDII")
     by_tx = (await catalog.get_schema(conn, cat["id"]))["ui_schema"]["by_transaction_type"]
     if tx not in by_tx:
         raise _Skip("bad_transaction", f"{path.rsplit('.', 1)[-1]} cannot be listed for {tx}")
@@ -297,7 +297,7 @@ async def _resolve(conn: AsyncConnection, ctx: RequestContext, item: ff.FeedItem
         "category_id": cat["id"], "tx": tx, "title": title,
         "description": item.description.strip()[:8000],
         "locale": ff.locale(item.language),
-        "price": s.PriceIn(amount=amount, currency=currency, period=ff.period(item.period, tx)),
+        "price": s.PriceIn(amount=amount, currency=currency, period=ff.period(item.period, tx, cat["sector_key"])),
         "location": s.LocationIn(location_id=loc["id"], lat=lat, lng=lng,
                                  precision="approximate" if lat is not None else "area", address=address),
         "attributes": fitted.attributes,

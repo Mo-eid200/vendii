@@ -207,7 +207,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         </fieldset>
       )}
 
-      {sector === "real_estate" && (
+      {(sector === "real_estate" || sector === "vehicles") && (
         <label className="flex cursor-pointer items-start gap-2.5 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--trust)]" checked={draft.verified === "true"}
                  onChange={(e) => set("verified", e.target.checked ? "true" : undefined)} />

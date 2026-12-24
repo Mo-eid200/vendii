@@ -101,7 +101,7 @@
     "mapFailed": "The map could not load. The list still shows every result.",
     "close": "Close",
     "verifiedOnly": "Verified only",
-    "verifiedOnlyHint": "Properties whose papers our team checked",
+    "verifiedOnlyHint": "Listings whose papers our team checked",
     "seller": {
       "title": "Offered by",
       "owner": "Owner",
@@ -1957,7 +1957,8 @@
     "business": "For businesses",
     "jobs": "Jobs",
     "property": "Property by city",
-    "newProjects": "New projects"
+    "newProjects": "New projects",
+    "vehiclesHub": "Vehicles by make & city"
   },
   "pagination": {
     "label": "Pages",
@@ -2542,7 +2543,8 @@
       "developer": "Developer",
       "property_manager": "Property manager",
       "service_provider": "Service provider",
-      "other": "Other"
+      "other": "Other",
+      "car_rental": "Car rental company"
     },
     "legalName": "Legal name",
     "legalNameHint": "As registered, e.g. Acme Shpk",
@@ -3238,6 +3240,17 @@
       "time_passed": "That time has passed.",
       "bad_time": "Pick a time at least an hour from now, within 60 days.",
       "failed": "Something went wrong. Please try again."
+    },
+    "car": {
+      "book": "Book a test drive or inspection",
+      "how": "How do you want to see the vehicle?",
+      "kind": {
+        "viewing": "In person / test drive"
+      },
+      "noSlots": "No open times for a test drive in the next two weeks.",
+      "notePlaceholder": "Questions about the vehicle, if you want a test drive…",
+      "how2": "The seller confirms or suggests another time. The exact place is shared once it's confirmed.",
+      "manage": "Manage test drive requests"
     }
   },
   "showcase": {
@@ -3294,6 +3307,12 @@
       "too_many_hours": "Too many time ranges.",
       "end_before_start": "Each range has to end after it starts.",
       "hours_overlap": "Two ranges on the same day overlap."
+    },
+    "car": {
+      "tourHint": "A 360° view of the car: Kuula, Matterport or YouTube 360.",
+      "viewings": "Take test drive and inspection requests",
+      "viewingsHint": "Buyers pick a time from your hours to see or drive the vehicle; you confirm each one.",
+      "virtualHint": "A live video walk-around for people who can't come."
     }
   },
   "verifyListing": {
@@ -3347,6 +3366,15 @@
       "listing_closed": "This listing isn't live, so it can't be verified.",
       "bad_media": "One of the files can't be used. Please upload it again.",
       "documents_required": "Add at least one file."
+    },
+    "car": {
+      "title": "Get this vehicle verified",
+      "how1": "Send papers that show the vehicle is real and that you may sell it, like the registration (leje qarkullimi) and proof of ownership.",
+      "methodHint": {
+        "documents": "Fastest. Upload the registration and ownership papers.",
+        "visit": "A team member checks the vehicle in person. Not available in every city."
+      },
+      "noteVisitPlaceholder": "For example: weekdays after 5 PM at the dealership, ask for Arben"
     }
   },
   "agency": {
@@ -4745,5 +4773,36 @@
     "empty": "No invitations waiting for you.",
     "by": "invited by {who}",
     "expires": "ends {when}"
+  },
+  "carLoan": {
+    "title": "Car loan: monthly payment",
+    "perMonth": "/ month",
+    "down": "Down payment",
+    "rate": "Interest rate",
+    "years": "Years",
+    "loan": "Loan {amount}.",
+    "disclaimer": "Indicative only. The bank or dealer adds fees and insurance."
+  },
+  "vehicleLanding": {
+    "deal": {
+      "for-sale": "for sale",
+      "for-rent": "for rent",
+      "long-term-rent": "for long-term rent"
+    },
+    "dealNav": {
+      "for-sale": "Buy",
+      "for-rent": "Daily rent",
+      "long-term-rent": "Long-term rent"
+    },
+    "dealCrumb": "Vehicles {deal}",
+    "all": "Vehicles",
+    "withMake": "{make} {type}",
+    "title": "{type} {deal} in {place}",
+    "titleCountry": "{type} {deal} in Albania",
+    "types": "By vehicle type",
+    "makes": "By make",
+    "hubCrumb": "Vehicles",
+    "hubTitle": "Vehicles in Albania",
+    "hubIntro": "Cars, motorcycles and vans to buy or rent, by make, city and area, with the usual prices from live listings."
   }
 }

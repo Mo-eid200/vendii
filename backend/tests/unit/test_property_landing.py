@@ -18,7 +18,9 @@ from vendii.modules.site.landing import (
     SITEMAP_SQL,
     STATS_SQL,
     TYPES_COUNT_SQL,
+    VEHICLES,
     Cat,
+    Make,
     Place,
     landing_paths,
     listing_crumbs_from,
@@ -179,14 +181,15 @@ def run(*statements: str) -> str:
 
 @pytest.mark.skipif(not pg_available, reason="needs the vanilla test database")
 def test_landing_sql_counts_and_prices():
-    base = {"cc": "AL", "tx": "rent_long", "cat": "real_estate.residential", "loc": "al.tirana.tirana"}
+    base = {"cc": "AL", "sector": "real_estate", "make": None, "tx": "rent_long", "cat": "real_estate.residential",
+            "loc": "al.tirana.tirana"}
     out = run(
         "SELECT 'S:' || count || '|' || priced || '|' || with_area || '|' || round(per_m2) || '|' || price_q[2] FROM ("
         + _render(STATS_SQL, {**base, "periods": "month"}) + ") x;",
         "SELECT 'P:' || path || '=' || n FROM (" + _render(PLACES_COUNT_SQL, {**base, "lvl": 4}) + ") x;",
         "SELECT 'T:' || path || '=' || n FROM (" + _render(TYPES_COUNT_SQL, base) + ") x;",
         "SELECT 'D:' || tx || '=' || n FROM (" + _render(DEALS_COUNT_SQL, base) + ") x;",
-        "SELECT 'M:' || tx || '|' || cat || '|' || n FROM (" + _render(SITEMAP_SQL, {"cc": "AL"}) + ") x;",
+        "SELECT 'M:' || tx || '|' || cat || '|' || n FROM (" + _render(SITEMAP_SQL, {"cc": "AL", "sector": "real_estate", "make": None}) + ") x;",
         "SELECT 'C:' || count(*) FROM (" + _render(CATS_SQL, {"sector": "real_estate"}) + ") x;",
         "SELECT 'L:' || count(*) FROM (" + _render(PLACES_SQL, {"cc": "AL"}) + ") x;",
     )
@@ -232,3 +235,70 @@ def test_showcase_flags_reach_the_card_only_when_there_is_something():
         f"SELECT 'SC1:' || (card->'showcase')::text FROM search.listing_documents WHERE listing_id = '{LID}';",
     )
     assert "SC0:none" in out and 'SC1:{"tour": true, "video": true}' in out
+
+
+# --- vehicle landing pages -----------------------------------------------------------------------------------------
+
+VCATS = [
+    Cat("vehicles.cars", "cars", 2, {"en": "Cars"}, ALL),
+    Cat("vehicles.motorcycles", "motorcycles", 2, {"en": "Motorcycles"}, ALL),
+    Cat("vehicles.commercial_vehicles", "commercial_vehicles", 2, {"en": "Vans & trucks"}, frozenset({"sale"})),
+]
+MAKES = [Make("bmw", {"en": "BMW"}), Make("mercedes_benz", {"en": "Mercedes-Benz"})]
+
+
+@pytest.mark.parametrize(("segs", "expect"), [
+    (["for-sale"], ("sale", "vehicles", None, None)),
+    (["for-rent", "cars"], ("rent_short", "vehicles.cars", None, None)),
+    (["long-term-rent", "cars", "tirana"], ("rent_long", "vehicles.cars", None, "al.tirana.tirana")),
+    (["for-sale", "cars", "bmw"], ("sale", "vehicles.cars", "bmw", None)),
+    (["for-sale", "cars", "mercedes-benz", "tirana", "blloku"], ("sale", "vehicles.cars", "mercedes_benz",
+                                                                  "al.tirana.tirana.blloku")),
+    (["for-sale", "bmw", "durres"], ("sale", "vehicles", "bmw", "al.durres.durres")),
+    (["short-stay"], None),                        # a property deal, not a vehicle one
+    (["for-rent", "commercial-vehicles"], None),   # vans here are only sold
+    (["for-sale", "tirana", "bmw"], None),         # make after place: not a page
+    (["for-sale", "cars", "bmw", "tirana", "blloku", "x"], None),
+])
+def test_resolve_vehicles(segs, expect):
+    if expect is None:
+        with pytest.raises(NotFound):
+            resolve(segs, VCATS, PLACES, MAKES, VEHICLES)
+        return
+    r = resolve(segs, VCATS, PLACES, MAKES, VEHICLES)
+    assert (r.tx, r.category_path, r.make.slug if r.make else None, r.location_path) == expect
+    assert r.path == "/".join(segs)
+
+
+def test_property_urls_never_take_a_make():
+    with pytest.raises(NotFound):
+        resolve(["for-sale", "apartments", "bmw"], CATS, PLACES, MAKES)
+
+
+def test_vehicle_listing_breadcrumbs_include_the_make():
+    crumbs = listing_crumbs_from(tx="sale", category_path="vehicles.cars", location_path="al.tirana.tirana.blloku",
+                                 cats=VCATS, places=PLACES, locale="en", make="bmw", makes=MAKES)
+    assert [c["path"] for c in crumbs] == ["for-sale", "for-sale/cars", "for-sale/cars/bmw",
+                                           "for-sale/cars/bmw/tirana", "for-sale/cars/bmw/tirana/blloku"]
+    assert [c["kind"] for c in crumbs] == ["deal", "type", "make", "city", "area"]
+    # an unknown make is left out, the rest stays
+    crumbs = listing_crumbs_from(tx="rent_short", category_path="vehicles.cars", location_path=None, cats=VCATS,
+                                 places=PLACES, locale="en", make="no_such_make", makes=MAKES)
+    assert [c["path"] for c in crumbs] == ["for-rent", "for-rent/cars"]
+
+
+def test_vehicle_landing_paths_count_makes():
+    rows = [{"tx": "sale", "cat": "vehicles.cars", "loc": "al.tirana.tirana.blloku", "make": "bmw", "n": 3,
+             "updated_at": None},
+            {"tx": "sale", "cat": "vehicles.cars", "loc": "al.durres.durres", "make": "mercedes_benz", "n": 1,
+             "updated_at": None}]
+    paths = {p["path"]: p["count"] for p in landing_paths(rows, VCATS, PLACES, pages=VEHICLES, makes=MAKES)}
+    assert paths["for-sale"] == 4 and paths["for-sale/cars"] == 4
+    assert paths["for-sale/cars/bmw/tirana/blloku"] == 3 and paths["for-sale/bmw"] == 3
+    assert "for-sale/cars/mercedes-benz" not in paths   # one listing is too few to index
+
+
+def test_vehicle_prices_have_no_per_m2():
+    row = {"priced": 6, "price_q": [100, 200, 300], "with_area": 6, "per_m2": 10}
+    out = price_stats(row, "rent_short", VEHICLES)
+    assert out is not None and out["period"] == "day" and "per_m2_median" not in out

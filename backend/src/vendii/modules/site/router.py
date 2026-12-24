@@ -4,7 +4,7 @@ site config (languages, flags, public settings), homepage sections, and text ove
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response
 
@@ -113,13 +113,16 @@ async def homepage(request: Request, ctx: Ctx, settings: SettingsDep, response: 
 
 @router.get("/v1/site/landing")
 async def landing(ctx: Ctx, response: Response,
-                  path: Annotated[str, Query(max_length=200, pattern=r"^[a-z0-9-]+(/[a-z0-9-]+){0,3}$",
-                                             description="for-rent/apartments/tirana")]) -> dict[str, Any]:
-    """A property landing page: deal, type and place from the URL, how many live listings, the usual price and
-    price per m², and links to the neighbouring pages. 404 for combinations that do not exist."""
+                  path: Annotated[str, Query(max_length=200, pattern=r"^[a-z0-9-]+(/[a-z0-9-]+){0,4}$",
+                                             description="for-rent/apartments/tirana, or for vehicles "
+                                                         "for-sale/cars/bmw/tirana")],
+                  sector: Annotated[Literal["real_estate", "vehicles"], Query()] = "real_estate") -> dict[str, Any]:
+    """A landing page of property or vehicles: deal, type (a vehicle also its make) and place from the URL, how
+    many live listings, the usual price (property: also per m²), and links to the neighbouring pages. 404 for
+    combinations that do not exist."""
     async with db.read_only() as conn:
         out = await property_pages.landing(conn, country=ctx.country, locale=ctx.actor.locale,
-                                           segments=path.split("/"))
+                                           segments=path.split("/"), sector=sector)
     response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=900"
     return out
 
@@ -131,6 +134,7 @@ async def sitemap(ctx: Ctx, response: Response) -> dict[str, Any]:
     with every language."""
     async with db.read_only() as conn:
         landings = await property_pages.sitemap_landings(conn, ctx.country)
+        vehicle_landings = await property_pages.sitemap_landings(conn, ctx.country, "vehicles")
         listings = await db.fetch_all(conn, """
             SELECT l.public_code AS code, greatest(l.updated_at, l.published_at) AS updated_at
               FROM search.listing_documents d JOIN listing.listings l ON l.id = d.listing_id
@@ -147,4 +151,5 @@ async def sitemap(ctx: Ctx, response: Response) -> dict[str, Any]:
              WHERE p.status = 'published' AND a.status = 'active' ORDER BY p.updated_at DESC LIMIT 5000""")
     response.headers["Cache-Control"] = "public, max-age=900"
     return {"listings": [dict(r) for r in listings], "sellers": [dict(r) for r in sellers],
-            "sectors": [r["key"] for r in sectors], "landings": landings, "projects": [dict(r) for r in projects]}
+            "sectors": [r["key"] for r in sectors], "landings": landings,
+            "vehicle_landings": vehicle_landings, "projects": [dict(r) for r in projects]}

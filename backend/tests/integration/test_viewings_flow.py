@@ -245,3 +245,29 @@ def test_showcase_links_and_floor_plans(s) -> None:
     with pytest.raises(Exception):  # only the seller changes it
         run(showcase.update(SETTINGS, BUYER_CTX, LID, video_url=None, tour_url=None, viewings_enabled=True,
                             virtual_viewings=True, floor_plans=[]))
+
+
+def test_a_car_takes_test_drives_and_a_360_tour_but_no_floor_plans(s) -> None:
+    s.run(f"""
+      INSERT INTO catalog.category_schemas (category_id, version, json_schema, ui_schema)
+        SELECT id, 9999, '{{}}', '{{}}' FROM catalog.categories WHERE path = 'vehicles.cars' ON CONFLICT DO NOTHING;
+      INSERT INTO listing.listings (id, account_id, created_by_user_id, seller_type, sector_key, category_id,
+        transaction_type, schema_version, country_code, title, description, original_locale, price_amount,
+        price_currency, price_eur_minor, location_id, status, published_at, attributes)
+      SELECT '{CAR}', '{SELLER_ACC}', '{SELLER}', 'owner', 'vehicles', c.id, 'sale', 9999, 'AL', 'Golf 7 2018',
+        'Clean car', 'en', 900000, 'EUR', 900000, l.id, 'active', now(), '{{"make": "volkswagen"}}'
+      FROM catalog.categories c, geo.locations l
+      WHERE c.path = 'vehicles.cars' AND l.path = 'al.tirana.tirana.blloku';""")
+    slots = run(service.slots(BUYER_CTX, CAR))
+    assert slots["available"] is True
+    free = _free(slots)
+    out = run(service.request(BUYER_CTX, CAR, start=free[0], kind="viewing", note="Can I take it for a test drive?"))
+    assert out["status"] == "proposed"
+
+    tour = run(showcase.update(SETTINGS, SELLER_CTX, CAR, video_url=None, tour_url="https://kuula.co/share/7abcD",
+                               viewings_enabled=True, virtual_viewings=False, floor_plans=[]))
+    assert tour["tour"] is not None
+    with pytest.raises(ValidationFailed) as plans:
+        run(showcase.update(SETTINGS, SELLER_CTX, CAR, video_url=None, tour_url=None, viewings_enabled=True,
+                            virtual_viewings=False, floor_plans=[(PLAN, "Ground")]))
+    assert plans.value.code == "plans_real_estate_only"

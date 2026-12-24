@@ -24,7 +24,7 @@ interface Picked { asset_id: string; name: string }
  */
 export default function VerifyListing() {
   const { id } = useParams<{ id: string }>();
-  const t = useTranslations("verifyListing");
+  const tr = useTranslations("verifyListing");
   const listing = useQuery({ queryKey: ["listing-edit", id], queryFn: () => api<Listing>(`/v1/listings/${id}`) });
   const state = useQuery({
     queryKey: ["listing-verification", id],
@@ -35,7 +35,9 @@ export default function VerifyListing() {
   if (listing.isLoading || state.isLoading) return <div className="space-y-3"><div className="skeleton h-16" /><div className="skeleton h-64" /></div>;
   const l = listing.data;
   const s = state.data;
-  if (!l || !s || !s.eligible) return <p className="panel p-6 text-ink-soft">{t("notFound")}</p>;
+  if (!l || !s || !s.eligible) return <p className="panel p-6 text-ink-soft">{tr("notFound")}</p>;
+  const vehicle = l.sector_key === "vehicles";
+  const t = carWords(tr, vehicle);
 
   return (
     <div className="space-y-6">
@@ -50,7 +52,7 @@ export default function VerifyListing() {
         </div>
       </div>
       <Status listingId={id} state={s} />
-      {canAsk(s) && <RequestForm listingId={id} attemptsLeft={s.attempts_left} />}
+      {canAsk(s) && <RequestForm listingId={id} attemptsLeft={s.attempts_left} vehicle={vehicle} />}
       <section className="panel space-y-2 p-5 text-sm text-ink-soft">
         <h2 className="font-semibold text-ink">{t("howTitle")}</h2>
         <p>{t("how1")}</p>
@@ -129,8 +131,8 @@ function Status({ listingId, state }: { listingId: string; state: ListingVerific
   );
 }
 
-function RequestForm({ listingId, attemptsLeft }: { listingId: string; attemptsLeft: number | null }) {
-  const t = useTranslations("verifyListing");
+function RequestForm({ listingId, attemptsLeft, vehicle }: { listingId: string; attemptsLeft: number | null; vehicle: boolean }) {
+  const t = carWords(useTranslations("verifyListing"), vehicle);
   const qc = useQueryClient();
   const [method, setMethod] = useState<VerificationMethod>("documents");
   const [files, setFiles] = useState<Picked[]>([]);
@@ -233,4 +235,15 @@ function RequestForm({ listingId, attemptsLeft }: { listingId: string; attemptsL
       </div>
     </section>
   );
+}
+
+/** A vehicle is checked from its registration and ownership papers, or seen in person: its own words for these keys. */
+const CAR_KEYS = new Set(["title", "how1", "methodHint.documents", "methodHint.visit", "noteVisitPlaceholder"]);
+
+type Tr = ReturnType<typeof useTranslations>;
+
+function carWords(tr: Tr, vehicle: boolean) {
+  const t = (key: string, values?: Record<string, string | number>) => tr(vehicle && CAR_KEYS.has(key) ? `car.${key}` : key, values);
+  t.has = (key: string) => tr.has(key);
+  return t;
 }

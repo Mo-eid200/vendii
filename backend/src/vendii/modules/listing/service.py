@@ -671,7 +671,7 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
             location.update(address={k: v for k, v in (row["address"] or {}).items() if k in {"street", "building", "postal_code"}})
     price_history = breadcrumbs = showcase = None
     badges = ["original_photos"] if original_photos and media else []
-    if row["sector_key"] == "real_estate":
+    if row["sector_key"] in ("real_estate", "vehicles"):
         from vendii.modules.listing.showcase import read as read_showcase
         from vendii.modules.listing.verification import badge as verified_badge
         from vendii.modules.site.landing import listing_crumbs
@@ -684,7 +684,8 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
             changes = await db.fetch_all(conn, PRICE_HISTORY_SQL, {"id": row["id"], "since": row["published_at"]})
             price_history = price_timeline(row["published_at"], row["price_amount"], row["price_currency"], changes)
         breadcrumbs = await listing_crumbs(conn, country=row["country_code"], locale=locale, tx=row["transaction_type"],
-                                           category_path=row["category_path"], location_path=row["location_path"])
+                                           category_path=row["category_path"], location_path=row["location_path"],
+                                           make=(row["attributes"] or {}).get("make"))
     return s.ListingOut(
         id=row["id"], public_code=row["public_code"], status=row["status"], account_id=row["account_id"],
         sector_key=row["sector_key"], category_id=row["category_id"], category_path=row["category_path"],

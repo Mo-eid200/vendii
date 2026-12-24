@@ -24,7 +24,7 @@ import { TrustBadges } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { displayCode, formatMeasure, formatMoney, pick } from "@/lib/format";
-import { crumbLabel } from "@/lib/landing";
+import { crumbLabel, vehicleCrumbLabel } from "@/lib/landing";
 import { perSquareMeter } from "@/lib/realEstate";
 import type { ListingProject } from "@/lib/projects";
 import { ProjectBanner } from "@/components/projects/ProjectBanner";
@@ -90,7 +90,11 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const realEstate = l.sector_key === "real_estate";
   const url = `${SITE}/${locale}/l/${l.public_code}`;
   const tl = await getTranslations("landing");
-  const crumbs = realEstate ? l.breadcrumbs ?? [] : [];
+  // Landing pages: /property/… for homes, /vehicles/… for vehicles.
+  const crumbs = realEstate || vehicles ? l.breadcrumbs ?? [] : [];
+  const crumbRoot = vehicles ? "vehicles" : "property";
+  const tvl = await getTranslations("vehicleLanding");
+  const crumbText = (c: (typeof crumbs)[number]) => (vehicles ? vehicleCrumbLabel(tvl, c) : crumbLabel(tl, c));
   const perM2 = flash ? null : perSquareMeter(l.price, l.attributes, l.category_path, l.transaction_type);
   const now = Date.now();
 
@@ -154,7 +158,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const breadcrumbLd = crumbs.length ? {
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
-      ...crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: crumbLabel(tl, c), item: `${SITE}/${locale}/property/${c.path}` })),
+      ...crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: crumbText(c), item: `${SITE}/${locale}/${crumbRoot}/${c.path}` })),
       { "@type": "ListItem", position: crumbs.length + 1, name: title, item: url },
     ],
   } : null;
@@ -168,7 +172,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             {crumbs.map((c, i) => (
               <li key={c.path} className="inline-flex items-center gap-1.5">
                 {i > 0 && <span aria-hidden>›</span>}
-                <Link href={`/property/${c.path}`} className="hover:text-ink">{crumbLabel(tl, c)}</Link>
+                <Link href={`/${crumbRoot}/${c.path}`} className="hover:text-ink">{crumbText(c)}</Link>
               </li>
             ))}
           </ol>
@@ -231,7 +235,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </section>
           )}
 
-          {realEstate && <Showcase showcase={l.showcase} title={title} />}
+          {(realEstate || vehicles) && <Showcase showcase={l.showcase} title={title} />}
 
           {l.location?.lat != null && l.location.lng != null && (
             <section aria-labelledby="where">
@@ -260,10 +264,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           </div>
           <div className="px-1"><ReportButton listingId={l.id} /></div>
           {sidebarAd && <div className="max-w-md"><AdSlot slot={sidebarAd} /></div>}
-          {realEstate && l.price_history && <PriceHistory history={l.price_history} locale={locale} now={now} />}
+          {(realEstate || vehicles) && l.price_history && <PriceHistory history={l.price_history} locale={locale} now={now} />}
           <PriceInsight listingId={l.id} />
-          {l.sector_key === "real_estate" && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
-            <MortgageCalculator price={l.price.amount} currency={l.price.currency} />
+          {(realEstate || vehicles) && l.transaction_type === "sale" && l.price.amount && l.price.currency && (
+            <MortgageCalculator price={l.price.amount} currency={l.price.currency} kind={vehicles ? "car" : "home"} />
           )}
         </div>
 
@@ -285,7 +289,9 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </div>
             <ListingActions listing={l} />
             {realEstate && l.transaction_type.startsWith("rent") && <RentalPanel listingId={l.id} code={l.public_code} />}
-            {realEstate && l.showcase?.viewings.enabled !== false && <ViewingRequest listingId={l.id} code={l.public_code} />}
+            {(realEstate || vehicles) && l.showcase?.viewings.enabled !== false && (
+              <ViewingRequest listingId={l.id} code={l.public_code} vehicle={vehicles} />
+            )}
             {realEstate && (l.transaction_type === "sale" || l.transaction_type === "rent_long") && <MediationPanel listingId={l.id} code={l.public_code} />}
             {!l.is_owner && (
               <RevealContact handle={l.seller.handle ?? l.seller.id} phone={l.contact_options.phone}
