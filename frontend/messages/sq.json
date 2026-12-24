@@ -23,7 +23,8 @@
     "personal": "Llogaria personale",
     "jobs": "Punë",
     "openBusiness": "Hap një llogari biznesi",
-    "openAnotherBusiness": "Hap një biznes tjetër"
+    "openAnotherBusiness": "Hap një biznes tjetër",
+    "rentCar": "Makinë me qira"
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",
@@ -760,7 +761,22 @@
     "chat_offer_reached": "Një blerës arriti {amount} për “{title}”. Hapni bisedën për të vendosur",
     "chat_sold_asked": "{name} thotë që ranë dakord për “{title}”. Shënojeni si të shitur për ta hequr",
     "agent_report": "Agjenti juaj ka {count} oferta për “{title}”: zgjidhni me kë të vazhdoni",
-    "team_invite": "{company} ju ftoi në ekipin e saj"
+    "team_invite": "{company} ju ftoi në ekipin e saj",
+    "car_rental_requested": "Kërkesë e re qiraje për “{title}” ({dates})",
+    "car_rental_booked": "Rezervim i ri për “{title}” ({dates})",
+    "car_rental_confirmed": "Qiraja jote për “{title}” u konfirmua ({dates})",
+    "car_rental_declined": "Kërkesa jote për “{title}” u refuzua",
+    "car_rental_accepted_pay": "Kërkesa jote për “{title}” u pranua: paguaj për ta mbajtur makinën",
+    "car_rental_cancelled": "Qiraja për “{title}” u anulua",
+    "car_rental_paid": "Qiraja për “{title}” u pagua ({dates})",
+    "car_rental_picked_up": "“{title}” u mor: udhëtim të mbarë",
+    "car_rental_returned": "“{title}” u kthye",
+    "car_rental_driver": "U caktua shofer për “{title}”",
+    "car_rental_disputed": "U raportua një problem për qiranë e “{title}”",
+    "car_rental_expired": "Qiraja jote për “{title}” skadoi",
+    "car_rental_pickup_reminder": "Kujtesë: marrja e “{title}” është brenda 24 orëve",
+    "car_rental_return_reminder": "Kujtesë: “{title}” duhet kthyer brenda 24 orëve",
+    "car_rental_overdue": "“{title}” është vonë për t'u kthyer"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -1036,7 +1052,8 @@
     "tour": "Tur 3D",
     "video": "Video",
     "verifiedListing": "I verifikuar",
-    "newBuild": "Ndërtim i ri"
+    "newBuild": "Ndërtim i ri",
+    "rented": "Me qira"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -1072,7 +1089,8 @@
       "year": "Viti",
       "fuel_type": "Karburanti",
       "transmission": "Kambio",
-      "mileage_km": "Kilometrazhi"
+      "mileage_km": "Kilometrazhi",
+      "seats": "Vende"
     }
   },
   "trust": {
@@ -1290,7 +1308,8 @@
       "applications": "Aplikimet e mia",
       "career": "Profili profesional",
       "hiring": "Punësimi",
-      "communications": "Qendra e komunikimit"
+      "communications": "Qendra e komunikimit",
+      "carRentals": "Makina me qira"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -1454,7 +1473,8 @@
       "assistant": "U përgjigjet klientëve për biznesin kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
       "security": "Hyrja me dy hapa dhe mënyrat e hyrjes, për llogarinë tënde.",
-      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia, njoftimet dhe kush u përgjigjet blerësve."
+      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia, njoftimet dhe kush u përgjigjet blerësve.",
+      "carRentals": "Rezervimet në makinat e tua, kalendari dhe të ardhurat e flotës."
     },
     "guide": {
       "title": "Si funksionon hapësira e biznesit",
@@ -1483,13 +1503,15 @@
       "invoices": "Çdo faturë dhe notë krediti, dhe të dhënat e shtypura në to.",
       "assistant": "Përgjigjet për ty kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
-      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia dhe njoftimet."
+      "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia dhe njoftimet.",
+      "carRentals": "Makinat që merr me qira dhe rezervimet në makinat që jep."
     },
     "helloCompany": "Paneli i {name}",
     "setup": {
       "title": "Përfundo konfigurimin e {name}",
       "body": "Shto logon dhe të dhënat e kompanisë. Blerësit e njohin kompaninë nga logoja në çdo njoftim."
-    }
+    },
+    "carRental": "Qira makine"
   },
   "assist": {
     "title": "Asistenti i njoftimit",
@@ -1859,7 +1881,8 @@
     "jobs": "Punë",
     "property": "Prona sipas qytetit",
     "newProjects": "Projekte të reja",
-    "vehiclesHub": "Automjete sipas markës dhe qytetit"
+    "vehiclesHub": "Automjete sipas markës dhe qytetit",
+    "rentCar": "Makinë me qira"
   },
   "pagination": {
     "label": "Faqet",
@@ -4672,5 +4695,401 @@
     "hubCrumb": "Automjete",
     "hubTitle": "Automjete në Shqipëri",
     "hubIntro": "Makina, motoçikleta dhe furgona për të blerë ose me qira, sipas markës, qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive."
+  },
+  "carRental": {
+    "errors": {
+      "bad_period": "Kthimi duhet të jetë pas marrjes.",
+      "too_soon": "Pronari kërkon më shumë njoftim para marrjes.",
+      "too_far": "Kjo datë është shumë larg për këtë makinë.",
+      "too_short": "Kohëzgjatja është më e shkurtër se sa jep pronari.",
+      "too_long": "Kohëzgjatja është më e gjatë se sa jep pronari.",
+      "bad_pickup": "Zgjidh një nga pikat e marrjes së pronarit.",
+      "pickup_required": "Zgjidh ku do ta marrësh makinën.",
+      "bad_dropoff": "Zgjidh një nga pikat e kthimit të pronarit.",
+      "no_delivery": "Pronari nuk dërgon në adresë.",
+      "one_way_unavailable": "Ktheje makinën aty ku e more.",
+      "bad_extra": "Një shtesë nuk ofrohet më.",
+      "driver_too_young": "Shoferi është më i ri se sa lejon pronari.",
+      "license_too_new": "Shoferit i duhen më shumë vite patente.",
+      "not_available": "Asnjë makinë nuk është e lirë në atë kohë. Provo orë të tjera.",
+      "own_listing": "Kjo është makina jote.",
+      "payment_not_accepted": "Pronari nuk e pranon këtë pagesë.",
+      "payments_unavailable": "Pagesat me kartë nuk janë ende të disponueshme. Paguaj cash ose provo së shpejti.",
+      "too_many_requests": "Ke shumë kërkesa të hapura. Prit përgjigjet fillimisht.",
+      "bookings_paused": "Pronari i ka pezulluar rezervimet.",
+      "listing_closed": "Kjo makinë nuk pranon rezervime tani.",
+      "no_price": "Kjo makinë nuk ka ende çmim.",
+      "rental_closed": "Ky qira nuk mund të ndryshohet më.",
+      "time_passed": "Ora e marrjes ka kaluar.",
+      "nothing_to_pay": "Nuk ka asgjë për të paguar.",
+      "payment_expired": "Koha për të paguar mbaroi. Rezervo sërish.",
+      "not_ready": "Kjo qira nuk është gati për marrje.",
+      "not_paid": "Qiramarrësi nuk ka paguar ende.",
+      "too_early": "Marrja hapet një ditë para orës së rezervuar.",
+      "not_active": "Kjo makinë nuk është jashtë me këtë qira.",
+      "km_below_pickup": "Kilometrazhi është më i ulët se në marrje.",
+      "bad_media": "Një foto nuk u ngarkua. Hiqe dhe provo sërish.",
+      "bad_driver": "Zgjidh dikë nga ekipi yt.",
+      "dispute_closed": "Problemet raportohen vetëm pak pas kthimit.",
+      "already_reviewed": "E ke vlerësuar tashmë këtë qira.",
+      "not_finished": "Vlerësimet hapen kur makina kthehet.",
+      "note_required": "Thuaj me pak fjalë çfarë ndodhi.",
+      "nothing_recorded": "Asgjë e regjistruar ende.",
+      "upload": "Një foto nuk u ngarkua. Përdor JPG, PNG ose WebP.",
+      "failed": "Diçka shkoi keq. Provo sërish."
+    },
+    "instant": "Rezervim i menjëhershëm",
+    "onRequest": "Rezervim me kërkesë",
+    "cancellation": {
+      "flexible": "Anulim fleksibël",
+      "moderate": "Anulim i moderuar",
+      "strict": "Anulim i rreptë"
+    },
+    "driverMode": {
+      "none": "Vetëm pa shofer",
+      "optional": "Shofer i disponueshëm",
+      "required": "Vetëm me shofer"
+    },
+    "fuelPolicy": {
+      "full_to_full": "Plot në plot",
+      "same_to_same": "I njëjti nivel",
+      "prepaid": "Karburant i parapaguar"
+    },
+    "fleet": "{n} makina si kjo",
+    "rent": "Merr me qira këtë makinë",
+    "pickupTime": "Marrja",
+    "returnTime": "Kthimi",
+    "pickupAt": "Merre te",
+    "atListing": "Aty ku është makina",
+    "deliverTo": "Dërgoje në adresën time (+{fee})",
+    "addressPlaceholder": "Rruga, pallati, qyteti",
+    "returnAt": "Ktheje te",
+    "sameAsPickup": "I njëjti vend",
+    "oneWay": "një drejtim +{fee}",
+    "collectFrom": "Merre nga adresa ime (+{fee})",
+    "withDriver": "Me shofer",
+    "driverPrice": "{price} në ditë",
+    "driverIncluded": "Kjo makinë vjen me shofer ({price} në ditë).",
+    "driverAge": "Mosha e shoferit",
+    "minAge": "Të paktën {n}",
+    "licenceYears": "Vite me patentë",
+    "minLicence": "Të paktën {n}",
+    "extras": "Shtesa",
+    "perDay": "/ ditë",
+    "payWith": "Paguaj me",
+    "pay": {
+      "card": "Kartë",
+      "cash": "Cash"
+    },
+    "cardTest": "Pagesat me kartë janë në modalitet testimi për momentin: nuk lëviz asnjë para.",
+    "note": "Shënim për pronarin (opsionale)",
+    "bookNow": "Rezervo tani",
+    "sendRequest": "Dërgo kërkesën",
+    "instantHint": "Makina rezervohet për ty sapo rezervon. Depozita merret në marrje.",
+    "requestHint": "Pronari përgjigjet brenda {hours} orëve. Depozita merret në marrje.",
+    "q": {
+      "base": "{days} ditë × {daily}",
+      "discount": "Zbritje ({pct}%)",
+      "driver": "Shoferi",
+      "delivery": "Dërgim dhe marrje",
+      "oneWay": "Tarifa një drejtim",
+      "total": "Totali",
+      "deposit": "Depozitë në marrje, kthehet në kthim: {amount}",
+      "km": "{km} km të përfshira"
+    },
+    "rentedUntil": "Me qira deri {when}",
+    "status": {
+      "requested": "Kërkesa u dërgua",
+      "awaiting_payment": "Në pritje të pagesës",
+      "confirmed": "E konfirmuar",
+      "active": "Në rrugë",
+      "returned": "E kthyer",
+      "completed": "E përfunduar",
+      "declined": "E refuzuar",
+      "cancelled": "E anuluar",
+      "expired": "E skaduar",
+      "disputed": "Problem i raportuar"
+    },
+    "openRental": "Hap qiranë",
+    "host": {
+      "bookings": "Rezervimet e kësaj makine",
+      "settings": "Cilësimet e qirasë"
+    },
+    "page": {
+      "title": "Makina me qira",
+      "subtitle": "Makinat që merr me qira, rezervimet në makinat e tua dhe flota jote.",
+      "tabs": {
+        "renter": "Po marr me qira",
+        "host": "Rezervimet e makinave të mia",
+        "fleet": "Flota"
+      },
+      "scope": {
+        "upcoming": "Të ardhshme",
+        "past": "Të kaluara"
+      },
+      "noneRenter": "Nuk ke qira këtu.",
+      "noneHost": "Nuk ka rezervime në makinat e tua këtu.",
+      "findCar": "Gjej një makinë"
+    },
+    "car": "makina #{n}",
+    "days": "{n, plural, one {# ditë} other {# ditë}}",
+    "delivery": "Dërguar në adresë",
+    "collection": "Marrë nga adresa",
+    "driverTbc": "Shoferi do të konfirmohet",
+    "renterName": "Qiramarrësi: {name}",
+    "hostName": "Pronari: {name}",
+    "driverFacts": "shoferi {age} vjeç, patentë {years} vite",
+    "paymentStatus": {
+      "unpaid": "E papaguar",
+      "paid": "E paguar",
+      "refunded": "E rimbursuar",
+      "partly_refunded": "Pjesërisht e rimbursuar"
+    },
+    "test": "test",
+    "payout": "Merr {amount} (tarifa {fee})",
+    "payoutStatus": {
+      "none": "",
+      "held": "mbahet deri në kthim",
+      "due": "të takon",
+      "paid": "e paguar",
+      "cancelled": "e anuluar"
+    },
+    "lateFee": "Tarifë vonese {amount}",
+    "extraKm": "Km shtesë {amount}",
+    "damage": "Dëm {amount}",
+    "pickupCheck": "Në marrje",
+    "returnCheck": "Në kthim",
+    "respondBy": "Përgjigju deri {when}",
+    "payBy": "Paguaj deri {when}",
+    "problem": "Problem",
+    "act": {
+      "accept": "Prano",
+      "decline": "Refuzo",
+      "payTest": "Paguaj me kartë (test)",
+      "pickup": "Regjistro marrjen",
+      "return": "Regjistro kthimin",
+      "driver": "Cakto shoferin",
+      "confirmPickup": "Konfirmo të dhënat e marrjes",
+      "confirmReturn": "Konfirmo të dhënat e kthimit",
+      "dispute": "Raporto një problem",
+      "review": "Lër një vlerësim",
+      "cancel": "Anulo",
+      "close": "Mbyll",
+      "save": "Ruaj",
+      "report": "Dërgo raportin",
+      "send": "Dërgo"
+    },
+    "cancelConfirmRefund": "Ta anulosh këtë qira? Merr mbrapsht {amount}.",
+    "cancelConfirm": "Ta anulosh këtë qira?",
+    "renterAgreed": "Qiramarrësi ra dakord",
+    "renterToConfirm": "Qiramarrësi duhet të konfirmojë",
+    "km": "Kilometrazhi (km)",
+    "fuel": "Karburanti",
+    "photos": "Foto ({n})",
+    "checkNote": "Gërvishtje, goditje, çdo gjë për t'u shënuar",
+    "disputePlaceholder": "Çfarë ndodhi?",
+    "damageAmount": "Shuma e dëmit (opsionale)",
+    "reviewPlaceholder": "Si shkoi?",
+    "noDriver": "Pa shofer",
+    "fleetEmpty": "Ende asnjë makinë me qira. Posto një automjet me qira për të filluar.",
+    "stats": {
+      "revenue": "Të ardhurat, 14 ditët e ardhshme",
+      "occupancy": "Zënia",
+      "outNow": "Jashtë tani",
+      "requests": "Kërkesa të hapura"
+    },
+    "blocked": "E bllokuar",
+    "fleetHint": "Pagesat me kartë janë në test derisa të vendoset ofruesi i pagesave; cash funksionon si zakonisht.",
+    "settings": {
+      "notFound": "Ky njoftim nuk pranon qira makinash. Posto automjetin me qira fillimisht.",
+      "back": "Njoftimet e mia",
+      "title": "Cilësimet e qirasë së makinës",
+      "subtitle": "Si e rezervojnë qiramarrësit këtë makinë, sa kushton dhe si dorëzohet.",
+      "enabled": "Prano rezervime",
+      "enabledHint": "Çmimi ditor është çmimi i njoftimit ({price}).",
+      "fleetSize": "Makina si kjo",
+      "fleetSizeHint": "Makina identike që përfaqëson ky njoftim. Çdo rezervim zë një.",
+      "booking": "Rezervimi",
+      "payment": "Pagesa",
+      "cardHint": "Karta është në test derisa të vendosen pagesat.",
+      "driver": "Shoferi",
+      "driverPrice": "Shoferi në ditë",
+      "cancellation": "Anulimi",
+      "cancellationHint": {
+        "flexible": "Rimbursim i plotë deri 24 orë para marrjes, gjysma pas.",
+        "moderate": "Rimbursim i plotë deri 5 ditë para, gjysma deri një ditë para.",
+        "strict": "Gjysma rimbursohet deri 7 ditë para marrjes, asgjë pas."
+      },
+      "points": "Pikat e marrjes dhe kthimit",
+      "addPoint": "Shto një pikë",
+      "pointsHint": "Pa pika: qiramarrësit e marrin makinën aty ku e tregon njoftimi.",
+      "pointName": "Emri, p.sh. Aeroporti i Tiranës",
+      "pointAddress": "Adresa",
+      "pickup": "Marrje",
+      "dropoff": "Kthim",
+      "remove": "Hiq",
+      "deliveryFee": "Dërgim në adresë",
+      "deliveryHint": "Bosh: pa dërgim.",
+      "oneWayFee": "Tarifa një drejtim",
+      "oneWayHint": "Bosh: kthim aty ku u mor.",
+      "deposit": "Depozita",
+      "depositHint": "Merret në marrje, kthehet pas.",
+      "weekly": "Zbritje javore",
+      "monthly": "Zbritje mujore (28+ ditë)",
+      "lateFee": "Tarifë vonese për orë",
+      "lateFeeHint": "Bosh: çmimi i një dite për çdo ditë të filluar.",
+      "kmPerDay": "Km në ditë",
+      "kmHint": "Bosh: pa limit.",
+      "extraKmFee": "Tarifë për km shtesë",
+      "fuel": "Politika e karburantit",
+      "minDays": "Qiraja më e shkurtër (ditë)",
+      "maxDays": "Qiraja më e gjatë (ditë)",
+      "maxDaysHint": "Bosh: pa limit.",
+      "notice": "Njoftim para marrjes (orë)",
+      "noticeHint": "Sa shpejt mund të fillojë një rezervim.",
+      "minAge": "Mosha minimale e shoferit",
+      "minLicence": "Vitet minimale me patentë",
+      "respond": "Koha për t'iu përgjigjur kërkesave (orë)",
+      "respondHint": "Kërkesat pa përgjigje skadojnë.",
+      "extras": "Shtesa",
+      "addExtra": "Shto një shtesë",
+      "extrasHint": "Karrige fëmije, GPS, shofer shtesë, sigurim i plotë…",
+      "extraName": "Emri",
+      "perTrip": "/ qira",
+      "rules": "Rregullat",
+      "rulesPlaceholder": "Duhani, kafshët, kalimi i kufirit…",
+      "save": "Ruaj",
+      "saved": "U ruajt",
+      "errors": {
+        "max_below_min": "Qiraja më e gjatë është më e shkurtër se më e shkurtra.",
+        "driver_price_required": "Vendos çmimin e shoferit në ditë.",
+        "duplicate_extra": "Dy shtesa kanë të njëjtin emër.",
+        "no_pickup_point": "Të paktën një pikë duhet të pranojë marrje.",
+        "fleet_in_use": "Makinat përtej këtij numri kanë rezervime. Anuloji ose zhvendosi fillimisht.",
+        "bad_location": "Vend i panjohur.",
+        "not_for_rent": "Vetëm automjetet me qira pranojnë rezervime.",
+        "bad_period": "Fundi duhet të jetë pas fillimit.",
+        "bad_unit": "Nuk ka makinë të tillë në këtë njoftim.",
+        "block_overlaps_booking": "Një rezervim e zë këtë makinë në atë kohë.",
+        "failed": "Nuk u ruajt. Provo sërish."
+      },
+      "blocks": "Jashtë qarkullimit",
+      "blocksHint": "Blloko data për mirëmbajtje ose përdorim privat; askush nuk mund të rezervojë atëherë.",
+      "allCars": "Të gjitha makinat",
+      "from": "Nga",
+      "to": "Deri",
+      "whichCar": "Cila makinë",
+      "reason": "Arsyeja (opsionale)",
+      "addBlock": "Blloko"
+    },
+    "section": {
+      "title": "Merr me qira makinën e duhur, me ose pa shofer",
+      "intro": "Makina, furgona dhe motorë nga kompani qiraje dhe individë pranë teje. Shiko cilat janë të lira për orët e tua, çmimin e gjithë udhëtimit dhe kushtet para se të rezervosh.",
+      "where": "Ku",
+      "anywhere": "Kudo",
+      "type": "Lloji",
+      "anyType": "Çdo lloj",
+      "types": {
+        "cars": "Makina",
+        "electric_vehicles": "Elektrike",
+        "motorcycles": "Motorë",
+        "scooters": "Skuterë",
+        "commercial_vehicles": "Furgona dhe kamionë"
+      },
+      "driver": "Shoferi",
+      "driverAny": "Çdo",
+      "selfDrive": "Pa shofer",
+      "search": "Kërko",
+      "why": {
+        "instant": {
+          "title": "Rezervo për një minutë",
+          "body": "Rezervim i menjëhershëm në shumë makina, ose një kërkesë që pronari e përgjigjet shpejt."
+        },
+        "driver": {
+          "title": "Me ose pa shofer",
+          "body": "Marrja dhe kthimi ku të përshtatet, edhe në një drejtim."
+        },
+        "pay": {
+          "title": "Kartë ose cash",
+          "body": "Çdo kompani vendos si paguhet dhe politikën e anulimit, të treguara para rezervimit."
+        },
+        "check": {
+          "title": "Marrja dhe kthimi të kontrolluara me foto",
+          "body": "Kilometrazhi, karburanti dhe fotot regjistrohen në të dyja anët."
+        }
+      },
+      "none": "Asnjë makinë e lirë për këto data këtu. Provo data të tjera ose një qytet afër.",
+      "found": "{n, plural, =0 {Asnjë makinë e lirë} one {# makinë e lirë} other {# makina të lira}} për {days, plural, one {# ditë} other {# ditë}}",
+      "metaTitle": "Makina me qira në Shqipëri: krahaso makina, çmime dhe kushte",
+      "kicker": "Makina me qira",
+      "filters": "Filtrat",
+      "clear": "Pastro ({n})",
+      "apply": "Zbato",
+      "transmission": "Kambio",
+      "seats": "Vende",
+      "body": "Karroceria",
+      "priceMax": "Çmimi në ditë, deri",
+      "noLimit": "Pa limit",
+      "options": "Rezervimi dhe kushtet",
+      "option": {
+        "instant": "Rezervim i menjëhershëm",
+        "free_cancellation": "Anulim falas",
+        "unlimited_km": "Km pa limit",
+        "delivery": "Dërgohet te ti",
+        "one_way": "Mundësi një drejtim"
+      },
+      "optionHint": {
+        "instant": "Konfirmohet sapo rezervon, pa pritur.",
+        "free_cancellation": "Rimbursim i plotë deri 24 orë para marrjes.",
+        "unlimited_km": "Pa tarifë shtesë për distancën që ngas.",
+        "delivery": "Pronari e sjell makinën në adresën tënde.",
+        "one_way": "Ktheje makinën në një vend tjetër."
+      },
+      "spec": {
+        "automatic": "Automatike",
+        "manual": "Manuale"
+      },
+      "fuel": {
+        "petrol": "Benzinë",
+        "diesel": "Naftë",
+        "hybrid": "Hibrid",
+        "plugin_hybrid": "Hibrid plug-in",
+        "electric": "Elektrik",
+        "lpg": "Gaz"
+      },
+      "bodies": {
+        "hatchback": "Hatchback",
+        "sedan": "Sedan",
+        "suv": "SUV",
+        "wagon": "Karavan",
+        "van": "Furgon",
+        "coupe": "Kupe",
+        "convertible": "Kabriolet",
+        "pickup": "Pickup"
+      },
+      "sortBy": "Rendit sipas",
+      "sort": {
+        "recommended": "Të rekomanduara",
+        "price_asc": "Çmimi më i ulët",
+        "price_desc": "Çmimi më i lartë",
+        "rating": "Më të vlerësuarat",
+        "newest": "Më të rejat"
+      },
+      "failed": "Makinat nuk u ngarkuan tani. Provo sërish.",
+      "noneHint": "Provo orë të tjera, një qytet tjetër ose më pak filtra.",
+      "reset": "Pastro filtrat",
+      "reviews": "{n, plural, one {# vlerësim} other {# vlerësime}}",
+      "trips": "{n, plural, one {# udhëtim} other {# udhëtime}}",
+      "newCar": "E re në VENDII",
+      "seatsN": "{n} vende",
+      "unlimitedKm": "Km pa limit",
+      "kmDay": "{km} km në ditë",
+      "freeCancel": "Anulim falas",
+      "totalFor": "gjithsej për {days, plural, one {# ditë} other {# ditë}}",
+      "driverIn": "me shofer",
+      "askPrice": "Çmimi me kërkesë",
+      "deposit": "Depozitë {amount}, kthehet në kthim",
+      "seeDeal": "Shiko detajet"
+    }
   }
 }

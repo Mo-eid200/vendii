@@ -52,7 +52,8 @@
     "personal": "Account personale",
     "jobs": "Lavoro",
     "openBusiness": "Apri un account aziendale",
-    "openAnotherBusiness": "Apri un'altra azienda"
+    "openAnotherBusiness": "Apri un'altra azienda",
+    "rentCar": "Noleggia un'auto"
   },
   "tx": {
     "sale": "In vendita",
@@ -91,7 +92,8 @@
     "tour": "Tour 3D",
     "video": "Video",
     "verifiedListing": "Verificato",
-    "newBuild": "Nuova costruzione"
+    "newBuild": "Nuova costruzione",
+    "rented": "Noleggiata"
   },
   "sellerType": {
     "private": "Privato",
@@ -172,7 +174,8 @@
     "jobs": "Lavoro",
     "property": "Immobili per città",
     "newProjects": "Nuovi progetti",
-    "vehiclesHub": "Veicoli per marca e città"
+    "vehiclesHub": "Veicoli per marca e città",
+    "rentCar": "Noleggia un'auto"
   },
   "pagination": {
     "label": "Pagine",
@@ -421,7 +424,8 @@
       "applications": "Le mie candidature",
       "career": "Profilo professionale",
       "hiring": "Assunzioni",
-      "communications": "Centro comunicazioni"
+      "communications": "Centro comunicazioni",
+      "carRentals": "Noleggio auto"
     },
     "mode": {
       "label": "Account",
@@ -529,7 +533,8 @@
       "assistant": "Risponde ai clienti per l'azienda quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
       "security": "Accesso in due passaggi e modi di accesso, per il tuo login.",
-      "communications": "Messaggi, barra dei messaggi, stato, privacy, avvisi e chi risponde agli acquirenti."
+      "communications": "Messaggi, barra dei messaggi, stato, privacy, avvisi e chi risponde agli acquirenti.",
+      "carRentals": "Le prenotazioni sulle tue auto, il calendario e i ricavi della flotta."
     },
     "guide": {
       "title": "Come funziona lo spazio aziendale",
@@ -558,13 +563,15 @@
       "invoices": "Ogni fattura e nota di credito, e i dati stampati sopra.",
       "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
-      "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi."
+      "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi.",
+      "carRentals": "Le auto che noleggi e le prenotazioni sulle auto che affitti."
     },
     "helloCompany": "Dashboard di {name}",
     "setup": {
       "title": "Completa la configurazione di {name}",
       "body": "Aggiungi il logo e i dati dell'azienda. Chi compra riconosce un'azienda dal logo su ogni annuncio."
-    }
+    },
+    "carRental": "Noleggio auto"
   },
   "header": {
     "pushOffer": "Ricevi notifiche su messaggi e offerte su questo dispositivo",
@@ -661,7 +668,22 @@
     "chat_offer_reached": "Un acquirente è arrivato a {amount} per “{title}”. Apri la chat per decidere",
     "chat_sold_asked": "{name} dice che vi siete accordati su “{title}”. Segnalo come venduto per toglierlo",
     "agent_report": "Il tuo agente ha {count} offerte per “{title}”: scegli con chi continuare",
-    "team_invite": "{company} ti ha invitato nel suo team"
+    "team_invite": "{company} ti ha invitato nel suo team",
+    "car_rental_requested": "Nuova richiesta di noleggio per “{title}” ({dates})",
+    "car_rental_booked": "Nuova prenotazione per “{title}” ({dates})",
+    "car_rental_confirmed": "Il tuo noleggio di “{title}” è confermato ({dates})",
+    "car_rental_declined": "La tua richiesta per “{title}” è stata rifiutata",
+    "car_rental_accepted_pay": "La tua richiesta per “{title}” è stata accettata: paga per tenere l'auto",
+    "car_rental_cancelled": "Il noleggio di “{title}” è stato annullato",
+    "car_rental_paid": "Il noleggio di “{title}” è pagato ({dates})",
+    "car_rental_picked_up": "“{title}” è stata ritirata: buon viaggio",
+    "car_rental_returned": "“{title}” è stata riconsegnata",
+    "car_rental_driver": "È stato assegnato un autista per “{title}”",
+    "car_rental_disputed": "È stato segnalato un problema sul noleggio di “{title}”",
+    "car_rental_expired": "Il tuo noleggio di “{title}” è scaduto",
+    "car_rental_pickup_reminder": "Promemoria: il ritiro di “{title}” è entro 24 ore",
+    "car_rental_return_reminder": "Promemoria: “{title}” va riconsegnata entro 24 ore",
+    "car_rental_overdue": "“{title}” è in ritardo sulla riconsegna"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -3656,5 +3678,406 @@
     "hubCrumb": "Veicoli",
     "hubTitle": "Veicoli in Albania",
     "hubIntro": "Auto, moto e furgoni da comprare o noleggiare, per marca, città e zona, con i prezzi abituali degli annunci attivi."
+  },
+  "carRental": {
+    "errors": {
+      "bad_period": "La riconsegna deve essere dopo il ritiro.",
+      "too_soon": "Il proprietario chiede più preavviso prima del ritiro.",
+      "too_far": "È troppo in anticipo per questa auto.",
+      "too_short": "È più breve di quanto noleggia il proprietario.",
+      "too_long": "È più lungo di quanto noleggia il proprietario.",
+      "bad_pickup": "Scegli uno dei punti di ritiro del proprietario.",
+      "pickup_required": "Scegli dove ritirare l'auto.",
+      "bad_dropoff": "Scegli uno dei punti di riconsegna del proprietario.",
+      "no_delivery": "Il proprietario non consegna a un indirizzo.",
+      "one_way_unavailable": "Riconsegna l'auto dove l'hai ritirata.",
+      "bad_extra": "Un extra non è più offerto.",
+      "driver_too_young": "Il conducente è più giovane di quanto consente il proprietario.",
+      "license_too_new": "Il conducente ha bisogno di più anni di patente.",
+      "not_available": "Nessuna auto è libera in quell'orario. Prova altri orari.",
+      "own_listing": "Questa è la tua auto.",
+      "payment_not_accepted": "Il proprietario non accetta questo pagamento.",
+      "payments_unavailable": "I pagamenti con carta non sono ancora disponibili. Paga in contanti o riprova presto.",
+      "too_many_requests": "Hai troppe richieste aperte. Attendi prima le risposte.",
+      "bookings_paused": "Il proprietario ha sospeso le prenotazioni.",
+      "listing_closed": "Questa auto non accetta prenotazioni ora.",
+      "no_price": "Questa auto non ha ancora un prezzo.",
+      "rental_closed": "Questo noleggio non può più cambiare.",
+      "time_passed": "L'orario di ritiro è passato.",
+      "nothing_to_pay": "Niente da pagare per questo noleggio.",
+      "payment_expired": "Il tempo per pagare è scaduto. Prenota di nuovo.",
+      "not_ready": "Questo noleggio non è pronto per il ritiro.",
+      "not_paid": "Il cliente non ha ancora pagato.",
+      "too_early": "Il ritiro si apre un giorno prima dell'orario prenotato.",
+      "not_active": "Questa auto non è fuori con questo noleggio.",
+      "km_below_pickup": "I chilometri sono meno che al ritiro.",
+      "bad_media": "Una foto non è stata caricata. Rimuovila e riprova.",
+      "bad_driver": "Scegli qualcuno del tuo team.",
+      "dispute_closed": "I problemi si segnalano solo poco dopo la riconsegna.",
+      "already_reviewed": "Hai già recensito questo noleggio.",
+      "not_finished": "Le recensioni si aprono quando l'auto è rientrata.",
+      "note_required": "Racconta in poche parole cosa è successo.",
+      "nothing_recorded": "Ancora nulla di registrato.",
+      "upload": "Una foto non è stata caricata. Usa JPG, PNG o WebP.",
+      "failed": "Qualcosa è andato storto. Riprova."
+    },
+    "instant": "Prenotazione immediata",
+    "onRequest": "Prenotazione su richiesta",
+    "cancellation": {
+      "flexible": "Cancellazione flessibile",
+      "moderate": "Cancellazione moderata",
+      "strict": "Cancellazione rigida"
+    },
+    "driverMode": {
+      "none": "Solo senza autista",
+      "optional": "Autista disponibile",
+      "required": "Solo con autista"
+    },
+    "fuelPolicy": {
+      "full_to_full": "Pieno-pieno",
+      "same_to_same": "Stesso livello",
+      "prepaid": "Carburante prepagato"
+    },
+    "fleet": "{n} auto come questa",
+    "rent": "Noleggia questa auto",
+    "pickupTime": "Ritiro",
+    "returnTime": "Riconsegna",
+    "pickupAt": "Ritiro a",
+    "atListing": "Dove si trova l'auto",
+    "deliverTo": "Consegna al mio indirizzo (+{fee})",
+    "addressPlaceholder": "Via, edificio, città",
+    "returnAt": "Riconsegna a",
+    "sameAsPickup": "Stesso luogo",
+    "oneWay": "solo andata +{fee}",
+    "collectFrom": "Ritiro dal mio indirizzo (+{fee})",
+    "withDriver": "Con autista",
+    "driverPrice": "{price} al giorno",
+    "driverIncluded": "Questa auto è con autista ({price} al giorno).",
+    "driverAge": "Età del conducente",
+    "minAge": "Almeno {n}",
+    "licenceYears": "Anni di patente",
+    "minLicence": "Almeno {n}",
+    "extras": "Extra",
+    "perDay": "/ giorno",
+    "payWith": "Paga con",
+    "pay": {
+      "card": "Carta",
+      "cash": "Contanti"
+    },
+    "cardTest": "I pagamenti con carta sono in modalità test per ora: nessun denaro si muove.",
+    "note": "Nota per il proprietario (facoltativa)",
+    "bookNow": "Prenota ora",
+    "sendRequest": "Invia richiesta",
+    "instantHint": "L'auto è tua appena prenoti. Il deposito si versa al ritiro.",
+    "requestHint": "Il proprietario risponde entro {hours} ore. Il deposito si versa al ritiro.",
+    "q": {
+      "base": "{days} giorni × {daily}",
+      "discount": "Sconto ({pct}%)",
+      "driver": "Autista",
+      "delivery": "Consegna e ritiro",
+      "oneWay": "Supplemento solo andata",
+      "total": "Totale",
+      "deposit": "Deposito al ritiro, restituito alla riconsegna: {amount}",
+      "km": "{km} km inclusi"
+    },
+    "rentedUntil": "Noleggiata fino a {when}",
+    "status": {
+      "requested": "Richiesta inviata",
+      "awaiting_payment": "In attesa di pagamento",
+      "confirmed": "Confermato",
+      "active": "In viaggio",
+      "returned": "Riconsegnata",
+      "completed": "Concluso",
+      "declined": "Rifiutato",
+      "cancelled": "Annullato",
+      "expired": "Scaduto",
+      "disputed": "Problema segnalato"
+    },
+    "openRental": "Apri il noleggio",
+    "host": {
+      "bookings": "Prenotazioni di questa auto",
+      "settings": "Impostazioni del noleggio"
+    },
+    "page": {
+      "title": "Noleggio auto",
+      "subtitle": "Le auto che noleggi, le prenotazioni sulle tue auto e la tua flotta.",
+      "tabs": {
+        "renter": "Sto noleggiando",
+        "host": "Prenotazioni delle mie auto",
+        "fleet": "Flotta"
+      },
+      "scope": {
+        "upcoming": "In arrivo",
+        "past": "Passati"
+      },
+      "noneRenter": "Non hai noleggi qui.",
+      "noneHost": "Nessuna prenotazione sulle tue auto qui.",
+      "findCar": "Trova un'auto"
+    },
+    "car": "auto n. {n}",
+    "days": "{n, plural, one {# giorno} other {# giorni}}",
+    "delivery": "Consegnata a un indirizzo",
+    "collection": "Ritirata da un indirizzo",
+    "driverTbc": "Autista da confermare",
+    "renterName": "Cliente: {name}",
+    "hostName": "Proprietario: {name}",
+    "driverFacts": "conducente {age} anni, patente da {years} anni",
+    "paymentStatus": {
+      "unpaid": "Non pagato",
+      "paid": "Pagato",
+      "refunded": "Rimborsato",
+      "partly_refunded": "Rimborsato in parte"
+    },
+    "test": "test",
+    "payout": "Ricevi {amount} (commissione {fee})",
+    "payoutStatus": {
+      "none": "",
+      "held": "trattenuto fino alla riconsegna",
+      "due": "da versarti",
+      "paid": "versato",
+      "cancelled": "annullato"
+    },
+    "lateFee": "Penale di ritardo {amount}",
+    "extraKm": "Km extra {amount}",
+    "damage": "Danni {amount}",
+    "pickupCheck": "Al ritiro",
+    "returnCheck": "Alla riconsegna",
+    "respondBy": "Rispondi entro {when}",
+    "payBy": "Paga entro {when}",
+    "problem": "Problema",
+    "act": {
+      "accept": "Accetta",
+      "decline": "Rifiuta",
+      "payTest": "Paga con carta (test)",
+      "pickup": "Registra il ritiro",
+      "return": "Registra la riconsegna",
+      "driver": "Assegna autista",
+      "confirmPickup": "Conferma i dati del ritiro",
+      "confirmReturn": "Conferma i dati della riconsegna",
+      "dispute": "Segnala un problema",
+      "review": "Lascia una recensione",
+      "cancel": "Annulla",
+      "close": "Chiudi",
+      "save": "Salva",
+      "report": "Invia segnalazione",
+      "send": "Invia"
+    },
+    "cancelConfirmRefund": "Annullare questo noleggio? Ti tornano {amount}.",
+    "cancelConfirm": "Annullare questo noleggio?",
+    "renterAgreed": "Il cliente ha confermato",
+    "renterToConfirm": "In attesa della conferma del cliente",
+    "km": "Chilometri (km)",
+    "fuel": "Carburante",
+    "photos": "Foto ({n})",
+    "checkNote": "Graffi, ammaccature, qualsiasi nota",
+    "disputePlaceholder": "Cosa è successo?",
+    "damageAmount": "Importo dei danni (facoltativo)",
+    "reviewPlaceholder": "Com'è andata?",
+    "noDriver": "Nessun autista",
+    "fleetEmpty": "Ancora nessuna auto a noleggio. Pubblica un veicolo in affitto per iniziare.",
+    "stats": {
+      "revenue": "Ricavi, prossimi 14 giorni",
+      "occupancy": "Occupazione",
+      "outNow": "Fuori ora",
+      "requests": "Richieste aperte"
+    },
+    "blocked": "Bloccata",
+    "fleetHint": "I pagamenti con carta sono in test finché non si configura il fornitore dei pagamenti; i contanti funzionano come sempre.",
+    "settings": {
+      "notFound": "Questo annuncio non accetta noleggi. Pubblica prima il veicolo in affitto.",
+      "back": "I miei annunci",
+      "title": "Impostazioni del noleggio auto",
+      "subtitle": "Come i clienti prenotano questa auto, quanto costa e come avviene la consegna.",
+      "enabled": "Accetta prenotazioni",
+      "enabledHint": "Il prezzo giornaliero è quello dell'annuncio ({price}).",
+      "fleetSize": "Auto come questa",
+      "fleetSizeHint": "Auto identiche rappresentate da questo annuncio. Ogni prenotazione ne occupa una.",
+      "booking": "Prenotazione",
+      "payment": "Pagamento",
+      "cardHint": "La carta è in test finché non si configurano i pagamenti.",
+      "driver": "Autista",
+      "driverPrice": "Autista al giorno",
+      "cancellation": "Cancellazione",
+      "cancellationHint": {
+        "flexible": "Rimborso completo fino a 24 ore prima del ritiro, metà dopo.",
+        "moderate": "Rimborso completo fino a 5 giorni prima, metà fino a un giorno prima.",
+        "strict": "Metà rimborsata fino a 7 giorni prima del ritiro, niente dopo."
+      },
+      "points": "Punti di ritiro e riconsegna",
+      "addPoint": "Aggiungi un punto",
+      "pointsHint": "Senza punti: i clienti ritirano l'auto dove la mostra l'annuncio.",
+      "pointName": "Nome, es. Aeroporto di Tirana",
+      "pointAddress": "Indirizzo",
+      "pickup": "Ritiro",
+      "dropoff": "Riconsegna",
+      "remove": "Rimuovi",
+      "deliveryFee": "Consegna a un indirizzo",
+      "deliveryHint": "Vuoto: nessuna consegna.",
+      "oneWayFee": "Supplemento solo andata",
+      "oneWayHint": "Vuoto: riconsegna dove è stata ritirata.",
+      "deposit": "Deposito",
+      "depositHint": "Versato al ritiro, restituito dopo.",
+      "weekly": "Sconto settimanale",
+      "monthly": "Sconto mensile (28+ giorni)",
+      "lateFee": "Penale di ritardo all'ora",
+      "lateFeeHint": "Vuoto: il prezzo di un giorno per ogni giorno iniziato.",
+      "kmPerDay": "Km al giorno",
+      "kmHint": "Vuoto: illimitati.",
+      "extraKmFee": "Costo per km extra",
+      "fuel": "Politica carburante",
+      "minDays": "Noleggio più breve (giorni)",
+      "maxDays": "Noleggio più lungo (giorni)",
+      "maxDaysHint": "Vuoto: nessun limite.",
+      "notice": "Preavviso prima del ritiro (ore)",
+      "noticeHint": "Quanto presto può iniziare una prenotazione.",
+      "minAge": "Età minima del conducente",
+      "minLicence": "Anni minimi di patente",
+      "respond": "Tempo per rispondere alle richieste (ore)",
+      "respondHint": "Le richieste senza risposta scadono.",
+      "extras": "Extra",
+      "addExtra": "Aggiungi un extra",
+      "extrasHint": "Seggiolino, GPS, secondo conducente, copertura completa…",
+      "extraName": "Nome",
+      "perTrip": "/ noleggio",
+      "rules": "Regole",
+      "rulesPlaceholder": "Fumo, animali, attraversamento confini…",
+      "save": "Salva",
+      "saved": "Salvato",
+      "errors": {
+        "max_below_min": "Il noleggio più lungo è più breve del più breve.",
+        "driver_price_required": "Imposta il prezzo dell'autista al giorno.",
+        "duplicate_extra": "Due extra hanno lo stesso nome.",
+        "no_pickup_point": "Almeno un punto deve accettare ritiri.",
+        "fleet_in_use": "Le auto oltre questo numero hanno prenotazioni. Annullale o spostale prima.",
+        "bad_location": "Luogo sconosciuto.",
+        "not_for_rent": "Solo i veicoli in affitto accettano prenotazioni.",
+        "bad_period": "La fine deve essere dopo l'inizio.",
+        "bad_unit": "Nessuna auto così in questo annuncio.",
+        "block_overlaps_booking": "Una prenotazione occupa questa auto in quel periodo.",
+        "failed": "Impossibile salvare. Riprova."
+      },
+      "blocks": "Fuori servizio",
+      "blocksHint": "Blocca date per manutenzione o uso privato; nessuno può prenotare in quei periodi.",
+      "allCars": "Tutte le auto",
+      "from": "Dal",
+      "to": "Al",
+      "whichCar": "Quale auto",
+      "reason": "Motivo (facoltativo)",
+      "addBlock": "Blocca"
+    },
+    "section": {
+      "title": "Noleggia l'auto giusta, con o senza autista",
+      "intro": "Auto, furgoni e moto da autonoleggi e privati vicino a te. Vedi quali sono libere per i tuoi orari, il prezzo dell'intero viaggio e le condizioni prima di prenotare.",
+      "where": "Dove",
+      "anywhere": "Ovunque",
+      "type": "Tipo",
+      "anyType": "Qualsiasi tipo",
+      "types": {
+        "cars": "Auto",
+        "electric_vehicles": "Elettriche",
+        "motorcycles": "Moto",
+        "scooters": "Scooter",
+        "commercial_vehicles": "Furgoni e camion"
+      },
+      "driver": "Autista",
+      "driverAny": "Qualsiasi",
+      "selfDrive": "Senza autista",
+      "search": "Cerca",
+      "why": {
+        "instant": {
+          "title": "Prenota in un minuto",
+          "body": "Prenotazione immediata su molte auto, o una richiesta a cui il proprietario risponde presto."
+        },
+        "driver": {
+          "title": "Con o senza autista",
+          "body": "Ritiro e riconsegna dove ti conviene, anche solo andata."
+        },
+        "pay": {
+          "title": "Carta o contanti",
+          "body": "Ogni azienda sceglie come farsi pagare e la politica di cancellazione, mostrate prima di prenotare."
+        },
+        "check": {
+          "title": "Ritiro e riconsegna verificati con foto",
+          "body": "Chilometri, carburante e foto vengono registrati a entrambi i capi."
+        }
+      },
+      "none": "Nessuna auto libera per queste date qui. Prova altre date o una città vicina.",
+      "found": "{n, plural, =0 {Nessuna auto libera} one {# auto libera} other {# auto libere}} per {days, plural, one {# giorno} other {# giorni}}",
+      "metaTitle": "Noleggio auto in Albania: confronta auto, prezzi e condizioni",
+      "kicker": "Noleggio auto",
+      "filters": "Filtri",
+      "clear": "Azzera ({n})",
+      "apply": "Applica",
+      "transmission": "Cambio",
+      "seats": "Posti",
+      "body": "Carrozzeria",
+      "priceMax": "Prezzo al giorno, fino a",
+      "noLimit": "Nessun limite",
+      "options": "Prenotazione e condizioni",
+      "option": {
+        "instant": "Prenotazione immediata",
+        "free_cancellation": "Cancellazione gratuita",
+        "unlimited_km": "Km illimitati",
+        "delivery": "Consegna a domicilio",
+        "one_way": "Solo andata possibile"
+      },
+      "optionHint": {
+        "instant": "Confermata appena prenoti, senza attese.",
+        "free_cancellation": "Rimborso completo fino a 24 ore prima del ritiro.",
+        "unlimited_km": "Nessun costo extra per la distanza percorsa.",
+        "delivery": "Il proprietario porta l'auto al tuo indirizzo.",
+        "one_way": "Riconsegna l'auto in un altro luogo."
+      },
+      "spec": {
+        "automatic": "Automatico",
+        "manual": "Manuale"
+      },
+      "fuel": {
+        "petrol": "Benzina",
+        "diesel": "Diesel",
+        "hybrid": "Ibrida",
+        "plugin_hybrid": "Ibrida plug-in",
+        "electric": "Elettrica",
+        "lpg": "GPL"
+      },
+      "bodies": {
+        "hatchback": "Berlina compatta",
+        "sedan": "Berlina",
+        "suv": "SUV",
+        "wagon": "Station wagon",
+        "van": "Furgone",
+        "coupe": "Coupé",
+        "convertible": "Cabriolet",
+        "pickup": "Pick-up"
+      },
+      "sortBy": "Ordina per",
+      "sort": {
+        "recommended": "Consigliati",
+        "price_asc": "Prezzo più basso",
+        "price_desc": "Prezzo più alto",
+        "rating": "Più votati",
+        "newest": "Più recenti"
+      },
+      "failed": "Non è stato possibile caricare le auto. Riprova.",
+      "noneHint": "Prova altri orari, un'altra città o meno filtri.",
+      "reset": "Azzera i filtri",
+      "reviews": "{n, plural, one {# recensione} other {# recensioni}}",
+      "trips": "{n, plural, one {# noleggio} other {# noleggi}}",
+      "newCar": "Nuova su VENDII",
+      "seatsN": "{n} posti",
+      "unlimitedKm": "Km illimitati",
+      "kmDay": "{km} km al giorno",
+      "freeCancel": "Cancellazione gratuita",
+      "totalFor": "totale per {days, plural, one {# giorno} other {# giorni}}",
+      "driverIn": "autista incluso",
+      "askPrice": "Prezzo su richiesta",
+      "deposit": "Deposito {amount}, restituito alla riconsegna",
+      "seeDeal": "Vedi dettagli"
+    }
+  },
+  "chips": {
+    "attr": {
+      "seats": "Posti"
+    }
   }
 }

@@ -208,6 +208,9 @@ function AccountListings() {
                   {mayChange && assignable && !["deleted", "sold", "rented"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
                   )}
+                  {mayChange && r.sector_key === "vehicles" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
+                    <Link href={`/account/listings/${r.id}/car-rental`} className="chip"><KeyRound size={14} /> {t("carRental")}</Link>
+                  )}
                   {mayChange && r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
                   )}

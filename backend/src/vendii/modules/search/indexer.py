@@ -132,6 +132,11 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
          'verified', (SELECT true FROM listing.verifications lv WHERE lv.listing_id = l.id
                          AND lv.status = 'verified' AND lv.expires_at > now()),
          'views', (SELECT st.views FROM listing.stats st WHERE st.listing_id = l.id),
+         -- a rental car whose every car is out right now: when the first one is free again
+         'rented_until', (SELECT min(upper(cr.period)) FROM booking.car_rentals cr
+                           WHERE cr.listing_id = l.id AND cr.status IN ('confirmed','active') AND cr.period @> now()
+                          HAVING count(DISTINCT cr.unit) >= coalesce((SELECT t.fleet_size FROM booking.car_rental_terms t
+                                                                       WHERE t.listing_id = l.id), 1)),
          -- a unit in a new-build project the developer has published
          'project', (SELECT jsonb_build_object('slug', pj.slug, 'name', pj.name, 'stage', pj.stage,
                                                'handover_on', pj.handover_on)
