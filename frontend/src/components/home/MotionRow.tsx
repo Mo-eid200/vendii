@@ -118,7 +118,8 @@ export function MotionRow({ id, title, subtitle, accent, items: given, locale, l
   };
 
   // A looping row is rendered twice so it can run forever without a jump; the copy is hidden from screen readers
-  // and the keyboard, and never on screen together with the original (planRow makes sure of that).
+  // and the keyboard, and never on screen together with the original (planRow makes sure of that). The copy is
+  // not inert: it scrolls into view as the row runs, so it has to show the hand cursor and open on click too.
   const shown = loop ? [...items, ...items] : items;
 
   return (
@@ -170,9 +171,9 @@ export function MotionRow({ id, title, subtitle, accent, items: given, locale, l
           onFocusCapture={() => hold(6000)}
         >
           {shown.map((item, i) => (
-            <div key={`${item.id}-${i < items.length ? 0 : 1}`} dir={rtl ? "rtl" : "ltr"} aria-hidden={i >= items.length || undefined} inert={i >= items.length || undefined}
+            <div key={`${item.id}-${i < items.length ? 0 : 1}`} dir={rtl ? "rtl" : "ltr"} aria-hidden={i >= items.length || undefined}
                  className="w-[78vw] shrink-0 sm:w-[300px] lg:w-[320px]">
-              <ListingCard item={item} locale={locale} labels={labels} priority={i < 2} />
+              <ListingCard item={item} locale={locale} labels={labels} priority={i < 2} copy={i >= items.length} />
             </div>
           ))}
           {plan?.addTile && empty && (
