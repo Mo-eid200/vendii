@@ -101,7 +101,7 @@ def _display(ui: dict[str, Any], key: str, value: Any, locale: str) -> str:
 
 
 async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | None, text: str | None,
-                         attested: bool, category_id: uuid.UUID | None) -> dict[str, Any]:
+                         attested: bool, category_id: uuid.UUID | None, html: str | None = None) -> dict[str, Any]:
     """Read one page (or pasted text) and return a filled-in draft with where each value came from.
 
     Order of trust, highest first: the page's structured data (JSON-LD) and its own "label: value" pairs
@@ -119,14 +119,29 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
             raise NotAvailable("importing is switched off right now", code="import_disabled")
     await rate_limit(f"import:{ctx.actor.user_id}", limit=30, window_s=3600)
 
-    if url:
+    if html and not url:
+        raise ValidationFailed("a captured page needs the address it came from", code="import_bad_url")
+    if url and html:
+        # Read in the seller's own browser (the VENDII button or a saved page): sites that refuse servers
+        # still show the ad to the person who posted it. Nothing is fetched here; the page is only parsed.
+        importer.check_url(url)
+        if len(html.encode()) > importer.MAX_PAGE_BYTES:
+            raise ValidationFailed("the page is too large", code="import_too_large")
+        if importer.looks_blocked(html):
+            raise ValidationFailed("the captured page is the site's block page, not the ad", code="import_capture_blocked")
+        ex = importer.extract(html, url)
+        ex.found.insert(0, "browser")
+    elif url:
         importer.check_url(url)
         final, ctype, body = await importer.safe_get(url, max_bytes=importer.MAX_PAGE_BYTES,
                                                      accept="text/html,application/xhtml+xml",
                                                      proxy=settings.import_proxy_url or None)
         if ctype not in {"text/html", "application/xhtml+xml"}:
             raise ValidationFailed("that link is not a web page", code="import_not_html")
-        ex = importer.extract(body.decode("utf-8", errors="replace"), final)
+        page = body.decode("utf-8", errors="replace")
+        if importer.looks_blocked(page):
+            raise importer.ImportBlocked("the site showed a bot check instead of the ad", code="import_site_blocked")
+        ex = importer.extract(page, final)
     else:
         ex = importer.mine_text((text or "")[:20_000])
         ex.origin.update({k: "text" for k in ex.attributes})
@@ -245,7 +260,8 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
         "source": evidence.get(k) or ({"label": "", "value": ai_quotes[k]} if k in ai_quotes else None),
     } for k, v in sorted(fitted.attributes.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 999)]
     return {
-        "source": {"url": ex.source_url, "site": ex.site, "found": ex.found, "reader": ex.adapter}
+        "source": {"url": ex.source_url, "site": ex.site, "found": ex.found, "reader": ex.adapter,
+                   "captured": bool(html)}
         if url else {"text": True, "found": ex.found},
         "category": {"id": cat["id"], "path": cat["path"], "sector": cat["sector_key"],
                      "name": _i18n(cat["name_i18n"], ctx.actor.locale)} if cat else None,

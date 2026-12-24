@@ -1658,7 +1658,9 @@
       "import_not_attested": "Confirm the ad is yours first.",
       "import_empty": "Paste a link or some text.",
       "import_disabled": "Importing is switched off right now.",
-      "rate_limited": "Too many imports — try again in a little while."
+      "rate_limited": "Too many imports — try again in a little while.",
+      "import_capture_blocked": "That copy is the site's block page, not your ad. Open the ad itself in your browser and try again.",
+      "import_site_blocked": "That site doesn't let our server read it. Use your own browser instead."
     },
     "openInForm": "Import from a link",
     "linkLabel": "Link to your ad",
@@ -1715,6 +1717,37 @@
     "warn": {
       "wanted_ad": "This looks like a \"wanted\" ad (someone looking to buy or rent). VENDII listings are offers, so check the deal type before you publish.",
       "contacts_removed": "Phone numbers and links were taken out of the text. Buyers reach you through VENDII."
+    },
+    "byFile": "Saved page",
+    "using": "Bringing it in…",
+    "file": {
+      "choose": "Choose the saved page",
+      "how": "On the ad, press Ctrl+S (⌘S on Mac) and save it as \"Webpage, HTML only\", then pick that file here.",
+      "linkNeeded": "We couldn't find the ad's address in the file: paste its link here."
+    },
+    "capture": {
+      "waitingTitle": "Getting your ad from your browser…",
+      "waitingBody": "Keep the ad's tab open. This takes a second.",
+      "slow": "Nothing arrived yet. Some sites cut the link between tabs; the VENDII button also copied the page, so you can paste it.",
+      "paste": "Paste the copied page",
+      "manual": "Enter the link instead",
+      "notOnClipboard": "The clipboard doesn't hold a page from the VENDII button. Press the button on the ad again.",
+      "clipboardDenied": "Your browser didn't let us read the clipboard. Allow it, or upload the saved page instead.",
+      "got": "Read in your browser: {site}",
+      "ownBrowserLink": "Site blocks us? Use your own browser.",
+      "blockedTitle": "{site} doesn't let our server read its pages",
+      "blockedBody": "Its bot protection blocks servers, not people. Read the ad in your own browser instead; nothing changes on the other site.",
+      "step1": "Drag this button to your bookmarks bar (one time only).",
+      "button": "VENDII import",
+      "dragHint": "Drag me to your bookmarks bar",
+      "copyCode": "Copy the code",
+      "copied": "Copied",
+      "mobileHint": "On a phone: add any page to bookmarks, edit that bookmark, and paste the copied code as its address.",
+      "step2": "Open your ad on the other site and press \"VENDII import\" in your bookmarks.",
+      "step3": "VENDII opens with your ad. Confirm it's yours, check the details, and import it.",
+      "orElse": "Or:",
+      "orFile": "upload the saved page",
+      "orText": "paste the ad's text"
     }
   },
   "profileEdit": {

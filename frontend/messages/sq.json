@@ -1559,7 +1559,9 @@
       "import_not_attested": "Konfirmo së pari që njoftimi është yti.",
       "import_empty": "Ngjit një lidhje ose tekst.",
       "import_disabled": "Importimi është i çaktivizuar tani.",
-      "rate_limited": "Shumë importime — provo pak më vonë."
+      "rate_limited": "Shumë importime — provo pak më vonë.",
+      "import_capture_blocked": "Kjo kopje është faqja e bllokimit, jo njoftimi yt. Hap vetë njoftimin në shfletues dhe provo sërish.",
+      "import_site_blocked": "Kjo faqe nuk e lë serverin tonë ta lexojë. Përdor shfletuesin tënd."
     },
     "openInForm": "Importo nga një lidhje",
     "linkLabel": "Lidhja e njoftimit tënd",
@@ -1616,6 +1618,37 @@
     "warn": {
       "wanted_ad": "Ky duket njoftim \"kërkohet\" (dikush që kërkon të blejë ose të marrë me qira). Njoftimet në VENDII janë oferta, ndaj kontrollo llojin e marrëveshjes para publikimit.",
       "contacts_removed": "Numrat e telefonit dhe lidhjet u hoqën nga teksti. Blerësit të kontaktojnë përmes VENDII."
+    },
+    "byFile": "Faqe e ruajtur",
+    "using": "Po e sjellim…",
+    "file": {
+      "choose": "Zgjidh faqen e ruajtur",
+      "how": "Te njoftimi shtyp Ctrl+S (⌘S në Mac) dhe ruaje si \"Webpage, HTML only\", pastaj zgjidh atë skedar këtu.",
+      "linkNeeded": "Nuk e gjetëm adresën e njoftimit në skedar: ngjit lidhjen këtu."
+    },
+    "capture": {
+      "waitingTitle": "Po e marrim njoftimin nga shfletuesi yt…",
+      "waitingBody": "Mbaje hapur skedën e njoftimit. Zgjat një sekondë.",
+      "slow": "Ende nuk ka ardhur asgjë. Disa faqe e ndërpresin lidhjen mes skedave; butoni VENDII e kopjoi edhe faqen, ndaj mund ta ngjitësh.",
+      "paste": "Ngjit faqen e kopjuar",
+      "manual": "Shkruaj lidhjen më mirë",
+      "notOnClipboard": "Kujtesa nuk ka faqe nga butoni VENDII. Shtyp sërish butonin te njoftimi.",
+      "clipboardDenied": "Shfletuesi nuk na la të lexojmë kujtesën. Lejoje, ose ngarko faqen e ruajtur.",
+      "got": "Lexuar në shfletuesin tënd: {site}",
+      "ownBrowserLink": "Faqja na bllokon? Përdor shfletuesin tënd.",
+      "blockedTitle": "{site} nuk e lë serverin tonë të lexojë faqet e saj",
+      "blockedBody": "Mbrojtja e saj bllokon serverët, jo njerëzit. Lexoje njoftimin në shfletuesin tënd; asgjë nuk ndryshon në faqen tjetër.",
+      "step1": "Tërhiqe këtë buton te shiriti i faqeshënuesve (vetëm një herë).",
+      "button": "Importo në VENDII",
+      "dragHint": "Më tërhiq te shiriti i faqeshënuesve",
+      "copyCode": "Kopjo kodin",
+      "copied": "U kopjua",
+      "mobileHint": "Në telefon: shto çdo faqe te faqeshënuesit, ndrysho atë faqeshënues dhe ngjit kodin e kopjuar si adresë.",
+      "step2": "Hap njoftimin tënd në faqen tjetër dhe shtyp \"Importo në VENDII\" te faqeshënuesit.",
+      "step3": "VENDII hapet me njoftimin tënd. Konfirmo që është yti, kontrollo detajet dhe importoje.",
+      "orElse": "Ose:",
+      "orFile": "ngarko faqen e ruajtur",
+      "orText": "ngjit tekstin e njoftimit"
     }
   },
   "profileEdit": {

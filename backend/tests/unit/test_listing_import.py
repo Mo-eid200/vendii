@@ -241,3 +241,56 @@ def test_ai_mapping_off_or_failing_is_quiet(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(llm, "chat_json", broken)
     assert asyncio.run(import_map.ai_map(object(), "x", UI, {"doors"}))[2] == "failed"
     assert asyncio.run(import_map.ai_map(object(), "x", UI, set()))[2] == "not_needed"
+
+
+CF_BLOCK = """<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head><body>
+<div id="cf-wrapper"><div id="cf-error-details"><h1>Sorry, you have been blocked</h1>
+<h2>You are unable to access merrjep.al</h2><p>This website is using a security service to protect itself.</p>
+<span>Cloudflare Ray ID: 8f1</span></div></div></body></html>"""
+CF_CHALLENGE = """<html><head><title>Just a moment...</title></head><body><script>window._cf_chl_opt={};</script>
+<noscript>Enable JavaScript and cookies to continue</noscript></body></html>"""
+
+
+def test_block_pages_are_recognised_and_ads_are_not() -> None:
+    assert importer.looks_blocked(CF_BLOCK)
+    assert importer.looks_blocked(CF_CHALLENGE)
+    assert not importer.looks_blocked(MJ_CAR)
+    # a long ad that happens to mention a captcha is still an ad
+    assert not importer.looks_blocked(MJ_CAR.replace("Tavan panoramik", "Are you a robot? No, a panoramic roof."))
+
+
+def test_server_refusals_read_as_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    def answer(status: int, headers: dict[str, str] | None = None):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(status, headers=headers or {}, text="no")
+        return handler
+
+    real = httpx.AsyncClient
+
+    async def fetch(status: int, headers: dict[str, str] | None = None) -> str:
+        transport = httpx.MockTransport(answer(status, headers))
+
+        def client(*a: Any, **k: Any) -> httpx.AsyncClient:
+            k["transport"] = transport
+            k.pop("proxy", None)
+            return real(*a, **k)
+
+        monkeypatch.setattr(httpx, "AsyncClient", client)
+
+        async def public(host: str, port: int) -> str:
+            return "93.184.216.34"
+
+        monkeypatch.setattr(importer, "_resolve_public", public)
+        monkeypatch.setattr(importer, "_pinned_transport", lambda: transport)
+        try:
+            await importer.safe_get("https://www.merrjep.al/njoftim/a/1", max_bytes=1000, accept="text/html")
+        except importer.ImportBlocked as e:
+            return e.code
+        return "ok"
+
+    assert asyncio.run(fetch(403, {"cf-ray": "8f1"})) == "import_site_blocked"
+    assert asyncio.run(fetch(503)) == "import_site_blocked"
+    assert asyncio.run(fetch(429)) == "import_site_blocked"
+    assert asyncio.run(fetch(404)) == "import_unreachable"
