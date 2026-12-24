@@ -87,12 +87,21 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   <Logo className="h-9 sm:h-10" />
 </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label={t("main")}>
+        {/* Two worlds: classifieds (buy, sell, long-term rent: talk to the seller) and bookings (pick dates, pay on VENDII). */}
+        <nav className="hidden min-w-0 items-center gap-1 md:flex" aria-label={t("main")}>
           <Link href={{ pathname: "/search", query: { sector: "real_estate" } }} className="btn-ghost h-9 px-3 text-sm"><Building2 size={16} /> {t("homes")}</Link>
           <Link href={{ pathname: "/search", query: { sector: "vehicles" } }} className="btn-ghost h-9 px-3 text-sm"><Car size={16} /> {t("vehicles")}</Link>
-          <Link href="/rent" className="btn-ghost h-9 px-3 text-sm"><KeyRound size={16} /> {t("rentCar")}</Link>
           <Link href={{ pathname: "/search", query: { sector: "jobs" } }} className="btn-ghost h-9 px-3 text-sm"><Briefcase size={16} /> {t("jobs")}</Link>
           <Link href="/pros" className="btn-ghost h-9 px-3 text-sm"><Store size={16} /> {t("pros")}</Link>
+          <span aria-hidden className="mx-1.5 h-6 w-px bg-line-strong" />
+          <div role="group" aria-label={t("book")}
+               className="flex items-center gap-0.5 rounded-full bg-book-tint p-1 ring-1 ring-book/30">
+            <span className="hidden px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-book lg:inline">{t("book")}</span>
+            <Link href="/rent" aria-current={pathname.startsWith("/rent") ? "page" : undefined}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition ${pathname.startsWith("/rent") ? "bg-book text-on-book" : "text-book hover:bg-surface"}`}>
+              <KeyRound size={15} aria-hidden /> {t("rentCar")}
+            </Link>
+          </div>
         </nav>
         <div className="ms-auto flex items-center gap-2">
           <ThemeSwitcher initial={theme} />

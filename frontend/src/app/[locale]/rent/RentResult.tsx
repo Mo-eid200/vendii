@@ -1,4 +1,4 @@
-import { BadgeCheck, CalendarCheck, CreditCard, Fuel, Gauge, MapPin, Navigation, Star, Truck, UserRound, Users, Wallet, Zap } from "lucide-react";
+import { BadgeCheck, CalendarCheck, CreditCard, Fuel, Gauge, MapPin, Navigation, Plane, Star, Truck, UserRound, Users, Wallet, Zap } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { formatMoney, pick } from "@/lib/format";
@@ -8,7 +8,7 @@ import type { ListingCard } from "@/lib/types";
 export type RentalFacts = {
   days: number; total: number | null; daily: number | null; currency: string; instant: boolean; driver_mode: string;
   with_driver: boolean; payment_methods: string[]; fleet: number; cancellation: string; km_per_day: number | null;
-  deposit: number | null; delivery: boolean; one_way: boolean; min_driver_age: number; rating: number | null;
+  deposit: number | null; delivery: boolean; one_way: boolean; airport?: boolean; min_driver_age: number; rating: number | null;
   reviews: number; trips: number;
 };
 export type RentItem = ListingCard & { rental: RentalFacts };
@@ -75,6 +75,7 @@ export function RentResult({ item, query, priority = false }: { item: RentItem; 
         <ul className="mt-auto flex flex-wrap gap-2 text-xs">
           {free && <li className="inline-flex items-center gap-1 rounded-full bg-trust-tint px-2.5 py-1 font-semibold text-trust">{t("section.freeCancel")}</li>}
           {r.driver_mode !== "none" && <li className="chip h-7 cursor-default"><UserRound size={12} aria-hidden /> {t(`driverMode.${r.driver_mode}`)}</li>}
+          {r.airport && <li className="chip h-7 cursor-default"><Plane size={12} aria-hidden /> {t("section.option.airport")}</li>}
           {r.delivery && <li className="chip h-7 cursor-default"><Truck size={12} aria-hidden /> {t("section.option.delivery")}</li>}
           {r.one_way && <li className="chip h-7 cursor-default"><Navigation size={12} aria-hidden /> {t("section.option.one_way")}</li>}
           {r.payment_methods.includes("card") && <li className="chip h-7 cursor-default"><CreditCard size={12} aria-hidden /> {t("pay.card")}</li>}
@@ -94,7 +95,7 @@ export function RentResult({ item, query, priority = false }: { item: RentItem; 
           ) : <p className="font-semibold">{t("section.askPrice")}</p>}
           {r.deposit != null && r.deposit > 0 && <p className="mt-1 text-xs text-ink-soft">{t("section.deposit", { amount: money(r.deposit) ?? "" })}</p>}
         </div>
-        <Link href={href} className="btn-primary h-11 justify-center px-5">{r.instant ? t("bookNow") : t("section.seeDeal")}</Link>
+        <Link href={href} className="btn-book h-11 justify-center px-5">{r.instant ? t("bookNow") : t("section.seeDeal")}</Link>
       </div>
     </article>
   );

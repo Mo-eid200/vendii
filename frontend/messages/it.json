@@ -53,7 +53,8 @@
     "jobs": "Lavoro",
     "openBusiness": "Apri un account aziendale",
     "openAnotherBusiness": "Apri un'altra azienda",
-    "rentCar": "Noleggia un'auto"
+    "rentCar": "Noleggia un'auto",
+    "book": "Prenota"
   },
   "tx": {
     "sale": "In vendita",
@@ -127,6 +128,29 @@
       "owner": "Proprietario",
       "broker": "Intermediario",
       "company": "Azienda"
+    },
+    "hero": {
+      "real_estate": {
+        "kicker": "Immobili",
+        "title": "Immobili in vendita e in affitto",
+        "subtitle": "Appartamenti, case, terreni e locali commerciali, da proprietari, agenzie e costruttori."
+      },
+      "vehicles": {
+        "kicker": "Veicoli",
+        "title": "Auto e veicoli in vendita",
+        "subtitle": "Auto, furgoni e moto da comprare o noleggiare a lungo termine, da privati e concessionari verificabili."
+      },
+      "jobs": {
+        "kicker": "Lavoro",
+        "title": "Trova il tuo prossimo lavoro",
+        "subtitle": "Offerte da aziende che assumono ora, con stipendio, luogo e come candidarsi."
+      },
+      "all": {
+        "kicker": "Cerca",
+        "title": "Cerca su VENDII",
+        "subtitle": "Immobili, veicoli e lavoro, da privati e aziende verificabili."
+      },
+      "rentCar": "Ti serve un'auto per qualche giorno? Noleggia un'auto"
     }
   },
   "trust": {
@@ -3646,6 +3670,14 @@
       "orElse": "Oppure:",
       "orFile": "carica la pagina salvata",
       "orText": "incolla il testo dell'annuncio"
+    },
+    "kind": {
+      "label": "Che tipo di annuncio è?",
+      "detected": "Riconosciuto dal link",
+      "pick": "Scegli il tipo di annuncio per leggerlo nel modo giusto.",
+      "real_estate": "Immobile",
+      "vehicles": "Veicolo",
+      "jobs": "Lavoro"
     }
   },
   "carLoan": {
@@ -3778,7 +3810,8 @@
       "oneWay": "Supplemento solo andata",
       "total": "Totale",
       "deposit": "Deposito al ritiro, restituito alla riconsegna: {amount}",
-      "km": "{km} km inclusi"
+      "km": "{km} km inclusi",
+      "points": "Supplementi aeroporto e stazione"
     },
     "rentedUntil": "Noleggiata fino a {when}",
     "status": {
@@ -3963,7 +3996,9 @@
       "to": "Al",
       "whichCar": "Quale auto",
       "reason": "Motivo (facoltativo)",
-      "addBlock": "Blocca"
+      "addBlock": "Blocca",
+      "pointKind": "Tipo di luogo",
+      "pointFee": "Supplemento"
     },
     "section": {
       "title": "Noleggia l'auto giusta, con o senza autista",
@@ -4019,14 +4054,16 @@
         "free_cancellation": "Cancellazione gratuita",
         "unlimited_km": "Km illimitati",
         "delivery": "Consegna a domicilio",
-        "one_way": "Solo andata possibile"
+        "one_way": "Solo andata possibile",
+        "airport": "Ritiro in aeroporto"
       },
       "optionHint": {
         "instant": "Confermata appena prenoti, senza attese.",
         "free_cancellation": "Rimborso completo fino a 24 ore prima del ritiro.",
         "unlimited_km": "Nessun costo extra per la distanza percorsa.",
         "delivery": "Il proprietario porta l'auto al tuo indirizzo.",
-        "one_way": "Riconsegna l'auto in un altro luogo."
+        "one_way": "Riconsegna l'auto in un altro luogo.",
+        "airport": "Ritira l'auto in aeroporto all'arrivo."
       },
       "spec": {
         "automatic": "Automatico",
@@ -4073,6 +4110,14 @@
       "askPrice": "Prezzo su richiesta",
       "deposit": "Deposito {amount}, restituito alla riconsegna",
       "seeDeal": "Vedi dettagli"
+    },
+    "pointKind": {
+      "office": "Ufficio",
+      "airport": "Aeroporto",
+      "station": "Stazione",
+      "port": "Porto",
+      "hotel": "Hotel",
+      "other": "Altro"
     }
   },
   "chips": {

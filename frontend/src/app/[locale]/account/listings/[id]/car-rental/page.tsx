@@ -7,10 +7,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
-import { type Cancellation, type DriverMode, type FuelPolicy, type OwnerTerms, type PayMethod, toLocalInput } from "@/lib/carRental";
+import { type Cancellation, type DriverMode, type FuelPolicy, type OwnerTerms, type PayMethod, type PointKind, toLocalInput } from "@/lib/carRental";
 import { formatMoney, fromMinor, toMinor } from "@/lib/format";
 
-type Point = { name: string; address: string; pickup: boolean; dropoff: boolean };
+type Point = { name: string; address: string; pickup: boolean; dropoff: boolean; kind: PointKind; fee: string };
+const POINT_KINDS: PointKind[] = ["office", "airport", "station", "port", "hotel", "other"];
 type Extra = { key: string; name: string; price: string; per: "day" | "trip" };
 
 const ERRORS = new Set(["max_below_min", "driver_price_required", "duplicate_extra", "no_pickup_point", "fleet_in_use",
@@ -61,7 +62,9 @@ function TermsForm({ listingId, initial }: { listingId: string; initial: OwnerTe
     cancellation: initial.cancellation as Cancellation, late_fee_hour: m(initial.late_fee_hour),
     notice_hours: String(initial.notice_hours), respond_hours: String(initial.respond_hours), rules: initial.rules ?? "",
   }));
-  const [points, setPoints] = useState<Point[]>(() => initial.points.map((p) => ({ name: p.name, address: p.address ?? "", pickup: p.pickup, dropoff: p.dropoff })));
+  const [points, setPoints] = useState<Point[]>(() => initial.points.map((p) => ({
+    name: p.name, address: p.address ?? "", pickup: p.pickup, dropoff: p.dropoff, kind: p.kind ?? "office", fee: m(p.fee ?? null),
+  })));
   const [extras, setExtras] = useState<Extra[]>(() => initial.extras.map((x) => ({ key: x.key, name: x.name, price: fromMinor(x.price, cur), per: x.per })));
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -86,7 +89,9 @@ function TermsForm({ listingId, initial }: { listingId: string; initial: OwnerTe
           km_per_day: int(f.km_per_day), extra_km_fee: money(f.extra_km_fee), fuel_policy: f.fuel_policy,
           deposit_amount: money(f.deposit_amount), cancellation: f.cancellation, late_fee_hour: money(f.late_fee_hour),
           notice_hours: int(f.notice_hours) ?? 12, respond_hours: int(f.respond_hours) ?? 12, rules: f.rules || null,
-          points: points.filter((p) => p.name.trim()).map((p) => ({ name: p.name.trim(), address: p.address.trim() || null, pickup: p.pickup, dropoff: p.dropoff })),
+          points: points.filter((p) => p.name.trim()).map((p) => ({
+            name: p.name.trim(), address: p.address.trim() || null, pickup: p.pickup, dropoff: p.dropoff, kind: p.kind, fee: money(p.fee),
+          })),
           extras: extras.filter((x) => x.name.trim()).map((x, i) => ({
             key: x.key || x.name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `extra_${i + 1}`,
             name: x.name.trim(), price: toMinor(x.price || "0", cur) ?? 0, per: x.per })),
@@ -155,16 +160,25 @@ function TermsForm({ listingId, initial }: { listingId: string; initial: OwnerTe
         <div className="mb-2 flex items-center gap-2">
           <h2 className="inline-flex items-center gap-1.5 font-semibold"><MapPin size={16} className="text-cobalt" /> {t("points")}</h2>
           <button type="button" className="chip ms-auto" disabled={points.length >= 20}
-                  onClick={() => setPoints((p) => [...p, { name: "", address: "", pickup: true, dropoff: true }])}><Plus size={14} /> {t("addPoint")}</button>
+                  onClick={() => setPoints((p) => [...p, { name: "", address: "", pickup: true, dropoff: true, kind: "office", fee: "" }])}><Plus size={14} /> {t("addPoint")}</button>
         </div>
         {points.length === 0 && <p className="text-sm text-ink-soft">{t("pointsHint")}</p>}
         <ul className="space-y-2">
           {points.map((p, i) => (
-            <li key={i} className="grid items-center gap-2 rounded-[var(--radius-control)] border border-line p-2 sm:grid-cols-[1fr_1.4fr_auto_auto_auto]">
+            <li key={i} className="grid items-center gap-2 rounded-[var(--radius-control)] border border-line p-2 sm:grid-cols-[150px_1fr_1.3fr] lg:grid-cols-[150px_1fr_1.3fr_120px_auto_auto_auto]">
+              <select className="field h-10" value={p.kind} aria-label={t("pointKind")}
+                      onChange={(e) => setPoints((cur) => cur.map((x, j) => j === i ? { ...x, kind: e.target.value as PointKind } : x))}>
+                {POINT_KINDS.map((k) => <option key={k} value={k}>{tr(`pointKind.${k}`)}</option>)}
+              </select>
               <input className="field h-10" maxLength={120} placeholder={t("pointName")} value={p.name} dir="auto"
                      onChange={(e) => setPoints((cur) => cur.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} />
               <input className="field h-10" maxLength={300} placeholder={t("pointAddress")} value={p.address} dir="auto"
                      onChange={(e) => setPoints((cur) => cur.map((x, j) => j === i ? { ...x, address: e.target.value } : x))} />
+              <div className="relative">
+                <input className="field h-10 pe-10 tabular" inputMode="decimal" placeholder={t("pointFee")} value={p.fee} aria-label={t("pointFee")}
+                       onChange={(e) => setPoints((cur) => cur.map((x, j) => j === i ? { ...x, fee: e.target.value } : x))} />
+                <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs text-ink-soft">{cur}</span>
+              </div>
               <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={p.pickup}
                      onChange={(e) => setPoints((cur) => cur.map((x, j) => j === i ? { ...x, pickup: e.target.checked } : x))} /> {t("pickup")}</label>
               <label className="inline-flex items-center gap-1 text-sm"><input type="checkbox" checked={p.dropoff}

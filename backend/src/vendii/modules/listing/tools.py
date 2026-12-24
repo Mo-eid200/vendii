@@ -101,8 +101,12 @@ def _display(ui: dict[str, Any], key: str, value: Any, locale: str) -> str:
 
 
 async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | None, text: str | None,
-                         attested: bool, category_id: uuid.UUID | None, html: str | None = None) -> dict[str, Any]:
+                         attested: bool, category_id: uuid.UUID | None, html: str | None = None,
+                         sector: str | None = None) -> dict[str, Any]:
     """Read one page (or pasted text) and return a filled-in draft with where each value came from.
+
+    `sector` is the kind of ad the seller said it is (homes, vehicles or jobs) before the page was read: every
+    guess about the category then stays inside it.
 
     Order of trust, highest first: the page's structured data (JSON-LD) and its own "label: value" pairs
     read through the dictionary in `import_map`; then free text; then the AI model, which may only fill
@@ -149,9 +153,13 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
             ex.description, ex.contacts_removed = importer.scrub_contacts(ex.description)
 
     # 1. the page's own labels, through the dictionary (they beat values guessed from prose)
-    sector_hint = ex.sector
+    sector_hint = sector or ex.sector
     cands = import_map.category_candidates(" ".join(ex.breadcrumbs), ex.title,
                                            " ".join(f"{s['label']} {s['value']}" for s in ex.specs))
+    if sector:
+        cands = [c for c in cands if c.split(".")[0] == sector]
+        if ex.category_path and ex.category_path.split(".")[0] != sector:
+            ex.category_path = None
     if sector_hint is None and cands:
         sector_hint = cands[0].split(".")[0]
     mapped = import_map.map_specs(ex.specs, sector=sector_hint)
@@ -189,6 +197,8 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
             if cat is not None:
                 break
         leaves = await _leaf_categories(conn) if cat is None else []
+        if sector:
+            leaves = [x for x in leaves if x["path"].split(".")[0] == sector]
     if cat is None and leaves:   # 2. the model picks the category when the words didn't settle it
         ai_path, ai_tx = await import_map.ai_category(settings, ad, leaves)
         tx_hint = tx_hint or ai_tx

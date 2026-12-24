@@ -82,6 +82,7 @@ class Quote:
     delivery: int
     one_way: int
     extras: list[dict[str, Any]] = field(default_factory=list)
+    points: int = 0                     # airport, station or other point fees for the pick-up and the return
     total: int = 0
     deposit: int = 0
     km_included: int | None = None
@@ -89,12 +90,13 @@ class Quote:
     def as_dict(self) -> dict[str, Any]:
         return {"days": self.days, "daily": self.daily, "base": self.base, "discount": self.discount,
                 "discount_pct": self.discount_pct, "driver": self.driver, "delivery": self.delivery,
-                "one_way": self.one_way, "extras": self.extras, "total": self.total, "deposit": self.deposit,
+                "one_way": self.one_way, "points": self.points, "extras": self.extras, "total": self.total, "deposit": self.deposit,
                 "km_included": self.km_included}
 
 
 def quote(*, daily: int, days: int, terms: dict[str, Any], with_driver: bool = False, delivery: bool = False,
-          collection: bool = False, one_way: bool = False, extras: list[str] | None = None) -> Quote:
+          collection: bool = False, one_way: bool = False, extras: list[str] | None = None,
+          point_fees: int = 0) -> Quote:
     """The price of one rental. `delivery`: the car is brought to the renter's address; `collection`: picked up
     from an address at the end; `one_way`: returned to another point than where it was picked up."""
     base = daily * days
@@ -117,10 +119,11 @@ def quote(*, daily: int, days: int, terms: dict[str, Any], with_driver: bool = F
             amount = x.price * (days if x.per == "day" else 1)
             extras_total += amount
             lines.append({"key": x.key, "name": x.name, "per": x.per, "price": x.price, "amount": amount})
-    total = base - discount + driver + delivery_total + one_way_total + extras_total
+    total = base - discount + driver + delivery_total + one_way_total + extras_total + max(0, point_fees)
     km = terms.get("km_per_day")
     return Quote(days=days, daily=daily, base=base, discount=discount, discount_pct=pct, driver=driver,
-                 delivery=delivery_total, one_way=one_way_total, extras=lines, total=max(0, total),
+                 delivery=delivery_total, one_way=one_way_total, extras=lines, points=max(0, point_fees),
+                 total=max(0, total),
                  deposit=int(terms.get("deposit_amount") or 0), km_included=int(km) * days if km else None)
 
 

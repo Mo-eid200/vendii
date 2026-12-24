@@ -101,8 +101,13 @@ class ExtraIn(pydantic.BaseModel):
     per: Literal["day", "trip"] = "day"
 
 
+PointKind = Literal["office", "airport", "station", "port", "hotel", "other"]
+
+
 class PointIn(pydantic.BaseModel):
     name: str = pydantic.Field(min_length=1, max_length=120)
+    kind: PointKind = "office"
+    fee: int | None = pydantic.Field(default=None, ge=0, le=100_000_000)   # charged for each end that uses it
     address: str | None = pydantic.Field(default=None, max_length=300)
     location_id: uuid.UUID | None = None
     lat: float | None = pydantic.Field(default=None, ge=-90, le=90)
@@ -241,7 +246,7 @@ async def _terms(conn: AsyncConnection, listing_id: uuid.UUID) -> dict[str, Any]
 
 async def _points(conn: AsyncConnection, listing_id: uuid.UUID) -> list[dict[str, Any]]:
     rows = await db.fetch_all(conn, """
-        SELECT id, name, address, location_id, lat, lng, pickup, dropoff FROM booking.car_rental_points
+        SELECT id, name, address, location_id, lat, lng, pickup, dropoff, kind, fee FROM booking.car_rental_points
          WHERE listing_id = :l ORDER BY sort_order, name""", {"l": listing_id})
     return [dict(r) for r in rows]
 
@@ -355,7 +360,8 @@ async def public_info(settings: Settings, ctx: RequestContext, listing_id: uuid.
         "available": bool(terms["enabled"]) and listing["status"] in LIVE_LISTING,
         "is_host": is_host,
         "terms": _public_terms(terms),
-        "points": [{k: p[k] for k in ("id", "name", "address", "lat", "lng", "pickup", "dropoff")} for p in points],
+        "points": [{k: p[k] for k in ("id", "name", "address", "lat", "lng", "pickup", "dropoff", "kind", "fee")}
+                   for p in points],
         "price": {"amount": listing["price_amount"], "currency": listing["price_currency"],
                   "period": listing["price_period"],
                   "daily": pricing.daily_rate(listing["price_amount"], listing["price_period"])},
@@ -440,16 +446,16 @@ async def put_terms(ctx: RequestContext, listing_id: uuid.UUID, body: TermsIn, n
         for i, p in enumerate(body.points):
             pid = existing.get((p.name, p.address))
             args = {"l": listing_id, "n": p.name, "a": p.address, "loc": p.location_id, "lat": p.lat, "lng": p.lng,
-                    "pu": p.pickup, "do": p.dropoff, "s": i}
+                    "pu": p.pickup, "do": p.dropoff, "s": i, "k": p.kind, "f": p.fee}
             if pid is not None and pid not in keep:
                 await db.execute(conn, """
                     UPDATE booking.car_rental_points SET location_id = :loc, lat = :lat, lng = :lng, pickup = :pu,
-                           dropoff = :do, sort_order = :s WHERE id = :id""", {**args, "id": pid})
+                           dropoff = :do, sort_order = :s, kind = :k, fee = :f WHERE id = :id""", {**args, "id": pid})
             else:
                 pid = await db.fetch_val(conn, """
                     INSERT INTO booking.car_rental_points (listing_id, name, address, location_id, lat, lng, pickup,
-                                                           dropoff, sort_order)
-                    VALUES (:l, :n, :a, :loc, :lat, :lng, :pu, :do, :s) RETURNING id""", args)
+                                                           dropoff, sort_order, kind, fee)
+                    VALUES (:l, :n, :a, :loc, :lat, :lng, :pu, :do, :s, :k, :f) RETURNING id""", args)
             keep.append(pid)
         await db.execute(conn, "DELETE FROM booking.car_rental_points WHERE listing_id = :l AND NOT (id = ANY(:k))",
                          {"l": listing_id, "k": keep})
@@ -558,8 +564,15 @@ async def _plan(conn: AsyncConnection, listing: dict[str, Any], terms: dict[str,
     unknown = [k for k in body.extras if k not in known]
     if unknown:
         raise _bad("an extra isn't offered", "bad_extra", "extras")
+    # Airport, station and other point fees: once for the pick-up and once for the return (the same point when
+    # the renter returns where they picked up and no other return point was chosen).
+    back_id = body.dropoff_point_id if body.dropoff_point_id is not None else (
+        body.pickup_point_id if dropoff_addr is None else None)
+    point_fees = sum(int(points[pid]["fee"] or 0) for pid in (body.pickup_point_id, back_id)
+                     if pid is not None and pid in points)
     q = pricing.quote(daily=daily, days=days, terms=terms, with_driver=with_driver, delivery=pickup_addr is not None,
-                      collection=dropoff_addr is not None, one_way=one_way, extras=list(dict.fromkeys(body.extras)))
+                      collection=dropoff_addr is not None, one_way=one_way, extras=list(dict.fromkeys(body.extras)),
+                      point_fees=point_fees)
     return _Plan(start=start, end=end, days=days, with_driver=with_driver, delivery=pickup_addr is not None,
                  collection=dropoff_addr is not None, one_way=one_way, quote=q.as_dict())
 
@@ -1201,6 +1214,7 @@ class SearchFilters(pydantic.BaseModel):
     unlimited_km: bool = False
     delivery: bool = False
     one_way: bool = False
+    airport: bool = False                    # the owner hands the car over at an airport
     pay: Literal["card", "cash"] | None = None
     bbox: tuple[float, float, float, float] | None = None   # west, south, east, north
     sort: Literal["recommended", "price_asc", "price_desc", "rating", "newest"] = "recommended"
@@ -1219,7 +1233,9 @@ WITH base AS (
          (SELECT count(*) FROM reputation.reviews rv JOIN booking.car_rentals cr ON cr.id = rv.car_rental_id
            WHERE cr.listing_id = l.id AND rv.subject_role = 'host' AND rv.status = 'published') AS reviews,
          (SELECT count(*) FROM booking.car_rentals cr
-           WHERE cr.listing_id = l.id AND cr.status IN ('completed', 'returned')) AS trips
+           WHERE cr.listing_id = l.id AND cr.status IN ('completed', 'returned')) AS trips,
+         EXISTS (SELECT 1 FROM booking.car_rental_points ap
+                  WHERE ap.listing_id = l.id AND ap.kind = 'airport' AND ap.pickup) AS airport
     FROM search.listing_documents d
     JOIN listing.listings l ON l.id = d.listing_id
     LEFT JOIN booking.car_rental_terms t ON t.listing_id = l.id
@@ -1240,6 +1256,8 @@ WITH base AS (
      AND (NOT CAST(:unl AS boolean) OR t.km_per_day IS NULL)
      AND (NOT CAST(:deliv AS boolean) OR t.delivery_fee IS NOT NULL)
      AND (NOT CAST(:oneway AS boolean) OR t.one_way_fee IS NOT NULL)
+     AND (NOT CAST(:airport AS boolean) OR EXISTS (SELECT 1 FROM booking.car_rental_points ap
+                                                   WHERE ap.listing_id = l.id AND ap.kind = 'airport' AND ap.pickup))
      AND (CAST(:pay AS text) IS NULL OR CAST(:pay AS text) = ANY(coalesce(t.payment_methods, ARRAY['cash'])))
      AND (CAST(:w AS float8) IS NULL OR (
             jsonb_typeof(d.card #> '{map,lat}') = 'number'
@@ -1303,7 +1321,7 @@ async def search(settings: Settings, ctx: RequestContext, *, start: datetime, en
             "cc": ctx.country, "loc": location, "cat": category, "drv": f.driver, "trans": f.transmission,
             "fuel": f.fuel, "body": f.body, "make": f.make, "seats": f.seats_min, "instant": f.instant,
             "flex": f.free_cancellation, "unl": f.unlimited_km, "deliv": f.delivery, "oneway": f.one_way,
-            "pay": f.pay, "w": w, "s2": s2, "e2": e2, "n": n, "pmax": f.price_max_eur, "days": days,
+            "airport": f.airport, "pay": f.pay, "w": w, "s2": s2, "e2": e2, "n": n, "pmax": f.price_max_eur, "days": days,
             "s": start, "e": end, "now": now, "lim": limit + 1, "off": offset})
         items = []
         for r in rows[:limit]:
@@ -1319,7 +1337,7 @@ async def search(settings: Settings, ctx: RequestContext, *, start: datetime, en
                                      "payment_methods": terms["payment_methods"], "fleet": int(r["fleet"]),
                                      "cancellation": terms["cancellation"], "km_per_day": terms["km_per_day"],
                                      "deposit": terms["deposit_amount"], "delivery": terms["delivery_fee"] is not None,
-                                     "one_way": terms["one_way_fee"] is not None,
+                                     "one_way": terms["one_way_fee"] is not None, "airport": bool(r["airport"]),
                                      "min_driver_age": terms["min_driver_age"],
                                      "rating": float(r["rating"]) if r["rating"] is not None else None,
                                      "reviews": int(r["reviews"]), "trips": int(r["trips"])}})

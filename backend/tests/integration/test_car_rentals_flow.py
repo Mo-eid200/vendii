@@ -126,7 +126,20 @@ def test_terms_quote_and_instant_cash_booking(s) -> None:
                                                             pickup_point_id=pts["Tirana airport"],
                                                             dropoff_point_id=pts["Durrës port"], extras=["child_seat"])))
     assert q["available"] and q["days"] == 3 and q["one_way_trip"] and q["one_way"] == 5000
-    assert q["total"] == 12000 + 9000 + 5000 + 1500
+    assert q["total"] == 12000 + 9000 + 5000 + 1500 and q["points"] == 0
+
+    # An airport point with its own fee: charged at pick-up and again at return when the car comes back there.
+    run(cr.put_terms(HOST, CAR, terms(points=[{"name": "Tirana airport", "address": "Rinas", "kind": "airport", "fee": 1500},
+                                              {"name": "Durrës port", "kind": "port"}])))
+    assert points() == pts   # same points, same ids
+    both = run(cr.make_quote(SETTINGS, BUYER, CAR, cr.QuoteIn(start=start, end=end, pickup_point_id=pts["Tirana airport"])))
+    assert both["points"] == 3000 and both["total"] == 12000 + 3000 and not both["one_way_trip"]
+    away = run(cr.make_quote(SETTINGS, BUYER, CAR, cr.QuoteIn(start=start, end=end, pickup_point_id=pts["Durrës port"],
+                                                               dropoff_point_id=pts["Tirana airport"])))
+    assert away["points"] == 1500 and away["one_way"] == 5000
+    info = run(cr.public_info(SETTINGS, BUYER, CAR))
+    assert {p["name"]: (p["kind"], p["fee"]) for p in info["points"]}["Tirana airport"] == ("airport", 1500)
+    run(cr.put_terms(HOST, CAR, terms()))   # back to free points for the booking below
 
     with pytest.raises(ValidationFailed) as young:
         run(cr.book(SETTINGS, BUYER, CAR, booking(start, end, driver_age=19, pickup_point_id=pts["Tirana airport"])))
@@ -294,7 +307,7 @@ def test_blocks_and_search_by_dates(s) -> None:
     assert ids(transmission=["manual"]) == [] and ids(seats_min=7) == [] and ids(fuel=["electric"]) == []
     assert ids(price_max_eur=3000) == [] and ids(price_max_eur=4000, sort="price_desc") == [CAR]
     assert ids(bbox=(19.7, 41.2, 19.9, 41.4)) == [CAR] and ids(bbox=(20.0, 40.0, 20.5, 40.5)) == []
-    assert ids(make="bmw") == [] and ids(sort="rating") == [CAR]
+    assert ids(make="bmw") == [] and ids(sort="rating") == [CAR] and ids(airport=True) == []
 
     blocked = run(cr.add_block(HOST, CAR, cr.BlockIn(start=start, end=end, reason="Service")))
     assert len(blocked["blocks"]) == 1

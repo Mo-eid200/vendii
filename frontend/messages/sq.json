@@ -24,7 +24,8 @@
     "jobs": "Punë",
     "openBusiness": "Hap një llogari biznesi",
     "openAnotherBusiness": "Hap një biznes tjetër",
-    "rentCar": "Makinë me qira"
+    "rentCar": "Makinë me qira",
+    "book": "Rezervo"
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",
@@ -108,6 +109,29 @@
       "owner": "Pronar",
       "broker": "Ndërmjetës",
       "company": "Kompani"
+    },
+    "hero": {
+      "real_estate": {
+        "kicker": "Prona",
+        "title": "Prona në shitje dhe me qira",
+        "subtitle": "Apartamente, shtëpi, toka dhe ambiente biznesi, nga pronarë, agjenci dhe ndërtues."
+      },
+      "vehicles": {
+        "kicker": "Automjete",
+        "title": "Makina dhe automjete në shitje",
+        "subtitle": "Makina, furgona dhe motorë për t'i blerë ose marrë me qira afatgjatë, nga individë dhe tregtarë që mund t'i verifikosh."
+      },
+      "jobs": {
+        "kicker": "Punë",
+        "title": "Gjej punën tënde të radhës",
+        "subtitle": "Vende pune nga kompani që punësojnë tani, me pagë, vendndodhje dhe si të aplikosh."
+      },
+      "all": {
+        "kicker": "Kërko",
+        "title": "Kërko në VENDII",
+        "subtitle": "Prona, automjete dhe punë, nga individë dhe biznese që mund t'i verifikosh."
+      },
+      "rentCar": "Të duhet makinë për disa ditë? Merr makinë me qira"
     }
   },
   "tx": {
@@ -1688,6 +1712,14 @@
       "orElse": "Ose:",
       "orFile": "ngarko faqen e ruajtur",
       "orText": "ngjit tekstin e njoftimit"
+    },
+    "kind": {
+      "label": "Çfarë lloj njoftimi është?",
+      "detected": "Gjetur nga linku",
+      "pick": "Zgjidh llojin e njoftimit që ta lexojmë si duhet.",
+      "real_estate": "Pronë",
+      "vehicles": "Automjet",
+      "jobs": "Punë"
     }
   },
   "profileEdit": {
@@ -4795,7 +4827,8 @@
       "oneWay": "Tarifa një drejtim",
       "total": "Totali",
       "deposit": "Depozitë në marrje, kthehet në kthim: {amount}",
-      "km": "{km} km të përfshira"
+      "km": "{km} km të përfshira",
+      "points": "Tarifa aeroporti dhe stacioni"
     },
     "rentedUntil": "Me qira deri {when}",
     "status": {
@@ -4980,7 +5013,9 @@
       "to": "Deri",
       "whichCar": "Cila makinë",
       "reason": "Arsyeja (opsionale)",
-      "addBlock": "Blloko"
+      "addBlock": "Blloko",
+      "pointKind": "Lloji i vendit",
+      "pointFee": "Tarifa"
     },
     "section": {
       "title": "Merr me qira makinën e duhur, me ose pa shofer",
@@ -5036,14 +5071,16 @@
         "free_cancellation": "Anulim falas",
         "unlimited_km": "Km pa limit",
         "delivery": "Dërgohet te ti",
-        "one_way": "Mundësi një drejtim"
+        "one_way": "Mundësi një drejtim",
+        "airport": "Marrje në aeroport"
       },
       "optionHint": {
         "instant": "Konfirmohet sapo rezervon, pa pritur.",
         "free_cancellation": "Rimbursim i plotë deri 24 orë para marrjes.",
         "unlimited_km": "Pa tarifë shtesë për distancën që ngas.",
         "delivery": "Pronari e sjell makinën në adresën tënde.",
-        "one_way": "Ktheje makinën në një vend tjetër."
+        "one_way": "Ktheje makinën në një vend tjetër.",
+        "airport": "Merre makinën në aeroport kur mbërrin."
       },
       "spec": {
         "automatic": "Automatike",
@@ -5090,6 +5127,14 @@
       "askPrice": "Çmimi me kërkesë",
       "deposit": "Depozitë {amount}, kthehet në kthim",
       "seeDeal": "Shiko detajet"
+    },
+    "pointKind": {
+      "office": "Zyrë",
+      "airport": "Aeroport",
+      "station": "Stacion",
+      "port": "Port",
+      "hotel": "Hotel",
+      "other": "Tjetër"
     }
   }
 }

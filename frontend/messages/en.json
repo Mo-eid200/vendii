@@ -24,7 +24,8 @@
     "jobs": "Jobs",
     "openBusiness": "Open a business account",
     "openAnotherBusiness": "Open another business",
-    "rentCar": "Rent a car"
+    "rentCar": "Rent a car",
+    "book": "Book"
   },
   "home": {
     "title": "Homes and cars, found by asking",
@@ -108,6 +109,29 @@
       "owner": "Owner",
       "broker": "Broker",
       "company": "Company"
+    },
+    "hero": {
+      "real_estate": {
+        "kicker": "Homes",
+        "title": "Homes for sale and to rent",
+        "subtitle": "Apartments, houses, land and commercial space, from owners, agencies and developers."
+      },
+      "vehicles": {
+        "kicker": "Vehicles",
+        "title": "Cars and vehicles for sale",
+        "subtitle": "Cars, vans and motorcycles to buy or lease long term, from people and dealers you can check."
+      },
+      "jobs": {
+        "kicker": "Jobs",
+        "title": "Find your next job",
+        "subtitle": "Openings from companies hiring now, with salary, location and how to apply."
+      },
+      "all": {
+        "kicker": "Search",
+        "title": "Search VENDII",
+        "subtitle": "Homes, vehicles and jobs, from people and businesses you can check."
+      },
+      "rentCar": "Need a car by the day? Rent a car"
     }
   },
   "tx": {
@@ -1787,6 +1811,14 @@
       "orElse": "Or:",
       "orFile": "upload the saved page",
       "orText": "paste the ad's text"
+    },
+    "kind": {
+      "label": "What kind of ad is it?",
+      "detected": "Detected from the link",
+      "pick": "Pick the kind of ad so we read it the right way.",
+      "real_estate": "Property",
+      "vehicles": "Vehicle",
+      "jobs": "Job"
     }
   },
   "profileEdit": {
@@ -4927,7 +4959,8 @@
       "oneWay": "One-way fee",
       "total": "Total",
       "deposit": "Deposit at pick-up, refunded at return: {amount}",
-      "km": "{km} km included"
+      "km": "{km} km included",
+      "points": "Airport and station fees"
     },
     "rentedUntil": "Rented until {when}",
     "status": {
@@ -5112,7 +5145,9 @@
       "to": "To",
       "whichCar": "Which car",
       "reason": "Reason (optional)",
-      "addBlock": "Block"
+      "addBlock": "Block",
+      "pointKind": "Kind of place",
+      "pointFee": "Fee"
     },
     "section": {
       "title": "Rent the right car, with or without a driver",
@@ -5168,14 +5203,16 @@
         "free_cancellation": "Free cancellation",
         "unlimited_km": "Unlimited km",
         "delivery": "Delivered to you",
-        "one_way": "One-way possible"
+        "one_way": "One-way possible",
+        "airport": "Airport pick-up"
       },
       "optionHint": {
         "instant": "Confirmed as soon as you book, no waiting.",
         "free_cancellation": "Full refund up to 24 hours before pick-up.",
         "unlimited_km": "No extra charge for the distance you drive.",
         "delivery": "The owner brings the car to your address.",
-        "one_way": "Return the car in another place."
+        "one_way": "Return the car in another place.",
+        "airport": "Get the car at the airport when you land."
       },
       "spec": {
         "automatic": "Automatic",
@@ -5222,6 +5259,14 @@
       "askPrice": "Price on request",
       "deposit": "Deposit {amount}, refunded at return",
       "seeDeal": "See details"
+    },
+    "pointKind": {
+      "office": "Office",
+      "airport": "Airport",
+      "station": "Station",
+      "port": "Port",
+      "hotel": "Hotel",
+      "other": "Other"
     }
   }
 }

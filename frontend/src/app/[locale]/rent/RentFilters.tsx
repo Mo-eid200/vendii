@@ -95,7 +95,7 @@ export function RentFilters({ query }: { query: Record<string, string> }) {
         <div className="space-y-2.5">
           {RENT_OPTIONS.map((k) => (
             <label key={k} className="flex cursor-pointer items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 size-4 accent-cobalt" checked={query[k] === "true"}
+              <input type="checkbox" className="mt-0.5 size-4 accent-book" checked={query[k] === "true"}
                      onChange={(e) => go({ [k]: e.target.checked ? "true" : null })} />
               <span><span className="font-medium">{t(`section.option.${k}`)}</span>
                 <span className="block text-xs text-ink-soft">{t(`section.optionHint.${k}`)}</span></span>

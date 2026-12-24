@@ -29,6 +29,11 @@
   --color-trust-tint: var(--trust-tint);
   --color-signal: var(--signal);
   --color-signal-tint: var(--signal-tint);
+  /* The bookings world (Rent a car, Stays): its own accent, so it reads apart from the classifieds. */
+  --color-book: var(--book);
+  --color-book-strong: var(--book-strong);
+  --color-book-tint: var(--book-tint);
+  --color-on-book: var(--on-book);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-night: var(--night);
@@ -86,6 +91,7 @@
   --cobalt: #8aa0ff; --cobalt-strong: #b0bfff; --cobalt-tint: #222a48; --on-cobalt: #0e1120; --on-ink: #15171b;
   --trust: #45c49b; --trust-tint: #163129;
   --signal: #f5c518; --signal-tint: #332d14;
+  --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
   --danger: #ff7d71; --danger-tint: #3d2224;
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
@@ -104,6 +110,7 @@
   --cobalt: #95a7ff; --cobalt-strong: #b8c4ff; --cobalt-tint: #2e3859; --on-cobalt: #10142a; --on-ink: #1d2331;
   --trust: #4ccaa2; --trust-tint: #20403a;
   --signal: #f5c518; --signal-tint: #3d361b;
+  --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
   --danger: #ff8579; --danger-tint: #472a2c;
   --night: #121722;
   --tint-1: #253050; --tint-2: #382d22; --tint-3: #2e2946;
@@ -122,6 +129,7 @@
   --cobalt: #7f97ff; --cobalt-strong: #a8b7ff; --cobalt-tint: #18203d; --on-cobalt: #08090d; --on-ink: #08090d;
   --trust: #3fbf95; --trust-tint: #102b25;
   --signal: #f5c518; --signal-tint: #2b2610;
+  --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
   --danger: #ff7366; --danger-tint: #361c1d;
   --night: #030405;
   --tint-1: #0f162a; --tint-2: #1d160f; --tint-3: #161226;
@@ -140,6 +148,7 @@
   --cobalt: #2747d6; --cobalt-strong: #1d36a8; --cobalt-tint: #e8edfd; --on-cobalt: #ffffff; --on-ink: #ffffff;
   --trust: #13896b; --trust-tint: #e3f4ee;
   --signal: #f5c518; --signal-tint: #fef7d6;
+  --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
   --danger: #c8372d; --danger-tint: #fcebea;
   --night: #0f1626;
   --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
@@ -158,6 +167,7 @@
   --cobalt: #2b52c4; --cobalt-strong: #1f3d96; --cobalt-tint: #dbe4f6; --on-cobalt: #ffffff; --on-ink: #f6f8f7;
   --trust: #127a5c; --trust-tint: #d6ece3;
   --signal: #e3b10f; --signal-tint: #f4ecc8;
+  --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
   --danger: #b33a31; --danger-tint: #f3dfdc;
   --night: #132024;
   --tint-1: #dfe8f3; --tint-2: #efe8dc; --tint-3: #e5e2f1;
@@ -176,6 +186,7 @@
   --cobalt: #8aa0ff; --cobalt-strong: #b0bfff; --cobalt-tint: #222a48; --on-cobalt: #0e1120; --on-ink: #15171b;
   --trust: #45c49b; --trust-tint: #163129;
   --signal: #f5c518; --signal-tint: #332d14;
+  --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
   --danger: #ff7d71; --danger-tint: #3d2224;
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
@@ -193,6 +204,7 @@
     --cobalt: #2747d6; --cobalt-strong: #1d36a8; --cobalt-tint: #e8edfd; --on-cobalt: #ffffff; --on-ink: #ffffff;
     --trust: #13896b; --trust-tint: #e3f4ee;
     --signal: #f5c518; --signal-tint: #fef7d6;
+    --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
     --danger: #c8372d; --danger-tint: #fcebea;
     --night: #0f1626;
     --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
@@ -248,6 +260,9 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] .display { letter-spacing: 0; line-height: 1.3; }
 :focus-visible { outline: 2.5px solid var(--color-cobalt); outline-offset: 2px; border-radius: 8px; }
 ::selection { background: var(--color-cobalt-tint); }
+/* Native dropdown lists draw on the theme's surface: a select with a transparent background otherwise opens a
+   white list that keeps the theme's pale text (unreadable in dark themes). */
+select option, select optgroup { background-color: var(--color-surface); color: var(--color-ink); }
 .tabular { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -257,6 +272,7 @@ h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none; }
   .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-cobalt text-on-cobalt hover:bg-cobalt-strong; }
+  .btn-book { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-book text-on-book hover:bg-book-strong; }
   .btn-dark { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-ink text-on-ink hover:opacity-90; }
   .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none bg-transparent text-ink hover:bg-ink/5; }
   .btn-outline { @apply inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 h-11 text-[15px] font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-[var(--d-fast)] ease-[var(--ease-out)] active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 select-none border border-line-strong bg-surface text-ink hover:border-ink-faint; }

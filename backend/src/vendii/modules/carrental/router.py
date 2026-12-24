@@ -58,7 +58,7 @@ async def search(ctx: Ctx, settings: SettingsDep, start: datetime, end: datetime
                  price_max: Annotated[str | None, Query(max_length=20, pattern=r"^\d+(\.\d{1,2})?$")] = None,
                  currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$")] = "EUR",
                  instant: bool = False, free_cancellation: bool = False, unlimited_km: bool = False,
-                 delivery: bool = False, one_way: bool = False,
+                 delivery: bool = False, one_way: bool = False, airport: bool = False,
                  pay: Annotated[str | None, Query(pattern=r"^(card|cash)$")] = None,
                  bbox: Annotated[str | None, Query(max_length=100,
                                                    pattern=r"^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){3}$")] = None,
@@ -82,7 +82,7 @@ async def search(ctx: Ctx, settings: SettingsDep, start: datetime, end: datetime
     filters = service.SearchFilters(
         driver=driver, transmission=_csv(transmission), fuel=_csv(fuel), body=_csv(body), make=make, seats_min=seats,
         price_max_eur=pmax, instant=instant, free_cancellation=free_cancellation, unlimited_km=unlimited_km,
-        delivery=delivery, one_way=one_way, pay=pay, bbox=box, sort=sort)
+        delivery=delivery, one_way=one_way, airport=airport, pay=pay, bbox=box, sort=sort)
     return await service.search(settings, ctx, start=start, end=end, location=location, category=category,
                                 filters=filters, limit=limit_, offset=offset)
 

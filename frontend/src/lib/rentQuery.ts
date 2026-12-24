@@ -2,7 +2,7 @@
 
 export const RENT_FILTER_KEYS = [
   "location", "category", "driver", "transmission", "fuel", "body", "seats", "price_max", "instant", "free_cancellation",
-  "unlimited_km", "delivery", "one_way", "pay",
+  "unlimited_km", "delivery", "one_way", "airport", "pay",
 ] as const;
 
 export const RENT_TYPES = ["cars", "electric_vehicles", "motorcycles", "scooters", "commercial_vehicles"] as const;
@@ -11,7 +11,7 @@ export const RENT_FUELS = ["petrol", "diesel", "hybrid", "plugin_hybrid", "elect
 export const RENT_BODIES = ["hatchback", "sedan", "suv", "wagon", "van", "coupe", "convertible", "pickup"] as const;
 export const RENT_SEATS = ["2", "4", "5", "7", "9"] as const;
 export const RENT_SORTS = ["recommended", "price_asc", "price_desc", "rating", "newest"] as const;
-export const RENT_OPTIONS = ["instant", "free_cancellation", "unlimited_km", "delivery", "one_way"] as const;
+export const RENT_OPTIONS = ["instant", "free_cancellation", "airport", "unlimited_km", "delivery", "one_way"] as const;
 export const PAGE_SIZE = 24;
 
 /** Default times when the address has none: tomorrow at 10:00 for three days (Tirana time, where the cars are). */
