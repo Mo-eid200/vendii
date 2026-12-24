@@ -124,6 +124,8 @@ export interface Listing {
   quality_score: number | null;
   published_at: string | null;
   is_owner: boolean;
+  /** The viewer may change it: in a business, only the colleague who handles it or a manager. */
+  can_edit?: boolean;
   stats: Record<string, number> | null;
   /** Real estate: the price it was listed at and every change since. */
   price_history?: PriceHistory | null;

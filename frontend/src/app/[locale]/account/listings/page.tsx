@@ -24,6 +24,8 @@ interface Row {
   quality_score: number | null; views: number | null; saves: number | null; conversations: number | null;
   expires_at: string | null; removes_at: string | null; sector_key?: string; applications?: number;
   agent_user_id?: string | null; owned?: boolean;
+  /** In a business: the colleague who handles it, and whether this person may change it (managers: all). */
+  handler_user_id?: string | null; handler_name?: string | null; can_manage?: boolean;
 }
 
 interface Colleague { user_id: string; role: string; display_name: string | null; email: string | null }
@@ -49,12 +51,19 @@ function AccountListings() {
   const qc = useQueryClient();
   const sp = useSearchParams();
   const [tab, setTab] = useState<(typeof TABS)[number]>(undefined);
+  const [mineOnly, setMineOnly] = useState(false);
   const [open, setOpen] = useState<string | null>(sp.get("open"));
   // Insights mount on first open and stay mounted so closing can animate.
   const [opened, setOpened] = useState<Set<string>>(() => new Set(sp.get("open") ? [sp.get("open")!] : []));
-  const rows = useQuery({ queryKey: ["mine", tab], queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab } }) });
-  // An agency's managers pick which agent handles each property; the agent's name then shows on the company page.
   const ws = useWorkspace();
+  // In a business everyone sees all of its listings; "Mine" keeps the ones this person handles.
+  const inBusiness = ws.mode === "business";
+  const handled = inBusiness && mineOnly ? "me" : undefined;
+  const rows = useQuery({
+    queryKey: ["mine", tab, handled],
+    queryFn: () => api<Row[]>("/v1/me/listings", { query: { status: tab, handled } }),
+  });
+  // An agency's managers pick which agent handles each property; the agent's name then shows on the company page.
   const pickAgent = ws.mode === "business" && isManager(ws.business?.role);
   const colleagues = useQuery({
     queryKey: ["business-members", ws.business?.account_id],
@@ -109,6 +118,12 @@ function AccountListings() {
         {Boolean(rows.data?.length) && <Link href="/sell" className="btn-primary"><Plus size={18} /> {t("newListing")}</Link>}
       </div>
       <div className="scroller" role="tablist">
+        {inBusiness && (
+          <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly((m) => !m)}
+                  className={`chip shrink-0 ${mineOnly ? "chip-on" : ""}`}>
+            <UserRoundCheck size={14} /> {t("filterMine")}
+          </button>
+        )}
         {TABS.map((k) => (
           <button key={k ?? "all"} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`chip shrink-0 ${tab === k ? "chip-on" : ""}`}>
             {t(`status.${k ?? "all"}`)}
@@ -128,9 +143,12 @@ function AccountListings() {
           const left = daysLeft(r.expires_at);
           const removesIn = daysLeft(r.removes_at);
           const isRent = r.transaction_type?.startsWith("rent") ?? false;
-          const canEdit = EDITABLE.includes(r.status);
+          // A colleague's listing in a business shows read-only: only the one who handles it, or a manager, changes it.
+          const mayChange = r.can_manage !== false;
+          const canEdit = mayChange && EDITABLE.includes(r.status);
           // A listing that isn't public has no public page yet; its owner opens it where it can be changed.
           const href = PUBLIC.includes(r.status) ? `/l/${r.public_code}` : canEdit ? `/sell?edit=${r.id}` : null;
+          const showHandler = inBusiness && !(pickAgent && r.owned && r.sector_key === "real_estate" && agents.length > 0);
           return (
             <li key={r.id} className={`panel ${renewId === r.id ? "ring-2 ring-cobalt" : ""}`}>
               <div className="flex flex-wrap items-center gap-4 p-4">
@@ -151,6 +169,12 @@ function AccountListings() {
                     ? <Link href={href} className="mt-1 block truncate font-semibold hover:text-cobalt">{r.title || t("untitled")}</Link>
                     : <p className="mt-1 truncate font-semibold">{r.title || t("untitled")}</p>}
                   <p className="text-sm text-ink-soft tabular">{formatMoney({ amount: r.price_amount, currency: r.price_currency }, locale) ?? "—"}</p>
+                  {showHandler && (
+                    <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-soft" title={mayChange ? undefined : t("readOnly")}>
+                      <UserRoundCheck size={15} />
+                      {r.handler_name ? t("handledBy", { name: r.handler_name }) : t("handledByColleague")}
+                    </p>
+                  )}
                   {pickAgent && r.owned && r.sector_key === "real_estate" && agents.length > 0 && (
                     <label className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-ink-soft">
                       <UserRoundCheck size={15} />
@@ -169,34 +193,34 @@ function AccountListings() {
                   <span className="inline-flex items-center gap-1" title={t("kpi.chats")}><MessageCircle size={15} />{r.conversations ?? 0}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {PUBLIC.includes(r.status) && (
+                  {mayChange && PUBLIC.includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/promote`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
                       <Sparkles size={14} /> {t("promote")}
                     </Link>
                   )}
-                  {r.sector_key === "jobs" && (
+                  {mayChange && r.sector_key === "jobs" && (
                     <Link href={`/account/listings/${r.id}/applicants`} className="chip border-transparent bg-trust-tint text-trust">
                       <UsersRound size={14} /> {t("applicants", { n: r.applications ?? 0 })}
                     </Link>
                   )}
-                  {r.sector_key === "real_estate" && !["deleted", "sold", "rented"].includes(r.status) && (
+                  {mayChange && r.sector_key === "real_estate" && !["deleted", "sold", "rented"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
                   )}
-                  {r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
+                  {mayChange && r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
                   )}
-                  {r.sector_key === "real_estate" && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
+                  {mayChange && r.sector_key === "real_estate" && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/verify`} className="chip"><ShieldCheck size={14} /> {t("verify")}</Link>
                   )}
-                  {["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
+                  {mayChange && ["active", "under_offer"].includes(r.status) && r.sector_key !== "jobs" && (
                     <Link href={`/account/listings/${r.id}/agent`} className="chip"><Bot size={14} /> {t("agent")}</Link>
                   )}
-                  {(r.status === "expired" || (r.status === "active" && (left ?? 99) <= 14)) && (
+                  {mayChange && (r.status === "expired" || (r.status === "active" && (left ?? 99) <= 14)) && (
                     <button className="chip border-transparent bg-trust text-white hover:opacity-90" disabled={busy === r.id} onClick={() => void renew(r.id)}>
                       {t("renew")}
                     </button>
                   )}
-                  {r.status === "rejected" && (
+                  {mayChange && r.status === "rejected" && (
                     <Link href={`/sell?edit=${r.id}`} className="chip border-transparent bg-cobalt text-on-cobalt hover:bg-cobalt-strong">
                       <Pencil size={14} /> {t("actions.fix")}
                     </Link>
@@ -206,14 +230,14 @@ function AccountListings() {
                     statsOpen={open === r.id}
                     items={[
                       canEdit && r.status !== "rejected" && { key: "edit", icon: <Pencil size={16} />, label: t("actions.edit"), href: `/sell?edit=${r.id}` },
-                      r.status === "active" && { key: "pause", icon: <Pause size={16} />, label: t("actions.pause"), onSelect: () => void setStatus(r.id, "paused") },
-                      r.status === "paused" && { key: "resume", icon: <Play size={16} />, label: t("actions.resume"), onSelect: () => void setStatus(r.id, "active") },
-                      PUBLIC.includes(r.status) && (isRent
+                      mayChange && r.status === "active" && { key: "pause", icon: <Pause size={16} />, label: t("actions.pause"), onSelect: () => void setStatus(r.id, "paused") },
+                      mayChange && r.status === "paused" && { key: "resume", icon: <Play size={16} />, label: t("actions.resume"), onSelect: () => void setStatus(r.id, "active") },
+                      mayChange && PUBLIC.includes(r.status) && (isRent
                         ? { key: "rented", icon: <KeyRound size={16} />, label: t("actions.markRented"), onSelect: () => void setStatus(r.id, "rented") }
                         : { key: "sold", icon: <CheckCircle2 size={16} />, label: t("actions.markSold"), onSelect: () => void setStatus(r.id, "sold") }),
-                      r.status === "expired" && { key: "renew", icon: <RotateCcw size={16} />, label: t("renew"), onSelect: () => void renew(r.id) },
+                      mayChange && r.status === "expired" && { key: "renew", icon: <RotateCcw size={16} />, label: t("renew"), onSelect: () => void renew(r.id) },
                       { key: "stats", icon: <BarChart3 size={16} />, label: open === r.id ? t("actions.hideStats") : t("actions.stats"), onSelect: () => toggleStats(r.id) },
-                      DELETABLE.includes(r.status) && { key: "delete", icon: <Trash2 size={16} />, label: t("actions.delete"), danger: true, onSelect: () => remove(r) },
+                      mayChange && DELETABLE.includes(r.status) && { key: "delete", icon: <Trash2 size={16} />, label: t("actions.delete"), danger: true, onSelect: () => remove(r) },
                     ]}
                   />
                 </div>

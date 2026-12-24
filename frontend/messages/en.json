@@ -1474,6 +1474,10 @@
     "verify": "Verify",
     "listingAgent": "Agent for this listing",
     "noAgent": "No agent",
+    "handledBy": "Handled by {name}",
+    "handledByColleague": "Handled by a colleague",
+    "filterMine": "Mine",
+    "readOnly": "Only the colleague who handles it or a manager can change it.",
     "rental": "Rental",
     "navGroup": {
       "listings": {

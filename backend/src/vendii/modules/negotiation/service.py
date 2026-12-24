@@ -60,6 +60,14 @@ def _side(n: dict[str, Any], account: uuid.UUID | None) -> Literal["buyer", "sel
     raise Forbidden("you are not part of this negotiation")
 
 
+async def _seller_handler(conn: AsyncConnection, ctx: RequestContext, n: dict[str, Any], side: str) -> None:
+    """On a business's side, the colleague who handles the listing (or a manager) negotiates, not every agent."""
+    if side == "seller":
+        from vendii.modules.listing.service import require_handler
+
+        await require_handler(conn, ctx, n["listing_id"])
+
+
 async def _timeline(conn: AsyncConnection, nid: uuid.UUID, event: str, side: str | None, kind: str,
                     offer_id: uuid.UUID | None = None, data: dict[str, Any] | None = None) -> None:
     await db.execute(conn, "INSERT INTO negotiation.timeline (negotiation_id, event, actor_side, actor_kind, offer_id, data) "
@@ -151,6 +159,7 @@ async def counter(ctx: RequestContext, nid: uuid.UUID, body: OfferIn) -> dict[st
     async with db.transaction(ctx) as conn:
         n = await _lock(conn, nid)
         side = _side(n, ctx.actor.account_id)
+        await _seller_handler(conn, ctx, n, side)
         return await _make_offer(conn, ctx, nid, side, body.amount, body.terms, made_by="human", final=body.final)
 
 
@@ -162,6 +171,7 @@ async def respond(settings: Settings, ctx: RequestContext, offer_id: uuid.UUID,
             raise NotFound("offer not found")
         n = await _lock(conn, nid)
         side = _side(n, ctx.actor.account_id)
+        await _seller_handler(conn, ctx, n, side)
         offer = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE id = :id", {"id": offer_id})
         assert offer is not None
         if offer["from_side"] == side:
@@ -275,6 +285,7 @@ async def confirm(ctx: RequestContext, nid: uuid.UUID, decision: Literal["confir
     async with db.transaction(ctx) as conn:
         n = await _lock(conn, nid)
         side = _side(n, ctx.actor.account_id)
+        await _seller_handler(conn, ctx, n, side)
         if n["status"] != "open" or n["pending_offer_id"] is None:
             raise Conflict("there is nothing to confirm", code="nothing_to_confirm")
         offer = await db.fetch_one(conn, "SELECT * FROM negotiation.offers WHERE id = :id", {"id": n["pending_offer_id"]})
@@ -297,6 +308,7 @@ async def set_mandate(settings: Settings, ctx: RequestContext, nid: uuid.UUID, b
     async with db.transaction(ctx) as conn:
         n = await _lock(conn, nid)
         side = _side(n, ctx.actor.account_id)
+        await _seller_handler(conn, ctx, n, side)
         engine.Mandate(side=side, reservation=body.reservation_amount, opening=body.opening_amount,
                        beta=engine.beta_for(body.strategy))  # validates the shape before we store anything
         # One agent negotiation on the plan (setting it again on the same negotiation is not counted twice).
@@ -329,6 +341,7 @@ async def revoke_mandate(ctx: RequestContext, nid: uuid.UUID) -> dict[str, Any]:
     async with db.transaction(ctx) as conn:
         n = await _lock(conn, nid)
         side = _side(n, ctx.actor.account_id)
+        await _seller_handler(conn, ctx, n, side)
         await db.execute(conn, "UPDATE negotiation.mandates SET status = 'revoked' WHERE negotiation_id = :n AND side = :s "
                                "AND status IN ('active','paused')", {"n": nid, "s": side})
         await db.execute(conn, f"UPDATE negotiation.negotiations SET {side}_mode = 'manual' WHERE id = :n", {"n": nid})

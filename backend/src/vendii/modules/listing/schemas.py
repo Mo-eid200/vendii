@@ -144,6 +144,7 @@ class ListingOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     is_owner: bool = False
+    can_edit: bool = False           # the viewer may change it (a business's agents: only the listings they handle)
     stats: dict[str, int] | None = None
     views: int = 0
     listing_badges: list[str] = []

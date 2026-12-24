@@ -36,6 +36,9 @@ async def _owned_listing(conn: AsyncConnection, ctx: RequestContext, listing_id:
         raise NotFound("listing not found")
     if row["account_id"] != account_id:
         raise Forbidden("you can only promote your own listings")
+    from vendii.modules.listing.service import require_handler
+
+    await require_handler(conn, ctx, listing_id)
     if row["status"] not in {"active", "under_offer", "reserved"}:
         raise ValidationFailed("only live listings can be promoted", code="listing_not_live")
     return row
@@ -46,7 +49,10 @@ async def save_pick(ctx: RequestContext, listing_id: uuid.UUID, pick: dict[str, 
     account_id = ctx.actor.require_account()
     if pick is not None and any(len(k) > 40 or len(v) > 6 for k, v in pick.get("ribbons", {}).items()):
         raise ValidationFailed("unknown ribbon", code="bad_pick")
+    from vendii.modules.listing.service import require_handler
+
     async with db.transaction(ctx) as conn:
+        await require_handler(conn, ctx, listing_id)
         n = await db.execute(
             conn, "UPDATE listing.listings SET promotion_pick = CAST(:p AS jsonb) WHERE id = :id AND account_id = :a "
                   "AND deleted_at IS NULL AND status NOT IN ('archived','sold','rented')",

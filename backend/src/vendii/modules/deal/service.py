@@ -69,12 +69,21 @@ def _role(deal: dict[str, Any], ctx: RequestContext) -> Role:
     raise Forbidden("you are not part of this deal")
 
 
+async def _seller_handler(conn: AsyncConnection, ctx: RequestContext, deal: dict[str, Any], role: str) -> None:
+    """On a business's side, the colleague who handles the listing (or a manager) moves the deal, not every agent."""
+    if role in ("seller", "broker"):
+        from vendii.modules.listing.service import require_handler
+
+        await require_handler(conn, ctx, deal["listing_id"])
+
+
 async def fire(ctx: RequestContext, deal_id: uuid.UUID, event: str) -> dict[str, Any]:
     async with db.transaction(ctx) as conn:
         deal = await db.fetch_one(conn, "SELECT * FROM deal.deals WHERE id = :id FOR UPDATE", {"id": deal_id})
         if deal is None:
             raise NotFound("deal not found")
         role = _role(deal, ctx)
+        await _seller_handler(conn, ctx, deal, role)
         wf, _ = await _workflow(conn, deal["workflow_key"], deal["workflow_version"])
 
         async def _docs(kind: str) -> bool:
@@ -146,6 +155,7 @@ async def confirm_outcome(ctx: RequestContext, deal_id: uuid.UUID, *, done: bool
         if deal is None:
             raise NotFound("deal not found")
         role = _role(deal, ctx)
+        await _seller_handler(conn, ctx, deal, role)
         if role not in ("buyer", "seller"):
             raise Forbidden("only the buyer or the seller can confirm the outcome")
         if deal["outcome"] is not None:

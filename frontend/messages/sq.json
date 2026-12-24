@@ -1375,6 +1375,10 @@
     "verify": "Verifiko",
     "listingAgent": "Agjenti i këtij njoftimi",
     "noAgent": "Pa agjent",
+    "handledBy": "E menaxhon {name}",
+    "handledByColleague": "E menaxhon një koleg",
+    "filterMine": "Të mitë",
+    "readOnly": "Mund ta ndryshojë vetëm kolegu që e menaxhon ose një menaxher.",
     "rental": "Qiraja",
     "navGroup": {
       "listings": {

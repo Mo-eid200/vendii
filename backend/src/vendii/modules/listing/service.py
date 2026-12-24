@@ -73,7 +73,39 @@ async def _delegations(conn: AsyncConnection, principal: uuid.UUID, agent: uuid.
                               frozenset(r["permissions"])) for r in rows]
 
 
-async def _role(conn: AsyncConnection, ctx: RequestContext, listing: dict[str, Any], permission: str) -> str:
+async def may_handle(conn: AsyncConnection, ctx: RequestContext, listing_id: uuid.UUID) -> bool:
+    """Whether the person behind the acting account may change this listing themselves.
+
+    Only business accounts split rights by person (see domain.member_may_handle): an agent changes the listings they
+    handle, managers change all. Personal accounts, VENDII staff with listing rights and automated work acting for
+    the account (assistants, negotiators) are not limited here; whether the account itself may act is checked apart.
+    """
+    actor = ctx.actor
+    if actor.kind in ("system", "agent") or actor.account_id is None or actor.has_staff("listings.write"):
+        return True
+    row = await db.fetch_one(conn, """
+        SELECT a.kind, m.role,
+               (SELECT coalesce(l.agent_user_id, l.created_by_user_id) FROM listing.listings l WHERE l.id = :l) AS handler
+          FROM identity.accounts a
+          LEFT JOIN identity.organization_members m ON m.organization_id = a.organization_id
+                AND m.user_id = :u AND m.removed_at IS NULL
+         WHERE a.id = :a""", {"a": actor.account_id, "u": actor.user_id, "l": listing_id})
+    if row is None or row["kind"] != "organization":
+        return True
+    return domain.member_may_handle(row["role"], row["handler"], actor.user_id)
+
+
+async def require_handler(conn: AsyncConnection, ctx: RequestContext, listing_id: uuid.UUID) -> None:
+    if not await may_handle(conn, ctx, listing_id):
+        raise Forbidden("a colleague handles this listing; a manager can assign it to you", code="listing_not_yours")
+
+
+async def _role(conn: AsyncConnection, ctx: RequestContext, listing: dict[str, Any], permission: str, *,
+                team: bool = True) -> str:
+    """'owner' or 'staff' when the actor may act on this listing for `permission`, else Forbidden.
+
+    `team=False` asks only whether the account may act (reading the listing as its owner sees it); every change
+    keeps the default, which also holds a business's agents to the listings they handle."""
     if ctx.actor.has_staff("listings.write"):
         return "staff"
     role = domain.acting_role(
@@ -82,6 +114,8 @@ async def _role(conn: AsyncConnection, ctx: RequestContext, listing: dict[str, A
         delegations=await _delegations(conn, listing["account_id"], ctx.actor.account_id), permission=permission)
     if role is None:
         raise Forbidden("you cannot change this listing")
+    if team:
+        await require_handler(conn, ctx, listing["id"])
     return role
 
 
@@ -524,15 +558,20 @@ async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid
 async def get(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID) -> s.ListingOut:
     async with db.read_only() as conn:
         row = await _load(conn, listing_id)
-        is_owner = False
+        is_owner = can_edit = False
         if ctx.actor.account_id is not None:
             try:
-                is_owner = (await _role(conn, ctx, row, "edit_listing")) in {"owner", "staff"}
+                is_owner = (await _role(conn, ctx, row, "edit_listing", team=False)) in {"owner", "staff"}
             except Forbidden:
                 is_owner = False
+            # Colleagues in a business all see its listings as the owner does; only the one who handles it (or a
+            # manager) gets the tools to change it.
+            can_edit = is_owner and await may_handle(conn, ctx, row["id"])
         if row["status"] not in domain.PUBLIC and not is_owner:
             raise NotFound("listing not found")
-        return await _to_out(conn, settings, ctx, row, is_owner)
+        out = await _to_out(conn, settings, ctx, row, is_owner)
+        out.can_edit = can_edit
+        return out
 
 
 async def get_by_code(settings: Settings, ctx: RequestContext, code: str) -> s.ListingOut:
@@ -673,15 +712,26 @@ def price_timeline(published_at: datetime, amount: int | None, currency: str,
     return {"currency": currency, "listed": {"amount": first, "at": published_at}, "changes": steps}
 
 
-async def my_listings(ctx: RequestContext, status: str | None, limit: int, before: datetime | None) -> list[dict[str, Any]]:
+async def my_listings(ctx: RequestContext, status: str | None, limit: int, before: datetime | None, *,
+                      mine_only: bool = False) -> list[dict[str, Any]]:
+    """The acting account's listings. In a business every colleague sees all of them; each row says who handles it
+    and whether this person may change it (`can_manage`), and `mine_only` keeps the ones they handle."""
     account = ctx.actor.require_account()
     async with db.read_only() as conn:
         sold_days = await setting_int(conn, "listing.sold_purge_days", 15, lo=1, hi=365)
-        return await db.fetch_all(
+        team = await db.fetch_one(conn, """
+            SELECT m.role FROM identity.accounts a
+              LEFT JOIN identity.organization_members m ON m.organization_id = a.organization_id
+                    AND m.user_id = :u AND m.removed_at IS NULL
+             WHERE a.id = :a AND a.kind = 'organization'""", {"a": account, "u": ctx.actor.user_id})
+        rows = await db.fetch_all(
             conn,
             "SELECT l.id, l.public_code, l.status, l.status_reason, l.title, l.price_amount, l.price_currency, "
             "l.price_period, l.transaction_type, l.quality_score, l.published_at, l.expires_at, l.updated_at, "
             "s.views, s.saves, s.conversations, l.sector_key, l.agent_user_id, (l.account_id = :a) AS owned, "
+            "coalesce(l.agent_user_id, l.created_by_user_id) AS handler_user_id, "
+            "(SELECT ha.display_name FROM identity.accounts ha WHERE ha.user_id = coalesce(l.agent_user_id, "
+            "l.created_by_user_id) AND ha.kind = 'individual') AS handler_name, "
             "(SELECT count(*) FROM listing.job_applications j WHERE j.listing_id = l.id) AS applications, "
             # When a sold or rented listing leaves the site on its own (see lifetime.tick).
             "CASE WHEN l.status IN ('sold','rented') THEN coalesce((SELECT max(h.changed_at) "
@@ -692,8 +742,17 @@ async def my_listings(ctx: RequestContext, status: str | None, limit: int, befor
             # Deleted (archived) listings are gone from the list unless that tab is asked for by name.
             "AND (CAST(:st AS text) IS NULL AND l.status <> 'archived' OR l.status = :st) "
             "AND (CAST(:before AS timestamptz) IS NULL OR l.updated_at < :before) "
+            "AND (NOT CAST(:mine AS boolean) OR coalesce(l.agent_user_id, l.created_by_user_id) = :me) "
             "ORDER BY l.updated_at DESC LIMIT :lim",
-            {"a": account, "st": status, "before": before, "lim": limit, "sold_days": sold_days})
+            {"a": account, "st": status, "before": before, "lim": limit, "sold_days": sold_days,
+             "mine": mine_only, "me": ctx.actor.user_id})
+    out = []
+    for r in rows:
+        r = dict(r)
+        r["can_manage"] = (team is None or ctx.actor.has_staff("listings.write")
+                           or domain.member_may_handle(team["role"], r["handler_user_id"], ctx.actor.user_id))
+        out.append(r)
+    return out
 
 
 async def save(ctx: RequestContext, listing_id: uuid.UUID, saved: bool) -> None:
@@ -747,7 +806,7 @@ async def record_view(ctx: RequestContext, listing_id: uuid.UUID) -> dict[str, i
 async def seller_stats(ctx: RequestContext, listing_id: uuid.UUID, days: int) -> dict[str, Any]:
     async with db.read_only() as conn:
         row = await _load(conn, listing_id)
-        await _role(conn, ctx, row, "edit_listing")
+        await _role(conn, ctx, row, "edit_listing", team=False)
         daily = await db.fetch_all(conn, """
             SELECT d::date AS day, coalesce(s.views, 0) AS views, coalesce(s.saves, 0) AS saves,
                    coalesce(s.conversations, 0) AS conversations, coalesce(s.offers, 0) AS offers
