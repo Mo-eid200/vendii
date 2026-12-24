@@ -7,6 +7,8 @@ English is the fallback for any language or part that is missing. Albanian, Ital
 
 from __future__ import annotations
 
+from vendii.modules.carrental.copy import CATEGORY as CAR_RENTAL_CATEGORY
+
 # The layout around every email, in the reader's language.
 CHROME: dict[str, dict[str, str]] = {
     "en": {"tagline": "The AI Marketplace", "footer_tagline": "Buy, sell, rent and hire, with an AI agent on your side",
@@ -92,6 +94,7 @@ for _k in ("application_received", "application_approved", "application_declined
     CATEGORY[_k] = ("rental", "teal")
 for _k in ("mediation_requested", "mediation_accepted", "mediation_declined", "mediation_cancelled", "mediation_completed"):
     CATEGORY[_k] = ("mediation", "violet")
+CATEGORY.update(CAR_RENTAL_CATEGORY)
 
 # Labels for the facts card. A detail whose label isn't here is shown with the label as given.
 LABELS: dict[str, dict[str, str]] = {

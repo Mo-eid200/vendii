@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from vendii.modules.carrental.copy import COPY as CAR_RENTAL_COPY
 from vendii.modules.notify import design
 from vendii.modules.notify.copy_more import (
     BADGES,
@@ -515,6 +516,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
 
 for _name, _langs in NEW_COPY.items():
     COPY[_name] = _langs
+COPY.update(CAR_RENTAL_COPY)
 for _lang, _parts in OTP_VARIANTS.items():
     COPY["otp"].setdefault(_lang, {}).update(_parts)
 for _name, _langs in EXTRA_PARTS.items():
