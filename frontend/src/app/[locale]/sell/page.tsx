@@ -15,7 +15,7 @@ import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/compo
 import { HireAbroad, WORK_AUTH_KEY } from "@/components/sell/HireAbroad";
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type Period, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
-import { PhotoUploader, type UploadedPhoto } from "@/components/PhotoUploader";
+import { PhotoUploader, uploadListingPhoto, type UploadedPhoto } from "@/components/PhotoUploader";
 import { EMPTY_SELECTION, localQuote, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
@@ -281,12 +281,27 @@ function SellPage() {
     setStart("form");
     if (!merge) setStep(p.category ? 2 : 1);
     if (c.images.length) {
-      const queued = await api<{ items: { asset_id: string; source: string }[] }>("/v1/media/import", { method: "POST", body: { urls: c.images } })
-        .catch(() => ({ items: [] }));
-      const items: UploadedPhoto[] = queued.items.map((i) => ({ assetId: i.asset_id, previewUrl: i.source, status: "uploading" as const }));
       const before = merge ? photos : [];
-      setPhotos([...before, ...items]);
-      if (!merge || !cover) setCover(items[0]?.assetId ?? null);
+      // photos the seller's browser already fetched (a site that refuses our server) upload like any photo;
+      // the rest are copied by our worker
+      const blobs = c.blobs ?? {};
+      const inHand = c.images.filter((u) => blobs[u]);
+      const viaServer = c.images.filter((u) => !blobs[u]);
+      const uploaded = await Promise.all(inHand.map((u, k) => {
+        const b = blobs[u] as Blob;
+        return uploadListingPhoto(new File([b], `imported-${k + 1}.${(b.type.split("/")[1] || "jpg").replace("jpeg", "jpg")}`, { type: b.type }));
+      }));
+      const queued = viaServer.length
+        ? await api<{ items: { asset_id: string; source: string }[] }>("/v1/media/import", { method: "POST", body: { urls: viaServer } })
+          .catch(() => ({ items: [] }))
+        : { items: [] };
+      const items: UploadedPhoto[] = queued.items.map((i) => ({ assetId: i.asset_id, previewUrl: i.source, status: "uploading" as const }));
+      const byUrl = new Map<string, UploadedPhoto>();
+      inHand.forEach((u, k) => { const p = uploaded[k]; if (p) byUrl.set(u, p); });
+      viaServer.forEach((u, k) => { const p = items[k]; if (p) byUrl.set(u, p); });
+      const ordered = c.images.map((u) => byUrl.get(u)).filter((p): p is UploadedPhoto => Boolean(p));
+      setPhotos([...before, ...ordered]);
+      if (!merge || !cover) setCover(ordered.find((p) => p.status !== "failed")?.assetId ?? null);
       // the worker copies them in the background; flip each to done once it is processed
       for (let round = 0; round < 30 && items.some((i) => i.status === "uploading"); round++) {
         await new Promise((r) => setTimeout(r, 1500));
@@ -295,14 +310,15 @@ function SellPage() {
           if (a?.status === "ready" || a?.status === "processing") i.status = a.status === "ready" ? "done" : "uploading";
           if (a?.status === "rejected") i.status = "failed";
         }));
-        setPhotos([...before, ...items]);
+        setPhotos([...before, ...ordered]);
       }
     }
   }
 
   useEffect(() => {
-    if (ready && !session) router.replace({ pathname: "/login", query: { next: editId ? `/sell?edit=${editId}` : "/sell" } });
-  }, [ready, session, router, editId]);
+    // the VENDII button's page waits through the sign-in: the ad's tab hands it over afterwards
+    if (ready && !session) router.replace({ pathname: "/login", query: { next: editId ? `/sell?edit=${editId}` : sp.get("import") === "capture" ? "/sell?import=capture" : "/sell" } });
+  }, [ready, session, router, editId, sp]);
 
   async function save(publish: boolean) {
     setBusy(true);
@@ -487,7 +503,7 @@ function SellPage() {
             </button>
           </div>
         ) : (
-          <div className="card mt-6 p-6 sm:p-8"><ImportPanel onUse={(c) => void applyImport(c)} onCancel={() => setStart("form")} /></div>
+          <div className="card mt-6 p-6 sm:p-8"><ImportPanel capture={sp.get("import") === "capture"} onUse={(c) => applyImport(c)} onCancel={() => setStart("form")} /></div>
         )}
       </div>
     );
@@ -512,7 +528,7 @@ function SellPage() {
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={ti("title")}>
           <button type="button" aria-label={ti("close")} className="absolute inset-0 bg-night/55 backdrop-blur-sm [animation:fade-in_var(--d-base)_ease_both]" onClick={() => setImportSheet(false)} />
           <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-card)] sm:p-8 [animation:rise-in_var(--d-slow)_var(--ease-out)_both]">
-            <ImportPanel variant="sheet" onUse={(c) => void applyImport(c, true)} onCancel={() => setImportSheet(false)} />
+            <ImportPanel variant="sheet" onUse={(c) => applyImport(c, true)} onCancel={() => setImportSheet(false)} />
           </div>
         </div>
       )}

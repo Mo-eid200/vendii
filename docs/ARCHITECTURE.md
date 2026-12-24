@@ -174,6 +174,25 @@ pairs that weren't used. Nothing is saved: the seller reviews, picks photos and 
 result opens as a draft in the normal form (from the first screen, or from "Import from a link"
 inside the form, which fills only empty fields).
 
+**Sites that refuse servers.** Bot protection (Cloudflare and the like) often blocks datacenter
+addresses but shows the ad to the person who posted it. A refusal (401/403/429/503, or a block or
+challenge page instead of the ad, `importer.looks_blocked`) is reported as `import_site_blocked`,
+and the web app offers the seller's own browser instead:
+
+- **The VENDII button** (`frontend/src/lib/importCapture.ts`), a bookmarklet. On the ad's page it
+  copies the page as shown (scripts and styles removed, JSON-LD kept, each image's real address kept
+  in `data-vendii-src`), opens `/{locale}/sell?import=capture`, and hands the page over with
+  `postMessage` once that window says it's ready (it only answers VENDII's origin and that window).
+  It also leaves the page on the clipboard, for sites that cut the link between the windows. When the
+  seller imports, VENDII asks it for the kept photos; it fetches them in the browser (no cookies) and
+  they are uploaded like any photo. Photos it can't fetch are copied by the worker as before.
+- **A saved page** (Ctrl+S, HTML only) uploaded as a file; its address comes from the canonical link,
+  `og:url` or the browser's "saved from" note, or the seller pastes it.
+
+Either way the preview endpoint receives `html` with the `url`: the page is parsed with the same
+readers and mapping, never fetched; ownership confirmation, rate limits and the draft-only flow are
+unchanged, and a captured block page is refused (`import_capture_blocked`).
+
 ## Voice and natural-language search
 
 Browsers with the Web Speech API transcribe locally and call `/v1/search/parse`; others record a

@@ -159,6 +159,9 @@ async def dashboard(ctx: UserCtx) -> dict[str, Any]:
 class ImportIn(BaseModel):
     url: str | None = Field(default=None, max_length=2000, pattern=r"^https?://")
     text: str | None = Field(default=None, max_length=20_000)
+    # the ad's page as the seller's own browser shows it (VENDII button or a saved page), for sites that
+    # refuse servers; parsed only, never fetched. 3 MB like a fetched page.
+    html: str | None = Field(default=None, max_length=3_000_000)
     attested: bool = False                  # "this ad is mine and I may republish it"
     category_id: uuid.UUID | None = None
 
@@ -169,7 +172,7 @@ async def import_preview(body: ImportIn, ctx: UserCtx, settings: SettingsDep) ->
     from vendii.modules.listing import tools
 
     return await tools.import_preview(settings, ctx, url=body.url, text=body.text, attested=body.attested,
-                                      category_id=body.category_id)
+                                      category_id=body.category_id, html=body.html)
 
 
 class ImportImagesIn(BaseModel):

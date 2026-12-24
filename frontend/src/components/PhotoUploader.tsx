@@ -30,6 +30,24 @@ export function usePhotoAllowance() {
   });
 }
 
+/** One listing photo: browser → presigned PUT straight to object storage → tell the API it's there.
+ *  The API never sees the bytes; the normal checks (EXIF strip, duplicates, reused photos) run after. */
+export async function uploadListingPhoto(file: File): Promise<UploadedPhoto> {
+  const previewUrl = URL.createObjectURL(file);
+  try {
+    const init = await api<{ asset_id: string; upload_url: string; headers: Record<string, string> }>("/v1/media/uploads", {
+      method: "POST",
+      body: { kind: "image", purpose: "listing", mime_type: file.type || "image/jpeg", bytes: file.size, sha256: await sha256Hex(file) },
+    });
+    const put = await fetch(init.upload_url, { method: "PUT", headers: init.headers, body: file });
+    if (!put.ok) throw new Error(`upload ${put.status}`);
+    await api(`/v1/media/${init.asset_id}/complete`, { method: "POST" });
+    return { assetId: init.asset_id, previewUrl, status: "done" };
+  } catch {
+    return { assetId: `failed-${crypto.randomUUID()}`, previewUrl, status: "failed", file };
+  }
+}
+
 /** Browser → presigned PUT straight to object storage → tell the API it's there. The API never sees the bytes. */
 export function PhotoUploader({ photos, onChange, cover, onCover, fixedLimit }: {
   photos: UploadedPhoto[]; onChange(p: UploadedPhoto[]): void; cover: string | null; onCover?(id: string): void;
@@ -45,21 +63,7 @@ export function PhotoUploader({ photos, onChange, cover, onCover, fixedLimit }: 
   const kept = photos.filter((p) => p.status !== "failed").length;
   const full = kept >= limit;
 
-  async function upload(file: File): Promise<UploadedPhoto> {
-    const previewUrl = URL.createObjectURL(file);
-    try {
-      const init = await api<{ asset_id: string; upload_url: string; headers: Record<string, string> }>("/v1/media/uploads", {
-        method: "POST",
-        body: { kind: "image", purpose: "listing", mime_type: file.type || "image/jpeg", bytes: file.size, sha256: await sha256Hex(file) },
-      });
-      const put = await fetch(init.upload_url, { method: "PUT", headers: init.headers, body: file });
-      if (!put.ok) throw new Error(`upload ${put.status}`);
-      await api(`/v1/media/${init.asset_id}/complete`, { method: "POST" });
-      return { assetId: init.asset_id, previewUrl, status: "done" };
-    } catch {
-      return { assetId: `failed-${crypto.randomUUID()}`, previewUrl, status: "failed", file };
-    }
-  }
+  const upload = uploadListingPhoto;
 
   async function onFiles(list: FileList | null) {
     const images = [...(list ?? [])].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));

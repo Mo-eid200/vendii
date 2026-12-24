@@ -43,6 +43,25 @@ class ImportBlocked(ValidationFailed):
     pass
 
 
+BLOCKED_STATUSES = {401, 403, 429, 503}
+_BLOCK_MARKS = re.compile(r"cf-error-details|_cf_chl_opt|challenge-platform|cf-browser-verification|ddos-guard|"
+                          r"captcha-delivery\.com|px-captcha|perimeterx|datadome|sucuri_cloudproxy|incapsula", re.I)
+_BLOCK_TITLE = re.compile(r"<title>[^<]*(attention required|just a moment|access denied|you have been blocked|"
+                          r"are you a robot|verify you are human|security check|ddos|captcha|robot check)[^<]*</title>", re.I)
+
+
+def looks_blocked(page: str) -> bool:
+    """A bot-protection page (Cloudflare block or challenge, DataDome, PerimeterX…) instead of the ad:
+    its own markup or title, on a page with little text. An ad that mentions a captcha is still an ad."""
+    head = page[:30_000]
+    return bool(_BLOCK_MARKS.search(head) or _BLOCK_TITLE.search(head)) and _short_text(page)
+
+
+def _short_text(page: str) -> bool:
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>|<[^>]+>", " ", page)
+    return len(re.sub(r"\s+", " ", text)) < 4_000
+
+
 # --- safe fetching ------------------------------------------------------------------------------------------
 
 def check_url(url: str) -> tuple[str, int]:
@@ -132,6 +151,9 @@ async def safe_get(url: str, *, max_bytes: int, accept: str, proxy: str | None =
                         break
                     current = urljoin(current, loc)
                     continue
+                if resp.status_code in BLOCKED_STATUSES or (resp.status_code == 403 and resp.headers.get("cf-ray")):
+                    # bot protection (Cloudflare and the like) refuses servers; the seller's own browser gets in
+                    raise ImportBlocked(f"the site refused our server ({resp.status_code})", code="import_site_blocked")
                 if resp.status_code != 200:
                     raise ImportBlocked(f"the page answered {resp.status_code}", code="import_unreachable")
                 ctype = resp.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -239,11 +261,11 @@ class _Collector(HTMLParser):
         if self._skip:
             return
         for k, v in a.items():  # galleries keep full-size photos in links and data-* attributes
-            if k in {"href", "data-src", "data-original", "data-zoom", "data-full", "data-large", "data-image",
+            if k in {"href", "data-vendii-src", "data-src", "data-original", "data-zoom", "data-full", "data-large", "data-image",
                      "data-lazy", "data-big", "data-hires", "content", "data-bg", "style", "data-srcset", "srcset"} and v:
                 self.gallery += _IMG_URL.findall(v)
         if tag == "img":
-            src = a.get("data-src") or a.get("data-lazy") or a.get("data-original") or a.get("src") or ""
+            src = a.get("data-vendii-src") or a.get("data-src") or a.get("data-lazy") or a.get("data-original") or a.get("src") or ""
             if not src and a.get("srcset"):
                 src = a["srcset"].split(",")[-1].strip().split(" ")[0]
             w = a.get("width", "")

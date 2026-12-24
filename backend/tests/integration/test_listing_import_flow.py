@@ -148,3 +148,36 @@ def test_needs_the_owner_confirmation(s) -> None:
     with pytest.raises(ValidationFailed) as e:
         run(tools.import_preview(SETTINGS, CTX, url=MJ_CAR_URL, text=None, attested=False, category_id=None))
     assert e.value.code == "import_not_attested"
+
+
+def test_a_page_read_in_the_sellers_browser_is_parsed_not_fetched(s, monkeypatch) -> None:
+    async def no_fetch(*a, **k):
+        raise AssertionError("a captured page must not be fetched")
+
+    monkeypatch.setattr(importer, "safe_get", no_fetch)
+    p = run(tools.import_preview(SETTINGS, CTX, url=MJ_CAR_URL, text=None, attested=True, category_id=None, html=MJ_CAR))
+    assert p["source"]["captured"] is True and p["source"]["found"][0] == "browser"
+    assert p["category"]["path"] == "vehicles.cars" and p["attributes"]["mileage_km"] == 180000.0
+    assert len(p["images"]) == 3
+
+
+def test_block_pages_point_to_the_browser(s, monkeypatch) -> None:
+    from tests.unit.test_listing_import import CF_BLOCK
+
+    with pytest.raises(ValidationFailed) as e:   # the seller captured the block page itself
+        run(tools.import_preview(SETTINGS, CTX, url=MJ_CAR_URL, text=None, attested=True, category_id=None, html=CF_BLOCK))
+    assert e.value.code == "import_capture_blocked"
+
+    async def blocked_page(url, *, max_bytes, accept, proxy=None, timeout_s=8.0):
+        return url, "text/html", CF_BLOCK.encode()
+
+    monkeypatch.setattr(importer, "safe_get", blocked_page)  # the site answered 200 with a bot check
+    with pytest.raises(ValidationFailed) as e:
+        run(tools.import_preview(SETTINGS, CTX, url=MJ_CAR_URL, text=None, attested=True, category_id=None))
+    assert e.value.code == "import_site_blocked"
+    with pytest.raises(ValidationFailed) as e:   # a captured page still needs its address and the owner's word
+        run(tools.import_preview(SETTINGS, CTX, url=None, text=None, attested=True, category_id=None, html=MJ_CAR))
+    assert e.value.code in {"import_bad_url", "import_empty"}
+    with pytest.raises(ValidationFailed) as e:
+        run(tools.import_preview(SETTINGS, CTX, url=MJ_CAR_URL, text=None, attested=False, category_id=None, html=MJ_CAR))
+    assert e.value.code == "import_not_attested"

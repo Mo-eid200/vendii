@@ -3545,7 +3545,40 @@
       "import_not_attested": "Prima conferma che l'annuncio è tuo.",
       "import_empty": "Incolla un link o del testo.",
       "import_disabled": "L'importazione è disattivata in questo momento.",
-      "rate_limited": "Troppe importazioni: riprova tra poco."
+      "rate_limited": "Troppe importazioni: riprova tra poco.",
+      "import_capture_blocked": "Questa copia è la pagina di blocco del sito, non il tuo annuncio. Apri l'annuncio nel browser e riprova.",
+      "import_site_blocked": "Quel sito non permette al nostro server di leggerlo. Usa invece il tuo browser."
+    },
+    "byFile": "Pagina salvata",
+    "using": "Lo stiamo portando…",
+    "file": {
+      "choose": "Scegli la pagina salvata",
+      "how": "Sull'annuncio premi Ctrl+S (⌘S su Mac) e salvalo come \"Pagina web, solo HTML\", poi scegli qui quel file.",
+      "linkNeeded": "Non abbiamo trovato l'indirizzo dell'annuncio nel file: incolla qui il link."
+    },
+    "capture": {
+      "waitingTitle": "Prendiamo l'annuncio dal tuo browser…",
+      "waitingBody": "Tieni aperta la scheda dell'annuncio. Ci vuole un secondo.",
+      "slow": "Non è ancora arrivato nulla. Alcuni siti interrompono il collegamento tra schede; il pulsante VENDII ha anche copiato la pagina, quindi puoi incollarla.",
+      "paste": "Incolla la pagina copiata",
+      "manual": "Inserisci invece il link",
+      "notOnClipboard": "Negli appunti non c'è una pagina dal pulsante VENDII. Premi di nuovo il pulsante sull'annuncio.",
+      "clipboardDenied": "Il browser non ci ha permesso di leggere gli appunti. Consentilo, oppure carica la pagina salvata.",
+      "got": "Letto nel tuo browser: {site}",
+      "ownBrowserLink": "Il sito ci blocca? Usa il tuo browser.",
+      "blockedTitle": "{site} non permette al nostro server di leggere le sue pagine",
+      "blockedBody": "La sua protezione blocca i server, non le persone. Leggi l'annuncio nel tuo browser; sull'altro sito non cambia nulla.",
+      "step1": "Trascina questo pulsante nella barra dei preferiti (una volta sola).",
+      "button": "Importa su VENDII",
+      "dragHint": "Trascinami nella barra dei preferiti",
+      "copyCode": "Copia il codice",
+      "copied": "Copiato",
+      "mobileHint": "Sul telefono: aggiungi una pagina qualsiasi ai preferiti, modificala e incolla il codice copiato come indirizzo.",
+      "step2": "Apri il tuo annuncio sull'altro sito e premi \"Importa su VENDII\" nei preferiti.",
+      "step3": "VENDII si apre con il tuo annuncio. Conferma che è tuo, controlla i dettagli e importalo.",
+      "orElse": "Oppure:",
+      "orFile": "carica la pagina salvata",
+      "orText": "incolla il testo dell'annuncio"
     }
   }
 }
