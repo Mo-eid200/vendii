@@ -199,7 +199,8 @@
     "priceHistory": "Historia e çmimit",
     "priceChanged": "Çmimi ndryshoi",
     "listedAt": "Publikuar",
-    "daysOnSite": "{count, plural, =0 {Publikuar sot} one {Në VENDII prej # dite} other {Në VENDII prej # ditësh}}"
+    "daysOnSite": "{count, plural, =0 {Publikuar sot} one {Në VENDII prej # dite} other {Në VENDII prej # ditësh}}",
+    "playVideo": "Luaj videon"
   },
   "sell": {
     "draftsSaved": "Keni {n} njoftime të papërfunduara",
@@ -365,7 +366,8 @@
     "need": {
       "photo": "Shto të paktën një foto",
       "description": "Shkruaj një përshkrim të shkurtër",
-      "phone": "Verifiko telefonin ose hiq thirrjet dhe WhatsApp"
+      "phone": "Verifiko telefonin ose hiq thirrjet dhe WhatsApp",
+      "video": "Prit sa të ngarkohet videoja, ose hiqe"
     },
     "publishChanges": "Publiko",
     "range": {
@@ -430,6 +432,21 @@
     "abroad": {
       "title": "Punësoni nga jashtë?",
       "intro": "Tregoni kush mund të aplikojë. Punët që sponsorizojnë vizë ose ndihmojnë me lejen e punës u shfaqen njerëzve jashtë vendit që kanë nevojë."
+    },
+    "video": "Video",
+    "videoHint": "Një video deri në {seconds} sekonda. Blerësit e shohin menjëherë pas fotove.",
+    "addVideo": "Shto një video",
+    "videoUpTo": "Deri në {seconds} sekonda · MP4, MOV ose WebM",
+    "videoUploading": "Po ngarkohet videoja…",
+    "videoProcessing": "Po përgatitet videoja…",
+    "removeVideo": "Hiq videon",
+    "videoLimitSave": "Një njoftim mund të ketë një video. Hiq tjetrën dhe ruaje përsëri.",
+    "videoErrors": {
+      "too_long": "Kjo video është më e gjatë se {seconds} sekonda. Shkurtoje dhe shtoje përsëri.",
+      "too_large": "Kjo video kalon {mb} MB. Regjistroje në 1080p (jo 4K) dhe shtoje përsëri.",
+      "type": "Përdor një video MP4, MOV ose WebM.",
+      "unreadable": "Nuk e lexuam dot këtë video. Provo një skedar tjetër.",
+      "failed": "Videoja nuk u ngarkua. Provo përsëri."
     }
   },
   "auth": {

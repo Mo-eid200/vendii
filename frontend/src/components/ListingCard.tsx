@@ -46,8 +46,10 @@ const TIER_RING: Record<string, string> = {
  * Halo gets the living frame and a wide layout. Add-on tags glow in their own colour on the photo; a flash deal shows
  * the new price, the old one struck through, and a live countdown.
  */
-export function ListingCard({ item, locale, labels, priority = false }: {
+export function ListingCard({ item, locale, labels, priority = false, tabbable = true }: {
   item: Card; locale: string; labels: CardLabels; priority?: boolean;
+  /** False for the repeated copies in an endless row: still a link you can point at and click, but Tab skips it. */
+  tabbable?: boolean;
 }) {
   const images = (item.images?.length ? item.images : item.cover ? [item.cover] : [])
     .map((i) => mediaUrl("url" in i && typeof i.url === "string" ? i.url : i.key))
@@ -172,7 +174,7 @@ export function ListingCard({ item, locale, labels, priority = false }: {
       {images.length > 1 && (
         <div className="absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5" role="group"
              aria-label={labels.photoOf?.replace("{n}", String(index + 1)).replace("{total}", String(images.length))}>
-          {images.slice(0, 6).map((_, i) => (
+          {images.slice(0, 8).map((_, i) => (
             <button key={i} type="button" tabIndex={-1} aria-hidden
                     onClick={(e) => { e.preventDefault(); setLoaded((st) => new Set(st).add(i)); setIndex(i); }}
                     className={`h-1.5 rounded-full bg-white transition-all ${i === index ? "w-5 opacity-100" : "w-1.5 opacity-60"}`} />
@@ -246,7 +248,8 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     <Link
       ref={ref}
       href={`/l/${item.code}`}
-      className={`lift group relative block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
+      tabIndex={tabbable ? undefined : -1}
+      className={`lift group relative block h-full cursor-pointer overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

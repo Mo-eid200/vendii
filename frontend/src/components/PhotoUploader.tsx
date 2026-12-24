@@ -14,14 +14,18 @@ export interface UploadedPhoto {
   file?: File;
 }
 
-export interface PhotoAllowance { limit: number; max: number; plan: string }
+export interface PhotoAllowance {
+  limit: number; max: number; plan: string;
+  /** One short video per listing on every plan (owner dashboard: listing.max_videos, listing.video_max_seconds). */
+  videos?: number; video_seconds?: number; video_max_bytes?: number;
+}
 
 async function sha256Hex(file: File): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** How many photos the publishing account's plan allows on one listing (free plans: 4). */
+/** How many photos the publishing account's plan allows on one listing (free plans: 8), and the video limits. */
 export function usePhotoAllowance() {
   return useQuery({
     queryKey: ["photo-allowance", getActingAccount()],
@@ -58,7 +62,7 @@ export function PhotoUploader({ photos, onChange, cover, onCover, fixedLimit }: 
   const [busy, setBusy] = useState(0);
   const [skipped, setSkipped] = useState(0);
   const allowance = usePhotoAllowance();
-  const limit = fixedLimit ?? allowance.data?.limit ?? 4;
+  const limit = fixedLimit ?? allowance.data?.limit ?? 8;
   const max = fixedLimit ?? allowance.data?.max ?? limit;
   const kept = photos.filter((p) => p.status !== "failed").length;
   const full = kept >= limit;

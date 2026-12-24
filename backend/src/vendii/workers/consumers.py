@@ -349,8 +349,17 @@ async def media_processor(settings: Settings, ev: Event) -> None:
         a = await db.fetch_one(conn, "SELECT * FROM media.assets WHERE id = :id FOR UPDATE", {"id": ev.aggregate_id})
         if a is None or a["status"] != "processing":
             return
-        if a["kind"] != "image":
+        video = a["kind"] == "video" and a["purpose"] == "listing"
+        if a["kind"] != "image" and not video:
             await db.execute(conn, "UPDATE media.assets SET status = 'ready' WHERE id = :id", {"id": a["id"]})
+            return
+    if video:
+        # Outside the row lock: a video takes seconds (a converted one, tens of seconds), not milliseconds.
+        await _listing_video(settings, a)
+        return
+    async with db.engine().begin() as conn:
+        a = await db.fetch_one(conn, "SELECT * FROM media.assets WHERE id = :id FOR UPDATE", {"id": ev.aggregate_id})
+        if a is None or a["status"] != "processing":
             return
         client = s3(settings)
         obj = await asyncio.to_thread(client.get_object, Bucket=settings.s3_bucket, Key=a["storage_key"])
@@ -394,6 +403,76 @@ async def media_processor(settings: Settings, ev: Event) -> None:
                                    "CAST(:e AS jsonb))",
                              {"a": a["owner_account_id"], "e": db.jsonb({"asset_id": str(a["id"]),
                                                                          "matches": [str(r["id"]) for r in reused]})})
+
+
+async def _listing_video(settings: Settings, a: dict[str, Any]) -> None:
+    """A listing video: at most N seconds (owner dashboard: listing.video_max_seconds, default 30), checked from the
+    file itself, never from what the browser said. The metadata (GPS position, phone model) is stripped, it's made
+    playable everywhere, and a poster frame is taken. The original stays private, like a photo's."""
+    import hashlib
+    import tempfile
+    from pathlib import Path
+
+    from vendii.core.platform_settings import setting_int
+    from vendii.modules.media import video as vid
+    from vendii.modules.media.service import s3, variant_key
+
+    async with db.engine().begin() as conn:
+        max_s = await setting_int(conn, "listing.video_max_seconds", vid.MAX_SECONDS, lo=1, hi=120)
+    client = s3(settings)
+    reason: str | None = None
+    result: vid.ProcessedVideo | None = None
+    with tempfile.TemporaryDirectory(prefix="vendii-video-") as tmp:
+        work = Path(tmp)
+        src = work / "original"
+        await asyncio.to_thread(client.download_file, settings.s3_bucket, a["storage_key"], str(src))
+
+        def digest() -> str:
+            h = hashlib.sha256()
+            with src.open("rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+            return h.hexdigest()
+
+        if await asyncio.to_thread(digest) != a["sha256"]:
+            reason = "changed"
+        else:
+            try:
+                result = await asyncio.to_thread(vid.process, src, work, max_s)
+            except vid.VideoRejected as exc:
+                reason = str(exc)
+            except FileNotFoundError:  # no ffmpeg on this machine: say so instead of leaving it spinning
+                log.error("ffmpeg_missing", asset_id=str(a["id"]))
+                reason = "unavailable"
+        async with db.engine().begin() as conn:
+            now = await db.fetch_one(conn, "SELECT status FROM media.assets WHERE id = :id FOR UPDATE", {"id": a["id"]})
+            if now is None or now["status"] != "processing":
+                return
+            if result is None:
+                await db.execute(conn, "UPDATE media.assets SET status = 'rejected', moderation = "
+                                       "jsonb_set(moderation, '{rejected}', to_jsonb(CAST(:r AS text))) WHERE id = :id",
+                                 {"r": reason or "unreadable", "id": a["id"]})
+                return
+            private = bool(a["is_private"])
+            cache = "private, max-age=3600" if private else "public, max-age=31536000, immutable"
+            video_key = f"{'private' if private else 'public'}/{a['purpose']}/{a['id']}/video.mp4"
+            poster_key = variant_key(a["purpose"], a["id"], "poster", private=private)
+            await asyncio.to_thread(client.upload_file, str(result.video), settings.s3_bucket, video_key,
+                                    ExtraArgs={"ContentType": "video/mp4", "CacheControl": cache})
+            await asyncio.to_thread(client.upload_fileobj, io.BytesIO(result.poster), settings.s3_bucket, poster_key,
+                                    ExtraArgs={"ContentType": "image/webp", "CacheControl": cache})
+            for name, key, w, h, size in (
+                    ("video", video_key, result.width, result.height, result.video.stat().st_size),
+                    ("poster", poster_key, result.poster_width, result.poster_height, len(result.poster))):
+                await db.execute(conn, "INSERT INTO media.variants (asset_id, variant, storage_key, width, height, bytes) "
+                                       "VALUES (:a, :v, :k, :w, :h, :b) ON CONFLICT (asset_id, variant) DO UPDATE SET "
+                                       "storage_key = EXCLUDED.storage_key, width = EXCLUDED.width, "
+                                       "height = EXCLUDED.height, bytes = EXCLUDED.bytes",
+                                 {"a": a["id"], "v": name, "k": key, "w": w, "h": h, "b": size})
+            await db.execute(conn, "UPDATE media.assets SET status = 'ready', width = :w, height = :h, duration_ms = :d, "
+                                   "exif_stripped = true, moderation = moderation || CAST(:m AS jsonb) WHERE id = :id",
+                             {"w": result.width, "h": result.height, "d": result.duration_ms,
+                              "m": db.jsonb({"video_copied": result.copied}), "id": a["id"]})
 
 
 async def duplicate_detector(settings: Settings, ev: Event) -> None:

@@ -48,17 +48,17 @@ cover AS (
     FROM listing.listing_media lm
     JOIN media.assets a ON a.id = lm.asset_id
     LEFT JOIN media.variants v ON v.asset_id = a.id AND v.variant = 'card_640'
-   WHERE lm.listing_id = :id
+   WHERE lm.listing_id = :id AND a.kind = 'image'
    ORDER BY lm.is_cover DESC, lm.position LIMIT 1
 ),
 promo AS (__PROMO__),
-gallery AS (  -- up to 6 photos so cards can rotate through them
+gallery AS (  -- up to 8 photos (a free plan's whole allowance) so cards can rotate through them
   SELECT jsonb_agg(jsonb_build_object('key', g.storage_key, 'w', g.width, 'h', g.height) ORDER BY g.ord) AS items
     FROM (SELECT v.storage_key, v.width, v.height, row_number() OVER (ORDER BY lm.is_cover DESC, lm.position) AS ord
             FROM listing.listing_media lm
             JOIN media.assets a ON a.id = lm.asset_id AND a.status = 'ready'
             JOIN media.variants v ON v.asset_id = a.id AND v.variant = 'card_640'
-           WHERE lm.listing_id = :id ORDER BY lm.is_cover DESC, lm.position LIMIT 6) g
+           WHERE lm.listing_id = :id ORDER BY lm.is_cover DESC, lm.position LIMIT 8) g
 ),
 seller AS (
   SELECT a.id, a.display_name, a.kind, a.handle, a.seller_type, listing.seller_role(l.seller_type) AS role,
@@ -120,7 +120,10 @@ SELECT l.id, l.country_code, l.sector_key, l.category_path, l.transaction_type, 
                            AND x.new_amount = l.price_amount),
          -- what the property shows beyond photos: a video tour, a 3D tour, floor plans (no key when nothing)
          'showcase', (SELECT nullif(jsonb_strip_nulls(jsonb_build_object(
-                         'video', CASE WHEN sc.video_url IS NOT NULL THEN true END,
+                         'video', CASE WHEN sc.video_url IS NOT NULL OR EXISTS (
+                                         SELECT 1 FROM listing.listing_media vm JOIN media.assets va ON va.id = vm.asset_id
+                                          WHERE vm.listing_id = l.id AND va.kind = 'video' AND va.status = 'ready')
+                                       THEN true END,
                          'tour', CASE WHEN sc.tour_url IS NOT NULL THEN true END,
                          'plans', (SELECT nullif(count(*), 0) FROM listing.floor_plans fp WHERE fp.listing_id = l.id))),
                        '{}'::jsonb)

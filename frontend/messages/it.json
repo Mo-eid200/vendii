@@ -1056,7 +1056,8 @@
     "need": {
       "photo": "Aggiungi almeno una foto",
       "description": "Scrivi una breve descrizione",
-      "phone": "Verifica il telefono o togli chiamate e WhatsApp"
+      "phone": "Verifica il telefono o togli chiamate e WhatsApp",
+      "video": "Aspetta che il video finisca di caricarsi, oppure rimuovilo"
     },
     "publishChanges": "Pubblica",
     "range": {
@@ -1113,6 +1114,21 @@
     "abroad": {
       "title": "Assumi dall'estero?",
       "intro": "Indica chi può candidarsi. Le offerte che sponsorizzano il visto o aiutano con il permesso di lavoro compaiono a chi è all'estero e ne ha bisogno."
+    },
+    "video": "Video",
+    "videoHint": "Un video fino a {seconds} secondi. Chi compra lo guarda subito dopo le foto.",
+    "addVideo": "Aggiungi un video",
+    "videoUpTo": "Fino a {seconds} secondi · MP4, MOV o WebM",
+    "videoUploading": "Caricamento del video…",
+    "videoProcessing": "Stiamo preparando il video…",
+    "removeVideo": "Rimuovi il video",
+    "videoLimitSave": "Un annuncio può avere un solo video. Rimuovi quello in più e salva di nuovo.",
+    "videoErrors": {
+      "too_long": "Questo video supera i {seconds} secondi. Accorcialo e aggiungilo di nuovo.",
+      "too_large": "Questo video supera i {mb} MB. Registralo in 1080p (non 4K) e aggiungilo di nuovo.",
+      "type": "Usa un video MP4, MOV o WebM.",
+      "unreadable": "Non riusciamo a leggere questo video. Prova un altro file.",
+      "failed": "Il video non è stato caricato. Riprova."
     }
   },
   "period": {
@@ -1363,7 +1379,8 @@
     "priceHistory": "Storico del prezzo",
     "priceChanged": "Prezzo cambiato",
     "listedAt": "Pubblicato",
-    "daysOnSite": "{count, plural, =0 {Pubblicato oggi} one {Su VENDII da # giorno} other {Su VENDII da # giorni}}"
+    "daysOnSite": "{count, plural, =0 {Pubblicato oggi} one {Su VENDII da # giorno} other {Su VENDII da # giorni}}",
+    "playVideo": "Guarda il video"
   },
   "groups": {
     "payment": "Pagamento"

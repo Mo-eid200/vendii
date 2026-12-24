@@ -347,8 +347,9 @@ async def _write_projections(conn: AsyncConnection, listing_id: uuid.UUID, json_
 
 async def _rescore(conn: AsyncConnection, listing_id: uuid.UUID) -> tuple[int, dict[str, int]]:
     row = await _load(conn, listing_id)
-    media = await db.fetch_one(conn, "SELECT count(*) AS n, bool_or(is_cover) AS cover FROM listing.listing_media "
-                                     "WHERE listing_id = :id", {"id": listing_id})
+    media = await db.fetch_one(conn, "SELECT count(*) AS n, bool_or(lm.is_cover) AS cover FROM listing.listing_media lm "
+                                     "JOIN media.assets a ON a.id = lm.asset_id AND a.kind = 'image' "
+                                     "WHERE lm.listing_id = :id", {"id": listing_id})
     schema = await catalog.get_schema(conn, row["category_id"], row["schema_version"])
     sub = schema["json_schema"]["$defs"][row["transaction_type"]]
     optional = [k for k in sub["properties"] if k not in sub.get("required", [])]
@@ -380,7 +381,8 @@ async def publish(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID
         problems = []
         if cur["location_id"] is None:
             problems.append({"field": "location", "code": "required", "message": "add where it is"})
-        if not await db.fetch_val(conn, "SELECT count(*) FROM listing.listing_media WHERE listing_id = :id",
+        if not await db.fetch_val(conn, "SELECT count(*) FROM listing.listing_media lm JOIN media.assets a "
+                                        "ON a.id = lm.asset_id AND a.kind = 'image' WHERE lm.listing_id = :id",
                                   {"id": listing_id}):
             problems.append({"field": "media", "code": "required", "message": "add at least one photo"})
         if role != "staff" and await setting(conn, "profiles.require_logo_for_business", True) and await db.fetch_val(
@@ -511,17 +513,25 @@ async def apply_status(ctx: RequestContext, listing_id: uuid.UUID, body: s.Statu
         await show_in_search(conn, listing_id)
 
 
+FREE_PHOTOS = 8
+VIDEO_SECONDS = 30
+
+
 async def photo_allowance(conn: AsyncConnection, account_id: uuid.UUID) -> dict[str, Any]:
-    """Photos one listing may carry: the plan's allowance (free plans: 4), never above the platform cap."""
+    """Photos one listing may carry: the plan's allowance (free plans: 8), never above the platform cap. Plus the one
+    short video every listing may have (owner dashboard: listing.max_videos, listing.video_max_seconds)."""
     from vendii.modules.billing.quota import plan_for
 
     cap = await setting_int(conn, "listing.max_images", 30, lo=1, hi=100)
     plan = await plan_for(conn, account_id)
     try:
-        n = int(plan["entitlements"].get("photos_per_listing", 4))
+        n = int(plan["entitlements"].get("photos_per_listing", FREE_PHOTOS))
     except (TypeError, ValueError):
-        n = 4
-    return {"limit": cap if n < 0 else min(max(n, 1), cap), "max": cap, "plan": plan.get("key")}
+        n = FREE_PHOTOS
+    videos = await setting_int(conn, "listing.max_videos", 1, lo=0, hi=5)
+    seconds = await setting_int(conn, "listing.video_max_seconds", VIDEO_SECONDS, lo=1, hi=120)
+    return {"limit": cap if n < 0 else min(max(n, 1), cap), "max": cap, "plan": plan.get("key"),
+            "videos": videos, "video_seconds": seconds}
 
 
 async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, body: s.MediaAttach) -> s.ListingOut:
@@ -529,20 +539,28 @@ async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid
         cur = await _load(conn, listing_id, lock=True)
         await _role(conn, ctx, cur, "edit_listing")
         assets = await db.fetch_all(
-            conn, "SELECT id FROM media.assets WHERE id = ANY(:ids) AND kind IN ('image','video') "
+            conn, "SELECT id, kind FROM media.assets WHERE id = ANY(:ids) AND kind IN ('image','video') "
                   "AND purpose = 'listing' AND status IN ('processing','ready') "
                   "AND owner_account_id IN (:a, :m)",
             {"ids": body.asset_ids, "a": cur["account_id"], "m": ctx.actor.account_id})
         if len(assets) != len(set(body.asset_ids)):
             raise ValidationFailed("some files are missing, not yours, or not uploaded", code="bad_media")
+        kind = {a["id"]: a["kind"] for a in assets}
+        ids = list(dict.fromkeys(body.asset_ids))
+        photos = [i for i in ids if kind[i] == "image"]
+        videos = [i for i in ids if kind[i] == "video"]
         allowed = await photo_allowance(conn, cur["account_id"])
-        if len(set(body.asset_ids)) > allowed["limit"]:
+        if len(photos) > allowed["limit"]:
             raise QuotaExceeded(f"your plan allows {allowed['limit']} photos per listing", code="photo_limit",
                                 details={"metric": "photos_per_listing", "limit": allowed["limit"], "plan": allowed["plan"],
                                          "max": allowed["max"]})
+        if len(videos) > allowed["videos"]:
+            raise ValidationFailed(f"a listing can have {allowed['videos']} video", code="video_limit",
+                                   details={"max": allowed["videos"]})
         await db.execute(conn, "DELETE FROM listing.listing_media WHERE listing_id = :id", {"id": listing_id})
-        cover = body.cover_asset_id or body.asset_ids[0]
-        for pos, aid in enumerate(body.asset_ids):
+        # The cover is always a photo (cards and search show it); the video comes after the photos.
+        cover = body.cover_asset_id if body.cover_asset_id in photos else (photos[0] if photos else None)
+        for pos, aid in enumerate(photos + videos):
             await db.execute(
                 conn, "INSERT INTO listing.listing_media (listing_id, asset_id, position, is_cover, tag) "
                       "VALUES (:l, :a, :p, :c, :t)",
@@ -550,7 +568,7 @@ async def attach_media(settings: Settings, ctx: RequestContext, listing_id: uuid
         if cur["status"] in domain.PUBLIC:
             await _rescore(conn, listing_id)
         await emit(conn, ctx, event_type="listing.media_changed", aggregate_type="listing", aggregate_id=listing_id,
-                   payload={"count": len(body.asset_ids)})
+                   payload={"count": len(photos), "videos": len(videos)})
         await show_in_search(conn, listing_id)
     return await get(settings, ctx, listing_id)
 
@@ -589,11 +607,13 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
     locale = ctx.actor.locale
     media = await db.fetch_all(
         conn,
-        "SELECT lm.asset_id, lm.position, lm.is_cover, lm.tag, lm.caption, a.status, a.width, a.height, "
+        "SELECT lm.asset_id, lm.position, lm.is_cover, lm.tag, lm.caption, a.kind, a.status, a.width, a.height, "
+        "a.duration_ms, "
         "coalesce(jsonb_object_agg(v.variant, v.storage_key) FILTER (WHERE v.variant IS NOT NULL), '{}') AS variants "
         "FROM listing.listing_media lm JOIN media.assets a ON a.id = lm.asset_id "
         "LEFT JOIN media.variants v ON v.asset_id = a.id WHERE lm.listing_id = :id "
-        "GROUP BY lm.asset_id, lm.position, lm.is_cover, lm.tag, lm.caption, a.status, a.width, a.height "
+        "GROUP BY lm.asset_id, lm.position, lm.is_cover, lm.tag, lm.caption, a.kind, a.status, a.width, a.height, "
+        "a.duration_ms "
         "ORDER BY lm.position", {"id": row["id"]})
     seller = await db.fetch_one(
         conn,
@@ -676,7 +696,8 @@ async def _to_out(conn: AsyncConnection, settings: Settings, ctx: RequestContext
         location=location, attributes=attributes,
         screening=public_screening(row.get("screening"), owner=is_owner),
         media=[{"asset_id": m["asset_id"], "position": m["position"], "is_cover": m["is_cover"], "tag": m["tag"],
-                "status": m["status"], "width": m["width"], "height": m["height"],
+                "kind": m["kind"], "status": m["status"], "width": m["width"], "height": m["height"],
+                **({"duration_ms": m["duration_ms"]} if m["kind"] == "video" else {}),
                 "urls": {k: public_url(settings, v) for k, v in m["variants"].items()}} for m in media],
         seller={k: v for k, v in (seller or {}).items() if k != "created_at"} | (
             {"member_since": seller["created_at"].date().isoformat()} if seller else {}),

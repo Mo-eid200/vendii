@@ -95,7 +95,9 @@ export interface Listing {
   seller_type?: string | null;
   /** Who is offering it, as buyers filter it. */
   seller_role?: "owner" | "broker" | "company" | null;
-  media: { asset_id: string; is_cover: boolean; status: string; width: number | null; height: number | null; urls: Record<string, string> }[];
+  /** Photos first (cover flagged), then the listing's video: kind "video", urls.video (MP4) and urls.poster. */
+  media: { asset_id: string; is_cover: boolean; kind?: "image" | "video"; status: string; width: number | null; height: number | null;
+           duration_ms?: number | null; urls: Record<string, string> }[];
   seller: {
     id: string;
     kind: string;

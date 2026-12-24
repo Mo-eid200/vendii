@@ -248,10 +248,14 @@ async def similar(listing_id: uuid.UUID, ctx: Ctx, settings: SettingsDep,
 
 
 @router.get("/v1/me/photo-allowance")
-async def my_photo_allowance(ctx: UserCtx) -> dict[str, object]:
-    """How many photos a listing of the acting account may carry, for the uploader to show before upload."""
+async def my_photo_allowance(ctx: UserCtx, settings: SettingsDep) -> dict[str, object]:
+    """How many photos (and how long a video) a listing of the acting account may carry, for the uploader to show
+    before upload."""
+    from vendii.modules.media.service import max_upload_bytes
+
     async with db.read_only() as conn:
-        return await service.photo_allowance(conn, ctx.actor.require_account())
+        out = await service.photo_allowance(conn, ctx.actor.require_account())
+    return out | {"video_max_bytes": max_upload_bytes(settings, "video", "listing")}
 
 
 # --- agency tools: feeds, leads, team ---------------------------------------------------------------------------

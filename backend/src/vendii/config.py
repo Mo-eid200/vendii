@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     s3_access_key_id: str = "vendii"
     s3_secret_access_key: SecretStr = SecretStr("vendii-secret")
     upload_max_bytes: int = 25 * 1024 * 1024
+    # One listing video of up to 30 seconds: a phone films about 2 MB a second in 1080p. 4K clips are bigger:
+    # the uploader asks for 1080p then.
+    listing_video_max_bytes: int = 100 * 1024 * 1024
     # Make image variants inside the /complete request (works without a worker). Turn off once a dedicated
     # worker deployment runs, to keep request latency flat under load.
     media_inline_processing: bool = True

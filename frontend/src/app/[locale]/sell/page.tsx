@@ -15,7 +15,8 @@ import { cleanScreening, ScreeningEditor, type ScreeningQuestion } from "@/compo
 import { HireAbroad, WORK_AUTH_KEY } from "@/components/sell/HireAbroad";
 import { EMPTY_CHOICE, resolveDeal, TypePicker, type Period, type TypeChoice } from "@/components/sell/TypePicker";
 import { DynamicForm } from "@/components/DynamicForm";
-import { PhotoUploader, uploadListingPhoto, type UploadedPhoto } from "@/components/PhotoUploader";
+import { PhotoUploader, uploadListingPhoto, usePhotoAllowance, type UploadedPhoto } from "@/components/PhotoUploader";
+import { VideoUploader, type UploadedVideo } from "@/components/VideoUploader";
 import { EMPTY_SELECTION, localQuote, PromoPicker, PromoSummary, selectionItems, type PromoOffer, type PromoSelection } from "@/components/promote/PromoPicker";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
@@ -62,6 +63,8 @@ function SellPage() {
   const [locQuery, setLocQuery] = useState("");
   const [location, setLocation] = useState<Location | null>(null);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
+  const [video, setVideo] = useState<UploadedVideo | null>(null);
+  const allowance = usePhotoAllowance();
   const [cover, setCover] = useState<string | null>(null);
   const [contact, setContact] = useState<Contact>({ chat: true, phone: false, whatsapp: true });
   const [screening, setScreening] = useState<ScreeningQuestion[]>([]);
@@ -139,7 +142,9 @@ function SellPage() {
       setContact(l.contact_options);
       setSellerKind(l.seller_role === "broker" ? "individual_broker" : l.seller_role === "owner" ? "owner" : null);
       if (l.screening) setScreening(l.screening.map((q) => ({ ...q, preferred: q.preferred ?? null, must: q.must ?? false })));
-      const ready = l.media.filter((m) => m.status === "ready");
+      const ready = l.media.filter((m) => m.status === "ready" && m.kind !== "video");
+      const clip = l.media.find((m) => m.status === "ready" && m.kind === "video");
+      setVideo(clip ? { assetId: clip.asset_id, previewUrl: clip.urls.poster ?? "", seconds: clip.duration_ms ? clip.duration_ms / 1000 : null, status: "done" } : null);
       setPhotos(ready.map((m) => ({ assetId: m.asset_id, previewUrl: m.urls.card_640 ?? m.urls.thumb_320 ?? Object.values(m.urls)[0] ?? "", status: "done" as const })));
       setCover(ready.find((m) => m.is_cover)?.asset_id ?? ready[0]?.asset_id ?? null);
       setListingId(l.id);
@@ -159,6 +164,13 @@ function SellPage() {
     setAttrs(d.attrs); setLocation(d.location); setCover(d.cover); setContact(d.contact); setScreening(d.screening);
     setSellerKind(d.sellerKind ?? null);
     setPin(d.pin); setSource(d.source); setDraftKey(d.draftKey); setListingId(d.listingId);
+    setVideo(null);
+    if (d.video) {
+      const id = d.video;
+      void api<{ status: string; urls: Record<string, string>; duration_ms?: number | null }>(`/v1/media/${id}`).then((a) => {
+        if (a.status === "ready") setVideo({ assetId: id, previewUrl: a.urls.poster ?? "", seconds: a.duration_ms ? a.duration_ms / 1000 : null, status: "done" });
+      }).catch(() => undefined);
+    }
     if (d.photos.length) {
       setPhotos(d.photos.map((id) => ({ assetId: id, previewUrl: "", status: "done" as const })));
       void Promise.all(d.photos.map((id) => api<{ urls: Record<string, string> }>(`/v1/media/${id}`).then(
@@ -177,10 +189,11 @@ function SellPage() {
     const id = setTimeout(() => writeDraft(storeKey, {
       v: 1, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location, cover, contact,
       screening, pin, source, draftKey, listingId, photos: photos.filter((p) => p.status === "done").map((p) => p.assetId), sellerKind,
+      video: video?.status === "done" ? video.assetId : null,
     }), 400);
     return () => clearTimeout(id);
   }, [storeKey, restored, start, step, choice, title, description, summary, price, currency, salaryPeriod, attrs, location,
-      cover, contact, screening, pin, source, draftKey, listingId, photos, sellerKind]);
+      cover, contact, screening, pin, source, draftKey, listingId, photos, sellerKind, video]);
   const clearDraft = () => { if (storeKey) removeDraft(storeKey, draftKey); };
 
   const categories = useQuery({ queryKey: ["categories", locale], queryFn: () => api<Category[]>("/v1/catalog/categories", { locale }) });
@@ -210,6 +223,12 @@ function SellPage() {
   const contactReady = useContactReady(contact);
   const priceMinor = price ? toMinor(price, currency) : null;
   const readyPhotos = photos.filter((p) => p.status === "done");
+  /** Photos in the seller's order with their cover, then the video (if any): the listing's whole media set. */
+  async function attachMedia(id: string) {
+    const ids = readyPhotos.map((p) => p.assetId);
+    const all = video?.status === "done" ? [...ids, video.assetId] : ids;
+    await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: all, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
+  }
   const sector = category?.sector_key ?? choice.sector ?? null;
   const offer = useQuery({
     queryKey: ["promo-offer", sector, locale],
@@ -358,8 +377,7 @@ function SellPage() {
         await api<Listing>(`/v1/listings/${id}`, { method: "PATCH", body: { ...patch, location: patch.location ?? undefined } });
         if (current && current.status !== "draft" && current.status !== "expired" && current.status !== "paused") {
           if (readyPhotos.length) {
-            const ids = readyPhotos.map((p) => p.assetId);
-            await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: ids, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
+            await attachMedia(id);
           }
           clearDraft();
           return router.push({ pathname: "/sell/done", query: { id, status: current.status, code: current.public_code } });
@@ -378,8 +396,7 @@ function SellPage() {
         setListingId(id);
       }
       if (readyPhotos.length) {
-        const ids = readyPhotos.map((p) => p.assetId);
-        await api(`/v1/listings/${id}/media`, { method: "PUT", body: { asset_ids: ids, cover_asset_id: cover && ids.includes(cover) ? cover : ids[0] } });
+        await attachMedia(id!);
       }
       if (!publish) { clearDraft(); return router.push("/account/listings"); }
       const live = await api<Listing>(`/v1/listings/${id}/publish`, { method: "POST" });
@@ -428,6 +445,7 @@ function SellPage() {
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
           : e.problem.code === "duplicate_needs_plan" ? t("needsPlan")
           : e.problem.code === "photo_limit" ? t("photoLimitSave")
+          : e.problem.code === "video_limit" ? t("videoLimitSave")
           : named.length ? t("fixFields", { fields: named.join(locale === "ar" ? "، " : ", ") }) : e.problem.title);
         const first = Object.keys(fe)[0];
         if (first) setTimeout(() => document.getElementById(`f-${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
@@ -447,7 +465,9 @@ function SellPage() {
     : step === 2 ? title.trim().length >= 5 && missingRequired.length === 0
     : step === 3 ? Boolean(location)
     : true;
-  const canPublish = Boolean(location) && readyPhotos.length > 0 && description.trim().length >= 20 && contactReady.ready;
+  // A video still uploading would be left out of the listing: wait for it (or remove it).
+  const videoBusy = video?.status === "uploading" || video?.status === "processing";
+  const canPublish = Boolean(location) && readyPhotos.length > 0 && description.trim().length >= 20 && contactReady.ready && !videoBusy;
 
   if (editId && editState !== "idle") {
     return (
@@ -646,6 +666,13 @@ function SellPage() {
                 <h2 className="text-xl font-bold">{t("photos")}</h2>
                 <PhotoUploader photos={photos} onChange={setPhotos} cover={cover} onCover={setCover} />
               </section>
+              {(allowance.data?.videos ?? 1) > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-xl font-bold">{t("video")}</h2>
+                  <VideoUploader video={video} onChange={setVideo} maxSeconds={allowance.data?.video_seconds}
+                                 maxBytes={allowance.data?.video_max_bytes} />
+                </section>
+              )}
               <section className="space-y-4">
                 <div>
                   <label className="label" htmlFor="desc">{t("description")}</label>
@@ -724,6 +751,7 @@ function SellPage() {
                   {!readyPhotos.length && <li>• {t("need.photo")}</li>}
                   {description.trim().length < 20 && <li>• {t("need.description")}</li>}
                   {!contactReady.ready && <li>• {t("need.phone")}</li>}
+                  {videoBusy && <li>• {t("need.video")}</li>}
                 </ul>
               )}
             </div>
@@ -747,7 +775,7 @@ function SellPage() {
               <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("next")}</button>
             ) : (
               <>
-                <button type="button" className="btn-outline" disabled={busy || !categoryId || !tx} onClick={() => void save(false)}>{t("saveDraft")}</button>
+                <button type="button" className="btn-outline" disabled={busy || videoBusy || !categoryId || !tx} onClick={() => void save(false)}>{t("saveDraft")}</button>
                 <button type="button" className="btn-primary" disabled={busy || !canPublish} onClick={() => void save(true)}>
                   {listingId ? t("publishChanges") : promoItems.length && promoQuote
                     ? t("publishAndPay", { total: formatMoney({ amount: promoQuote.total, currency: promoQuote.currency }, locale) ?? "" })
@@ -825,7 +853,7 @@ interface SellDraft {
   v: 1; start: "choose" | "import" | "form"; step: number; choice: TypeChoice; title: string; description: string; summary: string;
   price: string; currency: string; salaryPeriod: SalaryPeriod; attrs: Record<string, unknown>; location: Location | null;
   cover: string | null; contact: Contact; screening: ScreeningQuestion[]; pin: PinValue; source: string | null;
-  draftKey: string; listingId: string | null; photos: string[]; sellerKind?: SellerKind | null;
+  draftKey: string; listingId: string | null; photos: string[]; sellerKind?: SellerKind | null; video?: string | null;
 }
 
 const DRAFT_TTL_MS = 14 * 24 * 3600 * 1000;

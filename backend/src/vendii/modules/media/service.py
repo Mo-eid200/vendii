@@ -81,12 +81,21 @@ def variant_key(purpose: str, asset_id: uuid.UUID | str, name: str, *, private: 
     return f"{'private' if private else 'public'}/{purpose}/{asset_id}/{name}.webp"
 
 
+def max_upload_bytes(settings: Settings, kind: str, purpose: str) -> int:
+    """A listing video (up to 30 seconds, filmed on a phone) is bigger than any photo; everything else keeps the
+    general limit."""
+    if kind == "video" and purpose == "listing":
+        return max(settings.upload_max_bytes, settings.listing_video_max_bytes)
+    return settings.upload_max_bytes
+
+
 async def create_upload(settings: Settings, ctx: RequestContext, body: UploadIn) -> UploadOut:
     account_id = ctx.actor.require_account()
     if body.mime_type not in MIME[body.kind]:
         raise ValidationFailed("file type not allowed", code="mime_not_allowed", details={"allowed": sorted(MIME[body.kind])})
-    if body.bytes > settings.upload_max_bytes:
-        raise ValidationFailed("file is too large", code="too_large", details={"max_bytes": settings.upload_max_bytes})
+    max_bytes = max_upload_bytes(settings, body.kind, body.purpose)
+    if body.bytes > max_bytes:
+        raise ValidationFailed("file is too large", code="too_large", details={"max_bytes": max_bytes})
     asset_id = uuid7()
     private = body.purpose in PRIVATE_PURPOSES
     key = original_key(body.purpose, asset_id)
@@ -144,8 +153,12 @@ async def process_now(settings: Settings, asset_id: uuid.UUID) -> dict[str, Any]
         # Leave it 'processing': the worker (if any) retries from the outbox event.
         log.exception("media_inline_processing_failed", asset_id=str(asset_id))
     async with db.read_only() as conn:
-        status = await db.fetch_val(conn, "SELECT status FROM media.assets WHERE id = :id", {"id": asset_id})
-    return {"asset_id": asset_id, "status": status or "processing"}
+        row = await db.fetch_one(conn, "SELECT status, moderation->>'rejected' AS reason FROM media.assets "
+                                       "WHERE id = :id", {"id": asset_id})
+    out: dict[str, Any] = {"asset_id": asset_id, "status": (row or {}).get("status") or "processing"}
+    if row and row["status"] == "rejected" and row["reason"]:
+        out["reason"] = row["reason"]   # e.g. too_long: the uploader says why
+    return out
 
 
 async def _key(asset_id: uuid.UUID, account_id: uuid.UUID) -> str:
@@ -162,7 +175,8 @@ async def _key(asset_id: uuid.UUID, account_id: uuid.UUID) -> str:
 async def get_asset(settings: Settings, ctx: RequestContext, asset_id: uuid.UUID) -> dict[str, Any]:
     async with db.read_only() as conn:
         a = await db.fetch_one(conn, "SELECT id, owner_account_id, kind, purpose, status, width, height, is_private, "
-                                     "storage_key FROM media.assets WHERE id = :id", {"id": asset_id})
+                                     "duration_ms, moderation->>'rejected' AS reason, storage_key "
+                                     "FROM media.assets WHERE id = :id", {"id": asset_id})
         if a is None:
             raise NotFound("asset not found")
         variants = await db.fetch_all(conn, "SELECT variant, storage_key, width, height FROM media.variants "
@@ -173,5 +187,10 @@ async def get_asset(settings: Settings, ctx: RequestContext, asset_id: uuid.UUID
         urls = {v["variant"]: signed_url(settings, v["storage_key"], 300) for v in variants}
     else:
         urls = {v["variant"]: public_url(settings, v["storage_key"]) for v in variants}
-    return {"id": a["id"], "kind": a["kind"], "status": a["status"], "width": a["width"], "height": a["height"],
-            "urls": urls}
+    out: dict[str, Any] = {"id": a["id"], "kind": a["kind"], "status": a["status"], "width": a["width"], "height": a["height"],
+                           "urls": urls}
+    if a["kind"] == "video":
+        out["duration_ms"] = a["duration_ms"]
+    if a["status"] == "rejected" and a["reason"] and a["owner_account_id"] == ctx.actor.account_id:
+        out["reason"] = a["reason"]
+    return out

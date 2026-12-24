@@ -1,4 +1,5 @@
-"""Photo allowance per plan (free: 4, paid: more, never above the platform cap) and nearby places for a listing."""
+"""Photo allowance per plan (free: 8, paid: more, never above the platform cap), one short video per listing, and nearby
+places for a listing."""
 
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ from vendii.modules.listing import service as listing  # noqa: E402
 USER = uuid.UUID("00000000-0000-7000-8000-0000000f0001")
 ACC = uuid.UUID("00000000-0000-7000-8000-0000000f0011")
 LID = uuid.UUID("00000000-0000-7000-8000-0000000f0031")
-ASSETS = [uuid.UUID(f"00000000-0000-7000-8000-0000000f01{i:02d}") for i in range(6)]
+ASSETS = [uuid.UUID(f"00000000-0000-7000-8000-0000000f01{i:02d}") for i in range(10)]
+VIDEOS = [uuid.UUID(f"00000000-0000-7000-8000-0000000f02{i:02d}") for i in range(2)]
 SETTINGS = Settings.model_construct(env="dev")
 
 
@@ -48,6 +50,8 @@ def s(monkeypatch):
     sess.begin()
     values = ", ".join(f"('{a}', 'image', 'listing', '{ACC}', '{USER}', 'ready', 'image/jpeg', 1000, 'k/{a}', '{a.hex}')"
                        for a in ASSETS)
+    values += ", " + ", ".join(f"('{a}', 'video', 'listing', '{ACC}', '{USER}', 'ready', 'video/mp4', 1000, 'k/{a}', '{a.hex}')"
+                               for a in VIDEOS)
     sess.run(f"""
       INSERT INTO identity.users (id, email, email_verified_at, locale) VALUES ('{USER}', 'photos@p.test', now(), 'en');
       INSERT INTO identity.accounts (id, kind, user_id, display_name, country_code)
@@ -84,22 +88,39 @@ def attach(s, monkeypatch):
     monkeypatch.setattr(listing, "_load", load)
     monkeypatch.setattr(listing, "_role", allowed)
     monkeypatch.setattr(listing, "get", count)
-    return lambda ids: run(listing.attach_media(SETTINGS, ctx(), LID, ls.MediaAttach(asset_ids=ids, cover_asset_id=ids[0])))
+    return lambda ids, cover=None: run(listing.attach_media(
+        SETTINGS, ctx(), LID, ls.MediaAttach(asset_ids=ids, cover_asset_id=cover or ids[0])))
 
 
-def test_free_plan_allows_four_photos(s, attach):
+def test_free_plan_allows_eight_photos(s, attach):
     async def go():
         async with db.read_only() as conn:
             return await listing.photo_allowance(conn, ACC)
 
     allowance = run(go())
-    assert allowance["limit"] == 4 and allowance["max"] >= 4
+    assert allowance["limit"] == 8 and allowance["max"] >= 8
+    assert (allowance["videos"], allowance["video_seconds"]) == (1, 30)
 
     with pytest.raises(QuotaExceeded) as err:
-        attach(ASSETS[:5])
+        attach(ASSETS[:9])
     assert err.value.code == "photo_limit"
-    assert err.value.details["limit"] == 4
-    assert attach(ASSETS[:4]) == 4
+    assert err.value.details["limit"] == 8
+    assert attach(ASSETS[:8]) == 8
+
+
+def test_one_video_rides_along_after_the_photos_and_is_never_the_cover(s, attach):
+    from vendii.core.errors import ValidationFailed
+
+    # The video doesn't take a photo's place: 8 photos and the video.
+    assert attach([VIDEOS[0], *ASSETS[:8]], cover=VIDEOS[0]) == 9
+    rows = s.query(f"SELECT asset_id AS a, position, is_cover FROM listing.listing_media WHERE listing_id = '{LID}' "
+                   "ORDER BY position", None)
+    assert rows[-1]["a"] == VIDEOS[0] and not rows[-1]["is_cover"]
+    assert [r["a"] for r in rows if r["is_cover"]] == [ASSETS[0]]
+
+    with pytest.raises(ValidationFailed) as err:
+        attach([ASSETS[0], *VIDEOS])
+    assert err.value.code == "video_limit"
 
 
 def test_plan_allowance_is_capped_by_platform(s, attach):
