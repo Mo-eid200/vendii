@@ -95,6 +95,21 @@ def acting_role(
     return None
 
 
+# Inside a business account the account's rights are split by person. Owners, admins and managers act on every
+# listing of the business; an agent acts only on the listings they handle: the colleague a manager assigned, else
+# whoever posted it. Anyone else (a plain member) changes none. Buyers never see who handles a listing.
+TEAM_MANAGERS = frozenset({"owner", "admin", "manager"})
+
+
+def member_may_handle(member_role: str | None, handler_user_id: uuid.UUID | None,
+                      actor_user_id: uuid.UUID | None) -> bool:
+    if member_role in TEAM_MANAGERS:
+        return True
+    if member_role == "agent":
+        return actor_user_id is not None and handler_user_id == actor_user_id
+    return False
+
+
 # --- quality score ------------------------------------------------------------------------------------
 
 @dataclass(frozen=True, slots=True)

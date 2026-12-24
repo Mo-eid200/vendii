@@ -271,7 +271,11 @@ async def _side_of(conn: AsyncConnection, ctx: RequestContext, case: dict[str, A
     if ctx.actor.account_id is not None and ctx.actor.account_id == case["client_account_id"]:
         return "client"
     if await _is_listing_side(conn, ctx, case["owner_account_id"], case["broker_account_id"], case["listing_id"]):
-        return "listing"
+        from vendii.modules.listing.service import may_handle
+
+        # In a business, the colleague who handles the home (or a manager) speaks for the listing side.
+        if await may_handle(conn, ctx, case["listing_id"]):
+            return "listing"
     raise NotFound("case not found")
 
 
@@ -512,9 +516,13 @@ async def mine(ctx: RequestContext, scope: Literal["open", "past"], limit: int =
                AND c.status = ANY(CAST(:st AS text[]))
              ORDER BY c.last_message_at DESC, c.id DESC LIMIT :lim""", {"a": me, "st": statuses, "lim": limit})
         out = []
+        from vendii.modules.listing.service import may_handle
+
         for r in rows:
             case = dict(r)
             side = "client" if case["client_account_id"] == me else "listing"
+            if side == "listing" and not await may_handle(conn, ctx, case["listing_id"]):
+                continue
             out.append(_summary(case, await _listing_any(conn, case["listing_id"]), side, ctx.actor.locale))
     return out
 

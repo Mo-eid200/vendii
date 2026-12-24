@@ -466,6 +466,10 @@
     "verify": "Verifica",
     "listingAgent": "Agente di questo annuncio",
     "noAgent": "Nessun agente",
+    "handledBy": "Gestito da {name}",
+    "handledByColleague": "Gestito da un collega",
+    "filterMine": "I miei",
+    "readOnly": "Può modificarlo solo il collega che lo gestisce o un manager.",
     "rental": "Affitto",
     "navGroup": {
       "listings": {

@@ -1474,6 +1474,10 @@
     "verify": "توثيق",
     "listingAgent": "وكيل هذا الإعلان",
     "noAgent": "بدون وكيل",
+    "handledBy": "مسؤول عنه: {name}",
+    "handledByColleague": "مسؤول عنه زميل",
+    "filterMine": "إعلاناتي",
+    "readOnly": "يقدر يعدّله الزميل المسؤول عنه أو المدير بس.",
     "rental": "الإيجار",
     "navGroup": {
       "listings": {

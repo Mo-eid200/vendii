@@ -132,8 +132,9 @@ async def mine(
     status: str | None = None,
     limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 30,
     before: datetime | None = None,
+    handled: Annotated[Literal["me"] | None, Query()] = None,
 ) -> list[dict[str, Any]]:
-    return await service.my_listings(ctx, status, limit_, before)
+    return await service.my_listings(ctx, status, limit_, before, mine_only=handled == "me")
 
 
 @router.post("/v1/listings/{listing_id}/view", dependencies=[limit("view", per_ip=600, window_s=3600)])

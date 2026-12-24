@@ -105,7 +105,7 @@ function SellPage() {
     let gone = false;
     api<Listing>(`/v1/listings/${editId}`).then((l) => {
       if (gone) return;
-      if (!l.is_owner) { setEditState("failed"); return; }
+      if (!(l.can_edit ?? l.is_owner)) { setEditState("failed"); return; }
       const tx = l.transaction_type as string;
       const installments = Array.isArray(l.attributes.payment_options) && (l.attributes.payment_options as unknown[]).includes("installments");
       setChoice({

@@ -297,6 +297,9 @@ async def continue_with(settings: Settings, ctx: RequestContext, negotiation_id:
                   "public_code, price_amount, price_currency FROM listing.listings WHERE id = :l", {"l": n["listing_id"]})
         if listing is None or acc not in {listing["account_id"], listing["managed_by_account_id"]}:
             raise Forbidden("this is not your listing")
+        from vendii.modules.listing.service import require_handler
+
+        await require_handler(conn, ctx, listing["id"])
         buyer_user = await db.fetch_val(conn, "SELECT user_id FROM identity.accounts WHERE id = :a", {"a": n["buyer_account_id"]})
         buyer = await _person(conn, buyer_user) if buyer_user else None
         if buyer is None:

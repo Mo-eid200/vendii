@@ -89,6 +89,9 @@ async def _own_listing(conn: AsyncConnection, ctx: RequestContext, listing_id: u
         raise NotFound("listing not found")
     if acc not in {row["account_id"], row["managed_by_account_id"]}:
         raise Forbidden("this is not your listing")
+    from vendii.modules.listing.service import require_handler
+
+    await require_handler(conn, ctx, listing_id)
     return row
 
 
