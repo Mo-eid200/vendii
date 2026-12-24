@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip }
       - run: pip install -e ".[dev]"
+      # Listing videos are checked and converted with ffmpeg (the API image installs it too); without it the
+      # video tests would skip.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: ruff check src tests
       - run: mypy src
       - name: Database invariants (vanilla PG16 + shim)
