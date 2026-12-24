@@ -501,22 +501,38 @@ export interface MyProfile {
 
 // --- seller tools -----------------------------------------------------------------------------------------
 
+export interface ImportField {
+  key: string;
+  label: string;
+  value: unknown;
+  display: string;
+  /** "page": the page's own data or labels · "text": read from the ad's text · "ai": matched by the AI */
+  via: "page" | "text" | "ai";
+  /** what the other site said: its label and value, or for the AI the words it quoted from the ad */
+  source: { label: string; value: string } | null;
+}
+
 export interface ImportPreview {
-  source: { url?: string; site?: string; text?: boolean; found: string[] };
+  source: { url?: string; site?: string; text?: boolean; found: string[]; reader?: string | null };
   category: { id: string; path: string; sector: string; name: string } | null;
   transaction_type: string | null;
+  period?: "month" | "day" | "week" | "year" | null;
   title: string | null;
   description: string | null;
   suggested_title: string | null;
   suggested_description: string | null;
   price: { amount_minor: number; currency: string } | null;
   attributes: Record<string, unknown>;
+  fields?: ImportField[];
+  specs?: { label: string; value: string; used: boolean }[];
+  breadcrumbs?: string[];
   unmatched: Record<string, string | number | boolean>;
   missing_required: { key: string; label: string; widget: string }[];
   missing_recommended: { key: string; label: string; widget: string }[];
   location: { id: string; path: string; name: string } | null;
   point: { lat: number; lng: number } | null;
   images: string[];
+  ai?: "used" | "off" | "failed" | "not_needed";
   warnings: string[];
 }
 

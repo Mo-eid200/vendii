@@ -57,7 +57,7 @@ run from an **Owner Dashboard**, without code releases.
 ### For sellers, brokers and businesses
 | | |
 |---|---|
-| **Import from another site** | Paste a link or the ad's text. Title, price, details, location and photos are extracted (JSON-LD, OpenGraph, free text in four languages) and mapped onto the category form; only the missing fields are asked for. |
+| **Import from another site** | Paste a link (MerrJep or any listing page) or the ad's text, from the first screen or from inside the form. Title, price, specs, location and every gallery photo are read (structured data, the page's own label/value pairs, a MerrJep reader, a seven-language label dictionary) and matched onto the category form; OpenQCore AI fills what's left, only with a quote from the ad. The preview shows where each value came from; unmatched fields stay empty for the seller. |
 | **Listing coach** | Live quality score, missing fields in the order buyers care about, suggested title and description, photo checklist, and where the price sits in the market. |
 | **Public profiles** | A photo for every person; a logo, cover, opening hours ("open now"), address with map, licence and team size for agencies, dealerships, developers and stores. A directory of professionals per country. |
 | **Plans and allowances** | Listing, chat and offers are free. Each month a plan includes a number of agent negotiations (one per negotiation an agent runs, however many rounds) and AI credits (AI-written assistant replies, message translations). When one runs out nothing breaks: the person negotiates by hand, the assistant answers from its rules. Plans are monthly passes, never charged automatically. |

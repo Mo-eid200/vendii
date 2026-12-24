@@ -145,6 +145,35 @@ Photos are queued (`media.import_requested`) and copied by the media-importer wo
 through the normal media pipeline, so reused or stolen photos are still detected. The seller must
 attest the ad is theirs; the source URL is stored on the listing.
 
+Reading a page goes in layers, highest trust first:
+
+1. **Layout.** The page reader keeps each piece of text with its block, heading and link, so it can
+   read what a person sees: the page's own "label: value" pairs (spec tables, `<dl>`, chips), the
+   price printed under the title (with "/ month" read as a rent period), the description block (the
+   one that starts like the page's summary, else the first real paragraph under the title), the
+   breadcrumb above the title, and full-size photos kept in gallery links and `data-*` attributes.
+   Phone numbers, emails and links are taken out of the description (buyers use VENDII's contact
+   options).
+2. **Site readers** (`listing/import_sites.py`). One platform's own habits, pure and unit-tested.
+   The MerrJep family (merrjep.al, merrjep.com, pazar3.mk/.me, mojtrg.rs) has no structured data:
+   its reader takes the spec chips under the price, the prose between the chips and the shop box,
+   and only the gallery photos (their files are named after the ad, so thumbnails of other ads are
+   left out), at original size.
+3. **Dictionary** (`listing/import_map.py`). Labels and values in Albanian, English, Italian, Arabic,
+   German, French and Serbian/Macedonian → VENDII keys ("Kilometrazha: 180 000 - 189 999" → 180000 km,
+   "Karburanti: Nafte" → diesel, "Targa: Shqiptare" → customs cleared, "Numri i dhomave: 2" → 1
+   bedroom, "Lloji i njoftimit: Jepet me qera" → long rent; "Kërkohet" flags a wanted ad). Category
+   comes from the breadcrumb, then the title, checked against the live catalog.
+4. **AI** (OpenQCore, `ai.llm.chat_json`). Picks the category when the words didn't, then fills only
+   the fields still empty, only with option values the form allows, and only when it can quote the
+   ad (no quote found in the ad, no value). Off, slow or failing → the rules' result stands.
+
+Everything is fitted to the category form again at the end. The preview returns, per field, where
+the value came from (`page`, `text` or `ai`) and what the other site called it, plus the page's
+pairs that weren't used. Nothing is saved: the seller reviews, picks photos and a cover, and the
+result opens as a draft in the normal form (from the first screen, or from "Import from a link"
+inside the form, which fills only empty fields).
+
 ## Voice and natural-language search
 
 Browsers with the Web Speech API transcribe locally and call `/v1/search/parse`; others record a

@@ -74,9 +74,41 @@ async def _guess_location(conn: AsyncConnection, country: str, *texts: str | Non
 
 # --- import -------------------------------------------------------------------------------------------------
 
+async def _leaf_categories(conn: AsyncConnection) -> list[dict[str, str]]:
+    rows = await db.fetch_all(conn, "SELECT path::text AS path, name_i18n FROM catalog.categories "
+                                    "WHERE is_active AND is_leaf ORDER BY path")
+    return [{"path": r["path"], "name": _i18n(r["name_i18n"], "en")} for r in rows]
+
+
+def _display(ui: dict[str, Any], key: str, value: Any, locale: str) -> str:
+    for g in ui.get("groups", []):
+        for f in g.get("fields", []):
+            if f["key"] != key:
+                continue
+            if f.get("options"):
+                vals = value if isinstance(value, list) else [value]
+                return ", ".join(assistant._opt_label(ui, key, v, locale) for v in vals)
+            if isinstance(value, bool):
+                return "✓" if value else "✗"
+            if isinstance(value, float) and value.is_integer():
+                value = int(value)
+            unit = f.get("unit") or {"area_m2": "m²", "land_area_m2": "m²", "mileage_km": "km", "power_kw": "kW",
+                                     "engine_cc": "cc", "battery_kwh": "kWh", "range_km": "km"}.get(key, "")
+            if isinstance(value, int) and key not in {"year", "year_built"}:
+                return f"{value:,}".replace(",", " ") + (f" {unit}" if unit else "")
+            return f"{value}{' ' + unit if unit else ''}"
+    return str(value)
+
+
 async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | None, text: str | None,
                          attested: bool, category_id: uuid.UUID | None) -> dict[str, Any]:
+    """Read one page (or pasted text) and return a filled-in draft with where each value came from.
+
+    Order of trust, highest first: the page's structured data (JSON-LD) and its own "label: value" pairs
+    read through the dictionary in `import_map`; then free text; then the AI model, which may only fill
+    what is still empty, only with values the form allows, and only when it can quote the ad."""
     from vendii.core.redis import rate_limit
+    from vendii.modules.listing import import_map
 
     if not url and not text:
         raise ValidationFailed("paste a link or the text of your ad", code="import_empty")
@@ -97,24 +129,103 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
         ex = importer.extract(body.decode("utf-8", errors="replace"), final)
     else:
         ex = importer.mine_text((text or "")[:20_000])
+        ex.origin.update({k: "text" for k in ex.attributes})
+        if ex.description:
+            ex.description, ex.contacts_removed = importer.scrub_contacts(ex.description)
+
+    # 1. the page's own labels, through the dictionary (they beat values guessed from prose)
+    sector_hint = ex.sector
+    cands = import_map.category_candidates(" ".join(ex.breadcrumbs), ex.title,
+                                           " ".join(f"{s['label']} {s['value']}" for s in ex.specs))
+    if sector_hint is None and cands:
+        sector_hint = cands[0].split(".")[0]
+    mapped = import_map.map_specs(ex.specs, sector=sector_hint)
+    evidence: dict[str, dict[str, str]] = {}
+    for k, v in mapped.attributes.items():
+        if ex.origin.get(k) != "page":            # JSON-LD stays; prose guesses are replaced
+            ex.attributes[k] = v
+            ex.origin[k] = "page"
+            evidence[k] = mapped.evidence.get(k, {})
+    if mapped.transaction_type == "wanted" or ex.transaction_type == "wanted":
+        tx_hint: str | None = None
+        wanted = True
+    else:
+        tx_hint = mapped.transaction_type or ex.transaction_type
+        wanted = False
+    if tx_hint == "rent_long" and ex.period == "day":
+        tx_hint = "rent_short"
+    if tx_hint is None and ex.period in {"month", "week"}:
+        tx_hint = "rent_long"
+    elif tx_hint is None and ex.period == "day":
+        tx_hint = "rent_short"
+    if ex.attributes.get("fuel_type") == "electric" and "vehicles.cars" in cands:
+        cands.insert(0, "vehicles.electric_vehicles.electric_cars")
 
     warnings: list[str] = []
+    ai_status = "not_needed"
+    ad = import_map.ad_text(ex.title, ex.description, ex.specs, ex.breadcrumbs,
+                            f"{ex.price} {ex.currency or ''}".strip() if ex.price else None)
     tx: str | None
     ui: dict[str, Any]
     async with db.transaction(ctx) as conn:
-        cat = await _category(conn, category_id=category_id, path=ex.category_path)
+        cat = await _category(conn, category_id=category_id, path=None) if category_id else None
+        for path in ([] if cat else [*([ex.category_path] if ex.category_path else []), *cands]):
+            cat = await _category(conn, category_id=None, path=path)
+            if cat is not None:
+                break
+        leaves = await _leaf_categories(conn) if cat is None else []
+    if cat is None and leaves:   # 2. the model picks the category when the words didn't settle it
+        ai_path, ai_tx = await import_map.ai_category(settings, ad, leaves)
+        tx_hint = tx_hint or ai_tx
+        if ai_path:
+            async with db.transaction(ctx) as conn:
+                cat = await _category(conn, category_id=None, path=ai_path)
+            ai_status = "used" if cat else ai_status
+
+    async with db.transaction(ctx) as conn:
         if cat is None:
             warnings.append("choose_category")
             fitted = assistant.Fitted(unmatched=dict(ex.attributes))
-            tx, ui = ex.transaction_type, {}
+            tx, ui = tx_hint, {}
         else:
-            tx, ui = await _ui_for(conn, cat["id"], ex.transaction_type)
+            tx, ui = await _ui_for(conn, cat["id"], tx_hint)
+            if cat["sector_key"] == "real_estate" and "year" in ex.attributes and "year_built" not in ex.attributes:
+                ex.attributes["year_built"] = ex.attributes.pop("year")
+                ex.origin["year_built"] = ex.origin.pop("year", "page")
+                if "year" in evidence:
+                    evidence["year_built"] = evidence.pop("year")
+            if cat["path"] == "real_estate.land" and "area_m2" in ex.attributes:
+                ex.attributes.setdefault("land_area_m2", ex.attributes.pop("area_m2"))
+                ex.origin["land_area_m2"] = ex.origin.pop("area_m2", "page")
             fitted = assistant.fit_to_schema(ex.attributes, ui, sector=cat["sector_key"], locale=ctx.actor.locale)
-        loc = await _guess_location(conn, ctx.country, ex.address, ex.title, ex.description)
+
+    # 3. the model fills what is still empty (form options only, with a quote from the ad)
+    ai_quotes: dict[str, str] = {}
+    if cat is not None:
+        fields = [f for g in ui.get("groups", []) for f in g.get("fields", [])]
+        missing = {f["key"] for f in fields if f["key"] not in fitted.attributes}
+        ai_attrs, ai_quotes, status = await import_map.ai_map(settings, ad, ui, missing)
+        ai_status = "used" if "used" in {status, ai_status} else status
+        if ai_attrs:
+            merged = {**ai_attrs, **fitted.attributes}
+            refit = assistant.fit_to_schema(merged, ui, sector=cat["sector_key"], locale=ctx.actor.locale)
+            for k in refit.attributes:
+                if k not in fitted.attributes:
+                    ex.origin[k] = "ai"
+            refit.unmatched = {k: v for k, v in fitted.unmatched.items() if k not in refit.attributes}
+            fitted = refit
+
+    async with db.transaction(ctx) as conn:
+        loc = await _guess_location(conn, ctx.country, *mapped.address, ex.address, ex.title,
+                                    " ".join(ex.breadcrumbs), ex.description)
+    if wanted:
+        warnings.append("wanted_ad")
     if not ex.images:
         warnings.append("no_photos_found")
     if ex.price is None:
         warnings.append("no_price_found")
+    if ex.contacts_removed:
+        warnings.append("contacts_removed")
     currency = ex.currency if ex.currency and len(ex.currency) == 3 else None
     price_minor = int(Decimal(str(ex.price)) * 10 ** minor_units(currency or "EUR")) if ex.price else None
 
@@ -126,21 +237,34 @@ async def import_preview(settings: Settings, ctx: RequestContext, *, url: str | 
                                                   attrs=fitted.attributes, place=place, ui_tx=ui)
         suggested_description = assistant.suggest_description(sector=cat["sector_key"], locale=ctx.actor.locale,
                                                               attrs=fitted.attributes, ui_tx=ui)
+    labels = {f["key"]: assistant._label(f, ctx.actor.locale) for g in ui.get("groups", []) for f in g.get("fields", [])}
+    order = list(labels)
+    matched = [{
+        "key": k, "label": labels.get(k, k), "value": v, "display": _display(ui, k, v, ctx.actor.locale),
+        "via": ex.origin.get(k, "page"),
+        "source": evidence.get(k) or ({"label": "", "value": ai_quotes[k]} if k in ai_quotes else None),
+    } for k, v in sorted(fitted.attributes.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else 999)]
     return {
-        "source": {"url": ex.source_url, "site": ex.site, "found": ex.found} if url else {"text": True, "found": ex.found},
+        "source": {"url": ex.source_url, "site": ex.site, "found": ex.found, "reader": ex.adapter}
+        if url else {"text": True, "found": ex.found},
         "category": {"id": cat["id"], "path": cat["path"], "sector": cat["sector_key"],
                      "name": _i18n(cat["name_i18n"], ctx.actor.locale)} if cat else None,
         "transaction_type": tx,
+        "period": ex.period,
         "title": ex.title, "description": ex.description,
         "suggested_title": suggested_title, "suggested_description": suggested_description,
         "price": {"amount_minor": price_minor, "currency": currency or "EUR"} if price_minor else None,
         "attributes": fitted.attributes,
+        "fields": matched,
+        "specs": [{**s, "used": i in mapped.used} for i, s in enumerate(ex.specs[:40])],
+        "breadcrumbs": ex.breadcrumbs,
         "unmatched": {k: v for k, v in fitted.unmatched.items() if isinstance(v, (str, int, float, bool))},
         "missing_required": fitted.missing_required,
         "missing_recommended": fitted.missing_recommended[:8],
         "location": {"id": loc["id"], "path": loc["path"], "name": _i18n(loc["name_i18n"], ctx.actor.locale)} if loc else None,
         "point": {"lat": ex.lat, "lng": ex.lng} if ex.lat is not None and ex.lng is not None else None,
         "images": ex.images,
+        "ai": ai_status,
         "warnings": warnings,
         "attestation_required": bool(url),
     }

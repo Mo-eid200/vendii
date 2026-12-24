@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { BriefcaseBusiness, Check, ChevronDown, Download, House, PencilLine, Rocket, Trash2 } from "lucide-react";
+import { BriefcaseBusiness, Check, ChevronDown, Download, House, PencilLine, Rocket, Sparkles, Trash2 } from "lucide-react";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
@@ -76,6 +76,15 @@ function SellPage() {
   const sp = useSearchParams();
   const [start, setStart] = useState<"choose" | "import" | "form">(sp.get("import") ? "import" : "choose");
   const [source, setSource] = useState<string | null>(null);
+  const [importSheet, setImportSheet] = useState(false);   // "Import from a link" opened inside the form
+  useEffect(() => {
+    if (!importSheet) return;
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setImportSheet(false); };
+    document.addEventListener("keydown", close);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", close); document.body.style.overflow = prev; };
+  }, [importSheet]);
   const [pin, setPin] = useState<PinValue>({ point: null, precision: "approximate", street: "", building: "" });
   const ti = useTranslations("import");
   // Optional: put the listing up front (level, ribbons, flash deal, social media), bought right after it goes live.
@@ -241,31 +250,43 @@ function SellPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [presetSig]);
 
-  async function applyImport(c: ImportChoice) {
+  /**
+   * Fill the form from an imported ad. From the first screen everything is taken; from inside the form
+   * (`merge`) only empty fields are filled, so nothing the seller already typed is overwritten, and the
+   * photos are added after the ones already there.
+   */
+  async function applyImport(c: ImportChoice, merge = false) {
     const p = c.preview;
-    if (p.category) {
+    const empty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
+    if (p.category && (!merge || !categoryId)) {
       const cat = categories.data?.find((x) => x.id === p.category!.id);
       const t2 = p.transaction_type;
+      const period: Period | null = t2 === "rent_long" || t2 === "rent_short"
+        ? ((p.period && ["day", "week", "month", "year"].includes(p.period) ? p.period : t2 === "rent_short" ? "day" : "month") as Period)
+        : null;
       setChoice({
         ...EMPTY_CHOICE, sector: cat?.sector_key ?? null, categoryId: p.category.id,
-        deal: t2 === "sale" ? "sale" : t2 === "rent_long" || t2 === "rent_short" ? "rent" : null,
-        period: t2 === "rent_short" ? "day" : t2 === "rent_long" ? "month" : null,
+        deal: t2 === "sale" ? "sale" : t2 === "rent_long" || t2 === "rent_short" ? "rent" : null, period,
       });
     }
-    setTitle(((c.useSuggestedTitle ? p.suggested_title : p.title) ?? p.title ?? "").slice(0, 120));
-    setDescription(p.description ?? p.suggested_description ?? "");
-    if (p.price) { setCurrency(p.price.currency); setPrice(String(p.price.amount_minor / 100)); }
-    setAttrs(p.attributes);
-    if (p.location) setLocation({ id: p.location.id, path: p.location.path, name: p.location.name } as Location);
-    if (p.point) setPin((v) => ({ ...v, point: p.point ?? null }));
-    setSource(p.source.url ?? null);
+    const newTitle = ((c.useSuggestedTitle ? p.suggested_title : p.title) ?? p.title ?? "").slice(0, 120);
+    if (!merge || !title.trim()) setTitle(newTitle);
+    if (!merge || !description.trim()) setDescription(p.description ?? p.suggested_description ?? "");
+    if (p.price && (!merge || !price)) { setCurrency(p.price.currency); setPrice(fromMinor(p.price.amount_minor, p.price.currency)); }
+    setAttrs((a) => merge ? { ...p.attributes, ...Object.fromEntries(Object.entries(a).filter(([, v]) => !empty(v))) } : p.attributes);
+    if (p.location && (!merge || !location)) setLocation({ id: p.location.id, path: p.location.path, name: p.location.name } as Location);
+    if (p.point && (!merge || !pin.point)) setPin((v) => ({ ...v, point: p.point ?? null }));
+    if (p.source.url && !listingId) setSource(p.source.url);
+    setImportSheet(false);
     setStart("form");
-    setStep(p.category ? 2 : 1);
+    if (!merge) setStep(p.category ? 2 : 1);
     if (c.images.length) {
       const queued = await api<{ items: { asset_id: string; source: string }[] }>("/v1/media/import", { method: "POST", body: { urls: c.images } })
         .catch(() => ({ items: [] }));
       const items: UploadedPhoto[] = queued.items.map((i) => ({ assetId: i.asset_id, previewUrl: i.source, status: "uploading" as const }));
-      setPhotos(items);
+      const before = merge ? photos : [];
+      setPhotos([...before, ...items]);
+      if (!merge || !cover) setCover(items[0]?.assetId ?? null);
       // the worker copies them in the background; flip each to done once it is processed
       for (let round = 0; round < 30 && items.some((i) => i.status === "uploading"); round++) {
         await new Promise((r) => setTimeout(r, 1500));
@@ -274,7 +295,7 @@ function SellPage() {
           if (a?.status === "ready" || a?.status === "processing") i.status = a.status === "ready" ? "done" : "uploading";
           if (a?.status === "rejected") i.status = "failed";
         }));
-        setPhotos([...items]);
+        setPhotos([...before, ...items]);
       }
     }
   }
@@ -476,8 +497,25 @@ function SellPage() {
 
   return (
     <div className={`container-page py-8 ${step >= 2 && categoryId ? "max-w-6xl" : "max-w-4xl"}`}>
-      <h1 className="text-[32px] font-bold">{editId ? t("editTitle") : t("title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[32px] font-bold">{editId ? t("editTitle") : t("title")}</h1>
+        {!editId && (
+          <button type="button" onClick={() => setImportSheet(true)}
+                  className="group inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-surface ps-1.5 pe-4 text-sm font-semibold transition hover:border-ink-faint hover:shadow-[var(--shadow-float)]">
+            <span className="tone-halo flex h-8 w-8 items-center justify-center rounded-full text-white transition group-hover:scale-105"><Sparkles size={16} /></span>
+            {ti("openInForm")}
+          </button>
+        )}
+      </div>
       <PublishingAs />
+      {importSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={ti("title")}>
+          <button type="button" aria-label={ti("close")} className="absolute inset-0 bg-night/55 backdrop-blur-sm [animation:fade-in_var(--d-base)_ease_both]" onClick={() => setImportSheet(false)} />
+          <div className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-float)] sm:rounded-[var(--radius-card)] sm:p-8 [animation:rise-in_var(--d-slow)_var(--ease-out)_both]">
+            <ImportPanel variant="sheet" onUse={(c) => void applyImport(c, true)} onCancel={() => setImportSheet(false)} />
+          </div>
+        </div>
+      )}
       <ol className="mt-5 grid grid-cols-4 gap-2" aria-label={t("step", { n: step, total: STEPS })}>
         {stepNames.map((name, i) => {
           const n = i + 1;
