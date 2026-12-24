@@ -46,8 +46,11 @@ const TIER_RING: Record<string, string> = {
  * Halo gets the living frame and a wide layout. Add-on tags glow in their own colour on the photo; a flash deal shows
  * the new price, the old one struck through, and a live countdown.
  */
-export function ListingCard({ item, locale, labels, priority = false }: {
+export function ListingCard({ item, locale, labels, priority = false, copy = false }: {
   item: Card; locale: string; labels: CardLabels; priority?: boolean;
+  /** A looping row's repeat of a card already on the page: still opens the listing on click, but is skipped by
+   *  the keyboard (screen readers skip it through the row's aria-hidden). */
+  copy?: boolean;
 }) {
   const images = (item.images?.length ? item.images : item.cover ? [item.cover] : [])
     .map((i) => mediaUrl("url" in i && typeof i.url === "string" ? i.url : i.key))
@@ -246,7 +249,8 @@ export function ListingCard({ item, locale, labels, priority = false }: {
     <Link
       ref={ref}
       href={`/l/${item.code}`}
-      className={`lift group relative block h-full overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
+      tabIndex={copy ? -1 : undefined}
+      className={`lift group relative block h-full cursor-pointer overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] outline-offset-4 ${tier && !halo ? TIER_RING[tier.tone] ?? "" : ""} ${halo ? "sm:grid sm:grid-cols-[1.35fr_1fr]" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
