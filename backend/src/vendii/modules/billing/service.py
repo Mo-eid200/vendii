@@ -48,9 +48,9 @@ def _plan_out(p: dict[str, Any], locale: str, terms: Any = None) -> dict[str, An
 def _photos(v: Any) -> int | None:
     """Photos per listing on a plan; None = no limit (the platform cap still applies)."""
     try:
-        n = int(v if v is not None else 4)
+        n = int(v if v is not None else 8)
     except (TypeError, ValueError):
-        return 4
+        return 8
     return None if n < 0 else n
 
 

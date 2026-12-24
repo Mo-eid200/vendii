@@ -175,7 +175,7 @@ export function ListingCard({ item, locale, labels, priority = false, copy = fal
       {images.length > 1 && (
         <div className="absolute inset-x-0 bottom-2.5 flex justify-center gap-1.5" role="group"
              aria-label={labels.photoOf?.replace("{n}", String(index + 1)).replace("{total}", String(images.length))}>
-          {images.slice(0, 6).map((_, i) => (
+          {images.slice(0, 8).map((_, i) => (
             <button key={i} type="button" tabIndex={-1} aria-hidden
                     onClick={(e) => { e.preventDefault(); setLoaded((st) => new Set(st).add(i)); setIndex(i); }}
                     className={`h-1.5 rounded-full bg-white transition-all ${i === index ? "w-5 opacity-100" : "w-1.5 opacity-60"}`} />

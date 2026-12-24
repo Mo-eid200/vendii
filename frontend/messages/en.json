@@ -199,7 +199,8 @@
     "priceHistory": "Price history",
     "priceChanged": "Price changed",
     "listedAt": "Listed",
-    "daysOnSite": "{count, plural, =0 {Listed today} one {On VENDII for # day} other {On VENDII for # days}}"
+    "daysOnSite": "{count, plural, =0 {Listed today} one {On VENDII for # day} other {On VENDII for # days}}",
+    "playVideo": "Play the video"
   },
   "sell": {
     "draftsSaved": "You have {n} unfinished listings",
@@ -365,7 +366,8 @@
     "need": {
       "photo": "Add at least one photo",
       "description": "Write a short description",
-      "phone": "Verify your phone, or untick calls and WhatsApp"
+      "phone": "Verify your phone, or untick calls and WhatsApp",
+      "video": "Wait for the video to finish uploading, or remove it"
     },
     "publishChanges": "Publish",
     "range": {
@@ -430,6 +432,21 @@
     "abroad": {
       "title": "Do you hire from abroad?",
       "intro": "Say who can apply. Jobs that sponsor a visa or help with the work permit are shown to people abroad who need one."
+    },
+    "video": "Video",
+    "videoHint": "One video of up to {seconds} seconds. Buyers watch it right after your photos.",
+    "addVideo": "Add a video",
+    "videoUpTo": "Up to {seconds} seconds · MP4, MOV or WebM",
+    "videoUploading": "Uploading the video…",
+    "videoProcessing": "Getting the video ready…",
+    "removeVideo": "Remove video",
+    "videoLimitSave": "A listing can have one video. Remove the extra one and save again.",
+    "videoErrors": {
+      "too_long": "This video is longer than {seconds} seconds. Trim it and add it again.",
+      "too_large": "This video is over {mb} MB. Record it in 1080p (not 4K), then add it again.",
+      "type": "Use an MP4, MOV or WebM video.",
+      "unreadable": "We couldn't read this video. Try another file.",
+      "failed": "The video didn't upload. Try again."
     }
   },
   "auth": {

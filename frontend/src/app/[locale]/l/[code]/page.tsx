@@ -114,11 +114,17 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     }))
     .filter((g) => g.rows.length);
 
-  const images = l.media
-    .filter((m) => m.status === "ready" || m.urls.card_640)
+  const photos = l.media
+    .filter((m) => m.kind !== "video" && (m.status === "ready" || m.urls.card_640))
     .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
     .map((m) => ({ id: m.asset_id, card: m.urls.card_640 ?? m.urls.full_1600 ?? "", full: m.urls.full_1600 ?? m.urls.card_640 ?? "" }))
     .filter((m) => m.full);
+  // The listing's own video plays after the photos (a linked YouTube/Vimeo tour stays in the showcase section).
+  const clip = l.media.find((m) => m.kind === "video" && m.status === "ready" && m.urls.video);
+  const images = clip && photos.length
+    ? [...photos, { id: clip.asset_id, card: clip.urls.poster ?? photos[0]!.card, full: clip.urls.poster ?? "", video: clip.urls.video,
+                    seconds: clip.duration_ms ? clip.duration_ms / 1000 : null }]
+    : photos;
 
   // Structured data for search engines (never exact coordinates).
   const leaf = l.category_path.split(".").at(-1) ?? "";
@@ -135,7 +141,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     name: l.title,
     description: l.description.slice(0, 500),
     url,
-    image: images.slice(0, 5).map((i) => i.full),
+    image: photos.slice(0, 5).map((i) => i.full),
     offers: price ? { "@type": "Offer", price: (l.price.amount ?? 0) / 100, priceCurrency: l.price.currency, url } : undefined,
     ...(realEstate ? {
       floorSize: area ? { "@type": "QuantitativeValue", value: area, unitCode: "MTK" } : undefined,

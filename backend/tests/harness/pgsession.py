@@ -65,7 +65,9 @@ def install_stubs() -> None:
         r = types.ModuleType("redis")
         ra = types.ModuleType("redis.asyncio")
         ra.Redis = object  # type: ignore[attr-defined]
-        sys.modules.update({"redis": r, "redis.asyncio": ra})
+        rx = types.ModuleType("redis.exceptions")  # the worker module imports it (the media pipeline runs through it)
+        rx.ResponseError = Exception  # type: ignore[attr-defined]
+        sys.modules.update({"redis": r, "redis.asyncio": ra, "redis.exceptions": rx})
     if "pydantic_settings" not in sys.modules:
         from pydantic import BaseModel
 
