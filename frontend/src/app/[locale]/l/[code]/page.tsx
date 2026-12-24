@@ -18,6 +18,7 @@ import { PriceInsight } from "@/components/listing/PriceInsight";
 import { SellerCard } from "@/components/listing/SellerCard";
 import { Showcase } from "@/components/listing/Showcase";
 import { MediationPanel } from "@/components/listing/MediationPanel";
+import { CarRentalPanel } from "@/components/listing/CarRentalPanel";
 import { RentalPanel } from "@/components/listing/RentalPanel";
 import { ViewingRequest } from "@/components/listing/ViewingRequest";
 import { TrustBadges } from "@/components/TrustBadges";
@@ -289,6 +290,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </div>
             <ListingActions listing={l} />
             {realEstate && l.transaction_type.startsWith("rent") && <RentalPanel listingId={l.id} code={l.public_code} />}
+            {vehicles && l.transaction_type.startsWith("rent") && <CarRentalPanel listingId={l.id} code={l.public_code} />}
             {(realEstate || vehicles) && l.showcase?.viewings.enabled !== false && (
               <ViewingRequest listingId={l.id} code={l.public_code} vehicle={vehicles} />
             )}

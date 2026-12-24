@@ -34,12 +34,14 @@ type Group = { pins: Pin[]; lat: number; lng: number };
  * a preview card for the chosen pin, and "Search this area" after the person moves the map (or on every move,
  * if they switch that on). Hovering a result in the list lights up its pin, and the other way round.
  */
-export function SearchMap({ items, query, locale, labels, className = "" }: {
+export function SearchMap({ items, query, locale, labels, className = "", pathname = "/search" }: {
   items: ListingCard[];
   query: Record<string, string>;
   locale: string;
   labels: SearchMapLabels;
   className?: string;
+  /** The search page the map belongs to: a new map area reloads that page with `bbox` (the rental search has its own). */
+  pathname?: "/search" | "/rent";
 }) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
@@ -75,8 +77,8 @@ export function SearchMap({ items, query, locale, labels, className = "" }: {
     next.bbox = [r(b.getWest()), r(b.getSouth()), r(b.getEast()), r(b.getNorth())].join(",");
     next.view = "map";
     setBusy(true);
-    router.push({ pathname: "/search", query: next }, { scroll: false });
-  }, [query, router]);
+    router.push({ pathname, query: next }, { scroll: false });
+  }, [query, router, pathname]);
 
   const applyRef = useRef(apply);
   applyRef.current = apply;

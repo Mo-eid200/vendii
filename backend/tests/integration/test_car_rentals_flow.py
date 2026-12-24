@@ -125,7 +125,7 @@ def test_terms_quote_and_instant_cash_booking(s) -> None:
     q = run(cr.make_quote(SETTINGS, BUYER, CAR, cr.QuoteIn(start=start, end=end, with_driver=True,
                                                             pickup_point_id=pts["Tirana airport"],
                                                             dropoff_point_id=pts["Durrës port"], extras=["child_seat"])))
-    assert q["available"] and q["days"] == 3 and q["one_way"]
+    assert q["available"] and q["days"] == 3 and q["one_way_trip"] and q["one_way"] == 5000
     assert q["total"] == 12000 + 9000 + 5000 + 1500
 
     with pytest.raises(ValidationFailed) as young:
@@ -274,13 +274,27 @@ def test_blocks_and_search_by_dates(s) -> None:
       INSERT INTO search.listing_documents (listing_id, country_code, sector_key, category_path, transaction_type,
         location_path, price_eur_minor, price_period, status, tsv, search_text, locales, card, group_lead)
       VALUES ('{CAR}', 'AL', 'vehicles', 'vehicles.cars', 'rent_short', 'al.tirana.tirana.blloku', 4000, 'day',
-              'active', ''::tsvector, '', '{{en}}', '{{"title": "VW Golf 8 2022"}}', true)
+              'active', ''::tsvector, '', '{{en}}',
+              '{{"title": "VW Golf 8 2022", "attributes": {{"transmission": "automatic", "fuel_type": "diesel", "seats": 5}},
+                "map": {{"lat": 41.32, "lng": 19.82}}}}', true)
       ON CONFLICT (listing_id) DO UPDATE SET status = 'active'""")
     start, end = when(10, 72)
     found = run(cr.search(SETTINGS, BUYER, start=start, end=end, location="al.tirana", category=None, driver=True))
     assert [x["id"] for x in found["items"]] == [CAR]
     assert found["items"][0]["rental"]["total"] == 12000 + 9000 and found["days"] == 3
     assert run(cr.search(SETTINGS, BUYER, start=start, end=end, location="al.durres", category=None, driver=None))["items"] == []
+    assert found["total"] == 1 and found["price_range_eur"] == {"min": 4000, "max": 4000}
+
+    def ids(**kw):
+        got = run(cr.search(SETTINGS, BUYER, start=start, end=end, location=None, category=None,
+                            filters=cr.SearchFilters(**kw)))
+        return [x["id"] for x in got["items"]]
+
+    assert ids(transmission=["automatic"], fuel=["diesel", "petrol"], seats_min=5) == [CAR]
+    assert ids(transmission=["manual"]) == [] and ids(seats_min=7) == [] and ids(fuel=["electric"]) == []
+    assert ids(price_max_eur=3000) == [] and ids(price_max_eur=4000, sort="price_desc") == [CAR]
+    assert ids(bbox=(19.7, 41.2, 19.9, 41.4)) == [CAR] and ids(bbox=(20.0, 40.0, 20.5, 40.5)) == []
+    assert ids(make="bmw") == [] and ids(sort="rating") == [CAR]
 
     blocked = run(cr.add_block(HOST, CAR, cr.BlockIn(start=start, end=end, reason="Service")))
     assert len(blocked["blocks"]) == 1

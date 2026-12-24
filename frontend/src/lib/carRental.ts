@@ -51,8 +51,8 @@ export interface CarRentalInfo {
 }
 
 export interface CarRentalQuote {
-  available?: boolean; currency?: string; with_driver?: boolean; one_way?: boolean; days: number; daily: number;
-  base: number; discount: number; discount_pct: number; driver: number; delivery: number; one_way_fee?: number;
+  available?: boolean; currency?: string; with_driver?: boolean; one_way_trip?: boolean; days: number; daily: number;
+  base: number; discount: number; discount_pct: number; driver: number; delivery: number; one_way: number;
   extras: { key: string; name: string; per: string; price: number; amount: number }[]; total: number; deposit: number;
   km_included: number | null; instant?: boolean; cancellation?: Cancellation;
 }
@@ -105,4 +105,13 @@ export function statusTone(s: CarRentalStatus): string {
   if (s === "requested" || s === "awaiting_payment" || s === "returned") return "bg-signal-tint text-ink";
   if (s === "disputed") return "bg-danger/10 text-danger";
   return "bg-canvas text-ink-soft";
+}
+
+/** The pick-up and return a renter searched with, from a listing link the rental search made (?start=…&end=…). */
+export function fromSearch(search: string, now = Date.now()): { start: Date; end: Date; driver: boolean } | null {
+  const q = new URLSearchParams(search);
+  const start = new Date(q.get("start") ?? "");
+  const end = new Date(q.get("end") ?? "");
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start || start.getTime() < now) return null;
+  return { start, end, driver: q.get("driver") === "true" };
 }

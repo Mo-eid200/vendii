@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
+from vendii.core.errors import ValidationFailed
 from vendii.modules.carrental import service
 
 router = APIRouter(tags=["car rentals"])
@@ -37,15 +38,53 @@ class ConfirmIn(BaseModel):
     which: Literal["pickup", "return"]
 
 
+_KEYS = r"^[a-z0-9_]+(,[a-z0-9_]+){0,9}$"
+
+
+def _csv(v: str | None) -> list[str]:
+    return [x for x in (v or "").split(",") if x]
+
+
 @router.get("/v1/car-rentals/search")
 async def search(ctx: Ctx, settings: SettingsDep, start: datetime, end: datetime,
                  location: Annotated[str | None, Query(max_length=200, pattern=r"^[a-z0-9_.]+$")] = None,
                  category: Annotated[str | None, Query(max_length=200, pattern=r"^vehicles(\.[a-z0-9_]+)*$")] = None,
-                 driver: bool | None = None, limit_: Annotated[int, Query(alias="limit", ge=1, le=48)] = 24,
+                 driver: bool | None = None,
+                 transmission: Annotated[str | None, Query(max_length=200, pattern=_KEYS)] = None,
+                 fuel: Annotated[str | None, Query(max_length=200, pattern=_KEYS)] = None,
+                 body: Annotated[str | None, Query(max_length=200, pattern=_KEYS)] = None,
+                 make: Annotated[str | None, Query(max_length=60, pattern=r"^[a-z0-9_]+$")] = None,
+                 seats: Annotated[int | None, Query(ge=1, le=60)] = None,
+                 price_max: Annotated[str | None, Query(max_length=20, pattern=r"^\d+(\.\d{1,2})?$")] = None,
+                 currency: Annotated[str, Query(pattern=r"^[A-Z]{3}$")] = "EUR",
+                 instant: bool = False, free_cancellation: bool = False, unlimited_km: bool = False,
+                 delivery: bool = False, one_way: bool = False,
+                 pay: Annotated[str | None, Query(pattern=r"^(card|cash)$")] = None,
+                 bbox: Annotated[str | None, Query(max_length=100,
+                                                   pattern=r"^-?\d+(\.\d+)?(,-?\d+(\.\d+)?){3}$")] = None,
+                 sort: Annotated[str, Query(pattern=r"^(recommended|price_asc|price_desc|rating|newest)$")] = "recommended",
+                 limit_: Annotated[int, Query(alias="limit", ge=1, le=60)] = 24,
                  offset: Annotated[int, Query(ge=0, le=2000)] = 0) -> dict[str, Any]:
-    """Cars for rent with a car free for the whole time asked, priced for those dates."""
+    """Cars for rent with a car free for the whole time asked, priced for those dates: the rental search, apart from
+    the general one, with the filters renters look for (transmission, seats, fuel, price a day, free cancellation,
+    unlimited km, delivery, one-way, how to pay) and a map area."""
+    from vendii.core import db
+    from vendii.modules.search.router import _to_eur_minor
+
+    box: tuple[float, float, float, float] | None = None
+    if bbox:
+        w, s, e, n = (float(x) for x in bbox.split(","))
+        if not (-180 <= w <= 180 and -180 <= e <= 180 and -90 <= s <= n <= 90):
+            raise ValidationFailed("bad map area", code="bad_filter")
+        box = (w, s, e, n)
+    async with db.read_only() as conn:
+        pmax = await _to_eur_minor(conn, price_max, currency)
+    filters = service.SearchFilters(
+        driver=driver, transmission=_csv(transmission), fuel=_csv(fuel), body=_csv(body), make=make, seats_min=seats,
+        price_max_eur=pmax, instant=instant, free_cancellation=free_cancellation, unlimited_km=unlimited_km,
+        delivery=delivery, one_way=one_way, pay=pay, bbox=box, sort=sort)
     return await service.search(settings, ctx, start=start, end=end, location=location, category=category,
-                                driver=driver, limit=limit_, offset=offset)
+                                filters=filters, limit=limit_, offset=offset)
 
 
 @router.get("/v1/listings/{listing_id}/car-rental")

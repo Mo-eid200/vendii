@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, ClipboardList, Construction, CreditCard,
+  BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, CarFront, ClipboardList, Construction, CreditCard,
   Gauge, Handshake, IdCard, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, ReceiptText, Rss,
   ShieldCheck, Sparkles, Target, UserRound, UserRoundSearch, UsersRound, type LucideIcon,
 } from "lucide-react";
@@ -28,6 +28,7 @@ export const PERSONAL: NavGroup[] = [
       { href: "/account/deals", key: "deals", icon: Handshake },
       { href: "/account/viewings", key: "viewings", icon: CalendarClock },
       { href: "/account/rentals", key: "rentals", icon: KeyRound },
+      { href: "/account/car-rentals", key: "carRentals", icon: CarFront },
       { href: "/account/mediation", key: "mediation", icon: Handshake },
     ],
   },
@@ -84,6 +85,7 @@ export const BUSINESS: NavGroup[] = [
       { href: "/account/deals", key: "deals", icon: Handshake },
       { href: "/account/viewings", key: "viewings", icon: CalendarClock },
       { href: "/account/rentals", key: "rentals", icon: KeyRound },
+      { href: "/account/car-rentals", key: "carRentals", icon: CarFront },
       { href: "/account/mediation", key: "mediation", icon: Handshake },
     ],
   },

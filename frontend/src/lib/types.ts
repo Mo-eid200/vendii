@@ -49,7 +49,9 @@ export interface ListingCard {
   price_drop?: { from: number; at: string } | null;
   /** Real estate: what the listing has beyond photos (a video, a 3D tour, how many floor plans). */
   showcase?: { video?: boolean; tour?: boolean; plans?: number } | null;
-  verified?: boolean | null;     // staff checked the property (real estate)
+  verified?: boolean | null;     // staff checked the property or vehicle
+  /** A rental car whose every car is out right now: when the first one is free again. */
+  rented_until?: string | null;
   /** A unit in a published new-build project. */
   project?: { slug: string; name: string; stage: string; handover_on: string | null } | null;
 }

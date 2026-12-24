@@ -23,7 +23,8 @@
     "personal": "Personal account",
     "jobs": "Jobs",
     "openBusiness": "Open a business account",
-    "openAnotherBusiness": "Open another business"
+    "openAnotherBusiness": "Open another business",
+    "rentCar": "Rent a car"
   },
   "home": {
     "title": "Homes and cars, found by asking",
@@ -760,7 +761,22 @@
     "chat_offer_reached": "A buyer reached {amount} on “{title}”. Open the chat to decide",
     "chat_sold_asked": "{name} says you agreed on “{title}”. Mark it as sold to take it down",
     "agent_report": "Your agent has {count} offers on “{title}”: pick who to continue with",
-    "team_invite": "{company} invited you to join their team"
+    "team_invite": "{company} invited you to join their team",
+    "car_rental_requested": "New rental request for “{title}” ({dates})",
+    "car_rental_booked": "New booking for “{title}” ({dates})",
+    "car_rental_confirmed": "Your rental of “{title}” is confirmed ({dates})",
+    "car_rental_declined": "Your rental request for “{title}” was declined",
+    "car_rental_accepted_pay": "Your request for “{title}” was accepted: pay to keep the car",
+    "car_rental_cancelled": "The rental of “{title}” was cancelled",
+    "car_rental_paid": "The rental of “{title}” is paid ({dates})",
+    "car_rental_picked_up": "“{title}” was picked up: have a good trip",
+    "car_rental_returned": "“{title}” was returned",
+    "car_rental_driver": "A driver was assigned for “{title}”",
+    "car_rental_disputed": "A problem was reported on the rental of “{title}”",
+    "car_rental_expired": "Your rental of “{title}” expired",
+    "car_rental_pickup_reminder": "Reminder: pick-up of “{title}” is within 24 hours",
+    "car_rental_return_reminder": "Reminder: “{title}” is due back within 24 hours",
+    "car_rental_overdue": "“{title}” is late back"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -1135,7 +1151,8 @@
     "tour": "3D tour",
     "video": "Video",
     "verifiedListing": "Verified",
-    "newBuild": "New build"
+    "newBuild": "New build",
+    "rented": "Rented"
   },
   "sellerType": {
     "private": "Private seller",
@@ -1171,7 +1188,8 @@
       "year": "Year",
       "fuel_type": "Fuel",
       "transmission": "Gearbox",
-      "mileage_km": "Mileage"
+      "mileage_km": "Mileage",
+      "seats": "Seats"
     }
   },
   "trust": {
@@ -1389,7 +1407,8 @@
       "applications": "My applications",
       "career": "Career profile",
       "hiring": "Hiring",
-      "communications": "Communications center"
+      "communications": "Communications center",
+      "carRentals": "Car rentals"
     },
     "kpi": {
       "active": "Live listings",
@@ -1553,7 +1572,8 @@
       "assistant": "Answers clients for the company when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
       "security": "Two-step sign-in and the ways you sign in, for your own login.",
-      "communications": "Messages, the messages bar, your status, privacy and alerts, and who answers buyers."
+      "communications": "Messages, the messages bar, your status, privacy and alerts, and who answers buyers.",
+      "carRentals": "Bookings on your cars, your fleet's calendar and revenue."
     },
     "guide": {
       "title": "How your company space works",
@@ -1582,13 +1602,15 @@
       "invoices": "Every invoice and credit note, and the details printed on them.",
       "assistant": "Answers for you when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
-      "communications": "Messages, the messages bar, your status, privacy and alerts."
+      "communications": "Messages, the messages bar, your status, privacy and alerts.",
+      "carRentals": "Cars you rent, and bookings on cars you let."
     },
     "helloCompany": "{name} dashboard",
     "setup": {
       "title": "Finish setting up {name}",
       "body": "Add the company logo and details. Buyers know a company by its logo on every listing."
-    }
+    },
+    "carRental": "Car rental"
   },
   "assist": {
     "title": "Listing coach",
@@ -1958,7 +1980,8 @@
     "jobs": "Jobs",
     "property": "Property by city",
     "newProjects": "New projects",
-    "vehiclesHub": "Vehicles by make & city"
+    "vehiclesHub": "Vehicles by make & city",
+    "rentCar": "Rent a car"
   },
   "pagination": {
     "label": "Pages",
@@ -4804,5 +4827,401 @@
     "hubCrumb": "Vehicles",
     "hubTitle": "Vehicles in Albania",
     "hubIntro": "Cars, motorcycles and vans to buy or rent, by make, city and area, with the usual prices from live listings."
+  },
+  "carRental": {
+    "errors": {
+      "bad_period": "The return has to be after the pick-up.",
+      "too_soon": "This owner needs more notice before pick-up.",
+      "too_far": "That's too far ahead for this car.",
+      "too_short": "That's shorter than this owner rents.",
+      "too_long": "That's longer than this owner rents.",
+      "bad_pickup": "Pick one of the owner's pick-up points.",
+      "pickup_required": "Choose where to pick the car up.",
+      "bad_dropoff": "Pick one of the owner's return points.",
+      "no_delivery": "This owner doesn't deliver to an address.",
+      "one_way_unavailable": "Return the car where you picked it up.",
+      "bad_extra": "An extra isn't offered any more.",
+      "driver_too_young": "The driver is younger than this owner allows.",
+      "license_too_new": "The driver needs more years of licence.",
+      "not_available": "No car is free at that time. Try other times.",
+      "own_listing": "This is your own car.",
+      "payment_not_accepted": "This owner doesn't take that payment.",
+      "payments_unavailable": "Card payments aren't available yet. Pay in cash, or try again soon.",
+      "too_many_requests": "You have too many open requests. Wait for answers first.",
+      "bookings_paused": "This owner paused bookings.",
+      "listing_closed": "This car isn't taking bookings now.",
+      "no_price": "This car has no price yet.",
+      "rental_closed": "This rental can't change any more.",
+      "time_passed": "The pick-up time has passed.",
+      "nothing_to_pay": "Nothing to pay on this rental.",
+      "payment_expired": "The time to pay ran out. Book again.",
+      "not_ready": "This rental isn't ready for pick-up.",
+      "not_paid": "The renter hasn't paid yet.",
+      "too_early": "Pick-up opens a day before the booked time.",
+      "not_active": "This car isn't out on this rental.",
+      "km_below_pickup": "The mileage is lower than at pick-up.",
+      "bad_media": "A photo didn't upload. Remove it and try again.",
+      "bad_driver": "Pick someone in your team.",
+      "dispute_closed": "Problems can be reported only shortly after the return.",
+      "already_reviewed": "You already reviewed this rental.",
+      "not_finished": "Reviews open once the car is back.",
+      "note_required": "Say what happened in a few words.",
+      "nothing_recorded": "Nothing recorded yet.",
+      "upload": "A photo didn't upload. Use JPG, PNG or WebP.",
+      "failed": "Something went wrong. Please try again."
+    },
+    "instant": "Instant booking",
+    "onRequest": "Booking on request",
+    "cancellation": {
+      "flexible": "Flexible cancellation",
+      "moderate": "Moderate cancellation",
+      "strict": "Strict cancellation"
+    },
+    "driverMode": {
+      "none": "Self-drive only",
+      "optional": "Driver available",
+      "required": "With driver only"
+    },
+    "fuelPolicy": {
+      "full_to_full": "Full to full",
+      "same_to_same": "Same to same",
+      "prepaid": "Prepaid fuel"
+    },
+    "fleet": "{n} cars like this",
+    "rent": "Rent this car",
+    "pickupTime": "Pick-up",
+    "returnTime": "Return",
+    "pickupAt": "Pick up at",
+    "atListing": "Where the car is",
+    "deliverTo": "Deliver to my address (+{fee})",
+    "addressPlaceholder": "Street, building, city",
+    "returnAt": "Return at",
+    "sameAsPickup": "Same place",
+    "oneWay": "one-way +{fee}",
+    "collectFrom": "Collect from my address (+{fee})",
+    "withDriver": "With a driver",
+    "driverPrice": "{price} a day",
+    "driverIncluded": "This car comes with a driver ({price} a day).",
+    "driverAge": "Driver's age",
+    "minAge": "At least {n}",
+    "licenceYears": "Years with a licence",
+    "minLicence": "At least {n}",
+    "extras": "Extras",
+    "perDay": "/ day",
+    "payWith": "Pay with",
+    "pay": {
+      "card": "Card",
+      "cash": "Cash"
+    },
+    "cardTest": "Card payments are in test mode for now: no money moves.",
+    "note": "Note for the owner (optional)",
+    "bookNow": "Book now",
+    "sendRequest": "Send request",
+    "instantHint": "The car is held for you as soon as you book. The deposit is taken at pick-up.",
+    "requestHint": "The owner answers within {hours} hours. The deposit is taken at pick-up.",
+    "q": {
+      "base": "{days} days × {daily}",
+      "discount": "Discount ({pct}%)",
+      "driver": "Driver",
+      "delivery": "Delivery and collection",
+      "oneWay": "One-way fee",
+      "total": "Total",
+      "deposit": "Deposit at pick-up, refunded at return: {amount}",
+      "km": "{km} km included"
+    },
+    "rentedUntil": "Rented until {when}",
+    "status": {
+      "requested": "Request sent",
+      "awaiting_payment": "Waiting for payment",
+      "confirmed": "Confirmed",
+      "active": "On the road",
+      "returned": "Returned",
+      "completed": "Completed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "disputed": "Problem reported"
+    },
+    "openRental": "Open the rental",
+    "host": {
+      "bookings": "Bookings for this car",
+      "settings": "Rental settings"
+    },
+    "page": {
+      "title": "Car rentals",
+      "subtitle": "Cars you rent, bookings on your cars, and your fleet.",
+      "tabs": {
+        "renter": "I'm renting",
+        "host": "My cars' bookings",
+        "fleet": "Fleet"
+      },
+      "scope": {
+        "upcoming": "Upcoming",
+        "past": "Past"
+      },
+      "noneRenter": "You have no rentals here.",
+      "noneHost": "No bookings on your cars here.",
+      "findCar": "Find a car"
+    },
+    "car": "car #{n}",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "delivery": "Delivered to an address",
+    "collection": "Collected from an address",
+    "driverTbc": "Driver to be confirmed",
+    "renterName": "Renter: {name}",
+    "hostName": "Owner: {name}",
+    "driverFacts": "driver {age}, licence {years} years",
+    "paymentStatus": {
+      "unpaid": "Not paid",
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "partly_refunded": "Partly refunded"
+    },
+    "test": "test",
+    "payout": "You receive {amount} (fee {fee})",
+    "payoutStatus": {
+      "none": "",
+      "held": "held until return",
+      "due": "due to you",
+      "paid": "paid",
+      "cancelled": "cancelled"
+    },
+    "lateFee": "Late fee {amount}",
+    "extraKm": "Extra km {amount}",
+    "damage": "Damage {amount}",
+    "pickupCheck": "At pick-up",
+    "returnCheck": "At return",
+    "respondBy": "Answer by {when}",
+    "payBy": "Pay by {when}",
+    "problem": "Problem",
+    "act": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "payTest": "Pay by card (test)",
+      "pickup": "Record pick-up",
+      "return": "Record return",
+      "driver": "Assign driver",
+      "confirmPickup": "Confirm pick-up details",
+      "confirmReturn": "Confirm return details",
+      "dispute": "Report a problem",
+      "review": "Leave a review",
+      "cancel": "Cancel",
+      "close": "Close",
+      "save": "Save",
+      "report": "Send report",
+      "send": "Send"
+    },
+    "cancelConfirmRefund": "Cancel this rental? You get {amount} back.",
+    "cancelConfirm": "Cancel this rental?",
+    "renterAgreed": "Renter agreed",
+    "renterToConfirm": "Renter to confirm",
+    "km": "Mileage (km)",
+    "fuel": "Fuel",
+    "photos": "Photos ({n})",
+    "checkNote": "Scratches, dents, anything to note",
+    "disputePlaceholder": "What happened?",
+    "damageAmount": "Damage amount (optional)",
+    "reviewPlaceholder": "How did it go?",
+    "noDriver": "No driver",
+    "fleetEmpty": "No cars for rent yet. Post a vehicle for rent to start.",
+    "stats": {
+      "revenue": "Revenue, next 14 days",
+      "occupancy": "Occupancy",
+      "outNow": "Out now",
+      "requests": "Open requests"
+    },
+    "blocked": "Blocked",
+    "fleetHint": "Card payments run in test mode until the payment provider is set up; cash works as usual.",
+    "settings": {
+      "notFound": "This listing can't take car rentals. Post the vehicle for rent first.",
+      "back": "My listings",
+      "title": "Car rental settings",
+      "subtitle": "How renters book this car, what it costs and how it's handed over.",
+      "enabled": "Take bookings",
+      "enabledHint": "The daily price is the listing's price ({price}).",
+      "fleetSize": "Cars like this",
+      "fleetSizeHint": "Identical cars this listing stands for. Each booking holds one.",
+      "booking": "Booking",
+      "payment": "Payment",
+      "cardHint": "Card runs in test mode until payments are set up.",
+      "driver": "Driver",
+      "driverPrice": "Driver per day",
+      "cancellation": "Cancellation",
+      "cancellationHint": {
+        "flexible": "Full refund up to 24 hours before pick-up, half after.",
+        "moderate": "Full refund up to 5 days before, half up to a day before.",
+        "strict": "Half refunded up to 7 days before pick-up, nothing after."
+      },
+      "points": "Pick-up and return points",
+      "addPoint": "Add a point",
+      "pointsHint": "No points: renters pick the car up where the listing shows it.",
+      "pointName": "Name, e.g. Tirana airport",
+      "pointAddress": "Address",
+      "pickup": "Pick-up",
+      "dropoff": "Return",
+      "remove": "Remove",
+      "deliveryFee": "Delivery to an address",
+      "deliveryHint": "Empty: no delivery.",
+      "oneWayFee": "One-way fee",
+      "oneWayHint": "Empty: return where picked up.",
+      "deposit": "Deposit",
+      "depositHint": "Taken at pick-up, returned after.",
+      "weekly": "Weekly discount",
+      "monthly": "Monthly discount (28+ days)",
+      "lateFee": "Late fee per hour",
+      "lateFeeHint": "Empty: a day's price per started day.",
+      "kmPerDay": "Km per day",
+      "kmHint": "Empty: unlimited.",
+      "extraKmFee": "Fee per extra km",
+      "fuel": "Fuel policy",
+      "minDays": "Shortest rental (days)",
+      "maxDays": "Longest rental (days)",
+      "maxDaysHint": "Empty: no limit.",
+      "notice": "Notice before pick-up (hours)",
+      "noticeHint": "How soon a booking can start.",
+      "minAge": "Driver's minimum age",
+      "minLicence": "Minimum years of licence",
+      "respond": "Time to answer requests (hours)",
+      "respondHint": "Unanswered requests lapse.",
+      "extras": "Extras",
+      "addExtra": "Add an extra",
+      "extrasHint": "Child seat, GPS, extra driver, full insurance…",
+      "extraName": "Name",
+      "perTrip": "/ rental",
+      "rules": "Rules",
+      "rulesPlaceholder": "Smoking, pets, border crossing…",
+      "save": "Save",
+      "saved": "Saved",
+      "errors": {
+        "max_below_min": "The longest rental is shorter than the shortest.",
+        "driver_price_required": "Set the driver's price per day.",
+        "duplicate_extra": "Two extras have the same name.",
+        "no_pickup_point": "At least one point has to take pick-ups.",
+        "fleet_in_use": "Cars beyond this number have bookings. Cancel or move them first.",
+        "bad_location": "Unknown place.",
+        "not_for_rent": "Only vehicles for rent take bookings.",
+        "bad_period": "The end has to be after the start.",
+        "bad_unit": "No such car in this listing.",
+        "block_overlaps_booking": "A booking holds this car at that time.",
+        "failed": "Couldn't save. Please try again."
+      },
+      "blocks": "Off the road",
+      "blocksHint": "Block dates for maintenance or private use; nobody can book those times.",
+      "allCars": "All cars",
+      "from": "From",
+      "to": "To",
+      "whichCar": "Which car",
+      "reason": "Reason (optional)",
+      "addBlock": "Block"
+    },
+    "section": {
+      "title": "Rent the right car, with or without a driver",
+      "intro": "Cars, vans and motorcycles from rental companies and people near you. See which are free for your exact times, the price of the whole trip, and the terms before you book.",
+      "where": "Where",
+      "anywhere": "Anywhere",
+      "type": "Type",
+      "anyType": "Any type",
+      "types": {
+        "cars": "Cars",
+        "electric_vehicles": "Electric",
+        "motorcycles": "Motorcycles",
+        "scooters": "Scooters",
+        "commercial_vehicles": "Vans & trucks"
+      },
+      "driver": "Driver",
+      "driverAny": "Any",
+      "selfDrive": "Self-drive",
+      "search": "Search",
+      "why": {
+        "instant": {
+          "title": "Book in a minute",
+          "body": "Instant booking on many cars, or a request the owner answers fast."
+        },
+        "driver": {
+          "title": "With or without a driver",
+          "body": "Pick-up and return where it suits you, even one-way."
+        },
+        "pay": {
+          "title": "Card or cash",
+          "body": "Each company sets how it's paid and its cancellation policy, shown before you book."
+        },
+        "check": {
+          "title": "Pick-up and return checked with photos",
+          "body": "Mileage, fuel and photos are recorded at both ends."
+        }
+      },
+      "none": "No car is free for those dates here. Try other dates or a nearby city.",
+      "found": "{n, plural, =0 {No cars free} one {# car free} other {# cars free}} for {days, plural, one {# day} other {# days}}",
+      "metaTitle": "Car rental in Albania: compare cars, prices and terms",
+      "kicker": "Car rental",
+      "filters": "Filters",
+      "clear": "Clear ({n})",
+      "apply": "Apply",
+      "transmission": "Gearbox",
+      "seats": "Seats",
+      "body": "Body type",
+      "priceMax": "Price a day, up to",
+      "noLimit": "No limit",
+      "options": "Booking and terms",
+      "option": {
+        "instant": "Instant booking",
+        "free_cancellation": "Free cancellation",
+        "unlimited_km": "Unlimited km",
+        "delivery": "Delivered to you",
+        "one_way": "One-way possible"
+      },
+      "optionHint": {
+        "instant": "Confirmed as soon as you book, no waiting.",
+        "free_cancellation": "Full refund up to 24 hours before pick-up.",
+        "unlimited_km": "No extra charge for the distance you drive.",
+        "delivery": "The owner brings the car to your address.",
+        "one_way": "Return the car in another place."
+      },
+      "spec": {
+        "automatic": "Automatic",
+        "manual": "Manual"
+      },
+      "fuel": {
+        "petrol": "Petrol",
+        "diesel": "Diesel",
+        "hybrid": "Hybrid",
+        "plugin_hybrid": "Plug-in hybrid",
+        "electric": "Electric",
+        "lpg": "LPG"
+      },
+      "bodies": {
+        "hatchback": "Hatchback",
+        "sedan": "Sedan",
+        "suv": "SUV",
+        "wagon": "Estate",
+        "van": "Van",
+        "coupe": "Coupé",
+        "convertible": "Convertible",
+        "pickup": "Pickup"
+      },
+      "sortBy": "Sort by",
+      "sort": {
+        "recommended": "Recommended",
+        "price_asc": "Lowest price",
+        "price_desc": "Highest price",
+        "rating": "Best rated",
+        "newest": "Newest"
+      },
+      "failed": "The cars couldn't load just now. Please try again.",
+      "noneHint": "Try other times, another city, or fewer filters.",
+      "reset": "Clear filters",
+      "reviews": "{n, plural, one {# review} other {# reviews}}",
+      "trips": "{n, plural, one {# trip} other {# trips}}",
+      "newCar": "New on VENDII",
+      "seatsN": "{n} seats",
+      "unlimitedKm": "Unlimited km",
+      "kmDay": "{km} km a day",
+      "freeCancel": "Free cancellation",
+      "totalFor": "total for {days, plural, one {# day} other {# days}}",
+      "driverIn": "driver included",
+      "askPrice": "Price on request",
+      "deposit": "Deposit {amount}, refunded at return",
+      "seeDeal": "See details"
+    }
   }
 }

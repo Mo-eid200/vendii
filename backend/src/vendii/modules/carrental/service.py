@@ -575,7 +575,7 @@ async def make_quote(settings: Settings, ctx: RequestContext, listing_id: uuid.U
         plan = await _plan(conn, listing, terms, body, now)
         free = await _free_unit(conn, listing_id, int(terms["fleet_size"]), plan.start, plan.end)
     return {"available": free is not None, "currency": listing["price_currency"], "with_driver": plan.with_driver,
-            "one_way": plan.one_way, **plan.quote,
+            "one_way_trip": plan.one_way, **plan.quote,
             "instant": bool(terms["instant_book"]), "cancellation": terms["cancellation"]}
 
 
@@ -1187,56 +1187,147 @@ def fleet_stats(cars: list[dict[str, Any]], start: datetime, end: datetime) -> d
 
 # --- the rental section: search by dates ------------------------------------------------------------------------
 
+class SearchFilters(pydantic.BaseModel):
+    """What a renter can narrow the cars down by, besides the place, the times and the kind of vehicle."""
+    driver: bool | None = None
+    transmission: list[str] = []
+    fuel: list[str] = []
+    body: list[str] = []
+    make: str | None = None
+    seats_min: int | None = None
+    price_max_eur: int | None = None          # per day, EUR minor units
+    instant: bool = False
+    free_cancellation: bool = False
+    unlimited_km: bool = False
+    delivery: bool = False
+    one_way: bool = False
+    pay: Literal["card", "cash"] | None = None
+    bbox: tuple[float, float, float, float] | None = None   # west, south, east, north
+    sort: Literal["recommended", "price_asc", "price_desc", "rating", "newest"] = "recommended"
+
+
+SEARCH_SQL = """
+WITH base AS (
+  SELECT d.listing_id, d.card, d.published_at, d.promotion_level, d.quality_score,
+         l.price_amount, l.price_period, l.price_currency,
+         l.price_eur_minor / CASE l.price_period WHEN 'week' THEN 7 WHEN 'month' THEN 30 WHEN 'year' THEN 365
+                                                 WHEN 'hour' THEN 1.0 / 24 ELSE 1 END AS daily_eur,
+         coalesce(t.fleet_size, 1) AS fleet, t.listing_id IS NOT NULL AS custom,
+         (SELECT round(avg(rv.overall)::numeric, 1) FROM reputation.reviews rv
+            JOIN booking.car_rentals cr ON cr.id = rv.car_rental_id
+           WHERE cr.listing_id = l.id AND rv.subject_role = 'host' AND rv.status = 'published') AS rating,
+         (SELECT count(*) FROM reputation.reviews rv JOIN booking.car_rentals cr ON cr.id = rv.car_rental_id
+           WHERE cr.listing_id = l.id AND rv.subject_role = 'host' AND rv.status = 'published') AS reviews,
+         (SELECT count(*) FROM booking.car_rentals cr
+           WHERE cr.listing_id = l.id AND cr.status IN ('completed', 'returned')) AS trips
+    FROM search.listing_documents d
+    JOIN listing.listings l ON l.id = d.listing_id
+    LEFT JOIN booking.car_rental_terms t ON t.listing_id = l.id
+   WHERE d.status = 'active' AND d.group_lead AND d.country_code = :cc AND d.sector_key = 'vehicles'
+     AND d.transaction_type IN ('rent_short','rent_long') AND coalesce(t.enabled, true)
+     AND (CAST(:loc AS text) IS NULL OR d.location_path <@ CAST(:loc AS ltree))
+     AND (CAST(:cat AS text) IS NULL OR d.category_path <@ CAST(:cat AS ltree))
+     AND (CAST(:drv AS boolean) IS NULL OR (CAST(:drv AS boolean) AND coalesce(t.driver_mode, 'none') <> 'none')
+          OR (NOT CAST(:drv AS boolean) AND coalesce(t.driver_mode, 'none') <> 'required'))
+     AND (cardinality(CAST(:trans AS text[])) = 0 OR d.card #>> '{attributes,transmission}' = ANY(CAST(:trans AS text[])))
+     AND (cardinality(CAST(:fuel AS text[])) = 0 OR d.card #>> '{attributes,fuel_type}' = ANY(CAST(:fuel AS text[])))
+     AND (cardinality(CAST(:body AS text[])) = 0 OR d.card #>> '{attributes,body_type}' = ANY(CAST(:body AS text[])))
+     AND (CAST(:make AS text) IS NULL OR d.card #>> '{attributes,make}' = CAST(:make AS text))
+     AND (CAST(:seats AS int) IS NULL OR (CASE WHEN jsonb_typeof(d.card #> '{attributes,seats}') = 'number'
+                                               THEN (d.card #>> '{attributes,seats}')::numeric END) >= CAST(:seats AS int))
+     AND (NOT CAST(:instant AS boolean) OR coalesce(t.instant_book, false))
+     AND (NOT CAST(:flex AS boolean) OR coalesce(t.cancellation, 'moderate') = 'flexible')
+     AND (NOT CAST(:unl AS boolean) OR t.km_per_day IS NULL)
+     AND (NOT CAST(:deliv AS boolean) OR t.delivery_fee IS NOT NULL)
+     AND (NOT CAST(:oneway AS boolean) OR t.one_way_fee IS NOT NULL)
+     AND (CAST(:pay AS text) IS NULL OR CAST(:pay AS text) = ANY(coalesce(t.payment_methods, ARRAY['cash'])))
+     AND (CAST(:w AS float8) IS NULL OR (
+            jsonb_typeof(d.card #> '{map,lat}') = 'number'
+            AND (d.card #>> '{map,lng}')::float8 BETWEEN CAST(:w AS float8) AND CAST(:e2 AS float8)
+            AND (d.card #>> '{map,lat}')::float8 BETWEEN CAST(:s2 AS float8) AND CAST(:n AS float8)))
+     AND coalesce(t.min_days, 1) <= :days AND (t.max_days IS NULL OR t.max_days >= :days)
+     AND CAST(:s AS timestamptz) >= CAST(:now AS timestamptz) + make_interval(hours => coalesce(t.notice_hours, 12))
+     AND CAST(:s AS timestamptz) <= CAST(:now AS timestamptz) + make_interval(days => coalesce(t.horizon_days, 365))
+     AND NOT EXISTS (SELECT 1 FROM booking.car_rental_blocks b
+                      WHERE b.listing_id = l.id AND b.unit IS NULL AND b.period && tstzrange(:s, :e, '[)'))
+     AND (SELECT count(DISTINCT u) FROM (
+            SELECT r.unit AS u FROM booking.car_rentals r
+             WHERE r.listing_id = l.id AND r.status IN ('awaiting_payment','confirmed','active')
+               AND r.period && tstzrange(:s, :e, '[)')
+            UNION ALL
+            SELECT b.unit FROM booking.car_rental_blocks b
+             WHERE b.listing_id = l.id AND b.unit IS NOT NULL AND b.period && tstzrange(:s, :e, '[)')) x)
+         < coalesce(t.fleet_size, 1)
+), priced AS (
+  SELECT *, min(daily_eur) OVER () AS min_eur, max(daily_eur) OVER () AS max_eur FROM base
+)
+SELECT *, count(*) OVER () AS total
+  FROM priced
+ WHERE (CAST(:pmax AS bigint) IS NULL OR daily_eur <= CAST(:pmax AS bigint))
+ ORDER BY __ORDER__
+ LIMIT :lim OFFSET :off"""
+
+SEARCH_ORDER = {
+    "recommended": "promotion_level DESC NULLS LAST, rating DESC NULLS LAST, quality_score DESC NULLS LAST, "
+                   "daily_eur ASC NULLS LAST, listing_id",
+    "price_asc": "daily_eur ASC NULLS LAST, listing_id",
+    "price_desc": "daily_eur DESC NULLS LAST, listing_id",
+    "rating": "rating DESC NULLS LAST, reviews DESC, daily_eur ASC NULLS LAST, listing_id",
+    "newest": "published_at DESC NULLS LAST, listing_id",
+}
+
+
 async def search(settings: Settings, ctx: RequestContext, *, start: datetime, end: datetime, location: str | None,
-                 category: str | None, driver: bool | None, limit: int = 24, offset: int = 0,
-                 now: datetime | None = None) -> dict[str, Any]:
-    """Cars for rent with at least one car free for the whole time asked, with the price for those dates."""
+                 category: str | None, driver: bool | None = None, filters: SearchFilters | None = None,
+                 limit: int = 24, offset: int = 0, now: datetime | None = None) -> dict[str, Any]:
+    """Cars for rent with at least one car free for the whole time asked, priced for those dates.
+
+    Its own search, apart from the general one: it knows the rental times, the owner's terms (driver, payment,
+    cancellation, km, delivery, one-way) and the cars already out, and it sorts by the price of the trip."""
+    from vendii.modules.search.router import _card
+
     now = now or datetime.now(UTC)
     start, end = _aware(start), _aware(end)
+    f = filters or SearchFilters()
+    if driver is not None and f.driver is None:
+        f = f.model_copy(update={"driver": driver})
     if end <= start:
         raise _bad("the return is before the pick-up", "bad_period", "end")
+    if end - start > timedelta(days=366):
+        raise _bad("a rental lasts a year at most", "too_long", "end")
     days = pricing.rental_days(start, end)
+    w, s2, e2, n = f.bbox if f.bbox else (None, None, None, None)
+    sql = SEARCH_SQL.replace("__ORDER__", SEARCH_ORDER[f.sort])
     async with db.read_only() as conn:
-        rows = await db.fetch_all(conn, """
-            SELECT d.listing_id, d.card, l.price_amount, l.price_period, l.price_currency,
-                   coalesce(t.fleet_size, 1) AS fleet, t.listing_id IS NOT NULL AS custom
-              FROM search.listing_documents d
-              JOIN listing.listings l ON l.id = d.listing_id
-              LEFT JOIN booking.car_rental_terms t ON t.listing_id = l.id
-             WHERE d.status = 'active' AND d.group_lead AND d.country_code = :cc AND d.sector_key = 'vehicles'
-               AND d.transaction_type IN ('rent_short','rent_long') AND coalesce(t.enabled, true)
-               AND (CAST(:loc AS text) IS NULL OR d.location_path <@ CAST(:loc AS ltree))
-               AND (CAST(:cat AS text) IS NULL OR d.category_path <@ CAST(:cat AS ltree))
-               AND (CAST(:drv AS boolean) IS NULL OR (CAST(:drv AS boolean) AND coalesce(t.driver_mode, 'none') <> 'none')
-                    OR (NOT CAST(:drv AS boolean) AND coalesce(t.driver_mode, 'none') <> 'required'))
-               AND coalesce(t.min_days, 1) <= :days AND (t.max_days IS NULL OR t.max_days >= :days)
-               AND CAST(:s AS timestamptz) >= CAST(:now AS timestamptz) + make_interval(hours => coalesce(t.notice_hours, 12))
-               AND NOT EXISTS (SELECT 1 FROM booking.car_rental_blocks b
-                                WHERE b.listing_id = l.id AND b.unit IS NULL AND b.period && tstzrange(:s, :e, '[)'))
-               AND (SELECT count(DISTINCT u) FROM (
-                      SELECT r.unit AS u FROM booking.car_rentals r
-                       WHERE r.listing_id = l.id AND r.status IN ('awaiting_payment','confirmed','active')
-                         AND r.period && tstzrange(:s, :e, '[)')
-                      UNION ALL
-                      SELECT b.unit FROM booking.car_rental_blocks b
-                       WHERE b.listing_id = l.id AND b.unit IS NOT NULL AND b.period && tstzrange(:s, :e, '[)')) x)
-                   < coalesce(t.fleet_size, 1)
-             ORDER BY d.promotion_level DESC NULLS LAST, l.price_eur_minor ASC NULLS LAST, d.listing_id
-             LIMIT :lim OFFSET :off""",
-            {"cc": ctx.country, "loc": location, "cat": category, "drv": driver, "days": days, "s": start, "e": end,
-             "now": now, "lim": limit + 1, "off": offset})
+        rows = await db.fetch_all(conn, sql, {
+            "cc": ctx.country, "loc": location, "cat": category, "drv": f.driver, "trans": f.transmission,
+            "fuel": f.fuel, "body": f.body, "make": f.make, "seats": f.seats_min, "instant": f.instant,
+            "flex": f.free_cancellation, "unl": f.unlimited_km, "deliv": f.delivery, "oneway": f.one_way,
+            "pay": f.pay, "w": w, "s2": s2, "e2": e2, "n": n, "pmax": f.price_max_eur, "days": days,
+            "s": start, "e": end, "now": now, "lim": limit + 1, "off": offset})
         items = []
         for r in rows[:limit]:
             terms = await _terms(conn, r["listing_id"]) if r["custom"] else dict(DEFAULT_TERMS)
             daily = pricing.daily_rate(r["price_amount"], r["price_period"])
-            q = pricing.quote(daily=daily or 0, days=days, terms=terms,
-                              with_driver=bool(driver) and terms["driver_mode"] != "none") if daily is not None else None
-            items.append({**(r["card"] or {}), "id": r["listing_id"],
+            with_driver = terms["driver_mode"] == "required" or (bool(f.driver) and terms["driver_mode"] != "none")
+            q = pricing.quote(daily=daily or 0, days=days, terms=terms, with_driver=with_driver) \
+                if daily is not None else None
+            items.append({**_card(settings, r), "id": r["listing_id"],
                           "rental": {"days": days, "total": q.total if q else None, "daily": daily,
                                      "currency": r["price_currency"], "instant": bool(terms["instant_book"]),
-                                     "driver_mode": terms["driver_mode"], "payment_methods": terms["payment_methods"],
-                                     "fleet": int(r["fleet"]), "cancellation": terms["cancellation"]}})
-    return {"items": items, "has_more": len(rows) > limit, "days": days}
+                                     "driver_mode": terms["driver_mode"], "with_driver": with_driver,
+                                     "payment_methods": terms["payment_methods"], "fleet": int(r["fleet"]),
+                                     "cancellation": terms["cancellation"], "km_per_day": terms["km_per_day"],
+                                     "deposit": terms["deposit_amount"], "delivery": terms["delivery_fee"] is not None,
+                                     "one_way": terms["one_way_fee"] is not None,
+                                     "min_driver_age": terms["min_driver_age"],
+                                     "rating": float(r["rating"]) if r["rating"] is not None else None,
+                                     "reviews": int(r["reviews"]), "trips": int(r["trips"])}})
+    first = rows[0] if rows else None
+    return {"items": items, "has_more": len(rows) > limit, "days": days,
+            "total": int(first["total"]) if first else 0,
+            "price_range_eur": ({"min": int(first["min_eur"]), "max": int(first["max_eur"])}
+                                if first and first["min_eur"] is not None else None)}
 
 
 # --- the clock ------------------------------------------------------------------------------------------------------

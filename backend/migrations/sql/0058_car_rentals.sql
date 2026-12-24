@@ -152,3 +152,18 @@ INSERT INTO admin.settings (key, value, description) VALUES
  ('car_rentals.dispute_hours', '48', 'Hours after a car is returned during which either side can report damage or a problem (12 to 168).'),
  ('car_rentals.payment_minutes', '30', 'Minutes a renter has to pay by card after an instant booking or an accepted request, before the car is released (10 to 1440).')
 ON CONFLICT (key) DO NOTHING;
+
+-- Seats: what renters ask first after the dates ("does a family of five fit?"). Optional on every car, van and
+-- electric vehicle, filterable in the rental search and the general one. Schemas are recompiled by `vendii migrate`.
+INSERT INTO catalog.attribute_definitions (key, data_type, unit_kind, canonical_unit, label_i18n, validation, options_source, is_pii) VALUES
+ ('seats', 'integer', NULL, NULL, '{"en": "Seats", "sq": "Vende", "ar": "عدد المقاعد", "it": "Posti"}', '{"min": 1, "max": 60}', NULL, false)
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO catalog.category_attributes
+  (category_id, attribute_id, is_required, is_filterable, filter_widget, is_searchable, show_in_card, form_group, sort_order,
+   applies_to_transaction_types)
+SELECT c.id, a.id, false, true, 'range', false, false, 'details', 14, NULL
+  FROM catalog.categories c
+  JOIN catalog.attribute_definitions a ON a.key = 'seats'
+ WHERE c.path IN ('vehicles.cars', 'vehicles.electric_vehicles', 'vehicles.commercial_vehicles')
+ON CONFLICT (category_id, attribute_id) DO NOTHING;
