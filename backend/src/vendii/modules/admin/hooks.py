@@ -648,3 +648,19 @@ async def _lifetime(conn: AsyncConnection, listing_id: uuid.UUID) -> int:
 
     r = await db.fetch_one(conn, "SELECT account_id, sector_key FROM listing.listings WHERE id = :id", {"id": listing_id})
     return await lifetime_days(conn, r["account_id"], r["sector_key"]) if r else 30
+
+
+@action("payouts", "mark_paid")
+async def _payout_paid(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    from vendii.modules.payouts.service import record_in
+
+    out = await record_in(conn, ctx, row["id"], "paid", reason or "")
+    return str(out["status"])
+
+
+@action("payouts", "mark_settled")
+async def _payout_settled(conn: AsyncConnection, ctx: RequestContext, row: Row, reason: str | None) -> str:
+    from vendii.modules.payouts.service import record_in
+
+    out = await record_in(conn, ctx, row["id"], "settled", reason or "")
+    return str(out["status"])

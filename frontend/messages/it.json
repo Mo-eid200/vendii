@@ -449,7 +449,8 @@
       "career": "Profilo professionale",
       "hiring": "Assunzioni",
       "communications": "Centro comunicazioni",
-      "carRentals": "Noleggio auto"
+      "carRentals": "Noleggio auto",
+      "payments": "Pagamenti"
     },
     "mode": {
       "label": "Account",
@@ -558,7 +559,8 @@
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
       "security": "Accesso in due passaggi e modi di accesso, per il tuo login.",
       "communications": "Messaggi, barra dei messaggi, stato, privacy, avvisi e chi risponde agli acquirenti.",
-      "carRentals": "Le prenotazioni sulle tue auto, il calendario e i ricavi della flotta."
+      "carRentals": "Le prenotazioni sulle tue auto, il calendario e i ricavi della flotta.",
+      "payments": "Il denaro delle prenotazioni pagate su VENDII: commissioni, quanto ricevi e quando."
     },
     "guide": {
       "title": "Come funziona lo spazio aziendale",
@@ -588,7 +590,8 @@
       "assistant": "Risponde per te quando non ci sei, solo da quello che scrivi qui.",
       "messenger": "Stato, conferme di lettura, suoni e avvisi desktop per le chat.",
       "communications": "Messaggi, barra dei messaggi, stato, privacy e avvisi.",
-      "carRentals": "Le auto che noleggi e le prenotazioni sulle auto che affitti."
+      "carRentals": "Le auto che noleggi e le prenotazioni sulle auto che affitti.",
+      "payments": "Il denaro delle prenotazioni di auto e soggiorni: commissioni, quanto ricevi e quando."
     },
     "helloCompany": "Dashboard di {name}",
     "setup": {
@@ -707,7 +710,13 @@
     "car_rental_expired": "Il tuo noleggio di “{title}” è scaduto",
     "car_rental_pickup_reminder": "Promemoria: il ritiro di “{title}” è entro 24 ore",
     "car_rental_return_reminder": "Promemoria: “{title}” va riconsegnata entro 24 ore",
-    "car_rental_overdue": "“{title}” è in ritardo sulla riconsegna"
+    "car_rental_overdue": "“{title}” è in ritardo sulla riconsegna",
+    "payout_card_booked": "Prenotazione con carta {code}: pagati {amount}. Ricevi {net} dopo la prenotazione",
+    "payout_cash_booked": "Prenotazione in contanti {code}: incassi tu {amount}. Commissione VENDII: {fee}",
+    "payout_due": "{net} per la prenotazione {code} sono in arrivo, entro il {due}",
+    "payout_fee_owed": "La commissione VENDII di {fee} per la prenotazione {code} è dovuta entro il {due}",
+    "payout_cancelled": "La prenotazione {code} è stata annullata e rimborsata per intero, quindi non c'è alcun pagamento",
+    "payout_paid": "{net} per la prenotazione {code} ti sono stati inviati"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -3939,7 +3948,7 @@
       "points": "Punti di ritiro e riconsegna",
       "addPoint": "Aggiungi un punto",
       "pointsHint": "Senza punti: i clienti ritirano l'auto dove la mostra l'annuncio.",
-      "pointName": "Nome, es. Aeroporto di Tirana",
+      "pointName": "Nome, es. Aeroporto della città",
       "pointAddress": "Indirizzo",
       "pickup": "Ritiro",
       "dropoff": "Riconsegna",
@@ -4038,7 +4047,7 @@
       },
       "none": "Nessuna auto libera per queste date qui. Prova altre date o una città vicina.",
       "found": "{n, plural, =0 {Nessuna auto libera} one {# auto libera} other {# auto libere}} per {days, plural, one {# giorno} other {# giorni}}",
-      "metaTitle": "Noleggio auto in Albania: confronta auto, prezzi e condizioni",
+      "metaTitle": "Noleggio auto in {country}: confronta auto, prezzi e condizioni",
       "kicker": "Noleggio auto",
       "filters": "Filtri",
       "clear": "Azzera ({n})",
@@ -4118,11 +4127,91 @@
       "port": "Porto",
       "hotel": "Hotel",
       "other": "Altro"
-    }
+    },
+    "payoutDetails": "Dettaglio completo"
   },
   "chips": {
     "attr": {
       "seats": "Posti"
+    }
+  },
+  "payments": {
+    "title": "Pagamenti",
+    "subtitle": "Ogni prenotazione pagata su VENDII, con l'importo del cliente, le commissioni e la tua parte. I pagamenti con carta ti vengono inviati {days} giorni lavorativi dopo la fine della prenotazione.",
+    "howCard": "Carta: il cliente paga su VENDII. Si tolgono la commissione del gateway di pagamento e quella di VENDII, e il resto ti viene inviato {days} giorni lavorativi dopo la fine della prenotazione.",
+    "howCash": "Contanti: incassi tu il denaro dal cliente. La commissione VENDII è dovuta alla fine della prenotazione.",
+    "testNote": "I pagamenti con carta sono in modalità test. Nessun denaro reale si muove finché i pagamenti reali non vengono attivati.",
+    "loadFailed": "Non siamo riusciti a caricare i tuoi pagamenti.",
+    "empty": "Ancora nessun pagamento",
+    "emptyFilter": "Niente qui",
+    "emptyHint": "Quando un cliente prenota una delle tue auto, la prenotazione e il suo denaro compaiono qui.",
+    "more": "Mostra altro",
+    "test": "Pagamento di prova",
+    "openBooking": "Apri la prenotazione",
+    "filter": {
+      "all": "Tutti",
+      "held": "In arrivo",
+      "due": "Da inviare",
+      "paid": "Inviati",
+      "owed": "Commissione dovuta",
+      "settled": "Commissione pagata",
+      "cancelled": "Annullati",
+      "pending": "Contanti, in corso"
+    },
+    "sum": {
+      "held": "In arrivo",
+      "heldHint": "{n, plural, =0 {Nessuna prenotazione} one {# prenotazione non ancora finita} other {# prenotazioni non ancora finite}}",
+      "due": "Da inviarti",
+      "dueHint": "Prossimo pagamento entro il {date}",
+      "dueNone": "Niente in attesa",
+      "paid": "Inviati a te",
+      "paidHint": "{n, plural, =0 {Ancora nessun pagamento} one {# pagamento} other {# pagamenti}}",
+      "owed": "Commissioni VENDII sui contanti",
+      "owedHint": "Prossima commissione entro il {date}",
+      "owedNone": "Niente da pagare ora"
+    },
+    "source": {
+      "car_rental": "Noleggio auto",
+      "stay": "Soggiorno"
+    },
+    "col": {
+      "amount": "Importo",
+      "youGet": "Ricevi",
+      "youOwe": "Devi"
+    },
+    "line": {
+      "booked": "Importo della prenotazione",
+      "refunded": "Rimborsato al cliente",
+      "collected": "Incassato da te in contanti",
+      "gateway": "Commissione del gateway di pagamento ({rate} + {fixed})",
+      "vendii": "Commissione VENDII ({pct}%)",
+      "youGet": "Ricevi",
+      "youOwe": "Commissione dovuta a VENDII"
+    },
+    "status": {
+      "pending": "Contanti, in corso",
+      "held": "In arrivo",
+      "due": "Da inviare",
+      "paid": "Inviato",
+      "owed": "Commissione dovuta",
+      "settled": "Commissione pagata",
+      "cancelled": "Annullato"
+    },
+    "explain": {
+      "pending": "Il cliente ti paga in contanti. La commissione VENDII è dovuta alla fine della prenotazione.",
+      "held": "Pagato con carta e trattenuto fino alla fine della prenotazione.",
+      "due": "La prenotazione è finita. Il tuo denaro ti viene inviato.",
+      "paid": "Inviato a te.",
+      "owed": "La prenotazione è finita. La commissione VENDII su questa prenotazione in contanti è dovuta.",
+      "settled": "VENDII ha ricevuto la commissione. Non resta nulla da fare.",
+      "cancelled": "Annullato e rimborsato per intero. Niente da pagare o ricevere."
+    },
+    "fact": {
+      "payoutOn": "Pagamento entro il",
+      "feeDue": "Commissione entro il",
+      "paidOn": "Inviato il",
+      "received": "Commissione ricevuta il",
+      "reference": "Riferimento"
     }
   }
 }

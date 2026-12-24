@@ -30,6 +30,19 @@ async def countries(ctx: Ctx) -> list[dict[str, Any]]:
     return [{**r, "name": pick(r["name_i18n"], ctx.actor.locale)} for r in rows]
 
 
+@router.get("/v1/geo/country")
+async def current_country(ctx: Ctx) -> dict[str, Any]:
+    """The country this request is about (?country=, the X-Country header the web app sends, or the default): what
+    pages need to show it right, such as its currency, time zone and units."""
+    async with db.read_only() as conn:
+        row = await db.fetch_one(conn, "SELECT code, name_i18n, default_currency, default_locale, phone_prefix, "
+                                       "area_unit, distance_unit, timezone FROM geo.countries WHERE code = :c",
+                                 {"c": ctx.country})
+    if row is None:
+        raise NotFound("country not found")
+    return {**row, "name": pick(row["name_i18n"], ctx.actor.locale)}
+
+
 @router.get("/v1/geo/locations")
 async def locations(
     ctx: Ctx,

@@ -12,7 +12,8 @@ import { RentSearchBar, type City } from "./RentSearchBar";
 import { defaultTimes, omit, PAGE_SIZE, readTime, RENT_FILTER_KEYS } from "@/lib/rentQuery";
 
 type SP = Record<string, string | string[] | undefined>;
-type Place = { id: string; path: string; name: string; level: string };
+type Place = { id: string; path: string; name: string; level: string; lat: number | null; lng: number | null };
+type Country = { code: string; name: string; default_currency: string; timezone: string };
 type Found = { items: RentItem[]; has_more: boolean; days: number; total: number; price_range_eur: { min: number; max: number } | null };
 
 const PASS = new Set<string>([...RENT_FILTER_KEYS, "currency", "bbox", "sort"]);
@@ -21,10 +22,11 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const { locale } = await params;
   const sp = await searchParams;
   const t = await getTranslations({ locale, namespace: "carRental.section" });
+  const country = await api<Country>("/v1/geo/country", { locale, revalidate: 3600 }).catch(() => null);
   // The plain rental page is for search engines; a page per set of dates and filters is not.
   const deep = Object.keys(sp).length > 0;
   return {
-    title: t("metaTitle"),
+    title: country ? t("metaTitle", { country: country.name }) : t("title"),
     description: t("intro"),
     robots: deep ? { index: false, follow: true } : undefined,
     alternates: {
@@ -45,7 +47,10 @@ export default async function RentPage({ params, searchParams }: { params: Promi
   const raw: Record<string, string> = {};
   for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && v) raw[k] = v;
 
-  const fallback = defaultTimes();
+  // The visitor's country decides the clock, the currency and the cities (VENDII is not one country).
+  const here = await api<Country>("/v1/geo/country", { locale, revalidate: 3600 }).catch((): Country | null => null);
+  const tz = here?.timezone ?? "UTC";
+  const fallback = defaultTimes(new Date(), tz);
   let start = readTime(raw.start) ?? fallback.start;
   let end = readTime(raw.end) ?? fallback.end;
   if (new Date(end) <= new Date(start)) { start = fallback.start; end = fallback.end; }
@@ -55,6 +60,7 @@ export default async function RentPage({ params, searchParams }: { params: Promi
 
   const apiQuery: Record<string, string | number> = { start, end, limit: isMap ? 60 : PAGE_SIZE, offset: isMap ? 0 : (page - 1) * PAGE_SIZE };
   for (const [k, v] of Object.entries(raw)) if (PASS.has(k)) apiQuery[k] = v;
+  if (apiQuery.price_max && !raw.currency && here) apiQuery.currency = here.default_currency;
 
   const t = await getTranslations("carRental");
   const ts = await getTranslations("search");
@@ -66,11 +72,17 @@ export default async function RentPage({ params, searchParams }: { params: Promi
     api<Place[]>("/v1/geo/locations", { query: { limit: 50 }, locale, revalidate: 3600 }).catch((): Place[] => []),
   ]);
   const failed = "failed" in found;
-  const cities: City[] = places.filter((p) => p.level === "city").map((p) => ({ path: p.path, name: p.name }));
+  const cityPlaces = places.filter((p) => p.level === "city");
+  const cities: City[] = cityPlaces.map((p) => ({ path: p.path, name: p.name }));
+  // An empty map opens on the middle of the country's cities.
+  const pinned = cityPlaces.filter((p) => p.lat != null && p.lng != null);
+  const center: [number, number] | undefined = pinned.length
+    ? [pinned.reduce((a, p) => a + p.lng!, 0) / pinned.length, pinned.reduce((a, p) => a + p.lat!, 0) / pinned.length]
+    : undefined;
   const cityName = cities.find((c) => c.path === raw.location)?.name;
 
   const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale, {
-    timeZone: "Europe/Tirane", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+    timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
   });
   const when = `${fmt.format(new Date(start))} – ${fmt.format(new Date(end))}`;
   const pages = isMap ? 1 : Math.max(1, Math.ceil(found.total / PAGE_SIZE));
@@ -103,12 +115,12 @@ export default async function RentPage({ params, searchParams }: { params: Promi
       <div className={`container-page grid gap-8 py-8 ${isMap ? "lg:grid-cols-[minmax(0,1fr)_minmax(420px,44%)] lg:gap-6" : "lg:grid-cols-[300px_minmax(0,1fr)]"}`}>
         {isMap ? (
           <div className="order-first lg:order-last">
-            <SearchMap items={found.items} query={query} locale={locale} labels={mapLabels} pathname="/rent"
+            <SearchMap items={found.items} query={query} locale={locale} labels={mapLabels} pathname="/rent" center={center}
                        className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (
           <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
-            <RentFilters query={query} />
+            <RentFilters query={query} currency={here?.default_currency ?? "EUR"} />
           </aside>
         )}
 
@@ -116,7 +128,7 @@ export default async function RentPage({ params, searchParams }: { params: Promi
           {isMap && (
             <details className="panel mb-4 p-4">
               <summary className="cursor-pointer font-semibold">{t("section.filters")}</summary>
-              <div className="mt-4"><RentFilters query={query} /></div>
+              <div className="mt-4"><RentFilters query={query} currency={here?.default_currency ?? "EUR"} /></div>
             </details>
           )}
           <div className="mb-5 flex flex-wrap items-center gap-3">

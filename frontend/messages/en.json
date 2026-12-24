@@ -800,7 +800,13 @@
     "car_rental_expired": "Your rental of “{title}” expired",
     "car_rental_pickup_reminder": "Reminder: pick-up of “{title}” is within 24 hours",
     "car_rental_return_reminder": "Reminder: “{title}” is due back within 24 hours",
-    "car_rental_overdue": "“{title}” is late back"
+    "car_rental_overdue": "“{title}” is late back",
+    "payout_card_booked": "Card booking {code}: {amount} paid. You get {net} after the booking",
+    "payout_cash_booked": "Cash booking {code}: you collect {amount}. VENDII fee: {fee}",
+    "payout_due": "{net} for booking {code} is on its way to you, by {due}",
+    "payout_fee_owed": "VENDII fee of {fee} for booking {code} is due by {due}",
+    "payout_cancelled": "Booking {code} was cancelled and fully refunded, so there is no payout",
+    "payout_paid": "{net} for booking {code} was sent to you"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -1432,7 +1438,8 @@
       "career": "Career profile",
       "hiring": "Hiring",
       "communications": "Communications center",
-      "carRentals": "Car rentals"
+      "carRentals": "Car rentals",
+      "payments": "Payments"
     },
     "kpi": {
       "active": "Live listings",
@@ -1597,7 +1604,8 @@
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
       "security": "Two-step sign-in and the ways you sign in, for your own login.",
       "communications": "Messages, the messages bar, your status, privacy and alerts, and who answers buyers.",
-      "carRentals": "Bookings on your cars, your fleet's calendar and revenue."
+      "carRentals": "Bookings on your cars, your fleet's calendar and revenue.",
+      "payments": "Money from bookings paid on VENDII: fees, what you get and when."
     },
     "guide": {
       "title": "How your company space works",
@@ -1627,7 +1635,8 @@
       "assistant": "Answers for you when you're away, only from what you write here.",
       "messenger": "Status, read receipts, sounds and desktop alerts for chats.",
       "communications": "Messages, the messages bar, your status, privacy and alerts.",
-      "carRentals": "Cars you rent, and bookings on cars you let."
+      "carRentals": "Cars you rent, and bookings on cars you let.",
+      "payments": "Money from your car and stay bookings: fees, what you get and when."
     },
     "helloCompany": "{name} dashboard",
     "setup": {
@@ -5088,7 +5097,7 @@
       "points": "Pick-up and return points",
       "addPoint": "Add a point",
       "pointsHint": "No points: renters pick the car up where the listing shows it.",
-      "pointName": "Name, e.g. Tirana airport",
+      "pointName": "Name, e.g. City airport",
       "pointAddress": "Address",
       "pickup": "Pick-up",
       "dropoff": "Return",
@@ -5187,7 +5196,7 @@
       },
       "none": "No car is free for those dates here. Try other dates or a nearby city.",
       "found": "{n, plural, =0 {No cars free} one {# car free} other {# cars free}} for {days, plural, one {# day} other {# days}}",
-      "metaTitle": "Car rental in Albania: compare cars, prices and terms",
+      "metaTitle": "Car rental in {country}: compare cars, prices and terms",
       "kicker": "Car rental",
       "filters": "Filters",
       "clear": "Clear ({n})",
@@ -5267,6 +5276,86 @@
       "port": "Port",
       "hotel": "Hotel",
       "other": "Other"
+    },
+    "payoutDetails": "Full breakdown"
+  },
+  "payments": {
+    "title": "Payments",
+    "subtitle": "Every booking paid on VENDII, with the customer's amount, the fees and what is yours. Card payouts are sent {days} working days after the booking ends.",
+    "howCard": "Card: the customer pays on VENDII. The payment gateway's fee and VENDII's fee come off, and the rest is sent to you {days} working days after the booking ends.",
+    "howCash": "Cash: you collect the money from the customer. VENDII's fee is due once the booking ends.",
+    "testNote": "Card payments are in test mode. No real money moves until live payments are switched on.",
+    "loadFailed": "We couldn't load your payments.",
+    "empty": "No payments yet",
+    "emptyFilter": "Nothing here",
+    "emptyHint": "When a customer books one of your cars, the booking and its money show here.",
+    "more": "Show more",
+    "test": "Test payment",
+    "openBooking": "Open the booking",
+    "filter": {
+      "all": "All",
+      "held": "Upcoming",
+      "due": "To be sent",
+      "paid": "Sent",
+      "owed": "Fee due",
+      "settled": "Fee paid",
+      "cancelled": "Cancelled",
+      "pending": "Cash, in progress"
+    },
+    "sum": {
+      "held": "Upcoming",
+      "heldHint": "{n, plural, =0 {No bookings} one {# booking not finished yet} other {# bookings not finished yet}}",
+      "due": "To be sent to you",
+      "dueHint": "Next payout by {date}",
+      "dueNone": "Nothing waiting",
+      "paid": "Sent to you",
+      "paidHint": "{n, plural, =0 {No payouts yet} one {# payout} other {# payouts}}",
+      "owed": "VENDII fees on cash",
+      "owedHint": "Next fee due by {date}",
+      "owedNone": "Nothing due now"
+    },
+    "source": {
+      "car_rental": "Car rental",
+      "stay": "Stay"
+    },
+    "col": {
+      "amount": "Amount",
+      "youGet": "You get",
+      "youOwe": "You owe"
+    },
+    "line": {
+      "booked": "Booking amount",
+      "refunded": "Refunded to the customer",
+      "collected": "Collected by you in cash",
+      "gateway": "Payment gateway fee ({rate} + {fixed})",
+      "vendii": "VENDII fee ({pct}%)",
+      "youGet": "You get",
+      "youOwe": "Fee you owe VENDII"
+    },
+    "status": {
+      "pending": "Cash, in progress",
+      "held": "Upcoming",
+      "due": "To be sent",
+      "paid": "Sent",
+      "owed": "Fee due",
+      "settled": "Fee paid",
+      "cancelled": "Cancelled"
+    },
+    "explain": {
+      "pending": "The customer pays you in cash. VENDII's fee is due once the booking ends.",
+      "held": "Paid by card and held until the booking ends.",
+      "due": "The booking is over. Your money is being sent to you.",
+      "paid": "Sent to you.",
+      "owed": "The booking is over. VENDII's fee on this cash booking is due.",
+      "settled": "VENDII received the fee. Nothing left to do.",
+      "cancelled": "Cancelled and refunded in full. Nothing to pay or receive."
+    },
+    "fact": {
+      "payoutOn": "Payout by",
+      "feeDue": "Fee due by",
+      "paidOn": "Sent on",
+      "received": "Fee received on",
+      "reference": "Reference"
     }
   }
 }

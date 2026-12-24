@@ -19,7 +19,7 @@ from vendii.config import Settings  # noqa: E402
 from vendii.core import db  # noqa: E402
 from vendii.core import redis as vredis  # noqa: E402
 from vendii.core.context import Actor, RequestContext  # noqa: E402
-from vendii.core.errors import Conflict, Forbidden, NotAvailable, ValidationFailed  # noqa: E402
+from vendii.core.errors import Conflict, Forbidden, NotAvailable, NotFound, ValidationFailed  # noqa: E402
 from vendii.modules.carrental import service as cr  # noqa: E402
 from vendii.modules.notify import service as notify_service  # noqa: E402
 
@@ -320,3 +320,80 @@ def test_blocks_and_search_by_dates(s) -> None:
     with pytest.raises(Conflict) as clash:
         run(cr.add_block(HOST, CAR, cr.BlockIn(start=start, end=end)))
     assert clash.value.code == "block_overlaps_booking"
+
+
+def test_current_country_follows_the_request(s) -> None:
+    from vendii.modules.geo import router as geo_router
+
+    here = run(geo_router.current_country(BUYER))
+    assert here["code"] == BUYER.country and here["timezone"] and here["default_currency"]
+
+
+def _payout(rental_id) -> dict:
+    from vendii.modules.payouts import service as payouts
+
+    got = [p for p in run(payouts.mine(HOST))["items"] if str(p["source_id"]) == str(rental_id)]
+    return got[0] if got else {}
+
+
+def test_card_booking_in_the_payments_ledger(s) -> None:
+    run(cr.put_terms(HOST, CAR, terms(instant_book=False, points=[])))
+    start, end = when(6, 48)
+    req = run(cr.book(SETTINGS, BUYER, CAR, booking(start, end, payment_method="card")))
+    assert _payout(req["id"]) == {}                      # nothing paid yet: nothing in the ledger
+    run(cr.accept(SETTINGS, HOST, req["id"]))
+    assert _payout(req["id"]) == {}
+    run(cr.pay_test(SETTINGS, BUYER, req["id"]))
+    p = _payout(req["id"])
+    # 2 days at 40.00: the gateway takes 2.90% + 0.30, VENDII 10%, the company gets the rest once it's over.
+    assert (p["status"], p["method"], p["test"]) == ("held", "card", True)
+    assert (p["gross"], p["gateway_fee"], p["platform_fee"], p["net"]) == (8000, 262, 800, 6938)
+    assert p["due_on"] is None
+    notes = s.run(f"SELECT kind FROM notify.notifications WHERE account_id = '{CO}' AND kind LIKE 'payout_%'")
+    assert "payout_card_booked" in str(notes) and str(notes).count("payout_") == 1
+
+    run(cr.cancel(BUYER, req["id"], "plans changed"))   # a full refund: nothing left for anyone
+    p = _payout(req["id"])
+    assert (p["status"], p["gross"], p["net"], p["refunded"]) == ("cancelled", 0, 0, 8000)
+
+
+def test_cash_booking_fee_owed_then_settled_by_staff(s) -> None:
+    from vendii.modules.payouts import rules
+    from vendii.modules.payouts import service as payouts
+
+    run(cr.put_terms(HOST, CAR, terms(points=[], driver_mode="none")))
+    start, end = when(0.5, 24)
+    r = run(cr.book(SETTINGS, BUYER, CAR, booking(start, end)))
+    p = _payout(r["id"])
+    assert (p["status"], p["method"], p["gross"], p["gateway_fee"], p["platform_fee"], p["net"]) == \
+        ("pending", "cash", 4000, 0, 400, -400)
+    run(cr.pickup(HOST, r["id"], cr.CheckIn(km=100, fuel=8)))
+    run(cr.return_car(HOST, r["id"], cr.CheckIn(km=200, fuel=8), now=end))
+
+    async def tick(at):
+        async with db.transaction(HOST) as conn:
+            return await cr.tick(conn, now=at)
+
+    over = end + timedelta(days=3)
+    run(tick(over))
+    p = _payout(r["id"])
+    assert p["status"] == "owed" and p["net"] == -400
+    from zoneinfo import ZoneInfo
+    assert str(p["due_on"])[:10] == rules.add_business_days(over.astimezone(ZoneInfo("Europe/Tirane")).date(), 10).isoformat()
+    totals = {t["currency"]: t for t in run(payouts.mine(HOST))["totals"]}
+    assert totals["EUR"]["owed"]["platform_fee"] >= 400
+
+    staff = RequestContext(actor=Actor(kind="user", user_id=OWNER, account_id=CO, locale="en",
+                                       staff_permissions=frozenset({"finance.*"})), trace_id="t", country="AL")
+    with pytest.raises(Conflict):
+        run(payouts.record(staff, p["id"], payouts.RecordIn(action="paid", reference="x")))   # cash: it's a fee owed
+    done = run(payouts.record(staff, p["id"], payouts.RecordIn(action="settled", reference="CASH-123")))
+    assert done["status"] == "settled" and done["reference"] == "CASH-123" and done["paid_at"] is not None
+    run(tick(over + timedelta(days=1)))                 # the booking can't change a settled entry
+    assert _payout(r["id"])["status"] == "settled"
+    with pytest.raises(NotFound):
+        run(payouts.get(BUYER, p["id"]))                # only the merchant (or staff) sees it
+    with pytest.raises(Forbidden):                      # a company's money: its owner and admins only
+        run(payouts.mine(ctx(DRIVER, CO)))
+    with pytest.raises(ValidationFailed):
+        run(payouts.record(staff, p["id"], payouts.RecordIn(action="settled", reference="  ")))

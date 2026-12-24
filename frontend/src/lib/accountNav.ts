@@ -1,7 +1,7 @@
 import {
   BadgeCheck, BarChart3, Bell, Bookmark, Bot, Briefcase, Building2, CalendarClock, CarFront, ClipboardList, Construction, CreditCard,
   Gauge, Handshake, IdCard, KeyRound, LayoutList, Megaphone, MessageCircleMore, MessagesSquare, ReceiptText, Rss,
-  ShieldCheck, Sparkles, Target, UserRound, UserRoundSearch, UsersRound, type LucideIcon,
+  ShieldCheck, Sparkles, Target, UserRound, UserRoundSearch, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import { MANAGER_ROLES, SELLER_ROLES } from "./agency";
 import { PROJECT_ORG_KINDS } from "./projects";
@@ -29,6 +29,7 @@ export const PERSONAL: NavGroup[] = [
       { href: "/account/viewings", key: "viewings", icon: CalendarClock },
       { href: "/account/rentals", key: "rentals", icon: KeyRound },
       { href: "/account/car-rentals", key: "carRentals", icon: CarFront },
+      { href: "/account/payments", key: "payments", icon: Wallet },
       { href: "/account/mediation", key: "mediation", icon: Handshake },
     ],
   },
@@ -103,6 +104,8 @@ export const BUSINESS: NavGroup[] = [
     key: "account", items: [
       { href: "/account/plan", key: "businessPlan", icon: CreditCard, roles: ADMINS },
       { href: "/account/invoices", key: "invoices", icon: ReceiptText, roles: ADMINS },
+      // The money of bookings paid on VENDII (car rentals, Stays): the company's, so its owner and admins only.
+      { href: "/account/payments", key: "payments", icon: Wallet, roles: ADMINS },
       { href: "/account/assistant", key: "assistant", icon: Bot, roles: MANAGER_ROLES },
       // Each person's own sign-in (two-step sign-in, Google/Apple/Microsoft), whatever their role in the company.
       { href: "/account/security", key: "security", icon: ShieldCheck },

@@ -34,7 +34,7 @@ type Group = { pins: Pin[]; lat: number; lng: number };
  * a preview card for the chosen pin, and "Search this area" after the person moves the map (or on every move,
  * if they switch that on). Hovering a result in the list lights up its pin, and the other way round.
  */
-export function SearchMap({ items, query, locale, labels, className = "", pathname = "/search" }: {
+export function SearchMap({ items, query, locale, labels, className = "", pathname = "/search", center = ALBANIA }: {
   items: ListingCard[];
   query: Record<string, string>;
   locale: string;
@@ -42,6 +42,8 @@ export function SearchMap({ items, query, locale, labels, className = "", pathna
   className?: string;
   /** The search page the map belongs to: a new map area reloads that page with `bbox` (the rental search has its own). */
   pathname?: "/search" | "/rent";
+  /** Where the map opens when there are no pins: the middle of the visitor's country ([lng, lat]). */
+  center?: [number, number];
 }) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
@@ -56,6 +58,8 @@ export function SearchMap({ items, query, locale, labels, className = "", pathna
   const [auto, setAuto] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const autoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const centerRef = useRef(center);
+  centerRef.current = center;
 
   const pins = useMemo<Pin[]>(() => items.filter((i) => i.map).map((i) => ({ id: i.id, lat: i.map!.lat, lng: i.map!.lng, item: i })), [items]);
   const bbox = query.bbox;
@@ -148,7 +152,7 @@ export function SearchMap({ items, query, locale, labels, className = "", pathna
       libRef.current = lib;
       const coarse = window.matchMedia("(pointer: coarse)").matches;
       const map = new lib.Map({
-        container: el, style: STYLE_URL, center: ALBANIA, zoom: 7,
+        container: el, style: STYLE_URL, center: centerRef.current, zoom: 7,
         attributionControl: { compact: true }, cooperativeGestures: coarse, dragRotate: false, pitchWithRotate: false,
       });
       map.touchZoomRotate.disableRotation();
@@ -191,7 +195,7 @@ export function SearchMap({ items, query, locale, labels, className = "", pathna
       pins.forEach((p) => b.extend([p.lng, p.lat]));
       map.fitBounds(b, { padding: 64, maxZoom: 15, duration: 0 });
     } else {
-      map.jumpTo({ center: ALBANIA, zoom: 7 });
+      map.jumpTo({ center: centerRef.current, zoom: 7 });
     }
     draw();
   }, [ready, bbox, pins, draw]);

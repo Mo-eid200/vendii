@@ -1,7 +1,7 @@
 "use client";
 
 import { SlidersHorizontal, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/routing";
 import {
@@ -13,8 +13,9 @@ import {
  * about (instant booking, free cancellation, unlimited km, delivery, one-way, card or cash). Every change reloads the
  * results right away; the address carries the filters.
  */
-export function RentFilters({ query }: { query: Record<string, string> }) {
+export function RentFilters({ query, currency }: { query: Record<string, string>; currency: string }) {
   const t = useTranslations("carRental");
+  const locale = useLocale();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [price, setPrice] = useState(query.price_max ?? "");
@@ -80,11 +81,11 @@ export function RentFilters({ query }: { query: Record<string, string> }) {
 
       <fieldset className={group}>
         <legend className={head}>{t("section.priceMax")}</legend>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); go({ price_max: price && Number(price) > 0 ? String(Math.round(Number(price))) : null, currency: price ? "EUR" : null }); }}>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); go({ price_max: price && Number(price) > 0 ? String(Math.round(Number(price))) : null, currency: price ? currency : null }); }}>
           <div className="relative flex-1">
-            <input type="number" inputMode="numeric" min={1} step={1} className="field pe-14 tabular" value={price}
+            <input type="number" inputMode="numeric" min={1} step={1} className="field pe-20 tabular" value={price}
                    onChange={(e) => setPrice(e.target.value)} placeholder={t("section.noLimit")} aria-label={t("section.priceMax")} />
-            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-ink-soft">€ {t("perDay")}</span>
+            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-ink-soft">{currencySymbol(currency, locale)} {t("perDay")}</span>
           </div>
           <button type="submit" className="btn-ghost h-11 px-3 text-sm">{t("section.apply")}</button>
         </form>
@@ -145,6 +146,16 @@ export function RentFilters({ query }: { query: Record<string, string> }) {
       </fieldset>
     </div>
   );
+}
+
+/** "€", "L", "$": the short sign of a currency in the reader's language, or its code. */
+function currencySymbol(currency: string, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0).find((p) => p.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
 }
 
 /** Sort order, beside the result count. */

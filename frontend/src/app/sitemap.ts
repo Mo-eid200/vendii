@@ -29,7 +29,7 @@ function entry(path: string, lastModified?: string | null, priority = 0.5, chang
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const data = await api<Map>("/v1/site/sitemap", { revalidate }).catch(() => ({ listings: [], sellers: [], sectors: [] } as Map));
+  const data = await api<Map>("/v1/site/sitemap", { revalidate, noVisitor: true }).catch(() => ({ listings: [], sellers: [], sectors: [] } as Map));
   return [
     entry("", null, 1, "hourly"),
     ...data.sectors.map((s) => entry(`/search?sector=${s}`, null, 0.8, "hourly")),
