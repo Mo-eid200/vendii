@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowRight, Bookmark, Check, ChevronDown, ClipboardPaste, Copy, FileCode2, FileText, Globe, ImageOff, Info, Link2,
+  ArrowRight, Bookmark, Briefcase, Car, Check, ChevronDown, ClipboardPaste, Copy, FileCode2, FileText, Globe, Home, ImageOff, Info, Link2,
   Loader2, MapPin, MousePointerClick, ShieldAlert, ShieldCheck, Sparkles, Star, Tag, TriangleAlert, Upload, X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import {
   bookmarkletCode, CAPTURE_IMAGES, CAPTURE_IMAGES_RESULT, CAPTURE_READY, readCapture, readClipboardCapture,
   savedPageUrl, slimPage, type Captured,
 } from "@/lib/importCapture";
+import { detectImportKind, type ImportKind } from "@/lib/importKind";
 import type { ImportField, ImportPreview } from "@/lib/types";
 
 export interface ImportChoice {
@@ -65,7 +66,12 @@ export function ImportPanel({ onUse, onCancel, variant = "page", capture = false
   const [order, setOrder] = useState<string[]>([]);        // photos kept, cover first
   const [broken, setBroken] = useState<Set<string>>(new Set());
   const [suggested, setSuggested] = useState(false);
+  // The kind of ad comes first: guessed from the link or the text, and the seller confirms or changes it.
+  const [kind, setKind] = useState<ImportKind | null>(null);
+  const [kindPicked, setKindPicked] = useState(false);
   const host = hostOf(url);
+  const guess = useMemo(() => detectImportKind(mode === "text" ? text : url), [mode, text, url]);
+  useEffect(() => { if (!kindPicked) setKind(guess); }, [guess, kindPicked]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
@@ -144,8 +150,8 @@ export function ImportPanel({ onUse, onCancel, variant = "page", capture = false
     timer.current = setInterval(() => setStage((s) => Math.min(s + 1, STAGES.length - 1)), 900);
     try {
       const body = captured && (mode === "file" || (mode === "link" && captured.url === url.trim()))
-        ? { url: (captured.url || url).trim(), html: captured.html, attested }
-        : mode === "link" ? { url: url.trim(), attested } : { text };
+        ? { url: (captured.url || url).trim(), html: captured.html, attested, sector: kind }
+        : mode === "link" ? { url: url.trim(), attested, sector: kind } : { text, sector: kind };
       const p = await api<ImportPreview>("/v1/listings/import/preview", { method: "POST", body });
       setPreview(p);
       setOrder(p.images.slice(0, 20));
@@ -289,10 +295,26 @@ export function ImportPanel({ onUse, onCancel, variant = "page", capture = false
         <textarea className="field" rows={8} required minLength={20} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)}
                   placeholder={t("pastePlaceholder")} dir="auto" />
       )}
+      <fieldset>
+        <legend className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
+          {t("kind.label")}
+          {kind && !kindPicked && guess === kind && <span className="badge-quiet text-xs font-medium">{t("kind.detected")}</span>}
+        </legend>
+        <div className="grid grid-cols-3 gap-2">
+          {(["real_estate", "vehicles", "jobs"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setKindPicked(true); }}
+                    className={`flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] border text-sm font-semibold transition ${kind === k ? "border-cobalt bg-cobalt-tint text-cobalt" : "border-line-strong hover:border-cobalt"}`}>
+              {k === "real_estate" ? <Home size={17} aria-hidden /> : k === "vehicles" ? <Car size={17} aria-hidden /> : <Briefcase size={17} aria-hidden />}
+              {t(`kind.${k}`)}
+            </button>
+          ))}
+        </div>
+        {!kind && <p className="hint mt-1.5">{t("kind.pick")}</p>}
+      </fieldset>
       {blocked && <Blocked host={host} locale={locale} onFile={() => setMode("file")} onText={() => setMode("text")} />}
       {error && <p className="flex items-start gap-2 rounded-lg bg-danger-tint p-3 text-sm text-danger" role="alert"><TriangleAlert size={16} className="mt-0.5 shrink-0" /> {error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary h-12 px-6" disabled={busy || (mode === "link" && (!host || !attested))
+        <button className="btn-primary h-12 px-6" disabled={busy || !kind || (mode === "link" && (!host || !attested))
           || (mode === "file" && (!captured || !attested || !/^https?:\/\//.test(captured.url || url)))}>
           <Sparkles size={18} /> {t("read")}
         </button>

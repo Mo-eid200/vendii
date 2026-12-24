@@ -65,11 +65,11 @@ export function RentSearchBar({ query, cities }: { query: Record<string, string>
         <label className={`${box} cursor-pointer md:items-center`}>
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft"><UserRound size={14} aria-hidden /> {t("section.driver")}</span>
           <span className="flex items-center gap-2 text-[15px] font-semibold">
-            <input type="checkbox" className="size-4 accent-cobalt" checked={driver} onChange={(e) => setDriver(e.target.checked)} />
+            <input type="checkbox" className="size-4 accent-book" checked={driver} onChange={(e) => setDriver(e.target.checked)} />
             {t("withDriver")}
           </span>
         </label>
-        <button type="submit" className="btn-primary h-14 rounded-2xl px-7 text-base"><Search size={20} aria-hidden /> {t("section.search")}</button>
+        <button type="submit" className="btn-book h-14 rounded-2xl px-7 text-base"><Search size={20} aria-hidden /> {t("section.search")}</button>
       </div>
       {error && <p role="alert" className="px-4 pb-2 pt-1 text-sm text-danger">{error}</p>}
     </form>

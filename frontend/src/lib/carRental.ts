@@ -11,7 +11,12 @@ export type CarRentalAction = "accept" | "decline" | "cancel" | "pickup" | "retu
   | "confirm_pickup" | "confirm_return" | "dispute" | "review";
 
 export interface RentalExtra { key: string; name: string; price: number; per: "day" | "trip" }
-export interface RentalPoint { id: string; name: string; address: string | null; lat: number | null; lng: number | null; pickup: boolean; dropoff: boolean }
+export type PointKind = "office" | "airport" | "station" | "port" | "hotel" | "other";
+export interface RentalPoint {
+  id: string; name: string; address: string | null; lat: number | null; lng: number | null; pickup: boolean; dropoff: boolean;
+  /** What the point is (an airport, a station…), and its own fee for each end of the rental that uses it. */
+  kind?: PointKind; fee?: number | null;
+}
 
 export interface CarRentalTerms {
   fleet_size: number; weekly_discount_pct: number; monthly_discount_pct: number; driver_mode: DriverMode;
@@ -52,7 +57,7 @@ export interface CarRentalInfo {
 
 export interface CarRentalQuote {
   available?: boolean; currency?: string; with_driver?: boolean; one_way_trip?: boolean; days: number; daily: number;
-  base: number; discount: number; discount_pct: number; driver: number; delivery: number; one_way: number;
+  base: number; discount: number; discount_pct: number; driver: number; delivery: number; one_way: number; points?: number;
   extras: { key: string; name: string; per: string; price: number; amount: number }[]; total: number; deposit: number;
   km_included: number | null; instant?: boolean; cancellation?: Cancellation;
 }

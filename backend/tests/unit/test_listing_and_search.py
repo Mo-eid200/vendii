@@ -201,3 +201,12 @@ def test_generated_sql_executes_on_postgres(sort):
         page = build(SearchQuery(**{**q.__dict__, "cursor": encode_cursor(values)}), ATTRS)
         res = _psql(_render(page.sql, page.params))
         assert res.returncode == 0, res.stderr
+
+
+def test_vehicles_search_leaves_daily_rentals_to_the_rental_search():
+    plain = build(SearchQuery(country="AL", sector="vehicles"), ATTRS).sql
+    assert "d.transaction_type <> 'rent_short'" in plain
+    asked = build(SearchQuery(country="AL", sector="vehicles", transaction_type="rent_short"), ATTRS).sql
+    assert "<> 'rent_short'" not in asked
+    homes = build(SearchQuery(country="AL", sector="real_estate"), ATTRS).sql
+    assert "<> 'rent_short'" not in homes

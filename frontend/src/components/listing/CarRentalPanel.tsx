@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { type CarRental, type CarRentalInfo, type CarRentalQuote, fromSearch, nextHour, type PayMethod, toLocalInput } from "@/lib/carRental";
+import { type CarRental, type CarRentalInfo, type CarRentalQuote, fromSearch, nextHour, type PayMethod, type RentalPoint, toLocalInput } from "@/lib/carRental";
 import { formatMoney } from "@/lib/format";
 
 const ERRORS = new Set([
@@ -89,6 +89,13 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, body, listingId]);
 
+  /** "Tirana airport · Airport · +€15": what the point is and its fee, so an airport surcharge shows before booking. */
+  function pointLabel(p: RentalPoint): string {
+    const kind = p.kind && p.kind !== "office" ? ` · ${t(`pointKind.${p.kind}`)}` : "";
+    const fee = p.fee ? ` · +${money(p.fee)}` : "";
+    return `${p.name}${kind}${p.address ? ` · ${p.address}` : ""}${fee}`;
+  }
+
   function message(err: unknown): string {
     const c = err instanceof ApiError ? err.problem.code : null;
     return c && ERRORS.has(c) ? t(`errors.${c}`) : err instanceof ApiError ? err.problem.title : t("errors.failed");
@@ -153,7 +160,7 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
         {terms.driver_mode !== "none" && <span className="chip h-7 cursor-default">{t(`driverMode.${terms.driver_mode}`)}</span>}
         {terms.fleet_size > 1 && <span className="chip h-7 cursor-default">{t("fleet", { n: terms.fleet_size })}</span>}
       </div>
-      <button type="button" className="btn-primary w-full" aria-expanded={open} onClick={toggle}>
+      <button type="button" className="btn-book w-full" aria-expanded={open} onClick={toggle}>
         <Car size={18} /> {t("rent")}
       </button>
       {open && (
@@ -174,7 +181,7 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
               <span className="label inline-flex items-center gap-1.5"><MapPin size={14} /> {t("pickupAt")}</span>
               <select className="field" value={pickup} onChange={(e) => setPickup(e.target.value)}>
                 {pickups.length === 0 && <option value="">{t("atListing")}</option>}
-                {pickups.map((p) => <option key={p.id} value={p.id}>{p.name}{p.address ? ` · ${p.address}` : ""}</option>)}
+                {pickups.map((p) => <option key={p.id} value={p.id}>{pointLabel(p)}</option>)}
                 {delivery && <option value="address">{t("deliverTo", { fee: money(terms.delivery_fee) })}</option>}
               </select>
               {pickup === "address" && (
@@ -189,7 +196,7 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
               <select className="field" value={dropoff} onChange={(e) => setDropoff(e.target.value)}>
                 <option value="same">{t("sameAsPickup")}</option>
                 {terms.one_way_fee != null && dropoffs.filter((p) => p.id !== pickup).map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} · {t("oneWay", { fee: money(terms.one_way_fee) })}</option>
+                  <option key={p.id} value={p.id}>{pointLabel(p)} · {t("oneWay", { fee: money(terms.one_way_fee) })}</option>
                 ))}
                 {delivery && <option value="address">{t("collectFrom", { fee: money(terms.delivery_fee) })}</option>}
               </select>
@@ -262,7 +269,7 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
 
           {quote && <QuoteTable quote={quote} money={money} />}
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-          <button type="submit" className="btn-primary w-full" disabled={busy || !quote || quote.available === false}>
+          <button type="submit" className="btn-book w-full" disabled={busy || !quote || quote.available === false}>
             {busy ? <Loader2 size={18} className="animate-spin" /> : <CalendarClock size={18} />}
             {terms.instant_book ? t("bookNow") : t("sendRequest")}
           </button>
@@ -283,6 +290,7 @@ export function QuoteTable({ quote, money }: { quote: CarRentalQuote; money: (v:
   if (quote.driver) rows.push([t("q.driver"), quote.driver]);
   if (quote.delivery) rows.push([t("q.delivery"), quote.delivery]);
   if (quote.one_way > 0) rows.push([t("q.oneWay"), quote.one_way]);
+  if ((quote.points ?? 0) > 0) rows.push([t("q.points"), quote.points!]);
   for (const x of quote.extras) rows.push([x.name, x.amount]);
   return (
     <dl className="space-y-1 rounded-[var(--radius-control)] bg-canvas p-3 text-sm">

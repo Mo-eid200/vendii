@@ -164,6 +164,8 @@ class ImportIn(BaseModel):
     html: str | None = Field(default=None, max_length=3_000_000)
     attested: bool = False                  # "this ad is mine and I may republish it"
     category_id: uuid.UUID | None = None
+    # the kind of ad, chosen (or confirmed) before the page is read: the category is guessed inside it
+    sector: Literal["real_estate", "vehicles", "jobs"] | None = None
 
 
 @router.post("/v1/listings/import/preview", dependencies=[limit("import", per_ip=60, window_s=3600)])
@@ -172,7 +174,7 @@ async def import_preview(body: ImportIn, ctx: UserCtx, settings: SettingsDep) ->
     from vendii.modules.listing import tools
 
     return await tools.import_preview(settings, ctx, url=body.url, text=body.text, attested=body.attested,
-                                      category_id=body.category_id, html=body.html)
+                                      category_id=body.category_id, html=body.html, sector=body.sector)
 
 
 class ImportImagesIn(BaseModel):

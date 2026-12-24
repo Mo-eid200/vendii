@@ -135,6 +135,10 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
     if query.transaction_type:
         where.append("d.transaction_type = :tx")
         p["tx"] = query.transaction_type
+    elif query.sector == "vehicles":
+        # Cars by the day live in the rental search (/rent), which knows dates and free cars; the vehicles search
+        # is for buying and long-term renting, so they don't show twice.
+        where.append("d.transaction_type <> 'rent_short'")
     if query.location_path:
         where.append("d.location_path <@ CAST(:loc AS ltree)")
         p["loc"] = _ltree(query.location_path, "location")

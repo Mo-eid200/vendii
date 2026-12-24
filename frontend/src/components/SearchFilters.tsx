@@ -30,7 +30,6 @@ const SELLER_GROUPS = ["owner", "broker", "company"] as const;
 export function SearchFilters({ categories, current }: { categories: Category[]; current: Record<string, string> }) {
   const t = useTranslations("search");
   const tx = useTranslations("tx");
-  const ts = useTranslations("sectors");
   const tg = useTranslations("groups");
   const locale = useLocale();
   const router = useRouter();
@@ -118,9 +117,9 @@ export function SearchFilters({ categories, current }: { categories: Category[];
   };
 
   const deals = (sector === "jobs" ? [] : ["sale", "rent_long", "rent_short"])
-    .filter((k) => k !== "rent_short" || sector === "vehicles" || flag("short_term_booking"))
+    // Cars by the day are booked in "Rent a car", not found here.
+    .filter((k) => k !== "rent_short" || (sector !== "vehicles" && flag("short_term_booking")))
     .filter((k) => !leaf || leaf.transaction_types.includes(k));
-  const pickSector = (k: string) => setDraft((): Record<string, string> => (sector === k ? {} : { sector: k }));
   const pickType = (path: string) => setDraft((d) => {
     const next: Record<string, string> = Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("a.")));
     if (d.category === path) delete next.category; else next.category = path;
@@ -139,16 +138,6 @@ export function SearchFilters({ categories, current }: { categories: Category[];
       }}
     >
       <h2 className="text-lg font-bold">{t("filters")}</h2>
-
-      <fieldset>
-        <legend className="label">{t("what")}</legend>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(["real_estate", "vehicles", "jobs"] as const).map((k) => (
-            <button type="button" key={k} onClick={() => pickSector(k)} aria-pressed={sector === k}
-                    className={`chip h-10 justify-center px-2 text-[13px] ${sector === k ? "chip-on" : ""}`}>{ts(k)}</button>
-          ))}
-        </div>
-      </fieldset>
 
       {typeChoices.length > 0 && (
         <fieldset>
@@ -216,7 +205,6 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         </label>
       )}
 
-      {!sector && <p className="text-sm text-ink-soft">{t("pickSectorForMore")}</p>}
       {sector && !leaf && groups.length > 0 && <p className="text-xs text-ink-soft">{t("pickTypeForMore")}</p>}
       {loading && groups.length === 0 && sector ? <div className="skeleton h-24" /> : null}
 

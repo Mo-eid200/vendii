@@ -85,17 +85,17 @@ export default async function RentPage({ params, searchParams }: { params: Promi
   return (
     <div>
       <section className="relative isolate overflow-hidden border-b border-line">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(1200px_420px_at_15%_-10%,var(--color-cobalt-tint),transparent_70%),radial-gradient(900px_380px_at_95%_0%,var(--color-signal-tint),transparent_65%)]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(1200px_420px_at_15%_-10%,var(--color-book-tint),transparent_70%),radial-gradient(900px_380px_at_95%_0%,var(--color-cobalt-tint),transparent_65%)]" />
         <div className="container-page py-10 sm:py-14">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cobalt">{t("section.kicker")}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-book">{t("section.kicker")}</p>
           <h1 className="display mt-2 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("section.title")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">{t("section.intro")}</p>
           <RentSearchBar query={query} cities={cities} />
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
-            <li className="inline-flex items-center gap-2"><Zap size={16} className="text-cobalt" aria-hidden /> {t("section.why.instant.title")}</li>
-            <li className="inline-flex items-center gap-2"><UserRound size={16} className="text-cobalt" aria-hidden /> {t("section.why.driver.title")}</li>
-            <li className="inline-flex items-center gap-2"><CreditCard size={16} className="text-cobalt" aria-hidden /> {t("section.why.pay.title")}</li>
-            <li className="inline-flex items-center gap-2"><ShieldCheck size={16} className="text-cobalt" aria-hidden /> {t("section.why.check.title")}</li>
+            <li className="inline-flex items-center gap-2"><Zap size={16} className="text-book" aria-hidden /> {t("section.why.instant.title")}</li>
+            <li className="inline-flex items-center gap-2"><UserRound size={16} className="text-book" aria-hidden /> {t("section.why.driver.title")}</li>
+            <li className="inline-flex items-center gap-2"><CreditCard size={16} className="text-book" aria-hidden /> {t("section.why.pay.title")}</li>
+            <li className="inline-flex items-center gap-2"><ShieldCheck size={16} className="text-book" aria-hidden /> {t("section.why.check.title")}</li>
           </ul>
         </div>
       </section>

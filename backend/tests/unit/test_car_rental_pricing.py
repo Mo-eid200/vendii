@@ -92,3 +92,9 @@ def test_fleet_stats_prorates_revenue_and_counts_occupancy():
     assert s["revenue"] == {"EUR": 20000 + 20000}
     assert s["occupancy_pct"] == round(100 * 7 / 20)
     assert s["requests"] == 1 and s["cars"] == 2
+
+
+def test_point_fees_add_to_the_total() -> None:
+    q = pricing.quote(daily=4000, days=2, terms={}, point_fees=3000)
+    assert q.points == 3000 and q.total == 8000 + 3000 and q.as_dict()["points"] == 3000
+    assert pricing.quote(daily=4000, days=2, terms={}, point_fees=-5).total == 8000

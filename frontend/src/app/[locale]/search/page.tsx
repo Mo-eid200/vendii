@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { List, Map as MapIcon, X } from "lucide-react";
+import { ArrowRight, KeyRound, List, Map as MapIcon, X } from "lucide-react";
 import { ListingCard } from "@/components/ListingCard";
 import { cardSpan } from "@/lib/promo";
 import { AdSlot, type Slot } from "@/components/AdSlot";
@@ -14,6 +14,15 @@ import type { Category, SearchResponse } from "@/lib/types";
 import { getCardLabels } from "./labels";
 
 type SP = Record<string, string | string[] | undefined>;
+type HeroKey = "real_estate" | "vehicles" | "jobs" | "all";
+
+/** Each section's search has its own header and colour wash, so homes, vehicles and jobs read as separate places. */
+const HERO_TINT: Record<HeroKey, string> = {
+  real_estate: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-trust-tint),transparent_70%)]",
+  vehicles: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-cobalt-tint),transparent_70%)]",
+  jobs: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-signal-tint),transparent_70%)]",
+  all: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-tint-1),transparent_70%)]",
+};
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   const sp = await searchParams;
@@ -66,6 +75,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
     return { k, text, href: { pathname: "/search", query: without } };
   });
   const isMap = view === "map";
+  const heroKey: HeroKey = query.sector === "real_estate" || query.sector === "vehicles" || query.sector === "jobs" ? query.sector : "all";
   const tp = await getTranslations("period");
   const mapLabels = {
     searchArea: t("searchArea"), searchAsMove: t("searchAsMove"), mapEmpty: t("mapEmpty"), mapFailed: t("mapFailed"),
@@ -74,8 +84,22 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   };
 
   return (
+    <>
+    <section className="relative isolate overflow-hidden border-b border-line">
+      <div aria-hidden className={`absolute inset-0 -z-10 ${HERO_TINT[heroKey]}`} />
+      <div className="container-page pb-6 pt-8 sm:pt-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cobalt">{t(`hero.${heroKey}.kicker`)}</p>
+        <h1 className="display mt-1.5 text-[30px] font-bold leading-tight sm:text-[42px]">{t(`hero.${heroKey}.title`)}</h1>
+        <p className="mt-2 max-w-2xl text-ink-soft">{t(`hero.${heroKey}.subtitle`)}</p>
+        <div className="mt-5"><SmartSearch initial={said ?? query.q ?? ""} size="md" /></div>
+        {heroKey === "vehicles" && (
+          <Link href="/rent" className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold ring-1 ring-line transition hover:ring-cobalt">
+            <KeyRound size={16} className="text-cobalt" aria-hidden /> {t("hero.rentCar")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden />
+          </Link>
+        )}
+      </div>
+    </section>
     <div className="container-page py-6">
-      <SmartSearch initial={said ?? query.q ?? ""} size="md" />
       {chips.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-sm">
           {said && <span className="text-ink-soft">{t("understood")}</span>}
@@ -157,5 +181,6 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         </section>
       </div>
     </div>
+    </>
   );
 }
