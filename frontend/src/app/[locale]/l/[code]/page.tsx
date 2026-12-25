@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check, Eye, KeyRound, MapPin, ShieldAlert, X, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AdSlot, type Slot } from "@/components/AdSlot";
 import { SUPERSEDED } from "@/lib/attributes";
@@ -20,6 +21,7 @@ import { Showcase } from "@/components/listing/Showcase";
 import { MediationPanel } from "@/components/listing/MediationPanel";
 import { CarRentalPanel } from "@/components/listing/CarRentalPanel";
 import { RentalPanel } from "@/components/listing/RentalPanel";
+import { StayBox, StayPolicies, StayRooms } from "@/components/listing/StayPanel";
 import { ViewingRequest } from "@/components/listing/ViewingRequest";
 import { TrustBadges } from "@/components/TrustBadges";
 import { Link } from "@/i18n/routing";
@@ -29,6 +31,7 @@ import { crumbLabel, vehicleCrumbLabel } from "@/lib/landing";
 import { perSquareMeter } from "@/lib/realEstate";
 import type { ListingProject } from "@/lib/projects";
 import { ProjectBanner } from "@/components/projects/ProjectBanner";
+import type { PropertyPage } from "@/lib/stays";
 import type { CategorySchema, Listing, ListingCard } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -65,7 +68,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
   const tg = await getTranslations("groups");
   const l = await load(code, locale);
   // All at once: one round trip to the API instead of two in a row.
-  const [schema, similar, labels, detailSlots, project] = await Promise.all([
+  const [schema, similar, labels, detailSlots, project, stayPage] = await Promise.all([
     api<CategorySchema>(`/v1/catalog/categories/${l.category_id}/schema`, {
       query: { version: l.schema_version, transaction_type: l.transaction_type }, locale, revalidate: 3600,
     }).catch(() => null),
@@ -76,6 +79,11 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
     l.sector_key === "real_estate"
       ? api<{ project: ListingProject | null }>(`/v1/projects/by-listing/${l.public_code}`, { locale, revalidate: 300 })
           .then((r) => r.project).catch(() => null)
+      : Promise.resolve(null),
+    // A place to stay by the night with rooms set up books through Stays (rooms, rates, availability).
+    l.sector_key === "real_estate" && l.transaction_type === "rent_short"
+      ? api<PropertyPage>(`/v1/stays/${l.id}`, { locale, revalidate: 0 })
+          .then((p) => (p.rooms.length > 0 ? p : null)).catch(() => null)
       : Promise.resolve(null),
   ]);
   const sidebarAd = detailSlots.find((x) => x.key === "listing.sidebar");
@@ -236,6 +244,9 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </section>
           )}
 
+          {stayPage && <Suspense fallback={<div className="skeleton h-96" />}><StayRooms page={stayPage} isOwner={l.is_owner} /></Suspense>}
+          {stayPage && <StayPolicies page={stayPage} />}
+
           {(realEstate || vehicles) && <Showcase showcase={l.showcase} title={title} />}
 
           {l.location?.lat != null && l.location.lng != null && (
@@ -289,9 +300,10 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
             </div>
             <ListingActions listing={l} />
-            {realEstate && l.transaction_type.startsWith("rent") && <RentalPanel listingId={l.id} code={l.public_code} />}
+            {stayPage && <Suspense fallback={<div className="skeleton h-64" />}><StayBox page={stayPage} isOwner={l.is_owner} /></Suspense>}
+            {realEstate && l.transaction_type.startsWith("rent") && !stayPage && <RentalPanel listingId={l.id} code={l.public_code} />}
             {vehicles && l.transaction_type.startsWith("rent") && <CarRentalPanel listingId={l.id} code={l.public_code} />}
-            {(realEstate || vehicles) && l.showcase?.viewings.enabled !== false && (
+            {(realEstate || vehicles) && !stayPage && l.showcase?.viewings.enabled !== false && (
               <ViewingRequest listingId={l.id} code={l.public_code} vehicle={vehicles} />
             )}
             {realEstate && (l.transaction_type === "sale" || l.transaction_type === "rent_long") && <MediationPanel listingId={l.id} code={l.public_code} />}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, Building2, Car, Check, KeyRound, LayoutDashboard, LogOut, Menu, MessagesSquare, MoreHorizontal, Plus, Store, UserRound, X } from "lucide-react";
+import { BedDouble, Briefcase, Building2, Car, Check, KeyRound, LayoutDashboard, LogOut, Menu, MessagesSquare, MoreHorizontal, Plus, Store, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
@@ -12,6 +12,7 @@ import { useAuthPanel } from "@/lib/authPanel";
 import type { MyProfile } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 import { Avatar } from "./Avatar";
+import { GoBadge } from "./GoBadge";
 import { RegionPicker } from "./RegionPicker";
 import { NotificationBell, InboxIcon } from "@/components/live/NotificationBell";
 import { StatusPicker } from "@/components/live/StatusPicker";
@@ -30,6 +31,7 @@ const CLASSIFIEDS: { key: string; href: Href; icon: typeof Building2 }[] = [
 ];
 const BOOKINGS: { key: string; href: string; icon: typeof KeyRound }[] = [
   { key: "rentCar", href: "/rent", icon: KeyRound },
+  { key: "stays", href: "/stays", icon: BedDouble },
 ];
 
 export function Header({ theme = "system" }: { theme?: Theme }) {
@@ -100,9 +102,9 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   return (
     <header data-scrolled={scrolled}
             className="sticky top-0 z-30 border-b border-transparent bg-surface/70 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-[var(--d-base)] ease-[var(--ease-out)] data-[scrolled=true]:border-line data-[scrolled=true]:bg-surface/88 data-[scrolled=true]:shadow-[0_8px_24px_-18px_rgb(0_0_0/0.45)]">
-      {/* Every item keeps to one line, in every language: below 1024px the sections move into the menu, from 1280px
-          the icons show, and from 1536px the "Book" label and the full "Post a listing". Agencies and dealers sit in
-          the menu. Each tier was measured with the site's own fonts in all four languages, with room to spare. */}
+      {/* Every item keeps to one line, in every language: below 1024px the sections move into the menu; from 1280px
+          the section icons, the VENDII Go mark, the theme and the language show; from 1536px the booking icons and the
+          full "Post a listing". Each tier was measured with the site's own fonts in all four languages, with room to spare. */}
       <div ref={navRef} className="relative mx-auto flex h-16 w-full max-w-[1440px] items-center gap-1.5 px-3 sm:gap-2 sm:px-6 2xl:px-8">
         <button type="button" onClick={() => setNav((o) => !o)} aria-expanded={nav} aria-controls="site-menu"
                 aria-label={nav ? t("closeMenu") : t("menu")} className="btn-icon h-10 w-10 shrink-0 text-ink lg:hidden">
@@ -115,7 +117,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
 
         <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label={t("main")}>
           {CLASSIFIEDS.map(({ key, href, icon: Icon }) => (
-            <Link key={key} href={href} className="btn-ghost h-9 shrink-0 gap-1.5 whitespace-nowrap px-2.5 text-sm xl:px-3">
+            <Link key={key} href={href} className="btn-ghost h-9 shrink-0 gap-1.5 whitespace-nowrap px-2 text-sm xl:px-3">
               <Icon size={16} aria-hidden className="hidden xl:block" /> {t(key)}
             </Link>
           ))}
@@ -124,15 +126,16 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
             <MoreHorizontal size={18} />
           </button>
           <span aria-hidden className="mx-1.5 h-6 w-px shrink-0 bg-line-strong" />
-          <div role="group" aria-label={t("book")}
-               className="flex shrink-0 items-center gap-0.5 rounded-full bg-book-tint p-1 ring-1 ring-book/30">
-            <span className="hidden whitespace-nowrap px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-book 2xl:inline">{t("book")}</span>
+          {/* VENDII Go, the booking brand: its own glowing pill, so it reads apart from the classifieds beside it. */}
+          <div role="group" aria-label={t("go")}
+               className="relative flex shrink-0 items-center gap-0.5 rounded-full bg-[linear-gradient(120deg,var(--color-book),color-mix(in_oklab,var(--color-book)_55%,var(--color-cobalt)))] p-1 shadow-[0_8px_22px_-10px_var(--color-book),inset_0_1px_0_rgb(255_255_255/0.25)] ring-1 ring-white/10 transition hover:shadow-[0_10px_28px_-8px_var(--color-book),inset_0_1px_0_rgb(255_255_255/0.3)]">
+            <GoBadge tone="inverse" className="hidden xl:inline-flex" />
             {BOOKINGS.map(({ key, href, icon: Icon }) => {
               const on = pathname.startsWith(href);
               return (
                 <Link key={key} href={href} aria-current={on ? "page" : undefined}
-                      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${on ? "bg-book text-on-book" : "text-book hover:bg-surface"}`}>
-                  <Icon size={15} aria-hidden /> {t(key)}
+                      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-on-book transition ${on ? "bg-white/25 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" : "hover:bg-white/15"}`}>
+                  <Icon size={15} aria-hidden className="hidden 2xl:block" /> {t(key)}
                 </Link>
               );
             })}
@@ -156,10 +159,10 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                   ))}
                 </div>
               </section>
-              <section aria-label={t("book")}
+              <section aria-label={t("go")}
                        className="relative flex flex-col overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,var(--color-book-tint),color-mix(in_oklab,var(--color-book-tint)_55%,var(--color-raised)))] p-4 ring-1 ring-book/25">
                 <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full bg-book/20 blur-2xl" />
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-book">{t("book")}</p>
+                <p className="flex items-center gap-2 text-sm font-bold text-book"><GoBadge /> {t("go")}</p>
                 <p className="mt-1.5 text-lg font-bold leading-snug">{t("bookTitle")}</p>
                 <p className="mt-1 text-sm text-ink-soft">{t("bookText")}</p>
                 <div className="mt-4 grid gap-1.5">
@@ -181,18 +184,18 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                 </ul>
               </section>
             </div>
-            {/* On smaller screens the theme (and on phones the language and country) live here, so the bar keeps
-                room for what's used most. */}
+            {/* Below 1280px the theme, the language and the country live here, so the bar keeps room for what's used
+                most. */}
             <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-line px-3 pb-1 pt-3 xl:hidden">
               <span className="me-auto text-sm font-semibold text-ink-soft">{t("display")}</span>
               <ThemeSwitcher initial={theme} />
-              <span className="sm:hidden"><RegionPicker /></span>
+              <RegionPicker />
             </div>
           </div>
         )}
         <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <span className="hidden xl:block"><ThemeSwitcher initial={theme} /></span>
-          <span className="hidden sm:block"><RegionPicker /></span>
+          <span className="hidden xl:block"><RegionPicker /></span>
           {ready && session ? (
             <>
               <span className="hidden min-[360px]:block"><InboxIcon label={t("inbox")} /></span>

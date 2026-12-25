@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Copy, Eye, Hourglass, Plus, Rocket, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Copy, Eye, Hourglass, Plus, Rocket, Sparkles } from "lucide-react";
+import { GoBadge } from "@/components/GoBadge";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useState } from "react";
@@ -66,6 +67,20 @@ function Done() {
                   </button>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* A daily rental takes bookings once its terms are set: rooms and prices for a place, rental terms for a car. */}
+          {l?.transaction_type === "rent_short" && (l.sector_key === "real_estate" || l.sector_key === "vehicles") && (
+            <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] bg-book-tint p-4 ring-1 ring-book/25">
+              <GoBadge size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{t(l.sector_key === "real_estate" ? "goPlaceTitle" : "goCarTitle")}</p>
+                <p className="text-sm text-ink-soft">{t(l.sector_key === "real_estate" ? "goPlaceBody" : "goCarBody")}</p>
+              </div>
+              <Link href={`/account/listings/${id}/${l.sector_key === "real_estate" ? "stay" : "car-rental"}`} className="btn-book h-10 px-4">
+                {t("goSetUp")} <ArrowRight size={16} className="rtl:rotate-180" />
+              </Link>
             </div>
           )}
 

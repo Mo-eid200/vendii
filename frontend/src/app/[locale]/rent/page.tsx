@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CreditCard, List, Map as MapIcon, ShieldCheck, UserRound, X, Zap } from "lucide-react";
 import { Pagination } from "@/components/Pagination";
+import { GoTabs } from "@/components/GoTabs";
 import { SearchMap } from "@/components/SearchMap";
 import { Link, locales } from "@/i18n/routing";
 import { api } from "@/lib/api";
@@ -99,8 +100,8 @@ export default async function RentPage({ params, searchParams }: { params: Promi
       <section className="relative isolate overflow-hidden border-b border-line">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(1200px_420px_at_15%_-10%,var(--color-book-tint),transparent_70%),radial-gradient(900px_380px_at_95%_0%,var(--color-cobalt-tint),transparent_65%)]" />
         <div className="container-page py-10 sm:py-14">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-book">{t("section.kicker")}</p>
-          <h1 className="display mt-2 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("section.title")}</h1>
+          <GoTabs current="rent" />
+          <h1 className="display mt-5 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("section.title")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">{t("section.intro")}</p>
           <RentSearchBar query={query} cities={cities} />
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">

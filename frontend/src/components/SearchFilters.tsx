@@ -8,7 +8,6 @@ import { useRouter } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { SUPERSEDED } from "@/lib/attributes";
 import { pick } from "@/lib/format";
-import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, FieldOption, FilterField, FormField } from "@/lib/types";
 
 /** Form widgets that make sense as a search filter, and the filter they become. */
@@ -34,7 +33,6 @@ export function SearchFilters({ categories, current }: { categories: Category[];
   const locale = useLocale();
   const router = useRouter();
   const [draft, setDraft] = useState<Record<string, string>>(current);
-  const { flag } = useSiteConfig();
 
   const selected = categories.find((c) => c.path === draft.category);
   const leaf = selected?.is_leaf ? selected : undefined;
@@ -116,9 +114,8 @@ export function SearchFilters({ categories, current }: { categories: Category[];
     router.push({ pathname: "/search", query: q });
   };
 
-  const deals = (sector === "jobs" ? [] : ["sale", "rent_long", "rent_short"])
-    // Cars by the day are booked in "Rent a car", not found here.
-    .filter((k) => k !== "rent_short" || (sector !== "vehicles" && flag("short_term_booking")))
+  // Renting by the day lives on VENDII Go (Rent a car, Stays), which knows dates and what's free.
+  const deals = (sector === "jobs" ? [] : ["sale", "rent_long"])
     .filter((k) => !leaf || leaf.transaction_types.includes(k));
   const pickType = (path: string) => setDraft((d) => {
     const next: Record<string, string> = Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("a.")));

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, KeyRound, List, Map as MapIcon, X } from "lucide-react";
+import { ArrowRight, List, Map as MapIcon, X } from "lucide-react";
 import { ListingCard } from "@/components/ListingCard";
 import { cardSpan } from "@/lib/promo";
 import { AdSlot, type Slot } from "@/components/AdSlot";
+import { GoBadge } from "@/components/GoBadge";
 import { SearchMap } from "@/components/SearchMap";
 import { Pagination } from "@/components/Pagination";
 import { SearchFilters } from "@/components/SearchFilters";
@@ -91,9 +92,10 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         <h1 className="display mt-1.5 text-[30px] font-bold leading-tight sm:text-[42px]">{t(`hero.${heroKey}.title`)}</h1>
         <p className="mt-2 max-w-2xl text-ink-soft">{t(`hero.${heroKey}.subtitle`)}</p>
         <div className="mt-5"><SmartSearch initial={said ?? query.q ?? ""} size="md" /></div>
-        {heroKey === "vehicles" && (
-          <Link href="/rent" className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold ring-1 ring-line transition hover:ring-cobalt">
-            <KeyRound size={16} className="text-cobalt" aria-hidden /> {t("hero.rentCar")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden />
+        {(heroKey === "vehicles" || heroKey === "real_estate") && (
+          <Link href={heroKey === "vehicles" ? "/rent" : "/stays"}
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-book-tint py-1.5 pe-4 ps-1.5 text-sm font-semibold text-book ring-1 ring-book/30 transition hover:ring-book">
+            <GoBadge /> {t(heroKey === "vehicles" ? "hero.rentCar" : "hero.stays")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden />
           </Link>
         )}
       </div>

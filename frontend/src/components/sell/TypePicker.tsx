@@ -1,7 +1,9 @@
 "use client";
 
+import { GoBadge } from "@/components/GoBadge";
+import { Logo } from "@/components/Logo";
 import {
-  Bike, Briefcase, Building, Building2, BusFront, Car, Check, DoorOpen, Factory, Home, KeyRound, Landmark,
+  BedDouble, Bike, Briefcase, Building, Building2, BusFront, Car, Check, DoorOpen, Factory, Home, KeyRound, Landmark,
   Package, Sprout, Square, Store, Tractor, Truck, Wallet, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -18,9 +20,18 @@ export interface TypeChoice {
   presetKey: string | null;
   deal: Deal | null;
   period: Period | null;
+  /** VENDII Go (rented by the day: a car or a place to stay) or VENDII (sell, buy, rent by the month or year). */
+  go?: boolean | null;
 }
 
-export const EMPTY_CHOICE: TypeChoice = { sector: null, categoryId: null, preset: {}, presetKey: null, deal: null, period: null };
+export const EMPTY_CHOICE: TypeChoice = { sector: null, categoryId: null, preset: {}, presetKey: null, deal: null, period: null, go: null };
+
+/** Which side a choice is on; older drafts carry no flag, so it is read from the deal they hold. */
+export function isGo(c: TypeChoice): boolean | null {
+  if (c.go != null) return c.go;
+  if (!c.sector) return null;
+  return c.deal === "rent" && (c.period === "day" || c.period === "week");
+}
 
 /** The transaction type and price period a choice maps to (null until the choice is complete). */
 export function resolveDeal(c: TypeChoice, category: Category | undefined, shortStaysOn: boolean):
@@ -68,13 +79,15 @@ export function TypePicker({ categories, value, onChange, shortStaysOn }: {
   categories: Category[]; value: TypeChoice; onChange(v: TypeChoice): void; shortStaysOn: boolean;
 }) {
   const t = useTranslations("sell");
-  const leaves = categories.filter((c) => c.is_leaf && c.sector_key === value.sector);
+  const go = isGo(value);
+  const leaves = categories.filter((c) => c.is_leaf && c.sector_key === value.sector && (!go || shortOk(c, shortStaysOn)));
   const category = categories.find((c) => c.id === value.categoryId);
   const slug = (c: Category) => c.path.split(".").pop() ?? "";
   const groupOf = (c: Category) => c.path.split(".")[1] ?? "";
 
+  // On VENDII Go the deal is always renting by the day, so picking the type completes the step.
   const pickType = (c: Category, preset: Record<string, unknown> = {}, presetKey: string | null = null) =>
-    onChange({ ...value, categoryId: c.id, preset, presetKey, deal: null, period: null });
+    onChange({ ...value, go, categoryId: c.id, preset, presetKey, deal: go ? "rent" : null, period: go ? "day" : null });
 
   const tile = (key: string, label: string, Icon: LucideIcon, on: boolean, onClick: () => void) => (
     <button key={key} type="button" onClick={onClick} aria-pressed={on}
@@ -96,33 +109,57 @@ export function TypePicker({ categories, value, onChange, shortStaysOn }: {
     ...(category.transaction_types.includes("sale") ? [{ key: "sale" as Deal, icon: KeyRound }] : []),
     ...((category.sector_key === "real_estate" || category.sector_key === "vehicles") && category.transaction_types.includes("sale")
       ? [{ key: "installments" as Deal, icon: Wallet }] : []),
-    ...(category.transaction_types.some((k) => k === "rent_long" || k === "rent_short") ? [{ key: "rent" as Deal, icon: Package }] : []),
+    ...(category.transaction_types.includes("rent_long") ? [{ key: "rent" as Deal, icon: Package }] : []),
   ] : [];
+  // By the day and by the week belong to VENDII Go; VENDII rents by the month or the year.
   const periods: Period[] = category ? [
-    ...(shortOk(category, shortStaysOn) ? ["day", "week"] as Period[] : []),
-    ...(category.transaction_types.includes("rent_long") ? ["month", "year"] as Period[] : []),
+    ...(go && shortOk(category, shortStaysOn) ? ["day", "week"] as Period[] : []),
+    ...(!go && category.transaction_types.includes("rent_long") ? ["month", "year"] as Period[] : []),
   ] : [];
 
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-xl font-bold">{t("pick.what")}</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {SECTORS.map(({ key, icon: Icon, tone }) => {
+        <h2 className="text-xl font-bold">{t("pick.brand.title")}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {([false, true] as const).map((g) => {
+            const on = go === g;
+            return (
+              <button key={String(g)} type="button" aria-pressed={on} onClick={() => onChange({ ...EMPTY_CHOICE, go: g })}
+                      className={`relative flex flex-col items-start gap-3 rounded-[var(--radius-card)] border p-5 text-start transition ${on
+                        ? g ? "border-book bg-book-tint ring-4 ring-book/25" : "border-cobalt bg-cobalt-tint/60 ring-4 ring-cobalt/25"
+                        : "border-line-strong bg-surface hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]"}`}>
+                <span className="flex items-center gap-2"><Logo className="h-7" />{g && <GoBadge size="lg" />}</span>
+                <span className="font-semibold">{t(g ? "pick.brand.go" : "pick.brand.vendii")}</span>
+                <span className="text-sm text-ink-soft">{t(g ? "pick.brand.goSub" : "pick.brand.vendiiSub")}</span>
+                {on && <Check size={18} className={`absolute end-4 top-4 ${g ? "text-book" : "text-cobalt"}`} />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {go != null && (
+      <section className="animate-rise">
+        <h2 className="text-xl font-bold">{t(go ? "pick.goWhat" : "pick.what")}</h2>
+        <div className={`mt-4 grid gap-3 ${go ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
+          {SECTORS.filter((x) => !go || x.key !== "jobs").map(({ key, icon: SectorIcon, tone }) => {
             const on = value.sector === key;
+            const Icon = go && key === "real_estate" ? BedDouble : SectorIcon;
             return (
               <button key={key} type="button" aria-pressed={on}
-                      onClick={() => onChange({ ...EMPTY_CHOICE, sector: key })}
+                      onClick={() => onChange({ ...EMPTY_CHOICE, go, sector: key })}
                       className={`relative flex flex-col items-start gap-3 overflow-hidden rounded-[var(--radius-card)] p-5 text-start text-white transition ${tone} ${on ? "ring-4 ring-cobalt/40" : "opacity-90 hover:-translate-y-0.5 hover:opacity-100"}`}>
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15"><Icon size={22} /></span>
-                <span className="display text-xl font-bold">{t(`pick.sectors.${key}`)}</span>
-                <span className="text-sm text-white/75">{t(`pick.sectorsSub.${key}`)}</span>
+                <span className="display text-xl font-bold">{t(go ? `pick.goSectors.${key}` : `pick.sectors.${key}`)}</span>
+                <span className="text-sm text-white/75">{t(go ? `pick.goSectorsSub.${key}` : `pick.sectorsSub.${key}`)}</span>
                 {on && <Check size={18} className="absolute end-4 top-4" />}
               </button>
             );
           })}
         </div>
       </section>
+      )}
 
       {value.sector && (
         <section className="animate-rise">
@@ -142,7 +179,7 @@ export function TypePicker({ categories, value, onChange, shortStaysOn }: {
         </section>
       )}
 
-      {category && deals.length > 0 && (
+      {category && !go && deals.length > 0 && (
         <section className="animate-rise">
           <h2 className="text-xl font-bold">{t("pick.deal")}</h2>
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -153,7 +190,7 @@ export function TypePicker({ categories, value, onChange, shortStaysOn }: {
         </section>
       )}
 
-      {category && value.deal === "rent" && (
+      {category && !go && value.deal === "rent" && (
         <section className="animate-rise">
           <h2 className="text-xl font-bold">{t("pick.period")}</h2>
           <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label={t("pick.period")}>

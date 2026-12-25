@@ -10,7 +10,7 @@ describe("company menu", () => {
     expect(owner).toEqual([
       [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings", "projects", "feeds", "marketing"]],
-      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "mediation"]],
+      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "stays", "mediation"]],
       ["company", ["company", "companyProfile", "team", "performance", "hiring", "workspace"]],
       ["account", ["businessPlan", "invoices", "payments", "assistant", "security"]],
     ]);
@@ -20,7 +20,7 @@ describe("company menu", () => {
     expect(keys(BUSINESS, "manager")).toEqual([
       [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings", "projects", "feeds"]],
-      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "mediation"]],
+      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "stays", "mediation"]],
       ["company", ["companyProfile", "team", "performance", "hiring", "workspace"]],
       ["account", ["assistant", "security"]],
     ]);
@@ -29,11 +29,11 @@ describe("company menu", () => {
     expect(keys(BUSINESS, "agent")).toEqual([
       [null, ["overview", "inbox", "communications"]],
       ["listings", ["companyListings"]],
-      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "mediation"]],
+      ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "stays", "mediation"]],
       ["company", ["team", "performance", "workspace"]],
       ["account", ["security"]],
     ]);
-    expect(keys(BUSINESS, "member")[2]).toEqual(["deals", ["deals", "viewings", "rentals", "carRentals", "mediation"]]);
+    expect(keys(BUSINESS, "member")[2]).toEqual(["deals", ["deals", "viewings", "rentals", "carRentals", "stays", "mediation"]]);
   });
   it("shows projects only to companies that build or manage homes", () => {
     expect(keys(BUSINESS, "owner", "store")[1]).toEqual(["listings", ["companyListings", "feeds", "marketing"]]);
