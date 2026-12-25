@@ -452,7 +452,15 @@
       "photo": "Add at least one photo",
       "description": "Write a short description",
       "phone": "Verify your phone, or untick calls and WhatsApp",
-      "video": "Wait for the video to finish uploading, or remove it"
+      "video": "Wait for the video to finish uploading, or remove it",
+      "title": "Title: write at least 5 letters",
+      "location": "Where it is: pick a city or area",
+      "logo": "Add your business logo to your profile",
+      "field": "{field}: fill this in",
+      "invalid": "{field}: check this value",
+      "range": "{field}: must be between {min} and {max}",
+      "category": "Choose what you're listing",
+      "deal": "Choose sell or rent"
     },
     "publishChanges": "Publish",
     "range": {
@@ -532,7 +540,9 @@
       "type": "Use an MP4, MOV or WebM video.",
       "unreadable": "We couldn't read this video. Try another file.",
       "failed": "The video didn't upload. Try again."
-    }
+    },
+    "problemsTitle": "Before you continue, fix these:",
+    "problemsPublish": "Before you publish, fix these:"
   },
   "auth": {
     "title": "Sign in to VENDII",

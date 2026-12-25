@@ -452,7 +452,15 @@
       "photo": "Shto të paktën një foto",
       "description": "Shkruaj një përshkrim të shkurtër",
       "phone": "Verifiko telefonin ose hiq thirrjet dhe WhatsApp",
-      "video": "Prit sa të ngarkohet videoja, ose hiqe"
+      "video": "Prit sa të ngarkohet videoja, ose hiqe",
+      "title": "Titulli: shkruani të paktën 5 shkronja",
+      "location": "Vendndodhja: zgjidhni një qytet ose zonë",
+      "logo": "Shtoni logon e biznesit në profil",
+      "field": "{field}: plotësojeni",
+      "invalid": "{field}: kontrolloni këtë vlerë",
+      "range": "{field}: duhet të jetë midis {min} dhe {max}",
+      "category": "Zgjidhni çfarë po publikoni",
+      "deal": "Zgjidhni shitje apo qira"
     },
     "publishChanges": "Publiko",
     "range": {
@@ -532,7 +540,9 @@
       "type": "Përdor një video MP4, MOV ose WebM.",
       "unreadable": "Nuk e lexuam dot këtë video. Provo një skedar tjetër.",
       "failed": "Videoja nuk u ngarkua. Provo përsëri."
-    }
+    },
+    "problemsTitle": "Para se të vazhdoni, rregulloni këto:",
+    "problemsPublish": "Para se të publikoni, rregulloni këto:"
   },
   "auth": {
     "title": "Hyr në VENDII",
