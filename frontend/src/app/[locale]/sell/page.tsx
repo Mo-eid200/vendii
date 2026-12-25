@@ -547,8 +547,8 @@ function SellPage() {
                 <span className="mt-1 block text-sm text-ink-soft">{t("pick.brand.goSub")}</span>
               </span>
               <span className="mt-auto grid grid-cols-2 gap-2 text-sm font-semibold">
-                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20"><Car size={18} className="text-book" /> {t("pick.goSectors.vehicles")}</span>
-                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20"><BedDouble size={18} className="text-book" /> {t("pick.goSectors.real_estate")}</span>
+                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-car/30"><Car size={18} className="text-car" /> {t("pick.goSectors.vehicles")}</span>
+                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-stay/30"><BedDouble size={18} className="text-stay" /> {t("pick.goSectors.real_estate")}</span>
               </span>
               <span className="btn-book h-11 justify-center">{t("pick.brand.goStart")} <ArrowRight size={17} className="rtl:rotate-180" /></span>
             </button>

@@ -9,7 +9,7 @@ export function Footer() {
 
   return (
     <footer className="mt-10 border-t border-line bg-surface">
-      <div className="container-page grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="container-page grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]">
         <div>
           <Link href="/" aria-label="VENDII" className="inline-flex">
             <Logo className="h-14" />
@@ -26,10 +26,15 @@ export function Footer() {
           [t("newProjects"), "/projects"],
           [t("vehicles"), { pathname: "/search", query: { sector: "vehicles" } }],
           [t("vehiclesHub"), "/vehicles"],
-          [t("rentCar"), "/rent"],
-          [t("stays"), "/stays"],
           [t("jobs"), { pathname: "/search", query: { sector: "jobs" } }],
           [t("pros"), "/pros"],
+        ]} />
+
+        {/* VENDII Go has its own column, as it has its own place in the header: renting by the day, booked here. */}
+        <FooterCol title="VENDII Go" links={[
+          [t("rentCar"), "/rent"],
+          [t("stays"), "/stays"],
+          [t("goList"), "/sell?go=1"],
         ]} />
 
         <FooterCol title={t("sell")} links={[

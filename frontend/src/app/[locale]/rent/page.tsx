@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CreditCard, List, Map as MapIcon, ShieldCheck, UserRound, X, Zap } from "lucide-react";
 import { Pagination } from "@/components/Pagination";
+import { FilterFold } from "@/components/FilterFold";
 import { GoTabs } from "@/components/GoTabs";
 import { SearchMap } from "@/components/SearchMap";
 import { Link, locales } from "@/i18n/routing";
@@ -103,7 +104,7 @@ export default async function RentPage({ params, searchParams }: { params: Promi
           <GoTabs current="rent" />
           <h1 className="display mt-5 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("section.title")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">{t("section.intro")}</p>
-          <RentSearchBar query={query} cities={cities} />
+          <RentSearchBar key={new URLSearchParams(query).toString()} query={query} cities={cities} />
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
             <li className="inline-flex items-center gap-2"><Zap size={16} className="text-book" aria-hidden /> {t("section.why.instant.title")}</li>
             <li className="inline-flex items-center gap-2"><UserRound size={16} className="text-book" aria-hidden /> {t("section.why.driver.title")}</li>
@@ -120,8 +121,10 @@ export default async function RentPage({ params, searchParams }: { params: Promi
                        className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (
-          <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
-            <RentFilters query={query} currency={here?.default_currency ?? "EUR"} />
+          <aside className="quiet-scroll lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+            <FilterFold label={t("section.filters")} active={RENT_FILTER_KEYS.filter((k) => k !== "location" && query[k]).length}>
+              <RentFilters query={query} currency={here?.default_currency ?? "EUR"} />
+            </FilterFold>
           </aside>
         )}
 

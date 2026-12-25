@@ -15,7 +15,8 @@ describe("vehicle landing titles", () => {
   const t = tOf(en.vehicleLanding);
   it("reads naturally with and without a make and a place", () => {
     expect(vehicleLandingTitle(t, "for-sale", { name: "Cars" }, "BMW", "Tirana")).toBe("BMW Cars for sale in Tirana");
-    expect(vehicleLandingTitle(t, "for-rent", null, null, null)).toBe("Vehicles for rent in Albania");
+    expect(vehicleLandingTitle(t, "for-rent", null, null, null, "Albania")).toBe("Vehicles to rent by the day in Albania");
+    expect(vehicleLandingTitle(t, "for-sale", null, null, null)).toBe("Vehicles for sale");
   });
   it("keeps each language's own word order", () => {
     expect(vehicleLandingTitle(tOf(sq.vehicleLanding), "for-sale", { name: "Makina" }, "BMW", "Tiranë"))

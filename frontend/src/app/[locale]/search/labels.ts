@@ -19,6 +19,7 @@ export async function getCardLabels(): Promise<CardLabels & { sectors: Record<st
     endsIn: card("endsIn"),
     halo: card("halo"),
     views: card.raw("views") as string,  // template; the card fills {n}
+    viewsOne: card.raw("viewsOne") as string,  // "1 view", not "1 views"
     also: card.raw("also") as string,    // template; the card fills #
     reduced: card.raw("reduced") as string,  // template; the card fills {pct}
     perM2: card.raw("perM2") as string,      // template; the card fills {v}

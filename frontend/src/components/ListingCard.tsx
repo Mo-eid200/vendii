@@ -24,6 +24,7 @@ export interface CardLabels {
   endsIn?: string;           // "Ends in"
   halo?: string;             // "VENDII Halo"
   views?: string;            // template: "{n} views"
+  viewsOne?: string;         // template for exactly one view
   also?: string;             // template: "+# more sellers"
   reduced?: string;          // template: "Reduced {pct}%"
   perM2?: string;            // template: "{v}/m²"
@@ -242,7 +243,7 @@ export function ListingCard({ item, locale, labels, priority = false, copy = fal
           )}
           {typeof item.views === "number" && item.views > 0 && (
             <span className="ms-auto inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink-faint"
-                  aria-label={labels.views?.replace("{n}", String(item.views))}>
+                  aria-label={(item.views === 1 ? labels.viewsOne ?? labels.views : labels.views)?.replace("{n}", String(item.views))}>
               <Eye size={13} aria-hidden /> {compact(item.views, locale)}
             </span>
           )}

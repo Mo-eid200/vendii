@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BadgeCheck, Search } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Avatar } from "@/components/Avatar";
@@ -7,6 +8,12 @@ import { api } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 
 const TYPES = ["agency", "broker", "dealership", "developer", "store"] as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pros" });
+  return { title: t("title") };
+}
 
 /** Directory of professionals in the current country: agencies, brokers, dealerships, developers, stores. */
 export default async function Pros({ params, searchParams }: {
