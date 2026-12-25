@@ -29,12 +29,16 @@ const HERO_TINT: Record<HeroKey, string> = {
   all: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-tint-1),transparent_70%)]",
 };
 
-export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<SP> }): Promise<Metadata> {
+  const { locale } = await params;
   const sp = await searchParams;
+  const t = await getTranslations({ locale, namespace: "search" });
+  const sector = sp.sector === "real_estate" || sp.sector === "vehicles" || sp.sector === "jobs" ? sp.sector : "all";
   const q = typeof sp.q === "string" ? sp.q : undefined;
   // Deep filter combinations should not be indexed; plain category/location pages should.
   const deep = Object.keys(sp).some((k) => k.startsWith("a.") || k === "cursor" || k === "sort" || k === "page");
-  return { title: q ?? "Search", robots: deep ? { index: false, follow: true } : undefined };
+  // The tab says what is being searched, in the reader's language, not just "Search".
+  return { title: q ?? t(`hero.${sector}.title`), robots: deep ? { index: false, follow: true } : undefined };
 }
 
 export default async function SearchPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<SP> }) {
@@ -44,6 +48,9 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const query: Record<string, string> = {};
   for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && v) query[k] = v;
   const { said, view, ...apiQuery } = query;
+  // The filters keep a draft while someone picks; a new address (another section, a cleared filter) starts a fresh one,
+  // so Vehicles never shows the Homes panel it was opened from.
+  const formKey = new URLSearchParams(query).toString();
 
   const t = await getTranslations("search");
   const labels = await getCardLabels();
@@ -95,10 +102,10 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-cobalt">{t(`hero.${heroKey}.kicker`)}</p>
         <h1 className="display mt-1.5 text-[30px] font-bold leading-tight sm:text-[42px]">{t(`hero.${heroKey}.title`)}</h1>
         <p className="mt-2 max-w-2xl text-ink-soft">{t(`hero.${heroKey}.subtitle`)}</p>
-        <div className="mt-5"><SmartSearch initial={said ?? query.q ?? ""} size="md" /></div>
+        <div className="mt-5"><SmartSearch key={`${query.sector ?? ""}|${said ?? query.q ?? ""}`} initial={said ?? query.q ?? ""} size="md" /></div>
         {(heroKey === "vehicles" || heroKey === "real_estate") && (
           <Link href={heroKey === "vehicles" ? "/rent" : "/stays"}
-                className="mt-4 inline-flex items-center gap-2 rounded-full bg-book-tint py-1.5 pe-4 ps-1.5 text-sm font-semibold text-book ring-1 ring-book/30 transition hover:ring-book">
+                className={`${heroKey === "vehicles" ? "go-car" : "go-stay"} mt-4 inline-flex items-center gap-2 rounded-full bg-book-tint py-1.5 pe-4 ps-1.5 text-sm font-semibold text-book ring-1 ring-book/30 transition hover:ring-book`}>
             <GoBadge /> {t(heroKey === "vehicles" ? "hero.rentCar" : "hero.stays")} <ArrowRight size={15} className="rtl:rotate-180" aria-hidden />
           </Link>
         )}
@@ -124,7 +131,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         ) : (
           <aside className="min-w-0">
             <FilterFold label={t("filters")} active={Object.keys(query).filter((k) => !NOT_FILTERS.has(k)).length}>
-              <SearchFilters categories={categories} current={query} />
+              <SearchFilters key={formKey} categories={categories} current={query} />
             </FilterFold>
           </aside>
         )}
@@ -132,7 +139,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           {isMap && (
             <details className="panel mb-4 p-4">
               <summary className="cursor-pointer font-semibold">{t("filters")}</summary>
-              <div className="mt-4"><SearchFilters categories={categories} current={query} /></div>
+              <div className="mt-4"><SearchFilters key={formKey} categories={categories} current={query} /></div>
             </details>
           )}
           <div className="mb-4 flex flex-wrap items-center gap-3">

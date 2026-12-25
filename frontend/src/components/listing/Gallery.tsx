@@ -78,14 +78,17 @@ export function Gallery({ images, title }: { images: GalleryImage[]; title: stri
   const tiles = (videoAt > 0
     ? [...rest.map((m, i) => ({ m, i: i + 1 })).filter((x) => !x.m.video).slice(0, 3), { m: images[videoAt]!, i: videoAt }]
     : rest.slice(0, 4).map((m, i) => ({ m, i: i + 1 })));
+  // The side tiles always fill the right half: one photo takes it all, two stack, three put the last one across.
+  const tileSpan = (count: number, k: number) =>
+    count === 1 ? "col-span-2 row-span-2" : count === 2 ? "col-span-2" : count === 3 && k === 2 ? "col-span-2" : "";
   return (
     <>
       <div className="relative grid h-[min(62vh,560px)] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[var(--radius-page)]">
-        <button type="button" onClick={() => setOpen(0)} className="group col-span-4 row-span-2 overflow-hidden sm:col-span-2" aria-label={t("openPhoto", { n: 1 })}>
+        <button type="button" onClick={() => setOpen(0)} className={`group col-span-4 row-span-2 overflow-hidden ${tiles.length ? "sm:col-span-2" : ""}`} aria-label={t("openPhoto", { n: 1 })}>
           <FadeImg src={first!.full} alt={title} fetchPriority="high" className="drift h-full w-full object-cover" />
         </button>
-        {tiles.map(({ m, i }) => (
-          <button key={m.id} type="button" onClick={() => setOpen(i)} className="group relative hidden overflow-hidden sm:block"
+        {tiles.map(({ m, i }, k) => (
+          <button key={m.id} type="button" onClick={() => setOpen(i)} className={`group relative hidden overflow-hidden sm:block ${tileSpan(tiles.length, k)}`}
                   aria-label={m.video ? t("playVideo") : t("openPhoto", { n: i + 1 })}>
             <FadeImg src={m.card} alt="" loading="lazy" className="drift h-full w-full object-cover" />
             {m.video && <VideoBadge seconds={m.seconds} />}

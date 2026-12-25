@@ -6,7 +6,7 @@ import { ListingCard } from "@/components/ListingCard";
 import { Link, locales } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
-import { vehicleCrumbLabel, vehicleLandingTitle } from "@/lib/landing";
+import { vehicleCrumbLabel, vehicleLandingTitle, countryName } from "@/lib/landing";
 import type { SearchResponse, VehicleLandingPage } from "@/lib/types";
 import { getCardLabels } from "../../search/labels";
 
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const p = await load(slug, locale);
   const t = await getTranslations({ locale, namespace: "landing" });
   const tv = await getTranslations({ locale, namespace: "vehicleLanding" });
-  const title = vehicleLandingTitle(tv, p.deal, p.category, p.make?.name, p.area?.name ?? p.city?.name);
+  const title = vehicleLandingTitle(tv, p.deal, p.category, p.make?.name, p.area?.name ?? p.city?.name, await countryName(locale));
   const median = p.stats ? formatMoney({ amount: p.stats.median, currency: p.stats.currency }, locale) : null;
   const description = median
     ? t("metaWithPrice", { count: p.count, title, price: median })
@@ -65,7 +65,7 @@ export default async function VehicleLanding({ params }: { params: Params }) {
     getCardLabels(),
   ]);
   const place = p.area?.name ?? p.city?.name ?? null;
-  const title = vehicleLandingTitle(tv, p.deal, p.category, p.make?.name, place);
+  const title = vehicleLandingTitle(tv, p.deal, p.category, p.make?.name, place, await countryName(locale));
   const money = (v: number) => formatMoney({ amount: v, currency: p.stats?.currency ?? "EUR" }, locale) ?? "";
   const period = p.stats && p.stats.period !== "once" ? tp(p.stats.period) : "";
   const crumbs = p.breadcrumbs;

@@ -171,9 +171,9 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         <p className="label">{sector === "jobs" ? t("salary") : t("price")}</p>
         <div className="grid grid-cols-2 gap-2">
           <input className="field" inputMode="decimal" placeholder={t("min")} value={draft.price_min ?? ""}
-                 onChange={(e) => set("price_min", e.target.value)} aria-label={`${t("price")} ${t("min")}`} />
+                 onChange={(e) => set("price_min", e.target.value)} aria-label={`${sector === "jobs" ? t("salary") : t("price")} ${t("min")}`} />
           <input className="field" inputMode="decimal" placeholder={t("max")} value={draft.price_max ?? ""}
-                 onChange={(e) => set("price_max", e.target.value)} aria-label={`${t("price")} ${t("max")}`} />
+                 onChange={(e) => set("price_max", e.target.value)} aria-label={`${sector === "jobs" ? t("salary") : t("price")} ${t("max")}`} />
         </div>
       </fieldset>
 
@@ -230,7 +230,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
 
       <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface p-4">
         <button type="submit" className="btn-primary flex-1">{t("apply")}</button>
-        <button type="button" className="btn-ghost" onClick={() => { setDraft({}); router.push("/search"); }}>{t("clear")}</button>
+        <button type="button" className="btn-ghost" onClick={() => { const keep: Record<string, string> = sector ? { sector } : {}; setDraft(keep); router.push({ pathname: "/search", query: keep }); }}>{t("clear")}</button>
       </div>
     </form>
   );

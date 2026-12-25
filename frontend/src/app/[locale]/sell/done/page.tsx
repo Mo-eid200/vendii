@@ -72,7 +72,7 @@ function Done() {
 
           {/* A daily rental takes bookings once its terms are set: rooms and prices for a place, rental terms for a car. */}
           {l?.transaction_type === "rent_short" && (l.sector_key === "real_estate" || l.sector_key === "vehicles") && (
-            <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] bg-book-tint p-4 ring-1 ring-book/25">
+            <div className={`${l.sector_key === "real_estate" ? "go-stay" : "go-car"} flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] bg-book-tint p-4 ring-1 ring-book/25`}>
               <GoBadge size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{t(l.sector_key === "real_estate" ? "goPlaceTitle" : "goCarTitle")}</p>

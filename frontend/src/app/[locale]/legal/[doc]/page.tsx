@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
   const { locale, doc } = await params;
   if (!LEGAL_KINDS.includes(doc as LegalKind)) return {};
   const { doc: d } = legalDoc(locale, doc as LegalKind, await facts());
-  return { title: `${d.title} | VENDII` };
+  return { title: d.title };
 }
 
 export default async function LegalPage({ params }: { params: Promise<Params> }) {

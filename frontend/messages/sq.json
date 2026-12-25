@@ -1,7 +1,7 @@
 {
   "brand": {
     "tagline": "Bli, shit dhe jep me qira me njerëz të besueshëm",
-    "description": "Tregu i pronave, automjeteve dhe punës në Shqipëri. Bli, shit, jep me qira dhe punëso me njerëz të besueshëm. Një produkt i OpenQCore."
+    "description": "Tregu për shtëpi, automjete dhe punë, me VENDII Go për makina dhe akomodime ditore. Bli, shit, jep me qira dhe punëso me njerëz që mund t'u besosh. Një produkt i OpenQCore."
   },
   "nav": {
     "search": "Kërko",
@@ -77,7 +77,7 @@
     "jobs": "Punë",
     "jobsSub": "Punë pranë teje, nga kompani që mund t'i verifikosh",
     "rowHomes": "Prona",
-    "rowHomesSub": "Të promovuarat së pari, pastaj më të rejat",
+    "rowHomesSub": "Apartamente, shtëpi dhe toka",
     "rowVehicles": "Mjete",
     "rowVehiclesSub": "Makina, motorë e më shumë",
     "rowJobs": "Punë",
@@ -257,7 +257,13 @@
     "priceChanged": "Çmimi ndryshoi",
     "listedAt": "Publikuar",
     "daysOnSite": "{count, plural, =0 {Publikuar sot} one {Në VENDII prej # dite} other {Në VENDII prej # ditësh}}",
-    "playVideo": "Luaj videon"
+    "playVideo": "Luaj videon",
+    "otherDetails": "Detaje të tjera",
+    "safetyFor": {
+      "homes": "Mos paguani kurrë kapar para se ta shihni shtëpinë vetë. Mbajini pagesat në VENDII.",
+      "vehicles": "Mos paguani kurrë kapar para se ta shihni dhe ta provoni makinën. Mbajini pagesat në VENDII.",
+      "jobs": "Një punëdhënës i vërtetë nuk ju kërkon kurrë të paguani për të aplikuar ose për të marrë punën. Raportoni këdo që e bën."
+    }
   },
   "sell": {
     "draftsSaved": "Keni {n} njoftime të papërfunduara",
@@ -1144,7 +1150,8 @@
     "video": "Video",
     "verifiedListing": "I verifikuar",
     "newBuild": "Ndërtim i ri",
-    "rented": "Me qira"
+    "rented": "Me qira",
+    "viewsOne": "{n} shikim"
   },
   "sellerType": {
     "private": "Shitës privat",
@@ -1967,7 +1974,7 @@
   },
   "footer": {
     "advertise": "Reklamo",
-    "about": "Treg për prona, automjete dhe punë, me njerëz dhe biznese që mund t'i verifikoni.",
+    "about": "Bli, shit dhe jep me qira shtëpi, automjete e punë, dhe rezervo makina e akomodime ditore në VENDII Go, me njerëz e biznese që mund t'i verifikosh.",
     "buy": "Gjej",
     "homes": "Prona",
     "vehicles": "Automjete",
@@ -1989,7 +1996,8 @@
     "newProjects": "Projekte të reja",
     "vehiclesHub": "Automjete sipas markës dhe qytetit",
     "rentCar": "Makinë me qira",
-    "stays": "Akomodime"
+    "stays": "Akomodime",
+    "goList": "Jep me qira ditore"
   },
   "pagination": {
     "label": "Faqet",
@@ -2842,7 +2850,7 @@
   "marketing": {
     "launchBanner": "Ofertë hapjeje: {pct}% ulje deri më {date}",
     "title": "Reklamo në VENDII",
-    "subtitle": "Vendoseni biznesin tuaj para njerëzve që kërkojnë shtëpi, makina dhe punë në Shqipëri. Banerë në faqe dhe fushata në rrjetet sociale, të dizajnuara nga ekipi ynë nëse dëshironi.",
+    "subtitle": "Vendoseni biznesin tuaj para njerëzve që kërkojnë shtëpi, makina, akomodime dhe punë. Banerë në faqe dhe fushata në rrjetet sociale, të dizajnuara nga ekipi ynë nëse dëshironi.",
     "businessOnly": "Reklamat janë për llogaritë e biznesit.",
     "switchBusiness": "Kaloni te biznesi juaj ose krijoni një për të porositur.",
     "createBusiness": "Llogari biznesi",
@@ -3142,7 +3150,7 @@
     "all": "Prona",
     "group": "{name}",
     "title": "{type} {deal} në {place}",
-    "titleCountry": "{type} {deal} në Shqipëri",
+    "titleCountry": "{type} {deal} në {country}",
     "live": "{count, plural, =0 {Asgjë aktive tani} one {# njoftim aktiv tani} other {# njoftime aktive tani}}",
     "median": "Çmimi i zakonshëm",
     "range": "Shumica e njoftimeve janë midis",
@@ -3159,11 +3167,14 @@
     "home": "Kreu",
     "hubCrumb": "Prona",
     "breadcrumb": "Navigimi",
-    "hubTitle": "Prona në Shqipëri",
+    "hubTitle": "Prona në {country}",
     "hubIntro": "Shtëpi, zyra dhe toka për të blerë ose me qira, sipas qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive.",
     "seeDeal": "Shiko të gjitha",
     "meta": "{count, plural, =0 {{title} në VENDII.} one {# njoftim: {title} në VENDII, me foto, çmime dhe hartë.} other {# njoftime: {title} në VENDII, me foto, çmime dhe hartë.}}",
-    "metaWithPrice": "{count, plural, one {# njoftim} other {# njoftime}}: {title} në VENDII. Çmimi i zakonshëm {price}. Foto, çmime dhe hartë, të përditësuara."
+    "metaWithPrice": "{count, plural, one {# njoftim} other {# njoftime}}: {title} në VENDII. Çmimi i zakonshëm {price}. Foto, çmime dhe hartë, të përditësuara.",
+    "titleAll": "{type} {deal}",
+    "hubTitleAll": "Prona",
+    "bookOnGo": "Rezervo në VENDII Go"
   },
   "viewings": {
     "manage": "Menaxho kërkesat për vizita",
@@ -4802,12 +4813,14 @@
     "all": "Automjete",
     "withMake": "{type} {make}",
     "title": "{type} {deal} në {place}",
-    "titleCountry": "{type} {deal} në Shqipëri",
+    "titleCountry": "{type} {deal} në {country}",
     "types": "Sipas llojit të automjetit",
     "makes": "Sipas markës",
     "hubCrumb": "Automjete",
-    "hubTitle": "Automjete në Shqipëri",
-    "hubIntro": "Makina, motoçikleta dhe furgona për të blerë ose me qira, sipas markës, qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive."
+    "hubTitle": "Automjete në {country}",
+    "hubIntro": "Makina, motoçikleta dhe furgona për të blerë ose me qira, sipas markës, qytetit dhe zonës, me çmimet e zakonshme nga njoftimet aktive.",
+    "titleAll": "{type} {deal}",
+    "hubTitleAll": "Automjete"
   },
   "carRental": {
     "errors": {
@@ -5529,7 +5542,7 @@
     },
     "page": {
       "title": "Vende për të qëndruar, të rezervuara me disa prekje",
-      "metaTitle": "Hotele, apartamente dhe akomodime në {country} | VENDII Go",
+      "metaTitle": "Hotele, apartamente dhe akomodime në {country}",
       "intro": "Hotele, apartamente, hostele dhe vila me dhoma të lira në datat e tua, çmimin e plotë që në fillim dhe vlerësime të vërteta.",
       "why": {
         "live": "Vetëm çfarë është e lirë në datat e tua",

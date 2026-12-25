@@ -29,9 +29,14 @@ const CLASSIFIEDS: { key: string; href: Href; icon: typeof Building2 }[] = [
   { key: "vehicles", href: { pathname: "/search", query: { sector: "vehicles" } }, icon: Car },
   { key: "jobs", href: { pathname: "/search", query: { sector: "jobs" } }, icon: Briefcase },
 ];
-const BOOKINGS: { key: string; href: string; icon: typeof KeyRound }[] = [
-  { key: "rentCar", href: "/rent", icon: KeyRound },
-  { key: "stays", href: "/stays", icon: BedDouble },
+/** VENDII Go's two sides, each with its own neon (cyan for cars, magenta for stays). Full class names, so Tailwind sees them. */
+const BOOKINGS: { key: string; href: string; icon: typeof KeyRound; pill: string; pillOn: string; text: string; tile: string; ring: string }[] = [
+  { key: "rentCar", href: "/rent", icon: KeyRound,
+    pill: "text-car hover:bg-car/15", pillOn: "bg-car text-on-car shadow-[0_0_14px_-2px_var(--color-car)]",
+    text: "text-car", tile: "bg-car text-on-car shadow-[0_0_18px_-6px_var(--color-car)]", ring: "ring-car/25 hover:ring-car/60" },
+  { key: "stays", href: "/stays", icon: BedDouble,
+    pill: "text-stay hover:bg-stay/15", pillOn: "bg-stay text-on-stay shadow-[0_0_14px_-2px_var(--color-stay)]",
+    text: "text-stay", tile: "bg-stay text-on-stay shadow-[0_0_18px_-6px_var(--color-stay)]", ring: "ring-stay/25 hover:ring-stay/60" },
 ];
 
 export function Header({ theme = "system" }: { theme?: Theme }) {
@@ -126,15 +131,16 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
             <MoreHorizontal size={18} />
           </button>
           <span aria-hidden className="mx-1.5 h-6 w-px shrink-0 bg-line-strong" />
-          {/* VENDII Go, the booking brand: its own glowing pill, so it reads apart from the classifieds beside it. */}
+          {/* VENDII Go, the booking brand: a pill with a neon edge that runs from the cars' cyan through the Go violet to
+              the stays' magenta, so it reads apart from the classifieds beside it and each side keeps its own colour. */}
           <div role="group" aria-label={t("go")}
-               className="relative flex shrink-0 items-center gap-0.5 rounded-full bg-[linear-gradient(120deg,var(--color-book),color-mix(in_oklab,var(--color-book)_55%,var(--color-cobalt)))] p-1 shadow-[0_8px_22px_-10px_var(--color-book),inset_0_1px_0_rgb(255_255_255/0.25)] ring-1 ring-white/10 transition hover:shadow-[0_10px_28px_-8px_var(--color-book),inset_0_1px_0_rgb(255_255_255/0.3)]">
-            <GoBadge tone="inverse" className="hidden xl:inline-flex" />
-            {BOOKINGS.map(({ key, href, icon: Icon }) => {
+               className="relative flex shrink-0 items-center gap-0.5 rounded-full border border-transparent p-1 transition [background:linear-gradient(var(--color-raised),var(--color-raised))_padding-box,linear-gradient(100deg,var(--color-car),var(--color-go),var(--color-stay))_border-box] shadow-[-10px_6px_24px_-14px_var(--color-car),10px_6px_24px_-14px_var(--color-stay)] hover:shadow-[-10px_6px_28px_-10px_var(--color-car),10px_6px_28px_-10px_var(--color-stay)]">
+            <GoBadge className="hidden xl:inline-flex" />
+            {BOOKINGS.map(({ key, href, icon: Icon, pill, pillOn }) => {
               const on = pathname.startsWith(href);
               return (
                 <Link key={key} href={href} aria-current={on ? "page" : undefined}
-                      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-on-book transition ${on ? "bg-white/25 shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" : "hover:bg-white/15"}`}>
+                      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${on ? pillOn : pill}`}>
                   <Icon size={15} aria-hidden className="hidden 2xl:block" /> {t(key)}
                 </Link>
               );
@@ -166,12 +172,12 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                 <p className="mt-1.5 text-lg font-bold leading-snug">{t("bookTitle")}</p>
                 <p className="mt-1 text-sm text-ink-soft">{t("bookText")}</p>
                 <div className="mt-4 grid gap-1.5">
-                  {BOOKINGS.map(({ key, href, icon: Icon }) => (
+                  {BOOKINGS.map(({ key, href, icon: Icon, text, tile, ring }) => (
                     <Link key={key} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}
-                          className="group flex min-w-0 items-center gap-3 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20 transition hover:bg-surface hover:ring-book/50">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-book text-on-book"><Icon size={19} /></span>
+                          className={`group flex min-w-0 items-center gap-3 rounded-2xl bg-surface/80 p-3 ring-1 transition hover:bg-surface ${ring}`}>
+                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tile}`}><Icon size={19} /></span>
                       <span className="min-w-0">
-                        <span className="block truncate font-semibold text-book">{t(key)}</span>
+                        <span className={`block truncate font-semibold ${text}`}>{t(key)}</span>
                         <span className="block text-xs leading-snug text-ink-soft">{t(`desc.${key}`)}</span>
                       </span>
                     </Link>

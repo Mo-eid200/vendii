@@ -43,15 +43,16 @@ describe("helpers", () => {
 
 describe("landing titles", () => {
   const msgs: Record<string, string> = {
-    all: "Property", group: "{name} property", title: "{type} {deal} in {place}", titleCountry: "{type} {deal} in Albania",
+    all: "Property", group: "{name} property", title: "{type} {deal} in {place}", titleCountry: "{type} {deal} in {country}", titleAll: "{type} {deal}",
     "deal.for-rent": "for rent", "deal.for-sale": "for sale", dealCrumb: "Property {deal}",
   };
   const t = (k: string, v: Record<string, string | number> = {}) =>
     (msgs[k] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(v[n] ?? ""));
   it("builds the H1 from deal, type and place", () => {
     expect(landingTitle(t, "for-rent", { name: "Apartments" }, "Tirana")).toBe("Apartments for rent in Tirana");
-    expect(landingTitle(t, "for-sale", { name: "Residential", leaf: false }, null)).toBe("Residential property for sale in Albania");
-    expect(landingTitle(t, "for-sale", null, null)).toBe("Property for sale in Albania");
+    expect(landingTitle(t, "for-sale", { name: "Residential", leaf: false }, null, "Albania")).toBe("Residential property for sale in Albania");
+    expect(landingTitle(t, "for-sale", null, null, "Italy")).toBe("Property for sale in Italy");
+    expect(landingTitle(t, "for-sale", null, null)).toBe("Property for sale");
   });
   it("labels breadcrumbs", () => {
     expect(crumbLabel(t, { kind: "deal", deal: "for-rent", path: "for-rent" })).toBe("Property for rent");

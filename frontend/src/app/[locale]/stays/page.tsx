@@ -100,7 +100,7 @@ export default async function StaysPage({ params, searchParams }: { params: Prom
           <GoTabs current="stays" />
           <h1 className="display mt-5 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("page.title")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">{t("page.intro")}</p>
-          <StaySearchBar query={query} stay={stay} cities={cities} today={today} />
+          <StaySearchBar key={new URLSearchParams(query).toString()} query={query} stay={stay} cities={cities} today={today} />
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
             <li className="inline-flex items-center gap-2"><CalendarCheck2 size={16} className="text-book" aria-hidden /> {t("page.why.live")}</li>
             <li className="inline-flex items-center gap-2"><ShieldCheck size={16} className="text-book" aria-hidden /> {t("page.why.free")}</li>

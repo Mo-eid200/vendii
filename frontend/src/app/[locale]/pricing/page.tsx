@@ -9,7 +9,7 @@ type For = "people" | "business";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "pricing" });
-  return { title: `${t("title")} | VENDII`, description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle") };
 }
 
 /** Public price list: what is free, what a plan adds, for people and for businesses. */

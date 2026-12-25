@@ -59,6 +59,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   };
 }
 
+/** True when the seller picked only "No parking" (a single choice or a list holding just that). */
+function noParking(v: unknown): boolean {
+  return v === "none" || (Array.isArray(v) && v.length > 0 && v.every((x) => x === "none"));
+}
+
 export default async function ListingPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale, code } = await params;
   setRequestLocale(locale);
@@ -114,6 +119,8 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
         .filter((f) => l.attributes[f.key] !== undefined && l.attributes[f.key] !== null && !f.pii)
         // "Parking ✓" next to "Parking: Street parking" says the same thing twice: keep the richer one.
         .filter((f) => !(SUPERSEDED[f.key] && l.attributes[SUPERSEDED[f.key]!] != null))
+        // "No parking" beside "Parking spaces: 1" contradicts itself: with no parking, the count isn't shown.
+        .filter((f) => !(f.key === "parking_spaces" && noParking(l.attributes.parking_type)))
         .map((f) => {
           const v = l.attributes[f.key];
           let text: string | boolean;
@@ -121,6 +128,9 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           else if (typeof v === "boolean") text = v;
           else if (Array.isArray(v)) text = v.map((x) => pick(f.options?.find((o) => o.value === x)?.label, locale) || String(x)).join(", ");
           else if (f.options) text = pick(f.options.find((o) => o.value === v)?.label, locale) || String(v);
+          // A date field shows as a date in the reader's language ("5 Dec 2026"), never as 2026-12-05.
+          else if (f.widget === "date" && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v))
+            text = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}T00:00:00Z`));
           else text = String(v);
           return { key: f.key, label: pick(f.label, locale), text };
         }),
@@ -219,7 +229,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               <h2 id="specs" className="text-2xl font-bold">{t("details")}</h2>
               {specGroups.map((g) => (
                 <div key={g.key}>
-                  {specGroups.length > 1 && <h3 className="mb-2 text-base font-semibold text-ink-soft">{tg.has(g.key) ? tg(g.key) : g.key}</h3>}
+                  {specGroups.length > 1 && <h3 className="mb-2 text-base font-semibold text-ink-soft">{g.key === "details" ? t("otherDetails") : tg.has(g.key) ? tg(g.key) : g.key}</h3>}
                   <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                     {g.rows.map((r) => (
                       <div key={r.key} className="flex items-center justify-between gap-4 border-b border-line py-3">
@@ -244,8 +254,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
             </section>
           )}
 
-          {stayPage && <Suspense fallback={<div className="skeleton h-96" />}><StayRooms page={stayPage} isOwner={l.is_owner} /></Suspense>}
-          {stayPage && <StayPolicies page={stayPage} />}
+          {stayPage && <div className="go-stay space-y-10"><Suspense fallback={<div className="skeleton h-96" />}><StayRooms page={stayPage} isOwner={l.is_owner} /></Suspense><StayPolicies page={stayPage} /></div>}
 
           {(realEstate || vehicles) && <Showcase showcase={l.showcase} title={title} />}
 
@@ -272,7 +281,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
           {/* Kept out of the sticky price card's column, so nothing slides over it while scrolling. */}
           <div className="flex gap-3 rounded-[var(--radius-card)] bg-signal-tint p-4 text-sm leading-relaxed">
             <ShieldAlert size={20} className="shrink-0 text-ink" aria-hidden />
-            <p>{t("safety")}</p>
+            <p>{t(`safetyFor.${l.sector_key === "jobs" ? "jobs" : vehicles ? "vehicles" : "homes"}`)}</p>
           </div>
           <div className="px-1"><ReportButton listingId={l.id} /></div>
           {sidebarAd && <div className="max-w-md"><AdSlot slot={sidebarAd} /></div>}
@@ -300,9 +309,9 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
               {l.price.negotiable && price && <p className="text-sm text-ink-soft">{t("negotiable")}</p>}
             </div>
             <ListingActions listing={l} />
-            {stayPage && <Suspense fallback={<div className="skeleton h-64" />}><StayBox page={stayPage} isOwner={l.is_owner} /></Suspense>}
+            {stayPage && <div className="go-stay"><Suspense fallback={<div className="skeleton h-64" />}><StayBox page={stayPage} isOwner={l.is_owner} /></Suspense></div>}
             {realEstate && l.transaction_type.startsWith("rent") && !stayPage && <RentalPanel listingId={l.id} code={l.public_code} />}
-            {vehicles && l.transaction_type.startsWith("rent") && <CarRentalPanel listingId={l.id} code={l.public_code} />}
+            {vehicles && l.transaction_type.startsWith("rent") && <div className="go-car"><CarRentalPanel listingId={l.id} code={l.public_code} /></div>}
             {(realEstate || vehicles) && !stayPage && l.showcase?.viewings.enabled !== false && (
               <ViewingRequest listingId={l.id} code={l.public_code} vehicle={vehicles} />
             )}

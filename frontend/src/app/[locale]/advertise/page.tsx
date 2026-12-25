@@ -71,7 +71,8 @@ function Advertise() {
         <span className="badge bg-cobalt-tint px-3 text-cobalt"><Megaphone size={14} /> VENDII Ads</span>
         <h1 className="mt-4 text-[36px] font-bold leading-tight sm:text-[48px]">{t("title")}</h1>
         <p className="mt-4 text-lg text-ink-soft">{t("subtitle")}</p>
-        {c && !c.can_order && (
+        {/* Only a signed-in personal account is told to switch: a visitor signs in first, when they book. */}
+        {c && session && !c.can_order && (
           <div className="mt-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] bg-signal-tint p-4">
             <Building2 size={20} />
             <p className="flex-1 text-sm"><b>{t("businessOnly")}</b> {t("switchBusiness")}</p>
@@ -80,7 +81,7 @@ function Advertise() {
         )}
         {pct > 0 && (
           <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-signal px-4 py-1.5 text-sm font-bold text-[#182033]">
-            <Sparkles size={15} /> {t("launchBanner", { pct, date: c?.launch.until ? new Date(c.launch.until).toLocaleDateString(locale) : "" })}
+            <Sparkles size={15} /> {t("launchBanner", { pct, date: c?.launch.until ? new Date(c.launch.until).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) : "" })}
           </p>
         )}
         {c?.vat && c.vat.pct > 0 ? <p className="mt-3 text-sm text-ink-soft">{t("pricesInclVat", { pct: c.vat.pct })}</p> : null}

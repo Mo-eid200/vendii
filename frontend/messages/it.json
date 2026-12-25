@@ -20,7 +20,7 @@
     "jobs": "Lavoro",
     "jobsSub": "Lavoro vicino a te, da aziende verificabili",
     "rowHomes": "Immobili",
-    "rowHomesSub": "Prima i promossi, poi i più nuovi",
+    "rowHomesSub": "Appartamenti, case e terreni",
     "rowVehicles": "Veicoli",
     "rowVehiclesSub": "Auto, moto e altro",
     "rowJobs": "Lavoro",
@@ -119,7 +119,8 @@
     "video": "Video",
     "verifiedListing": "Verificato",
     "newBuild": "Nuova costruzione",
-    "rented": "Noleggiata"
+    "rented": "Noleggiata",
+    "viewsOne": "{n} visualizzazione"
   },
   "sellerType": {
     "private": "Privato",
@@ -211,7 +212,7 @@
   },
   "footer": {
     "advertise": "Pubblicità",
-    "about": "Un marketplace di case, veicoli e lavoro, con persone e aziende verificabili.",
+    "about": "Compra, vendi e affitta case, veicoli e lavoro, e prenota auto e alloggi a giornata su VENDII Go, con persone e aziende che puoi verificare.",
     "buy": "Trova",
     "homes": "Case",
     "vehicles": "Veicoli",
@@ -233,7 +234,8 @@
     "newProjects": "Nuovi progetti",
     "vehiclesHub": "Veicoli per marca e città",
     "rentCar": "Noleggia un'auto",
-    "stays": "Soggiorni"
+    "stays": "Soggiorni",
+    "goList": "Affitta a giornata"
   },
   "pagination": {
     "label": "Pagine",
@@ -374,7 +376,7 @@
     "allowanceUpgrade": "Passa a un piano superiore"
   },
   "brand": {
-    "description": "Il marketplace di case, veicoli e lavoro in Albania. Compra, vendi, affitta e assumi con persone affidabili. Un prodotto di OpenQCore."
+    "description": "Il marketplace per case, veicoli e lavoro, con VENDII Go per auto e alloggi a giornata. Compra, vendi, affitta e assumi con persone di cui fidarti. Un prodotto di OpenQCore."
   },
   "inbox": {
     "system": {
@@ -1505,7 +1507,13 @@
     "priceChanged": "Prezzo cambiato",
     "listedAt": "Pubblicato",
     "daysOnSite": "{count, plural, =0 {Pubblicato oggi} one {Su VENDII da # giorno} other {Su VENDII da # giorni}}",
-    "playVideo": "Guarda il video"
+    "playVideo": "Guarda il video",
+    "otherDetails": "Altri dettagli",
+    "safetyFor": {
+      "homes": "Non pagare mai una caparra prima di aver visto la casa di persona. Tieni i pagamenti su VENDII.",
+      "vehicles": "Non pagare mai una caparra prima di aver visto e provato l'auto. Tieni i pagamenti su VENDII.",
+      "jobs": "Un vero datore di lavoro non ti chiede mai di pagare per candidarti o per ottenere il lavoro. Segnala chiunque lo faccia."
+    }
   },
   "groups": {
     "payment": "Pagamento"
@@ -1619,7 +1627,7 @@
   "marketing": {
     "launchBanner": "Offerta di lancio: {pct}% di sconto fino al {date}",
     "title": "Fai pubblicità su VENDII",
-    "subtitle": "Metti la tua attività davanti a chi cerca casa, auto e lavoro in Albania. Banner sul sito e campagne social, progettati dal nostro team se vuoi.",
+    "subtitle": "Metti la tua attività davanti a chi cerca casa, auto, alloggi e lavoro. Banner sul sito e campagne social, progettati dal nostro team se vuoi.",
     "businessOnly": "La pubblicità è per gli account business.",
     "switchBusiness": "Passa alla tua attività o creane una per ordinare.",
     "createBusiness": "Account business",
@@ -1908,7 +1916,7 @@
     "all": "Immobili",
     "group": "{name}",
     "title": "{type} {deal} a {place}",
-    "titleCountry": "{type} {deal} in Albania",
+    "titleCountry": "{type} {deal} in {country}",
     "live": "{count, plural, =0 {Nessun annuncio al momento} one {# annuncio attivo} other {# annunci attivi}}",
     "median": "Prezzo tipico",
     "range": "La maggior parte degli annunci è tra",
@@ -1925,11 +1933,14 @@
     "home": "Home",
     "hubCrumb": "Immobili",
     "breadcrumb": "Percorso",
-    "hubTitle": "Immobili in Albania",
+    "hubTitle": "Immobili in {country}",
     "hubIntro": "Case, uffici e terreni in vendita o in affitto, per città e zona, con i prezzi tipici degli annunci attivi.",
     "seeDeal": "Vedi tutti",
     "meta": "{count, plural, =0 {{title} su VENDII.} one {# annuncio: {title} su VENDII, con foto, prezzi e mappa.} other {# annunci: {title} su VENDII, con foto, prezzi e mappa.}}",
-    "metaWithPrice": "{count, plural, one {# annuncio} other {# annunci}}: {title} su VENDII. Prezzo tipico {price}. Foto, prezzi e mappa, sempre aggiornati."
+    "metaWithPrice": "{count, plural, one {# annuncio} other {# annunci}}: {title} su VENDII. Prezzo tipico {price}. Foto, prezzi e mappa, sempre aggiornati.",
+    "titleAll": "{type} {deal}",
+    "hubTitleAll": "Immobili",
+    "bookOnGo": "Prenota su VENDII Go"
   },
   "viewings": {
     "manage": "Gestisci le richieste di visita",
@@ -3786,12 +3797,14 @@
     "all": "Veicoli",
     "withMake": "{type} {make}",
     "title": "{type} {deal} a {place}",
-    "titleCountry": "{type} {deal} in Albania",
+    "titleCountry": "{type} {deal} in {country}",
     "types": "Per tipo di veicolo",
     "makes": "Per marca",
     "hubCrumb": "Veicoli",
-    "hubTitle": "Veicoli in Albania",
-    "hubIntro": "Auto, moto e furgoni da comprare o noleggiare, per marca, città e zona, con i prezzi abituali degli annunci attivi."
+    "hubTitle": "Veicoli in {country}",
+    "hubIntro": "Auto, moto e furgoni da comprare o noleggiare, per marca, città e zona, con i prezzi abituali degli annunci attivi.",
+    "titleAll": "{type} {deal}",
+    "hubTitleAll": "Veicoli"
   },
   "carRental": {
     "errors": {
@@ -4518,7 +4531,7 @@
     },
     "page": {
       "title": "Alloggi prenotati in pochi tocchi",
-      "metaTitle": "Hotel, appartamenti e soggiorni in {country} | VENDII Go",
+      "metaTitle": "Hotel, appartamenti e soggiorni in {country}",
       "intro": "Hotel, appartamenti, ostelli e ville con camere libere nelle tue date, il prezzo intero subito e recensioni vere.",
       "why": {
         "live": "Solo ciò che è libero nelle tue date",

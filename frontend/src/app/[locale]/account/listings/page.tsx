@@ -209,11 +209,11 @@ function AccountListings() {
                     <Link href={`/account/listings/${r.id}/showcase`} className="chip"><Box size={14} /> {t("showcase")}</Link>
                   )}
                   {mayChange && r.sector_key === "vehicles" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
-                    <Link href={`/account/listings/${r.id}/car-rental`} className="chip"><KeyRound size={14} /> {t("carRental")}</Link>
+                    <Link href={`/account/listings/${r.id}/car-rental`} className="go-car chip border-transparent bg-book-tint text-book"><KeyRound size={14} /> {t("carRental")}</Link>
                   )}
                   {mayChange && r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
                     r.transaction_type === "rent_short"
-                      ? <Link href={`/account/listings/${r.id}/stay`} className="chip border-transparent bg-book-tint text-book"><BedDouble size={14} /> {t("stay")}</Link>
+                      ? <Link href={`/account/listings/${r.id}/stay`} className="go-stay chip border-transparent bg-book-tint text-book"><BedDouble size={14} /> {t("stay")}</Link>
                       : <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
                   )}
                   {mayChange && assignable && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (

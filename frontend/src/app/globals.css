@@ -34,6 +34,15 @@
   --color-book-strong: var(--book-strong);
   --color-book-tint: var(--book-tint);
   --color-on-book: var(--on-book);
+  /* Inside VENDII Go each side has its own neon: Rent a car is electric cyan, Stays is neon magenta. */
+  --color-go: var(--go);
+  --color-on-go: var(--on-go);
+  --color-car: var(--car);
+  --color-car-tint: var(--car-tint);
+  --color-on-car: var(--on-car);
+  --color-stay: var(--stay);
+  --color-stay-tint: var(--stay-tint);
+  --color-on-stay: var(--on-stay);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
   --color-night: var(--night);
@@ -92,6 +101,9 @@
   --trust: #45c49b; --trust-tint: #163129;
   --signal: #f5c518; --signal-tint: #332d14;
   --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
+  --car: #3ddcff; --car-strong: #8aeaff; --car-tint: #0d2a33; --on-car: #03171d;
+  --go: #b49cff; --on-go: #140f24;
+  --stay: #ff6bd6; --stay-strong: #ffa3e6; --stay-tint: #361530; --on-stay: #22051a;
   --danger: #ff7d71; --danger-tint: #3d2224;
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
@@ -111,6 +123,9 @@
   --trust: #4ccaa2; --trust-tint: #20403a;
   --signal: #f5c518; --signal-tint: #3d361b;
   --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
+  --car: #3ddcff; --car-strong: #8aeaff; --car-tint: #0d2a33; --on-car: #03171d;
+  --go: #b49cff; --on-go: #140f24;
+  --stay: #ff6bd6; --stay-strong: #ffa3e6; --stay-tint: #361530; --on-stay: #22051a;
   --danger: #ff8579; --danger-tint: #472a2c;
   --night: #121722;
   --tint-1: #253050; --tint-2: #382d22; --tint-3: #2e2946;
@@ -130,6 +145,9 @@
   --trust: #3fbf95; --trust-tint: #102b25;
   --signal: #f5c518; --signal-tint: #2b2610;
   --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
+  --car: #3ddcff; --car-strong: #8aeaff; --car-tint: #0d2a33; --on-car: #03171d;
+  --go: #b49cff; --on-go: #140f24;
+  --stay: #ff6bd6; --stay-strong: #ffa3e6; --stay-tint: #361530; --on-stay: #22051a;
   --danger: #ff7366; --danger-tint: #361c1d;
   --night: #030405;
   --tint-1: #0f162a; --tint-2: #1d160f; --tint-3: #161226;
@@ -149,6 +167,9 @@
   --trust: #13896b; --trust-tint: #e3f4ee;
   --signal: #f5c518; --signal-tint: #fef7d6;
   --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
+  --car: #0a7fa6; --car-strong: #066b8c; --car-tint: #e3f6fc; --on-car: #ffffff;
+  --go: #6d3fe0; --on-go: #ffffff;
+  --stay: #c21e95; --stay-strong: #a1157b; --stay-tint: #fce8f6; --on-stay: #ffffff;
   --danger: #c8372d; --danger-tint: #fcebea;
   --night: #0f1626;
   --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
@@ -168,6 +189,9 @@
   --trust: #127a5c; --trust-tint: #d6ece3;
   --signal: #e3b10f; --signal-tint: #f4ecc8;
   --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
+  --car: #0a7fa6; --car-strong: #066b8c; --car-tint: #e3f6fc; --on-car: #ffffff;
+  --go: #6d3fe0; --on-go: #ffffff;
+  --stay: #c21e95; --stay-strong: #a1157b; --stay-tint: #fce8f6; --on-stay: #ffffff;
   --danger: #b33a31; --danger-tint: #f3dfdc;
   --night: #132024;
   --tint-1: #dfe8f3; --tint-2: #efe8dc; --tint-3: #e5e2f1;
@@ -187,6 +211,9 @@
   --trust: #45c49b; --trust-tint: #163129;
   --signal: #f5c518; --signal-tint: #332d14;
   --book: #b49cff; --book-strong: #cdbdff; --book-tint: #2a2344; --on-book: #140f24;
+  --car: #3ddcff; --car-strong: #8aeaff; --car-tint: #0d2a33; --on-car: #03171d;
+  --go: #b49cff; --on-go: #140f24;
+  --stay: #ff6bd6; --stay-strong: #ffa3e6; --stay-tint: #361530; --on-stay: #22051a;
   --danger: #ff7d71; --danger-tint: #3d2224;
   --night: #0c0d10;
   --tint-1: #1a2030; --tint-2: #272019; --tint-3: #211e2d;
@@ -205,6 +232,9 @@
     --trust: #13896b; --trust-tint: #e3f4ee;
     --signal: #f5c518; --signal-tint: #fef7d6;
     --book: #6d3fe0; --book-strong: #5428c4; --book-tint: #f0eafd; --on-book: #ffffff;
+    --car: #0a7fa6; --car-strong: #066b8c; --car-tint: #e3f6fc; --on-car: #ffffff;
+    --go: #6d3fe0; --on-go: #ffffff;
+    --stay: #c21e95; --stay-strong: #a1157b; --stay-tint: #fce8f6; --on-stay: #ffffff;
     --danger: #c8372d; --danger-tint: #fcebea;
     --night: #0f1626;
     --tint-1: #eaf0fe; --tint-2: #fbf1e6; --tint-3: #f1edfc;
@@ -305,6 +335,10 @@ select option, select optgroup { background-color: var(--color-surface); color: 
   .badge-promo { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-signal text-ink; }
   .badge-quiet { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-canvas text-ink-soft; }
 
+  /* Rent a car and Stays pages take their side's neon for everything drawn in the bookings accent: buttons, chips,
+     ticks, the hero glow. The header keeps the VENDII Go violet that holds both. */
+  .go-car { --book: var(--car); --book-strong: var(--car-strong); --book-tint: var(--car-tint); --on-book: var(--on-car); }
+  .go-stay { --book: var(--stay); --book-strong: var(--stay-strong); --book-tint: var(--stay-tint); --on-book: var(--on-stay); }
   /* A thin, quiet scrollbar for side panels that scroll on their own, in place of the system's thick grey one. */
   .quiet-scroll { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
   .scroller { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden; }
