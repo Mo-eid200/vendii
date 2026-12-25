@@ -806,7 +806,19 @@
     "payout_due": "مبلغ {net} عن الحجز {code} في طريقه إليك، بحلول {due}",
     "payout_fee_owed": "عمولة VENDII البالغة {fee} عن الحجز {code} مستحقة بحلول {due}",
     "payout_cancelled": "أُلغي الحجز {code} واسترد العميل المبلغ كاملًا، فلا يوجد تحويل",
-    "payout_paid": "حُوّل إليك مبلغ {net} عن الحجز {code}"
+    "payout_paid": "حُوّل إليك مبلغ {net} عن الحجز {code}",
+    "stay_requested": "طلب حجز جديد في «{title}» ({dates})",
+    "stay_booked": "حجز جديد في «{title}»: {room}، {dates}",
+    "stay_confirmed": "تم تأكيد إقامتك في «{title}» ({dates})",
+    "stay_accepted_pay": "قبل «{title}» طلبك. ادفع لتأكيده",
+    "stay_declined": "«{title}» لا يستطيع استقبال إقامتك ({dates})",
+    "stay_cancelled": "أُلغيت الإقامة في «{title}» ({dates})",
+    "stay_paid": "تم دفع الحجز {code} في «{title}»",
+    "stay_expired": "انتهت مهلة طلبك في «{title}» ({dates})",
+    "stay_reminder": "تبدأ إقامتك في «{title}» قريبًا ({dates})",
+    "stay_arriving": "يصل ضيف إلى «{title}» قريبًا: {room}، {dates}",
+    "stay_review": "كيف كانت إقامتك في «{title}»؟ اكتب تقييمًا",
+    "stay_no_show": "سجّل «{title}» إقامتك كعدم حضور ({dates})"
   },
   "sectors": {
     "real_estate": "عقارات",
@@ -2608,7 +2620,8 @@
       "property_manager": "إدارة عقارات",
       "service_provider": "مقدّم خدمات",
       "other": "أخرى",
-      "car_rental": "شركة تأجير سيارات"
+      "car_rental": "شركة تأجير سيارات",
+      "hospitality": "فندق أو مكان إقامة"
     },
     "legalName": "الاسم القانوني",
     "legalNameHint": "كما هو مسجّل، مثل Acme Shpk",

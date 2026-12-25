@@ -806,7 +806,19 @@
     "payout_due": "{net} për rezervimin {code} po ju dërgohet, deri më {due}",
     "payout_fee_owed": "Tarifa e VENDII prej {fee} për rezervimin {code} duhet paguar deri më {due}",
     "payout_cancelled": "Rezervimi {code} u anulua dhe u rimbursua plotësisht, ndaj nuk ka pagesë",
-    "payout_paid": "{net} për rezervimin {code} ju janë dërguar"
+    "payout_paid": "{net} për rezervimin {code} ju janë dërguar",
+    "stay_requested": "Kërkesë e re për rezervim te “{title}” ({dates})",
+    "stay_booked": "Rezervim i ri te “{title}”: {room}, {dates}",
+    "stay_confirmed": "Qëndrimi juaj te “{title}” u konfirmua ({dates})",
+    "stay_accepted_pay": "“{title}” pranoi kërkesën tuaj. Paguani për ta konfirmuar",
+    "stay_declined": "“{title}” nuk mund ta pranojë qëndrimin tuaj ({dates})",
+    "stay_cancelled": "Qëndrimi te “{title}” u anulua ({dates})",
+    "stay_paid": "Rezervimi {code} te “{title}” u pagua",
+    "stay_expired": "Kërkesa juaj te “{title}” skadoi ({dates})",
+    "stay_reminder": "Qëndrimi juaj te “{title}” fillon së shpejti ({dates})",
+    "stay_arriving": "Një mysafir mbërrin së shpejti te “{title}”: {room}, {dates}",
+    "stay_review": "Si ishte qëndrimi juaj te “{title}”? Shkruani një vlerësim",
+    "stay_no_show": "“{title}” e shënoi qëndrimin tuaj si mosparaqitje ({dates})"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -2476,7 +2488,8 @@
       "property_manager": "Administrim pronash",
       "service_provider": "Ofrues shërbimesh",
       "other": "Tjetër",
-      "car_rental": "Kompani me qira makinash"
+      "car_rental": "Kompani me qira makinash",
+      "hospitality": "Hotel ose akomodim"
     },
     "legalName": "Emri ligjor",
     "legalNameHint": "Siç është regjistruar, p.sh. Acme Shpk",

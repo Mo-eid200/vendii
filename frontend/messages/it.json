@@ -716,7 +716,19 @@
     "payout_due": "{net} per la prenotazione {code} sono in arrivo, entro il {due}",
     "payout_fee_owed": "La commissione VENDII di {fee} per la prenotazione {code} è dovuta entro il {due}",
     "payout_cancelled": "La prenotazione {code} è stata annullata e rimborsata per intero, quindi non c'è alcun pagamento",
-    "payout_paid": "{net} per la prenotazione {code} ti sono stati inviati"
+    "payout_paid": "{net} per la prenotazione {code} ti sono stati inviati",
+    "stay_requested": "Nuova richiesta di prenotazione presso “{title}” ({dates})",
+    "stay_booked": "Nuova prenotazione presso “{title}”: {room}, {dates}",
+    "stay_confirmed": "Il tuo soggiorno presso “{title}” è confermato ({dates})",
+    "stay_accepted_pay": "“{title}” ha accettato la tua richiesta. Paga per confermarla",
+    "stay_declined": "“{title}” non può accogliere il tuo soggiorno ({dates})",
+    "stay_cancelled": "Il soggiorno presso “{title}” è stato annullato ({dates})",
+    "stay_paid": "La prenotazione {code} presso “{title}” è pagata",
+    "stay_expired": "La tua richiesta presso “{title}” è scaduta ({dates})",
+    "stay_reminder": "Il tuo soggiorno presso “{title}” inizia a breve ({dates})",
+    "stay_arriving": "Un ospite arriva a breve presso “{title}”: {room}, {dates}",
+    "stay_review": "Com'è stato il tuo soggiorno presso “{title}”? Scrivi una recensione",
+    "stay_no_show": "“{title}” ha segnato il tuo soggiorno come mancato arrivo ({dates})"
   },
   "billing": {
     "title": "Piano e consumi",
@@ -1212,7 +1224,8 @@
       "property_manager": "Gestione immobili",
       "service_provider": "Fornitore di servizi",
       "other": "Altro",
-      "car_rental": "Noleggio auto"
+      "car_rental": "Noleggio auto",
+      "hospitality": "Hotel o struttura ricettiva"
     },
     "legalName": "Ragione sociale",
     "legalNameHint": "Come registrata, es. Acme Shpk",

@@ -43,6 +43,7 @@ PYTHON_JOBS: list[tuple[str, int, str]] = [
     ("viewings", 300, "vendii.modules.scheduling.service:tick"),  # day-before reminders, lapsed requests
     ("rentals", 300, "vendii.modules.listing.rentals:tick"),  # lapsed requests, stays done, documents deleted
     ("car_rentals", 120, "vendii.modules.carrental.service:tick"),  # lapsed requests and holds, reminders, late cars, payouts due
+    ("stays", 120, "vendii.modules.stays.service:tick"),  # lapsed requests and holds, check-in reminders, stays closed, payouts due
     ("mediation", 300, "vendii.modules.listing.mediation:tick"),  # unanswered requests lapse, old papers deleted
     ("listing_verifications", 3600, "vendii.modules.listing.verification:tick"),  # "Verified" badges that ran out
     ("listing_feeds", 300, "vendii.modules.listing.feeds:tick"),  # agencies' XML/CSV feeds and their photos

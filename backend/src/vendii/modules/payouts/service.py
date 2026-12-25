@@ -86,6 +86,45 @@ async def sync_car_rental(conn: AsyncConnection, settings: Settings | None, rent
                          days=days, now=now, link=f"/account/car-rentals?id={r['id']}")
 
 
+STAY_OVER = ("completed",)
+STAY_LIVE = ("confirmed", "checked_in")
+
+
+async def sync_stay(conn: AsyncConnection, settings: Settings | None, reservation_id: uuid.UUID,
+                    now: datetime | None = None) -> dict[str, Any] | None:
+    """Bring the ledger row of one Stays reservation in step with it. The stay runs from check-in at the property's
+    check-in time to check-out at its check-out time, in the property's time zone."""
+    now = now or datetime.now(UTC)
+    r = await db.fetch_one(conn, """
+        SELECT r.id, r.code, r.listing_id, r.guest_account_id AS renter_account_id, r.host_account_id, r.status,
+               (lower(r.stay) + coalesce(p.check_in_from, time '14:00')) AT TIME ZONE coalesce(co.timezone, 'UTC') AS ps,
+               (upper(r.stay) + coalesce(p.check_out_until, time '11:00')) AT TIME ZONE coalesce(co.timezone, 'UTC') AS pe,
+               r.payment_method, r.payment_status, r.paid_test, r.total, r.refund_amount, r.kept_amount,
+               r.platform_fee, r.currency, l.title, l.country_code, coalesce(co.timezone, 'UTC') AS timezone
+          FROM booking.stay_reservations r
+          JOIN listing.listings l ON l.id = r.listing_id
+          LEFT JOIN booking.stay_properties p ON p.listing_id = r.listing_id
+          LEFT JOIN geo.countries co ON co.code = l.country_code
+         WHERE r.id = :id""", {"id": reservation_id})
+    if r is None:
+        return None
+    pct = await setting_int(conn, "stays.platform_fee_pct", 12, lo=0, hi=50)
+    bps, fixed, days = await _fees(conn)
+    kept = int(r["kept_amount"] or 0)
+    over = r["status"] in STAY_OVER or (r["status"] in ("cancelled", "no_show") and kept > 0)
+    entry: rules.Entry | None
+    if r["payment_method"] == "card":
+        paid = r["payment_status"] in ("paid", "partly_refunded", "refunded")
+        entry = rules.card_entry(booked=r["total"], refunded=r["refund_amount"], platform_fee=r["platform_fee"],
+                                 bps=bps, fixed=fixed, over=over) if paid else None
+    elif r["status"] in STAY_LIVE or r["status"] in STAY_OVER:
+        entry = rules.cash_entry(booked=r["total"], platform_fee=r["platform_fee"], over=r["status"] in STAY_OVER)
+    else:
+        entry = None
+    return await _upsert(conn, settings, source="stay", row=dict(r), entry=entry, pct=pct, bps=bps, fixed=fixed,
+                         days=days, now=now, link=f"/account/stays?id={r['id']}")
+
+
 async def _upsert(conn: AsyncConnection, settings: Settings | None, *, source: str, row: dict[str, Any],
                   entry: rules.Entry | None, pct: int, bps: int, fixed: int, days: int, now: datetime,
                   link: str) -> dict[str, Any] | None:

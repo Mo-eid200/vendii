@@ -65,7 +65,7 @@ DATA_TYPES = ("text", "long_text", "integer", "decimal", "boolean", "enum", "mul
               "reference")
 UNIT_KINDS = ("area", "length", "distance", "power", "energy", "volume", "weight", "duration")
 ACCOUNT_STATUS = ("active", "restricted", "suspended", "closed")
-ORG_KINDS = ("business", "real_estate_agency", "developer", "dealership", "car_rental", "store", "property_manager",
+ORG_KINDS = ("business", "real_estate_agency", "developer", "dealership", "car_rental", "hospitality", "store", "property_manager",
              "service_provider", "other")
 ACCOUNT_SELLER_TYPES = ("private", "broker", "agency", "developer", "dealership", "store", "company")
 
@@ -775,6 +775,52 @@ RESOURCES_RAW: list[Resource] = [
                  F("total_amount", "money", readonly=True, list=True),
                  F("currency", "char", readonly=True),
                  CREATED]),
+    # Stays: places to stay by the night, their room types and reservations. Owners run them; staff can pause a
+    # place (enabled) and otherwise read.
+    Resource("stay_properties", "booking.stay_properties", T("Stays: places", "الإقامات: الأماكن", "Akomodimet: vendet"),
+             "bookings", "bookings", label_sql="t.listing_id::text", pk=("listing_id",), can_create=False,
+             can_delete=False, default_sort="-updated_at", fields=[
+                 ref("listing_id", "listings", readonly=True, list=True),
+                 F("enabled", "bool", list=True, filter=True),
+                 F("property_type", "enum", options=("hotel", "hostel", "apartment", "aparthotel", "guesthouse", "bnb",
+                                                     "villa", "resort", "motel", "holiday_home", "room", "camping",
+                                                     "other"), readonly=True, list=True, filter=True),
+                 F("stars", "int", readonly=True, list=True, filter=True),
+                 F("instant_book", "bool", readonly=True, list=True, filter=True),
+                 F("cancellation", "enum", options=("flexible", "moderate", "strict"), readonly=True, list=True, filter=True),
+                 F("payment_methods", "tags", readonly=True),
+                 F("amenities", "tags", readonly=True),
+                 F("rules", "textarea", readonly=True),
+                 F("updated_at", "datetime", readonly=True, list=True)]),
+    Resource("stay_reservations", "booking.stay_reservations",
+             T("Stays: reservations", "الإقامات: الحجوزات", "Akomodimet: rezervimet"), "bookings", "bookings",
+             label_sql="t.code", can_create=False, can_update=False, can_delete=False, default_sort="-created_at",
+             fields=[
+                 ID,
+                 F("code", "text", readonly=True, list=True, search=True),
+                 ref("listing_id", "listings", readonly=True, list=True, filter=True),
+                 ref("guest_account_id", "accounts", readonly=True, list=True, filter=True),
+                 ref("host_account_id", "accounts", readonly=True, filter=True),
+                 F("stay", "range", readonly=True, list=True),
+                 F("nights", "int", readonly=True),
+                 F("rooms", "int", readonly=True, list=True),
+                 F("adults", "int", readonly=True),
+                 F("children", "int", readonly=True),
+                 F("rate_plan", "enum", options=("standard", "non_refundable"), readonly=True, filter=True),
+                 F("status", "enum", options=("requested", "awaiting_payment", "confirmed", "checked_in", "completed",
+                                              "declined", "cancelled", "expired", "no_show"),
+                   readonly=True, list=True, filter=True),
+                 F("payment_method", "enum", options=("card", "cash"), readonly=True, list=True, filter=True),
+                 F("payment_status", "enum", options=("unpaid", "paid", "refunded", "partly_refunded"), readonly=True,
+                   filter=True),
+                 F("paid_test", "bool", readonly=True, filter=True),
+                 F("total", "money", readonly=True, list=True),
+                 F("refund_amount", "money", readonly=True),
+                 F("platform_fee", "money", readonly=True),
+                 F("currency", "char", readonly=True),
+                 F("cancelled_by", "enum", options=("guest", "host", "platform"), readonly=True),
+                 F("closed_reason", "text", readonly=True),
+                 CREATED]),
     # Requests to stay by the night or the month, and applications for a yearly lease. The owner answers them;
     # staff only read. An applicant's income and documents are left out on purpose.
     Resource("stay_bookings", "listing.stay_bookings", T("Stay requests", "طلبات الإقامة", "Kërkesat për qëndrim"),
@@ -1364,6 +1410,7 @@ NAV_SECTION: dict[str, str] = {
     "mediation_fees": "deals",
     # Bookings & rentals
     "bookings": "bookings", "stay_bookings": "bookings", "rental_applications": "bookings",
+    "stay_properties": "bookings", "stay_reservations": "bookings",
     "calendar_blocks": "bookings", "rate_rules": "bookings",
     # Safety & reviews
     "reports": "safety", "moderation_cases": "safety", "risk_assessments": "safety", "signals": "safety",
@@ -1406,7 +1453,8 @@ IT_TITLES: dict[str, str] = {
     "saved_searches": "Ricerche salvate",
     "deals": "Trattative concluse", "negotiations": "Negoziazioni", "disputes": "Controversie",
     "hunts": "Agenti degli acquirenti", "listing_agents": "Agenti dei venditori", "mediation_fees": "Commissioni di mediazione",
-    "bookings": "Prenotazioni", "stay_bookings": "Richieste di soggiorno", "rental_applications": "Richieste di affitto annuale",
+    "bookings": "Prenotazioni", "stay_properties": "Soggiorni: strutture", "stay_reservations": "Soggiorni: prenotazioni",
+    "stay_bookings": "Richieste di soggiorno", "rental_applications": "Richieste di affitto annuale",
     "calendar_blocks": "Blocchi del calendario", "rate_rules": "Tariffe per notte",
     "reports": "Segnalazioni", "moderation_cases": "Casi di moderazione", "risk_assessments": "Valutazioni del rischio",
     "signals": "Segnali di fiducia", "trust_scores": "Punteggi di fiducia", "duplicate_candidates": "Possibili duplicati",
