@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { GoBadge } from "@/components/GoBadge";
+import { MakeLogo } from "@/components/MakeLogo";
 import { Link, locales } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -60,7 +61,9 @@ export default async function VehiclesHub({ params }: { params: Promise<{ locale
                   <h3 className="mt-5 text-sm font-semibold text-ink-soft">{tv("makes")}</h3>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {(p.makes ?? []).slice(0, 12).map((x) => (
-                      <Link key={x.path} href={`/vehicles/${x.path}`} className="chip h-8">{x.name}</Link>
+                      <Link key={x.path} href={`/vehicles/${x.path}`} className="chip h-8 ps-1.5">
+                        {x.slug && <MakeLogo make={x.slug} name={x.name ?? ""} size="sm" />}{x.name}
+                      </Link>
                     ))}
                   </div>
                 </>
@@ -84,7 +87,9 @@ export default async function VehiclesHub({ params }: { params: Promise<{ locale
                   <h3 className="mt-5 text-sm font-semibold text-ink-soft">{tv("types")}</h3>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {p.types.map((x) => (
-                      <Link key={x.path} href={`/vehicles/${x.path}`} className="chip h-8">{x.name}</Link>
+                      <Link key={x.path} href={`/vehicles/${x.path}`} className="chip h-8 ps-1.5">
+                        {x.slug && <MakeLogo make={x.slug} name={x.name ?? ""} size="sm" />}{x.name}
+                      </Link>
                     ))}
                   </div>
                 </>

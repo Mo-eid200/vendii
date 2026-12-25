@@ -4929,5 +4929,12 @@
         "bad_media": "Alcune foto non si possono usare."
       }
     }
+  },
+  "picker": {
+    "choose": "Scegli",
+    "search": "Cerca",
+    "searchMakes": "Cerca marca",
+    "noMatch": "Nessun risultato",
+    "close": "Chiudi"
   }
 }

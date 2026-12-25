@@ -6072,5 +6072,12 @@
         "bad_media": "Some photos can't be used."
       }
     }
+  },
+  "picker": {
+    "choose": "Choose",
+    "search": "Search",
+    "searchMakes": "Search makes",
+    "noMatch": "Nothing matches that",
+    "close": "Close"
   }
 }

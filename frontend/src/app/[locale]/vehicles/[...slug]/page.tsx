@@ -3,6 +3,7 @@ import { ArrowRight, Map as MapIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ListingCard } from "@/components/ListingCard";
+import { MakeLogo } from "@/components/MakeLogo";
 import { Link, locales } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -145,8 +146,8 @@ export default async function VehicleLanding({ params }: { params: Params }) {
           <h2 id="types" className="mb-3 text-lg font-bold">{tv("types")}</h2>
           <div className="flex flex-wrap gap-1.5">
             {typeLinks.map((x) => (
-              <Link key={x.path} href={`/vehicles/${x.path}`} className="chip">
-                {x.name} <span className="tabular text-ink-faint">{x.count}</span>
+              <Link key={x.path} href={`/vehicles/${x.path}`} className="chip ps-1.5">
+                {x.slug && <MakeLogo make={x.slug} name={x.name ?? ""} size="sm" />}{x.name} <span className="tabular text-ink-faint">{x.count}</span>
               </Link>
             ))}
           </div>
@@ -158,8 +159,8 @@ export default async function VehicleLanding({ params }: { params: Params }) {
           <h2 id="makes" className="mb-3 text-lg font-bold">{tv("makes")}</h2>
           <div className="flex flex-wrap gap-1.5">
             {makeLinks.map((x) => (
-              <Link key={x.path} href={`/vehicles/${x.path}`} className="chip">
-                {x.name} <span className="tabular text-ink-faint">{x.count}</span>
+              <Link key={x.path} href={`/vehicles/${x.path}`} className="chip ps-1.5">
+                {x.slug && <MakeLogo make={x.slug} name={x.name ?? ""} size="sm" />}{x.name} <span className="tabular text-ink-faint">{x.count}</span>
               </Link>
             ))}
           </div>
