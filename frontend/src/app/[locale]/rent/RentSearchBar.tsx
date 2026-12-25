@@ -4,16 +4,17 @@ import { ArrowRight, CalendarClock, MapPin, Search, UserRound } from "lucide-rea
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/routing";
-import { toLocalInput } from "@/lib/carRental";
+import { fromZoneInput, toZoneInput } from "@/lib/carRental";
 import { omit } from "@/lib/rentQuery";
 
 export type City = { path: string; name: string };
 
 /**
  * Where and when: the pick-up place, pick-up and return times, and whether the renter wants a driver.
- * Times show in the renter's own clock and travel in the address as exact instants.
+ * Times are read on the clock of the place where the car is picked up (the country's time zone), the same clock
+ * the results show, and travel in the address as exact instants.
  */
-export function RentSearchBar({ query, cities }: { query: Record<string, string>; cities: City[] }) {
+export function RentSearchBar({ query, cities, timeZone }: { query: Record<string, string>; cities: City[]; timeZone: string }) {
   const t = useTranslations("carRental");
   const router = useRouter();
   const [place, setPlace] = useState(query.location ?? "");
@@ -22,15 +23,14 @@ export function RentSearchBar({ query, cities }: { query: Record<string, string>
   const [driver, setDriver] = useState(query.driver === "true");
   const [error, setError] = useState<string | null>(null);
 
-  // datetime-local speaks the device's time zone, so fill it in the browser (the server can't know the zone).
   useEffect(() => {
-    if (query.start) setStart(toLocalInput(new Date(query.start)));
-    if (query.end) setEnd(toLocalInput(new Date(query.end)));
-  }, [query.start, query.end]);
+    if (query.start) setStart(toZoneInput(new Date(query.start), timeZone));
+    if (query.end) setEnd(toZoneInput(new Date(query.end), timeZone));
+  }, [query.start, query.end, timeZone]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const s = new Date(start), en = new Date(end);
+    const s = fromZoneInput(start, timeZone), en = fromZoneInput(end, timeZone);
     if (Number.isNaN(s.getTime()) || Number.isNaN(en.getTime()) || en <= s) { setError(t("errors.bad_period")); return; }
     if (s.getTime() < Date.now()) { setError(t("errors.time_passed")); return; }
     setError(null);

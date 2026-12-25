@@ -164,7 +164,12 @@
       "vehicles": "Vehicle filters",
       "jobs": "Job filters"
     },
-    "deal": "Deal"
+    "deal": "Deal",
+    "sortSalary": {
+      "price_asc": "Salary: low to high",
+      "price_desc": "Salary: high to low"
+    },
+    "pickFieldForMore": "Pick a field to narrow down further."
   },
   "tx": {
     "sale": "For sale",
@@ -5279,7 +5284,7 @@
           "body": "Mileage, fuel and photos are recorded at both ends."
         }
       },
-      "none": "No car is free for those dates here. Try other dates or a nearby city.",
+      "none": "No car is free for those dates here.",
       "found": "{n, plural, =0 {No cars free} one {# car free} other {# cars free}} for {days, plural, one {# day} other {# days}}",
       "metaTitle": "Car rental in {country}: compare cars, prices and terms",
       "kicker": "Car rental",

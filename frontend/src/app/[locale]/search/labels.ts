@@ -9,6 +9,7 @@ export async function getCardLabels(): Promise<CardLabels & { sectors: Record<st
   const sectors = await getTranslations("sectors");
   const card = await getTranslations("card");
   const st = await getTranslations("sellerType");
+  const rent = await getTranslations("carRental.section");
   return {
     tx: { sale: tx("sale"), rent_long: tx("rent_long"), rent_short: tx("rent_short"), job: tx("job") },
     period: Object.fromEntries(["once", "month", "night", "week", "day", "year", "hour"].map((p) => [p, period(p)])),
@@ -29,6 +30,9 @@ export async function getCardLabels(): Promise<CardLabels & { sectors: Record<st
     rented: card("rented"),
     newBuild: card("newBuild"),
     sellerType: Object.fromEntries(["private", "broker", "agency", "developer", "dealership", "store", "company"].map((k) => [k, st(k)])),
+    // A car card says "هجين · يدوي" in Arabic, not "Hybrid · Manual".
+    fuel: rent.raw("fuel") as Record<string, string>,
+    gearbox: rent.raw("spec") as Record<string, string>,
     sectors: { real_estate: sectors("real_estate"), vehicles: sectors("vehicles"), jobs: sectors("jobs") },
   };
 }

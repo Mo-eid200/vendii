@@ -130,7 +130,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           </div>
         ) : (
           <aside className="min-w-0">
-            <FilterFold label={t("filters")} active={Object.keys(query).filter((k) => !NOT_FILTERS.has(k)).length}>
+            <FilterFold label={heroKey === "all" ? t("filters") : t(`filtersFor.${heroKey}`)} active={Object.keys(query).filter((k) => !NOT_FILTERS.has(k)).length}>
               <SearchFilters key={formKey} categories={categories} current={query} />
             </FilterFold>
           </aside>
@@ -159,7 +159,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
                 return (
                   <Link key={s} href={{ pathname: "/search", query: { ...rest, sort: s } }}
                         className={`chip ${active ? "chip-on" : ""}`} aria-current={active ? "true" : undefined}>
-                    {t(`sort.${s}`)}
+                    {query.sector === "jobs" && (s === "price_asc" || s === "price_desc") ? t(`sortSalary.${s}`) : t(`sort.${s}`)}
                   </Link>
                 );
               })}

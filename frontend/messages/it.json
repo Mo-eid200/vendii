@@ -185,7 +185,12 @@
       "jobs": "Filtri lavoro"
     },
     "deal": "Offerta",
-    "filters": "Filtri"
+    "filters": "Filtri",
+    "sortSalary": {
+      "price_asc": "Stipendio: dal più basso",
+      "price_desc": "Stipendio: dal più alto"
+    },
+    "pickFieldForMore": "Scegli un settore per restringere ancora."
   },
   "trust": {
     "level": {
@@ -4131,7 +4136,7 @@
           "body": "Chilometri, carburante e foto vengono registrati a entrambi i capi."
         }
       },
-      "none": "Nessuna auto libera per queste date qui. Prova altre date o una città vicina.",
+      "none": "Nessuna auto libera per queste date qui.",
       "found": "{n, plural, =0 {Nessuna auto libera} one {# auto libera} other {# auto libere}} per {days, plural, one {# giorno} other {# giorni}}",
       "metaTitle": "Noleggio auto in {country}: confronta auto, prezzi e condizioni",
       "kicker": "Noleggio auto",

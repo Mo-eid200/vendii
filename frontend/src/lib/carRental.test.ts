@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fuelLabel, nextHour, rentalDays, toLocalInput } from "./carRental";
+import { fromZoneInput, fuelLabel, nextHour, rentalDays, toLocalInput, toZoneInput } from "./carRental";
 
 describe("car rental helpers", () => {
   it("counts started days like the API", () => {
@@ -14,5 +14,14 @@ describe("car rental helpers", () => {
     expect(toLocalInput(new Date(2027, 0, 5, 7, 3))).toBe("2027-01-05T07:03");
     expect(fuelLabel(6)).toBe("6/8");
     expect(fuelLabel(9)).toBe("8/8");
+  });
+});
+describe("times on the clock of the place of the rental", () => {
+  it("shows an instant on the zone's wall clock and reads it back", () => {
+    const at = new Date("2026-12-26T09:00:00Z");
+    expect(toZoneInput(at, "Europe/Tirane")).toBe("2026-12-26T10:00");
+    expect(fromZoneInput("2026-12-26T10:00", "Europe/Tirane").toISOString()).toBe(at.toISOString());
+    expect(fromZoneInput("2026-07-01T10:00", "Europe/Tirane").toISOString()).toBe("2026-07-01T08:00:00.000Z");
+    expect(Number.isNaN(fromZoneInput("", "UTC").getTime())).toBe(true);
   });
 });

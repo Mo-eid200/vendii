@@ -162,7 +162,7 @@ export default async function StaysPage({ params, searchParams }: { params: Prom
               {!failed && <p className="mx-auto mt-2 max-w-md text-ink-soft">{filtered ? t("page.noneHint") : t("page.emptyHint")}</p>}
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {filtered && <Link href={{ pathname: "/stays", query: stayParams(stay) }} className="btn-ghost inline-flex h-10 px-4">{t("page.reset")}</Link>}
-                <Link href="/sell" className="btn-book inline-flex h-10 px-4">{t("page.listPlace")}</Link>
+                <Link href="/sell?go=1" className="btn-book inline-flex h-10 px-4">{t("page.listPlace")}</Link>
               </div>
             </div>
           ) : (
