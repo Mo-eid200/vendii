@@ -1613,7 +1613,17 @@
     "agentMax": "Il massimo che pagherei"
   },
   "groups": {
-    "payment": "Pagamento"
+    "payment": "Pagamento",
+    "basics": "Informazioni di base",
+    "details": "Dettagli",
+    "features": "Caratteristiche",
+    "amenities": "Servizi",
+    "condition": "Condizioni",
+    "building": "Edificio",
+    "rental": "Condizioni di affitto",
+    "history": "Storico e documenti",
+    "equipment": "Dotazioni",
+    "legacy": "Altro"
   },
   "apply": {
     "title": "Candidati a questo lavoro",
@@ -4301,7 +4311,11 @@
       "driverIn": "autista incluso",
       "askPrice": "Prezzo su richiesta",
       "deposit": "Deposito {amount}, restituito alla riconsegna",
-      "seeDeal": "Vedi dettagli"
+      "seeDeal": "Vedi dettagli",
+      "cityTitle": "Noleggio auto a {city}",
+      "cityIntro": "Auto libere per i tuoi orari esatti a {city}, con o senza autista, con il prezzo per tutto il viaggio.",
+      "cityMetaTitle": "Noleggio auto a {city} · VENDII Go",
+      "byCity": "Noleggio auto per città"
     },
     "pointKind": {
       "office": "Ufficio",
@@ -4654,7 +4668,11 @@
       "empty": "Ancora nessun alloggio su VENDII Go qui",
       "emptyHint": "Gli alloggi stanno arrivando. Se affitti camere o una casa a notte, mettila per prima davanti agli ospiti.",
       "reset": "Azzera i filtri",
-      "listPlace": "Pubblica il tuo alloggio"
+      "listPlace": "Pubblica il tuo alloggio",
+      "cityTitle": "Soggiorni a {city}",
+      "cityIntro": "Hotel, appartamenti e pensioni a {city}, con camere libere per le tue date e il prezzo completo subito.",
+      "cityMetaTitle": "Soggiorni a {city}: hotel e appartamenti · VENDII Go",
+      "byCity": "Soggiorni per città"
     },
     "rooms": {
       "title": "Scegli la camera"

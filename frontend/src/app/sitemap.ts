@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { api } from "@/lib/api";
 import { locales } from "@/i18n/routing";
+import { goCities } from "@/lib/goCities";
 
 /** Every live listing, seller, section, property and vehicle landing page and new-build project, in every language (with hreflang alternates).
  * Rebuilt every 15 min. */
@@ -30,6 +31,7 @@ function entry(path: string, lastModified?: string | null, priority = 0.5, chang
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await api<Map>("/v1/site/sitemap", { revalidate, noVisitor: true }).catch(() => ({ listings: [], sellers: [], sectors: [] } as Map));
+  const cities = await goCities("sq", { noVisitor: true });
   return [
     entry("", null, 1, "hourly"),
     ...data.sectors.map((s) => entry(`/search?sector=${s}`, null, 0.8, "hourly")),
@@ -37,6 +39,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(data.landings ?? []).map((p) => entry(`/property/${p.path}`, p.updated_at, p.path.split("/").length <= 2 ? 0.8 : 0.6)),
     entry("/vehicles", null, 0.8, "daily"),
     ...(data.vehicle_landings ?? []).map((p) => entry(`/vehicles/${p.path}`, p.updated_at, p.path.split("/").length <= 2 ? 0.8 : 0.6)),
+    entry("/stays", null, 0.8, "daily"),
+    ...cities.map((c) => entry(`/stays/${c.slug}`, null, 0.7, "daily")),
+    entry("/rent", null, 0.8, "daily"),
+    ...cities.map((c) => entry(`/rent/${c.slug}`, null, 0.7, "daily")),
     entry("/projects", null, 0.7, "daily"),
     ...(data.projects ?? []).map((p) => entry(`/projects/${p.slug}`, p.updated_at, 0.7, "weekly")),
     entry("/pricing", null, 0.4, "weekly"),

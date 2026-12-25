@@ -5357,7 +5357,11 @@
       "driverIn": "driver included",
       "askPrice": "Price on request",
       "deposit": "Deposit {amount}, refunded at return",
-      "seeDeal": "See details"
+      "seeDeal": "See details",
+      "cityTitle": "Rent a car in {city}",
+      "cityIntro": "Cars free for your exact times in {city}, with or without a driver, priced for the whole trip.",
+      "cityMetaTitle": "Rent a car in {city} · VENDII Go",
+      "byCity": "Rent a car by city"
     },
     "pointKind": {
       "office": "Office",
@@ -5694,7 +5698,11 @@
       "empty": "No places on VENDII Go here yet",
       "emptyHint": "Places to stay are joining. If you rent out rooms or a home by the night, put it in front of guests first.",
       "reset": "Clear filters",
-      "listPlace": "List your place"
+      "listPlace": "List your place",
+      "cityTitle": "Stays in {city}",
+      "cityIntro": "Hotels, apartments and guesthouses in {city}, with rooms free for your dates and the full price shown up front.",
+      "cityMetaTitle": "Stays in {city}: hotels and apartments · VENDII Go",
+      "byCity": "Stays by city"
     },
     "rooms": {
       "title": "Choose your room"
