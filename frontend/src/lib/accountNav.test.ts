@@ -12,7 +12,7 @@ describe("company menu", () => {
       ["listings", ["companyListings", "projects", "feeds", "marketing"]],
       ["deals", ["leads", "deals", "viewings", "rentals", "carRentals", "mediation"]],
       ["company", ["company", "companyProfile", "team", "performance", "hiring", "workspace"]],
-      ["account", ["businessPlan", "invoices", "assistant", "security"]],
+      ["account", ["businessPlan", "invoices", "payments", "assistant", "security"]],
     ]);
     expect(keys(BUSINESS, "admin")).toEqual(owner);
   });

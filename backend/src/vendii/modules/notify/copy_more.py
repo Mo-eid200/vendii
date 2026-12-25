@@ -8,6 +8,8 @@ English is the fallback for any language or part that is missing. Albanian, Ital
 from __future__ import annotations
 
 from vendii.modules.carrental.copy import CATEGORY as CAR_RENTAL_CATEGORY
+from vendii.modules.payouts.copy import CATEGORY as PAYOUT_CATEGORY
+from vendii.modules.payouts.copy import LABELS as PAYOUT_LABELS
 
 # The layout around every email, in the reader's language.
 CHROME: dict[str, dict[str, str]] = {
@@ -95,6 +97,7 @@ for _k in ("application_received", "application_approved", "application_declined
 for _k in ("mediation_requested", "mediation_accepted", "mediation_declined", "mediation_cancelled", "mediation_completed"):
     CATEGORY[_k] = ("mediation", "violet")
 CATEGORY.update(CAR_RENTAL_CATEGORY)
+CATEGORY.update(PAYOUT_CATEGORY)
 
 # Labels for the facts card. A detail whose label isn't here is shown with the label as given.
 LABELS: dict[str, dict[str, str]] = {
@@ -115,6 +118,9 @@ LABELS: dict[str, dict[str, str]] = {
            "match": "نسبة التطابق", "status": "الحالة", "when": "الوقت", "account": "الحساب", "member": "العضو الجديد",
            "job": "الوظيفة", "visa": "يحتاج كفالة تأشيرة", "removed_in": "يُحذف من قائمتك بعد"},
 }
+
+for _lang, _labels in PAYOUT_LABELS.items():
+    LABELS.setdefault(_lang, {}).update(_labels)
 
 WORDS: dict[str, dict[str, str]] = {
     "en": {"pending": "Waiting for you", "days": "{n} days", "yes": "Yes", "no": "No", "sold": "Sold", "rented": "Rented"},

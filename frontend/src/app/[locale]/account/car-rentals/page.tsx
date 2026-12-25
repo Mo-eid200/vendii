@@ -156,7 +156,10 @@ function Item({ r, focused }: { r: CarRental; focused: boolean }) {
           <p className="text-xs text-ink-soft">{t(`pay.${r.payment.method}`)} · {t(`paymentStatus.${r.payment.status}`)}{r.payment.test ? ` (${t("test")})` : ""}</p>
           {r.deposit > 0 && <p className="text-xs text-ink-soft">{t("q.deposit", { amount: money(r.deposit) })}</p>}
           {r.payout && r.payout.status !== "none" && (
-            <p className="text-xs text-ink-soft">{t("payout", { amount: money(r.payout.amount), fee: money(r.payout.fee) })} · {t(`payoutStatus.${r.payout.status}`)}</p>
+            <p className="text-xs text-ink-soft">
+              {t("payout", { amount: money(r.payout.amount), fee: money(r.payout.fee) })} · {t(`payoutStatus.${r.payout.status}`)}
+              {" · "}<Link href="/account/payments" className="font-semibold text-book-strong hover:underline">{t("payoutDetails")}</Link>
+            </p>
           )}
           {(r.fees.late > 0 || r.fees.extra_km > 0 || r.fees.damage) && (
             <p className="text-xs font-semibold text-danger">

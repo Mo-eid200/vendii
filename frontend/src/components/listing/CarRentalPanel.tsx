@@ -89,7 +89,7 @@ export function CarRentalPanel({ listingId, code }: { listingId: string; code: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, body, listingId]);
 
-  /** "Tirana airport · Airport · +€15": what the point is and its fee, so an airport surcharge shows before booking. */
+  /** "City airport · Airport · +€15": what the point is and its fee, so an airport surcharge shows before booking. */
   function pointLabel(p: RentalPoint): string {
     const kind = p.kind && p.kind !== "office" ? ` · ${t(`pointKind.${p.kind}`)}` : "";
     const fee = p.fee ? ` · +${money(p.fee)}` : "";

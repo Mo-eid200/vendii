@@ -14,15 +14,19 @@ export const RENT_SORTS = ["recommended", "price_asc", "price_desc", "rating", "
 export const RENT_OPTIONS = ["instant", "free_cancellation", "airport", "unlimited_km", "delivery", "one_way"] as const;
 export const PAGE_SIZE = 24;
 
-/** Default times when the address has none: tomorrow at 10:00 for three days (Tirana time, where the cars are). */
-export function defaultTimes(now = new Date()): { start: string; end: string } {
-  const tirana = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Tirane", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23",
-  }).formatToParts(now);
-  const get = (t: string) => Number(tirana.find((p) => p.type === t)?.value);
-  const offsetH = get("hour") - now.getUTCHours();
-  const off = ((offsetH + 36) % 24) - 12;            // Tirana's offset from UTC right now (+1 or +2)
-  const start = new Date(Date.UTC(get("year"), get("month") - 1, get("day") + 1, 10 - off));
+/** Default times when the address has none: tomorrow at 10:00 for three days, in the country's own time zone. */
+export function defaultTimes(now = new Date(), timeZone = "UTC"): { start: string; end: string } {
+  const parts = (d: Date) => {
+    const f = new Intl.DateTimeFormat("en-CA", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(d);
+    const get = (t: string) => Number(f.find((p) => p.type === t)?.value);
+    return { y: get("year"), m: get("month"), d: get("day"), h: get("hour"), min: get("minute") };
+  };
+  const p = parts(now);
+  // The zone's offset right now, in minutes (whole hours and the half-hour zones alike).
+  const offset = Math.round((Date.UTC(p.y, p.m - 1, p.d, p.h, p.min) - Math.floor(now.getTime() / 60_000) * 60_000) / 60_000);
+  const start = new Date(Date.UTC(p.y, p.m - 1, p.d + 1, 10, 0) - offset * 60_000);
   return { start: start.toISOString(), end: new Date(start.getTime() + 3 * 86_400_000).toISOString() };
 }
 

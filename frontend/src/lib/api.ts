@@ -85,8 +85,10 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   /** Multipart upload (voice search); sent as-is so the browser sets the boundary. */
   form?: FormData;
   locale?: string;
-  /** Marketplace country (ISO-2). Browser: defaults to the vendii_country cookie. */
+  /** Marketplace country (ISO-2). Defaults to the visitor's vendii_country cookie (browser and server components). */
   country?: string;
+  /** Not about one visitor (a sitemap, a feed): skip the visitor's country so the page can stay static. */
+  noVisitor?: boolean;
   /** Act as an organisation account the user belongs to (business profile, team listings). */
   actingAccount?: string;
   idempotencyKey?: string;
@@ -104,14 +106,15 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     if (Array.isArray(v)) v.forEach((x) => url.searchParams.append(k, String(x)));
     else if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }
+  // On the server, the country the visitor picked (its cookie) decides what the API returns, like in the browser.
+  const pickedCountry = opts.country ?? browserCountry() ?? (opts.noVisitor ? undefined : await serverCountry());
   const send = async (token: string | null): Promise<Response> => {
     const headers = new Headers(opts.headers);
     headers.set("Accept", "application/json");
     if (opts.locale) headers.set("Accept-Language", opts.locale);
     if (token) headers.set("Authorization", `Bearer ${token}`);
     if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
-    const country = opts.country ?? browserCountry();
-    if (country) headers.set("X-Country", country);
+    if (pickedCountry) headers.set("X-Country", pickedCountry);
     const actingAs = opts.actingAccount ?? (typeof window !== "undefined" && token ? getActingAccount() : null);
     if (actingAs) headers.set("X-Acting-Account", actingAs);
     let body: BodyInit | undefined;
@@ -171,6 +174,18 @@ export function browserCountry(): string | undefined {
   if (typeof document === "undefined") return undefined;
   const m = document.cookie.match(new RegExp(`(?:^|; )${COUNTRY_COOKIE}=([A-Z]{2})`));
   return m?.[1];
+}
+
+/** The visitor's country cookie while a server component renders, or nothing outside a request (build, workers). */
+async function serverCountry(): Promise<string | undefined> {
+  if (typeof window !== "undefined") return undefined;
+  try {
+    const { cookies } = await import("next/headers");
+    const v = (await cookies()).get(COUNTRY_COOKIE)?.value;
+    return v && /^[A-Z]{2}$/.test(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function setBrowserCountry(code: string): void {

@@ -800,7 +800,13 @@
     "car_rental_expired": "Qiraja jote për “{title}” skadoi",
     "car_rental_pickup_reminder": "Kujtesë: marrja e “{title}” është brenda 24 orëve",
     "car_rental_return_reminder": "Kujtesë: “{title}” duhet kthyer brenda 24 orëve",
-    "car_rental_overdue": "“{title}” është vonë për t'u kthyer"
+    "car_rental_overdue": "“{title}” është vonë për t'u kthyer",
+    "payout_card_booked": "Rezervim me kartë {code}: u paguan {amount}. Ju merrni {net} pas rezervimit",
+    "payout_cash_booked": "Rezervim me para në dorë {code}: ju arkëtoni {amount}. Tarifa e VENDII: {fee}",
+    "payout_due": "{net} për rezervimin {code} po ju dërgohet, deri më {due}",
+    "payout_fee_owed": "Tarifa e VENDII prej {fee} për rezervimin {code} duhet paguar deri më {due}",
+    "payout_cancelled": "Rezervimi {code} u anulua dhe u rimbursua plotësisht, ndaj nuk ka pagesë",
+    "payout_paid": "{net} për rezervimin {code} ju janë dërguar"
   },
   "sectors": {
     "real_estate": "Pasuri të paluajtshme",
@@ -1333,7 +1339,8 @@
       "career": "Profili profesional",
       "hiring": "Punësimi",
       "communications": "Qendra e komunikimit",
-      "carRentals": "Makina me qira"
+      "carRentals": "Makina me qira",
+      "payments": "Pagesat"
     },
     "kpi": {
       "active": "Njoftime aktive",
@@ -1498,7 +1505,8 @@
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
       "security": "Hyrja me dy hapa dhe mënyrat e hyrjes, për llogarinë tënde.",
       "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia, njoftimet dhe kush u përgjigjet blerësve.",
-      "carRentals": "Rezervimet në makinat e tua, kalendari dhe të ardhurat e flotës."
+      "carRentals": "Rezervimet në makinat e tua, kalendari dhe të ardhurat e flotës.",
+      "payments": "Paratë nga rezervimet e paguara në VENDII: tarifat, çfarë merrni dhe kur."
     },
     "guide": {
       "title": "Si funksionon hapësira e biznesit",
@@ -1528,7 +1536,8 @@
       "assistant": "Përgjigjet për ty kur mungon, vetëm nga ajo që shkruan këtu.",
       "messenger": "Statusi, konfirmimet e leximit, tingujt dhe njoftimet në desktop për bisedat.",
       "communications": "Mesazhet, shiriti i mesazheve, statusi, privatësia dhe njoftimet.",
-      "carRentals": "Makinat që merr me qira dhe rezervimet në makinat që jep."
+      "carRentals": "Makinat që merr me qira dhe rezervimet në makinat që jep.",
+      "payments": "Paratë nga rezervimet e makinave dhe akomodimeve: tarifat, çfarë merrni dhe kur."
     },
     "helloCompany": "Paneli i {name}",
     "setup": {
@@ -4956,7 +4965,7 @@
       "points": "Pikat e marrjes dhe kthimit",
       "addPoint": "Shto një pikë",
       "pointsHint": "Pa pika: qiramarrësit e marrin makinën aty ku e tregon njoftimi.",
-      "pointName": "Emri, p.sh. Aeroporti i Tiranës",
+      "pointName": "Emri, p.sh. Aeroporti i qytetit",
       "pointAddress": "Adresa",
       "pickup": "Marrje",
       "dropoff": "Kthim",
@@ -5055,7 +5064,7 @@
       },
       "none": "Asnjë makinë e lirë për këto data këtu. Provo data të tjera ose një qytet afër.",
       "found": "{n, plural, =0 {Asnjë makinë e lirë} one {# makinë e lirë} other {# makina të lira}} për {days, plural, one {# ditë} other {# ditë}}",
-      "metaTitle": "Makina me qira në Shqipëri: krahaso makina, çmime dhe kushte",
+      "metaTitle": "Makina me qira në {country}: krahaso makina, çmime dhe kushte",
       "kicker": "Makina me qira",
       "filters": "Filtrat",
       "clear": "Pastro ({n})",
@@ -5135,6 +5144,86 @@
       "port": "Port",
       "hotel": "Hotel",
       "other": "Tjetër"
+    },
+    "payoutDetails": "Detajet e plota"
+  },
+  "payments": {
+    "title": "Pagesat",
+    "subtitle": "Çdo rezervim i paguar në VENDII, me shumën e klientit, tarifat dhe pjesën tuaj. Pagesat me kartë dërgohen {days} ditë pune pasi mbaron rezervimi.",
+    "howCard": "Kartë: klienti paguan në VENDII. Hiqen tarifa e portës së pagesës dhe tarifa e VENDII, dhe pjesa tjetër ju dërgohet {days} ditë pune pasi mbaron rezervimi.",
+    "howCash": "Para në dorë: ju i arkëtoni paratë nga klienti. Tarifa e VENDII duhet paguar kur mbaron rezervimi.",
+    "testNote": "Pagesat me kartë janë në modalitet testimi. Nuk lëvizin para reale derisa të aktivizohen pagesat reale.",
+    "loadFailed": "Nuk i ngarkuam dot pagesat tuaja.",
+    "empty": "Ende pa pagesa",
+    "emptyFilter": "Asgjë këtu",
+    "emptyHint": "Kur një klient rezervon një nga makinat tuaja, rezervimi dhe paratë e tij shfaqen këtu.",
+    "more": "Shfaq më shumë",
+    "test": "Pagesë testimi",
+    "openBooking": "Hap rezervimin",
+    "filter": {
+      "all": "Të gjitha",
+      "held": "Në pritje",
+      "due": "Për t'u dërguar",
+      "paid": "Dërguar",
+      "owed": "Tarifë për t'u paguar",
+      "settled": "Tarifë e paguar",
+      "cancelled": "Anuluar",
+      "pending": "Para në dorë, në vazhdim"
+    },
+    "sum": {
+      "held": "Në pritje",
+      "heldHint": "{n, plural, =0 {Asnjë rezervim} one {# rezervim ende pa mbaruar} other {# rezervime ende pa mbaruar}}",
+      "due": "Për t'ju dërguar",
+      "dueHint": "Pagesa e radhës deri më {date}",
+      "dueNone": "Asgjë në pritje",
+      "paid": "Ju janë dërguar",
+      "paidHint": "{n, plural, =0 {Ende pa pagesa} one {# pagesë} other {# pagesa}}",
+      "owed": "Tarifat e VENDII për para në dorë",
+      "owedHint": "Tarifa e radhës deri më {date}",
+      "owedNone": "Asgjë për t'u paguar tani"
+    },
+    "source": {
+      "car_rental": "Makinë me qira",
+      "stay": "Akomodim"
+    },
+    "col": {
+      "amount": "Shuma",
+      "youGet": "Ju merrni",
+      "youOwe": "Ju detyroheni"
+    },
+    "line": {
+      "booked": "Shuma e rezervimit",
+      "refunded": "Rimbursuar klientit",
+      "collected": "Arkëtuar nga ju në dorë",
+      "gateway": "Tarifa e portës së pagesës ({rate} + {fixed})",
+      "vendii": "Tarifa e VENDII ({pct}%)",
+      "youGet": "Ju merrni",
+      "youOwe": "Tarifa që i detyroheni VENDII"
+    },
+    "status": {
+      "pending": "Para në dorë, në vazhdim",
+      "held": "Në pritje",
+      "due": "Për t'u dërguar",
+      "paid": "Dërguar",
+      "owed": "Tarifë për t'u paguar",
+      "settled": "Tarifë e paguar",
+      "cancelled": "Anuluar"
+    },
+    "explain": {
+      "pending": "Klienti ju paguan në dorë. Tarifa e VENDII duhet paguar kur mbaron rezervimi.",
+      "held": "Paguar me kartë dhe mbajtur derisa të mbarojë rezervimi.",
+      "due": "Rezervimi mbaroi. Paratë tuaja po ju dërgohen.",
+      "paid": "Ju janë dërguar.",
+      "owed": "Rezervimi mbaroi. Tarifa e VENDII për këtë rezervim me para në dorë duhet paguar.",
+      "settled": "VENDII e mori tarifën. Nuk mbetet asgjë për të bërë.",
+      "cancelled": "Anuluar dhe rimbursuar plotësisht. Asgjë për të paguar ose marrë."
+    },
+    "fact": {
+      "payoutOn": "Pagesa deri më",
+      "feeDue": "Tarifa deri më",
+      "paidOn": "Dërguar më",
+      "received": "Tarifa u mor më",
+      "reference": "Referenca"
     }
   }
 }

@@ -23,6 +23,7 @@ from vendii.modules.notify.copy_more import (
     OTP_VARIANTS,
     ROLES,
 )
+from vendii.modules.payouts.copy import COPY as PAYOUT_COPY
 
 RTL = {"ar"}
 
@@ -517,6 +518,7 @@ COPY: dict[str, dict[str, dict[str, str]]] = {
 for _name, _langs in NEW_COPY.items():
     COPY[_name] = _langs
 COPY.update(CAR_RENTAL_COPY)
+COPY.update(PAYOUT_COPY)
 for _lang, _parts in OTP_VARIANTS.items():
     COPY["otp"].setdefault(_lang, {}).update(_parts)
 for _name, _langs in EXTRA_PARTS.items():

@@ -66,7 +66,7 @@ DEFAULT_TERMS: dict[str, Any] = {
 LISTING_SQL = """
 SELECT l.id, l.public_code, l.title, l.account_id, l.managed_by_account_id, l.status, l.sector_key,
        l.transaction_type, l.price_amount, l.price_currency, l.price_period, l.country_code, l.deleted_at,
-       coalesce(co.timezone, 'Europe/Tirane') AS timezone
+       coalesce(co.timezone, 'UTC') AS timezone
   FROM listing.listings l LEFT JOIN geo.countries co ON co.code = l.country_code
  WHERE l.id = :id
 """
@@ -679,7 +679,16 @@ async def book(settings: Settings, ctx: RequestContext, listing_id: uuid.UUID, b
             from vendii.modules.listing.service import show_in_search
 
             await show_in_search(conn, listing_id)
+        await _ledger(conn, rental["id"], now)
         return await _out(conn, ctx, rental)
+
+
+async def _ledger(conn: AsyncConnection, rental_id: uuid.UUID, now: datetime | None = None) -> None:
+    """Keep the booking's row in the payments ledger in step (what the owner gets or owes, and when)."""
+    from vendii.config import get_settings
+    from vendii.modules.payouts.service import sync_car_rental
+
+    await sync_car_rental(conn, get_settings(), rental_id, now)
 
 
 # --- reading bookings ---------------------------------------------------------------------------------------------
@@ -871,6 +880,7 @@ async def accept(settings: Settings, ctx: RequestContext, rental_id: uuid.UUID, 
         from vendii.modules.listing.service import show_in_search
 
         await show_in_search(conn, r["listing_id"])
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -884,6 +894,7 @@ async def decline(ctx: RequestContext, rental_id: uuid.UUID, reason: str | None)
         await audit(conn, ctx, action="car_rental.decline", target_type="car_rental", target_id=rental_id)
         r = await _rental(conn, rental_id)
         await _notify(conn, [r["renter_account_id"]], "car_rental_declined", r, email=True)
+        await _ledger(conn, r["id"], None)
         return await _out(conn, ctx, r)
 
 
@@ -919,6 +930,7 @@ async def cancel(ctx: RequestContext, rental_id: uuid.UUID, reason: str | None, 
         from vendii.modules.listing.service import show_in_search
 
         await show_in_search(conn, r["listing_id"])
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -946,6 +958,7 @@ async def pay_test(settings: Settings, ctx: RequestContext, rental_id: uuid.UUID
         r = await _rental(conn, rental_id)
         await _notify(conn, [r["renter_account_id"]], "car_rental_confirmed", r, email=True)
         await _notify(conn, [r["listing_account_id"]], "car_rental_paid", r)
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -985,6 +998,7 @@ async def pickup(ctx: RequestContext, rental_id: uuid.UUID, body: CheckIn, now: 
         from vendii.modules.listing.service import show_in_search
 
         await show_in_search(conn, r["listing_id"])
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -1016,6 +1030,7 @@ async def return_car(ctx: RequestContext, rental_id: uuid.UUID, body: CheckIn, n
         from vendii.modules.listing.service import show_in_search
 
         await show_in_search(conn, r["listing_id"])
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -1083,6 +1098,7 @@ async def dispute(ctx: RequestContext, rental_id: uuid.UUID, note: str, amount: 
         r = await _rental(conn, rental_id)
         other = [r["listing_account_id"]] if side == "renter" else [r["renter_account_id"]]
         await _notify(conn, other, "car_rental_disputed", r, email=True)
+        await _ledger(conn, r["id"], now)
         return await _out(conn, ctx, r)
 
 
@@ -1368,6 +1384,7 @@ async def tick(conn: AsyncConnection, now: datetime | None = None) -> int:
     for row in [*lapsed, *unpaid]:
         r = await _rental(conn, row["id"])
         await _notify(conn, [r["renter_account_id"]], "car_rental_expired", r)
+        await _ledger(conn, row["id"], now)
     for row in unpaid:
         await show_in_search(conn, row["listing_id"])
     n += len(lapsed) + len(unpaid)
@@ -1406,6 +1423,8 @@ async def tick(conn: AsyncConnection, now: datetime | None = None) -> int:
                payout_status = CASE WHEN payment_status = 'paid' THEN 'due' ELSE payout_status END
          WHERE status = 'confirmed' AND upper(period) + interval '1 day' <= :now RETURNING id""", {"now": now})
     n += len(done) + len(stale)
+    for row in [*done, *stale]:   # the payout (card) or the fee owed (cash) falls due
+        await _ledger(conn, row["id"], now)
 
     # Reviews whose window closed publish even if the other side never wrote one.
     ripe = await db.fetch_all(conn, """
