@@ -38,7 +38,7 @@ export const PAYOUT_FILTERS = ["all", "held", "due", "paid", "owed", "settled", 
 
 /** Where a booking's entry lives in the merchant's own screens. */
 export function bookingHref(p: Pick<Payout, "source" | "source_id">): string {
-  return p.source === "car_rental" ? `/account/car-rentals?tab=host&id=${p.source_id}` : `/account/rentals?id=${p.source_id}`;
+  return p.source === "car_rental" ? `/account/car-rentals?tab=host&id=${p.source_id}` : `/account/stays?id=${p.source_id}`;
 }
 
 /** The colour of each state: money on its way, money to act on, money settled, nothing. */

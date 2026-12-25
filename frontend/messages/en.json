@@ -806,7 +806,19 @@
     "payout_due": "{net} for booking {code} is on its way to you, by {due}",
     "payout_fee_owed": "VENDII fee of {fee} for booking {code} is due by {due}",
     "payout_cancelled": "Booking {code} was cancelled and fully refunded, so there is no payout",
-    "payout_paid": "{net} for booking {code} was sent to you"
+    "payout_paid": "{net} for booking {code} was sent to you",
+    "stay_requested": "New booking request at “{title}” ({dates})",
+    "stay_booked": "New reservation at “{title}”: {room}, {dates}",
+    "stay_confirmed": "Your stay at “{title}” is confirmed ({dates})",
+    "stay_accepted_pay": "“{title}” accepted your request. Pay to confirm it",
+    "stay_declined": "“{title}” can't take your stay ({dates})",
+    "stay_cancelled": "The stay at “{title}” was cancelled ({dates})",
+    "stay_paid": "Reservation {code} at “{title}” is paid",
+    "stay_expired": "Your request at “{title}” lapsed ({dates})",
+    "stay_reminder": "Your stay at “{title}” starts soon ({dates})",
+    "stay_arriving": "A guest arrives at “{title}” soon: {room}, {dates}",
+    "stay_review": "How was your stay at “{title}”? Write a review",
+    "stay_no_show": "“{title}” marked your stay as a no-show ({dates})"
   },
   "sectors": {
     "real_estate": "Real Estate",
@@ -2608,7 +2620,8 @@
       "property_manager": "Property manager",
       "service_provider": "Service provider",
       "other": "Other",
-      "car_rental": "Car rental company"
+      "car_rental": "Car rental company",
+      "hospitality": "Hotel or place to stay"
     },
     "legalName": "Legal name",
     "legalNameHint": "As registered, e.g. Acme Shpk",

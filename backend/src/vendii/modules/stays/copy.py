@@ -1,0 +1,117 @@
+"""Email copy for Stays, in every language (same shape as notify.templates.COPY: template -> language -> part).
+
+Parameters: {title} the property's listing title, {code} the reservation code, {dates} check-in – check-out,
+{room} the room type, {rooms} how many rooms, {nights} how many nights.
+"""
+
+from __future__ import annotations
+
+COPY: dict[str, dict[str, dict[str, str]]] = {
+    "stay_requested": {
+        "en": {"subject": "New booking request: {title}", "title": "A guest asks to stay at “{title}”",
+               "body": "{room}, {dates} ({nights} nights). Accept or decline it before it lapses.", "cta": "Answer the request"},
+        "sq": {"subject": "Kërkesë e re për rezervim: {title}", "title": "Një mysafir kërkon të qëndrojë te “{title}”",
+               "body": "{room}, {dates} ({nights} netë). Pranojeni ose refuzojeni para se të skadojë.", "cta": "Përgjigjuni kërkesës"},
+        "ar": {"subject": "طلب حجز جديد: {title}", "title": "ضيف يطلب الإقامة في «{title}»",
+               "body": "{room}، {dates} ({nights} ليالٍ). اقبل الطلب أو ارفضه قبل انتهاء مهلته.", "cta": "الرد على الطلب"},
+        "it": {"subject": "Nuova richiesta di prenotazione: {title}", "title": "Un ospite chiede di soggiornare presso “{title}”",
+               "body": "{room}, {dates} ({nights} notti). Accetta o rifiuta prima che scada.", "cta": "Rispondi alla richiesta"},
+    },
+    "stay_booked": {
+        "en": {"subject": "New reservation: {title}", "title": "New reservation at “{title}”",
+               "body": "{room} × {rooms}, {dates} ({nights} nights). Reservation {code}.", "cta": "See the reservation"},
+        "sq": {"subject": "Rezervim i ri: {title}", "title": "Rezervim i ri te “{title}”",
+               "body": "{room} × {rooms}, {dates} ({nights} netë). Rezervimi {code}.", "cta": "Shiko rezervimin"},
+        "ar": {"subject": "حجز جديد: {title}", "title": "حجز جديد في «{title}»",
+               "body": "{room} × {rooms}، {dates} ({nights} ليالٍ). رقم الحجز {code}.", "cta": "عرض الحجز"},
+        "it": {"subject": "Nuova prenotazione: {title}", "title": "Nuova prenotazione presso “{title}”",
+               "body": "{room} × {rooms}, {dates} ({nights} notti). Prenotazione {code}.", "cta": "Vedi la prenotazione"},
+    },
+    "stay_confirmed": {
+        "en": {"subject": "Your stay is confirmed: {title}", "title": "Your stay at “{title}” is confirmed",
+               "body": "{room}, {dates} ({nights} nights). Reservation {code}. Bring your ID for check-in.",
+               "cta": "See your reservation"},
+        "sq": {"subject": "Qëndrimi juaj u konfirmua: {title}", "title": "Qëndrimi juaj te “{title}” u konfirmua",
+               "body": "{room}, {dates} ({nights} netë). Rezervimi {code}. Merrni me vete dokumentin e identitetit.",
+               "cta": "Shiko rezervimin"},
+        "ar": {"subject": "تم تأكيد إقامتك: {title}", "title": "تم تأكيد إقامتك في «{title}»",
+               "body": "{room}، {dates} ({nights} ليالٍ). رقم الحجز {code}. أحضر هويتك عند تسجيل الوصول.",
+               "cta": "عرض حجزك"},
+        "it": {"subject": "Il tuo soggiorno è confermato: {title}", "title": "Il tuo soggiorno presso “{title}” è confermato",
+               "body": "{room}, {dates} ({nights} notti). Prenotazione {code}. Porta un documento per il check-in.",
+               "cta": "Vedi la prenotazione"},
+    },
+    "stay_accepted_pay": {
+        "en": {"subject": "Request accepted: pay to confirm {title}", "title": "“{title}” accepted your request",
+               "body": "{room}, {dates}. Pay to confirm the stay before the rooms are released.", "cta": "Pay now"},
+        "sq": {"subject": "Kërkesa u pranua: paguani për të konfirmuar {title}", "title": "“{title}” pranoi kërkesën tuaj",
+               "body": "{room}, {dates}. Paguani për të konfirmuar qëndrimin para se dhomat të lirohen.", "cta": "Paguaj tani"},
+        "ar": {"subject": "قُبل طلبك: ادفع لتأكيد {title}", "title": "«{title}» قبل طلبك",
+               "body": "{room}، {dates}. ادفع لتأكيد الإقامة قبل أن تُتاح الغرف لغيرك.", "cta": "ادفع الآن"},
+        "it": {"subject": "Richiesta accettata: paga per confermare {title}", "title": "“{title}” ha accettato la tua richiesta",
+               "body": "{room}, {dates}. Paga per confermare il soggiorno prima che le camere vengano liberate.", "cta": "Paga ora"},
+    },
+    "stay_declined": {
+        "en": {"subject": "Request not accepted: {title}", "title": "“{title}” can't take your stay",
+               "body": "{dates}. Nothing was charged. Other places are free on those dates.", "cta": "Find another place"},
+        "sq": {"subject": "Kërkesa nuk u pranua: {title}", "title": "“{title}” nuk mund ta pranojë qëndrimin tuaj",
+               "body": "{dates}. Nuk u tarifua asgjë. Vende të tjera janë të lira në ato data.", "cta": "Gjeni një vend tjetër"},
+        "ar": {"subject": "لم يُقبل الطلب: {title}", "title": "«{title}» لا يستطيع استقبال إقامتك",
+               "body": "{dates}. لم يُخصم أي مبلغ. توجد أماكن أخرى متاحة في هذه التواريخ.", "cta": "ابحث عن مكان آخر"},
+        "it": {"subject": "Richiesta non accettata: {title}", "title": "“{title}” non può accogliere il tuo soggiorno",
+               "body": "{dates}. Non è stato addebitato nulla. Altri alloggi sono liberi in quelle date.", "cta": "Trova un altro alloggio"},
+    },
+    "stay_cancelled": {
+        "en": {"subject": "Reservation cancelled: {title}", "title": "The stay at “{title}” was cancelled",
+               "body": "Reservation {code}, {dates}. Any refund is shown in the reservation.", "cta": "See the reservation"},
+        "sq": {"subject": "Rezervimi u anulua: {title}", "title": "Qëndrimi te “{title}” u anulua",
+               "body": "Rezervimi {code}, {dates}. Çdo rimbursim shfaqet te rezervimi.", "cta": "Shiko rezervimin"},
+        "ar": {"subject": "أُلغي الحجز: {title}", "title": "أُلغيت الإقامة في «{title}»",
+               "body": "الحجز {code}، {dates}. يظهر أي مبلغ مسترد في صفحة الحجز.", "cta": "عرض الحجز"},
+        "it": {"subject": "Prenotazione annullata: {title}", "title": "Il soggiorno presso “{title}” è stato annullato",
+               "body": "Prenotazione {code}, {dates}. L'eventuale rimborso è indicato nella prenotazione.", "cta": "Vedi la prenotazione"},
+    },
+    "stay_reminder": {
+        "en": {"subject": "Check-in soon: {title}", "title": "Your stay at “{title}” starts soon",
+               "body": "{dates}. Reservation {code}. Let the place know your arrival time if it changed.",
+               "cta": "See your reservation"},
+        "sq": {"subject": "Check-in së shpejti: {title}", "title": "Qëndrimi juaj te “{title}” fillon së shpejti",
+               "body": "{dates}. Rezervimi {code}. Njoftoni vendin nëse ndryshoi ora e mbërritjes.", "cta": "Shiko rezervimin"},
+        "ar": {"subject": "تسجيل الوصول قريبًا: {title}", "title": "تبدأ إقامتك في «{title}» قريبًا",
+               "body": "{dates}. رقم الحجز {code}. أبلغ المكان إن تغيّر موعد وصولك.", "cta": "عرض حجزك"},
+        "it": {"subject": "Check-in a breve: {title}", "title": "Il tuo soggiorno presso “{title}” inizia a breve",
+               "body": "{dates}. Prenotazione {code}. Avvisa la struttura se l'orario di arrivo è cambiato.",
+               "cta": "Vedi la prenotazione"},
+    },
+    "stay_review": {
+        "en": {"subject": "How was your stay at {title}?", "title": "How was “{title}”?",
+               "body": "Your review helps the next guests choose. It shows once both sides wrote, or when the time to review ends.",
+               "cta": "Write a review"},
+        "sq": {"subject": "Si ishte qëndrimi juaj te {title}?", "title": "Si ishte “{title}”?",
+               "body": "Vlerësimi juaj i ndihmon mysafirët e ardhshëm. Shfaqet kur të dyja palët shkruajnë ose kur mbaron afati.",
+               "cta": "Shkruani një vlerësim"},
+        "ar": {"subject": "كيف كانت إقامتك في {title}؟", "title": "كيف كان «{title}»؟",
+               "body": "يساعد تقييمك الضيوف التالين على الاختيار. يظهر عندما يكتب الطرفان أو عند انتهاء مهلة التقييم.",
+               "cta": "اكتب تقييمًا"},
+        "it": {"subject": "Com'è stato il tuo soggiorno presso {title}?", "title": "Com'era “{title}”?",
+               "body": "La tua recensione aiuta i prossimi ospiti a scegliere. Compare quando scrivono entrambe le parti o alla fine del periodo.",
+               "cta": "Scrivi una recensione"},
+    },
+    "stay_no_show": {
+        "en": {"subject": "Marked as a no-show: {title}", "title": "“{title}” marked your stay as a no-show",
+               "body": "Reservation {code}, {dates}. If you did arrive, reply to the property from the reservation.",
+               "cta": "See the reservation"},
+        "sq": {"subject": "Shënuar si mosparaqitje: {title}", "title": "“{title}” e shënoi qëndrimin tuaj si mosparaqitje",
+               "body": "Rezervimi {code}, {dates}. Nëse mbërritët, shkruajini vendit nga rezervimi.", "cta": "Shiko rezervimin"},
+        "ar": {"subject": "سُجّلت كعدم حضور: {title}", "title": "سجّل «{title}» إقامتك كعدم حضور",
+               "body": "الحجز {code}، {dates}. إن كنت قد وصلت، فراسل المكان من صفحة الحجز.", "cta": "عرض الحجز"},
+        "it": {"subject": "Segnato come mancato arrivo: {title}", "title": "“{title}” ha segnato il tuo soggiorno come mancato arrivo",
+               "body": "Prenotazione {code}, {dates}. Se sei arrivato, scrivi alla struttura dalla prenotazione.",
+               "cta": "Vedi la prenotazione"},
+    },
+}
+
+# The icon group and tone of each notification in the app.
+CATEGORY: dict[str, tuple[str, str]] = {k: ("booking", "violet") for k in (
+    "stay_requested", "stay_booked", "stay_confirmed", "stay_accepted_pay", "stay_declined", "stay_cancelled",
+    "stay_paid", "stay_expired", "stay_reminder", "stay_arriving", "stay_review", "stay_no_show")}

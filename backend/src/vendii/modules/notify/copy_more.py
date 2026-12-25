@@ -10,6 +10,7 @@ from __future__ import annotations
 from vendii.modules.carrental.copy import CATEGORY as CAR_RENTAL_CATEGORY
 from vendii.modules.payouts.copy import CATEGORY as PAYOUT_CATEGORY
 from vendii.modules.payouts.copy import LABELS as PAYOUT_LABELS
+from vendii.modules.stays.copy import CATEGORY as STAY_CATEGORY
 
 # The layout around every email, in the reader's language.
 CHROME: dict[str, dict[str, str]] = {
@@ -97,6 +98,7 @@ for _k in ("application_received", "application_approved", "application_declined
 for _k in ("mediation_requested", "mediation_accepted", "mediation_declined", "mediation_cancelled", "mediation_completed"):
     CATEGORY[_k] = ("mediation", "violet")
 CATEGORY.update(CAR_RENTAL_CATEGORY)
+CATEGORY.update(STAY_CATEGORY)
 CATEGORY.update(PAYOUT_CATEGORY)
 
 # Labels for the facts card. A detail whose label isn't here is shown with the label as given.

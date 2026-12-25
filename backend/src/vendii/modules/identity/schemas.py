@@ -120,7 +120,7 @@ class MePatch(BaseModel):
 
 
 class OrgIn(BaseModel):
-    kind: Literal["business", "real_estate_agency", "developer", "dealership", "car_rental", "property_manager",
+    kind: Literal["business", "real_estate_agency", "developer", "dealership", "car_rental", "hospitality", "property_manager",
                   "service_provider", "other"]
     legal_name: str = Field(min_length=2, max_length=200)
     trade_name: str | None = Field(default=None, max_length=200)

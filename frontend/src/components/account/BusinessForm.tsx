@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { mediaUrl, uploadMedia } from "@/lib/media";
 
-export const ORG_KINDS = ["business", "real_estate_agency", "dealership", "car_rental", "developer", "property_manager", "service_provider", "other"] as const;
+export const ORG_KINDS = ["business", "real_estate_agency", "dealership", "car_rental", "hospitality", "developer", "property_manager", "service_provider", "other"] as const;
 export const EMPLOYEES = ["1", "2-10", "11-50", "51-200", "201-1000", "1000+"] as const;
 
 export interface BusinessFields {
