@@ -593,3 +593,11 @@ img.fade-img[data-loaded="true"] { opacity: 1; }
 .vendii-cluster.is-hot { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-cobalt) 45%, transparent); }
 .map-hover { outline: 2px solid var(--color-cobalt); outline-offset: 3px; border-radius: var(--radius-card); }
 @media (prefers-reduced-motion: reduce) { .vendii-pin { transition: none; } .vendii-pin:hover, .vendii-pin.is-hot { transform: none; } }
+
+/* A field the seller is sent to (Post a listing: "what's missing"): a short red glow so the eye lands on it. */
+.attn { animation: attn 2.4s ease-out; border-radius: var(--radius-control); }
+@keyframes attn {
+  0%, 60% { box-shadow: 0 0 0 3px var(--danger), 0 0 0 9px color-mix(in oklab, var(--danger) 25%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .attn { animation: none; box-shadow: 0 0 0 3px var(--danger); } }

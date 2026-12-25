@@ -1723,7 +1723,15 @@
       "photo": "Aggiungi almeno una foto",
       "description": "Scrivi una breve descrizione",
       "phone": "Verifica il telefono o togli chiamate e WhatsApp",
-      "video": "Aspetta che il video finisca di caricarsi, oppure rimuovilo"
+      "video": "Aspetta che il video finisca di caricarsi, oppure rimuovilo",
+      "title": "Titolo: scrivi almeno 5 lettere",
+      "location": "Dove si trova: scegli una città o una zona",
+      "logo": "Aggiungi il logo della tua azienda al profilo",
+      "field": "{field}: compila questo campo",
+      "invalid": "{field}: controlla questo valore",
+      "range": "{field}: deve essere tra {min} e {max}",
+      "category": "Scegli cosa stai pubblicando",
+      "deal": "Scegli vendita o affitto"
     },
     "publishChanges": "Pubblica",
     "range": {
@@ -1804,6 +1812,8 @@
       "unreadable": "Non riusciamo a leggere questo video. Prova un altro file.",
       "failed": "Il video non è stato caricato. Riprova."
     },
+    "problemsTitle": "Prima di continuare, sistema questi punti:",
+    "problemsPublish": "Prima di pubblicare, sistema questi punti:",
     "title": "Pubblica un annuncio",
     "category": "Cosa vuoi pubblicare?",
     "transaction": "Come?",
