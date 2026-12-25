@@ -34,14 +34,16 @@ type Group = { pins: Pin[]; lat: number; lng: number };
  * a preview card for the chosen pin, and "Search this area" after the person moves the map (or on every move,
  * if they switch that on). Hovering a result in the list lights up its pin, and the other way round.
  */
-export function SearchMap({ items, query, locale, labels, className = "", pathname = "/search", center = ALBANIA }: {
+export function SearchMap({ items, query, locale, labels, className = "", pathname = "/search", center = ALBANIA, linkQuery }: {
   items: ListingCard[];
   query: Record<string, string>;
   locale: string;
   labels: SearchMapLabels;
   className?: string;
   /** The search page the map belongs to: a new map area reloads that page with `bbox` (the rental search has its own). */
-  pathname?: "/search" | "/rent";
+  pathname?: "/search" | "/rent" | "/stays";
+  /** Carried into the listing's link from the card under a pin (the dates and guests of a stay). */
+  linkQuery?: Record<string, string>;
   /** Where the map opens when there are no pins: the middle of the visitor's country ([lng, lat]). */
   center?: [number, number];
 }) {
@@ -252,7 +254,7 @@ export function SearchMap({ items, query, locale, labels, className = "", pathna
       {chosen && (
         <div className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:end-3 sm:w-[340px]">
           <div className="relative flex overflow-hidden rounded-2xl bg-surface shadow-xl ring-1 ring-line">
-            <Link href={`/l/${chosen.code}`} className="flex min-w-0 flex-1">
+            <Link href={linkQuery ? { pathname: `/l/${chosen.code}`, query: linkQuery } : `/l/${chosen.code}`} className="flex min-w-0 flex-1">
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element -- media worker variant
                 <img src={cover} alt="" className="h-28 w-28 shrink-0 object-cover" />

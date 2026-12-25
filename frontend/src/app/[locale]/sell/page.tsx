@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { BriefcaseBusiness, Check, ChevronDown, Download, House, PencilLine, Rocket, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, BedDouble, BriefcaseBusiness, Car, Check, ChevronDown, Download, House, PencilLine, Rocket, Sparkles, Trash2 } from "lucide-react";
+import { GoBadge } from "@/components/GoBadge";
+import { Logo } from "@/components/Logo";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
 import { ContactChoice, useContactReady, type Contact } from "@/components/sell/ContactChoice";
 import { ImportPanel, type ImportChoice } from "@/components/sell/ImportPanel";
@@ -179,11 +181,17 @@ function SellPage() {
     }
   }
   /** A new listing gets its own draft; the unfinished ones stay where they are. */
-  function startFresh(mode: "form" | "import") {
+  function startFresh(mode: "form" | "import", go: boolean | null = null) {
     setSaved([]);
     setDraftKey(newClientId());
+    if (go != null) setChoice({ ...EMPTY_CHOICE, go });
     setStart(mode);
   }
+  // "List on VENDII Go" links open the daily-rental flow straight away.
+  useEffect(() => {
+    if (sp.get("go") === "1" && !editId && start === "choose") startFresh("form", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!storeKey || !restored || start === "choose") return;
     const id = setTimeout(() => writeDraft(storeKey, {
@@ -511,15 +519,38 @@ function SellPage() {
                 ))}
               </section>
             )}
-            <button type="button" onClick={() => startFresh("form")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cobalt text-on-cobalt"><PencilLine size={22} /></span>
-              <span className="text-lg font-bold">{ti("startScratch")}</span>
-              <span className="text-ink-soft">{ti("startScratchBody")}</span>
-            </button>
-            <button type="button" onClick={() => startFresh("import")} className="card flex flex-col items-start gap-3 p-6 text-start transition-shadow hover:shadow-[var(--shadow-float)]">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ink text-on-ink"><Download size={22} /></span>
-              <span className="text-lg font-bold">{ti("startImport")}</span>
-              <span className="text-ink-soft">{ti("startImportBody")}</span>
+            {/* Two places to post, each to its own flow: VENDII (sell, buy, rent by the month or year) and VENDII Go
+                (rent out a car or a place by the day, booked and paid on VENDII). */}
+            <section className="card flex flex-col gap-4 p-6">
+              <Logo className="h-8 self-start" />
+              <div>
+                <p className="text-lg font-bold">{t("pick.brand.vendii")}</p>
+                <p className="mt-1 text-sm text-ink-soft">{t("pick.brand.vendiiSub")}</p>
+              </div>
+              <div className="mt-auto grid gap-2">
+                <button type="button" onClick={() => startFresh("form", false)} className="flex items-center gap-3 rounded-2xl p-3 text-start ring-1 ring-line transition hover:bg-ink/5 hover:ring-cobalt/50">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cobalt text-on-cobalt"><PencilLine size={19} /></span>
+                  <span className="min-w-0"><span className="block font-semibold">{ti("startScratch")}</span><span className="block text-xs text-ink-soft">{ti("startScratchBody")}</span></span>
+                </button>
+                <button type="button" onClick={() => startFresh("import")} className="flex items-center gap-3 rounded-2xl p-3 text-start ring-1 ring-line transition hover:bg-ink/5 hover:ring-cobalt/50">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink text-on-ink"><Download size={19} /></span>
+                  <span className="min-w-0"><span className="block font-semibold">{ti("startImport")}</span><span className="block text-xs text-ink-soft">{ti("startImportBody")}</span></span>
+                </button>
+              </div>
+            </section>
+            <button type="button" onClick={() => startFresh("form", true)}
+                    className="group relative flex flex-col gap-4 overflow-hidden rounded-[var(--radius-card)] bg-[linear-gradient(160deg,var(--color-book-tint),color-mix(in_oklab,var(--color-book-tint)_50%,var(--color-surface)))] p-6 text-start ring-1 ring-book/30 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-float)]">
+              <span aria-hidden className="pointer-events-none absolute -end-12 -top-12 h-40 w-40 rounded-full bg-book/20 blur-2xl" />
+              <span className="flex items-center gap-2"><Logo className="h-8" /><GoBadge size="lg" /></span>
+              <span>
+                <span className="block text-lg font-bold">{t("pick.brand.go")}</span>
+                <span className="mt-1 block text-sm text-ink-soft">{t("pick.brand.goSub")}</span>
+              </span>
+              <span className="mt-auto grid grid-cols-2 gap-2 text-sm font-semibold">
+                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20"><Car size={18} className="text-book" /> {t("pick.goSectors.vehicles")}</span>
+                <span className="flex items-center gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20"><BedDouble size={18} className="text-book" /> {t("pick.goSectors.real_estate")}</span>
+              </span>
+              <span className="btn-book h-11 justify-center">{t("pick.brand.goStart")} <ArrowRight size={17} className="rtl:rotate-180" /></span>
             </button>
           </div>
         ) : (

@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BarChart3, Bot, Box, CheckCircle2, Eye, Heart, KeyRound, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus,
+  BarChart3, BedDouble, Bot, Box, CheckCircle2, Eye, Heart, KeyRound, MessageCircle, MoreHorizontal, Pause, Pencil, Play, Plus,
   RotateCcw, ShieldCheck, Sparkles, Trash2, UserRoundCheck, UsersRound,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -212,7 +212,9 @@ function AccountListings() {
                     <Link href={`/account/listings/${r.id}/car-rental`} className="chip"><KeyRound size={14} /> {t("carRental")}</Link>
                   )}
                   {mayChange && r.sector_key === "real_estate" && isRent && !["deleted", "sold", "rented", "archived"].includes(r.status) && (
-                    <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
+                    r.transaction_type === "rent_short"
+                      ? <Link href={`/account/listings/${r.id}/stay`} className="chip border-transparent bg-book-tint text-book"><BedDouble size={14} /> {t("stay")}</Link>
+                      : <Link href={`/account/listings/${r.id}/rental`} className="chip"><KeyRound size={14} /> {t("rental")}</Link>
                   )}
                   {mayChange && assignable && !["deleted", "sold", "rented", "expired", "rejected", "archived"].includes(r.status) && (
                     <Link href={`/account/listings/${r.id}/verify`} className="chip"><ShieldCheck size={14} /> {t("verify")}</Link>

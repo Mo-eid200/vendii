@@ -210,3 +210,12 @@ def test_vehicles_search_leaves_daily_rentals_to_the_rental_search():
     assert "<> 'rent_short'" not in asked
     homes = build(SearchQuery(country="AL", sector="real_estate"), ATTRS).sql
     assert "<> 'rent_short'" not in homes
+
+
+def test_homes_search_leaves_stays_to_vendii_go():
+    """Places booked by the night with rooms set up are found in Stays, not again in the homes search."""
+    sql = build(SearchQuery(country="AL", sector="real_estate"), ATTRS).sql
+    assert "stay_room_types" in sql
+    asked = build(SearchQuery(country="AL", sector="real_estate", transaction_type="rent_short"), ATTRS).sql
+    assert "stay_room_types" not in asked
+    assert "stay_room_types" not in build(SearchQuery(country="AL", sector="vehicles"), ATTRS).sql

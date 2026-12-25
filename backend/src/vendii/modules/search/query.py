@@ -139,6 +139,11 @@ def build(query: SearchQuery, attrs: Mapping[str, AttrInfo]) -> BuiltQuery:
         # Cars by the day live in the rental search (/rent), which knows dates and free cars; the vehicles search
         # is for buying and long-term renting, so they don't show twice.
         where.append("d.transaction_type <> 'rent_short'")
+    elif query.sector == "real_estate":
+        # Places booked by the night through Stays (VENDII Go) are found there, with dates and free rooms; a home let
+        # by the night that has no rooms set up yet still shows here.
+        where.append("NOT (d.transaction_type = 'rent_short' AND EXISTS (SELECT 1 FROM booking.stay_room_types rt "
+                     "WHERE rt.listing_id = d.listing_id AND rt.active))")
     if query.location_path:
         where.append("d.location_path <@ CAST(:loc AS ltree)")
         p["loc"] = _ltree(query.location_path, "location")
