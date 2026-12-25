@@ -25,7 +25,15 @@
     "openBusiness": "Open a business account",
     "openAnotherBusiness": "Open another business",
     "rentCar": "Rent a car",
-    "book": "Book"
+    "book": "Book",
+    "sellShort": "Post",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "more": "More",
+    "region": "Language and country",
+    "country": "Country",
+    "classifieds": "Buy, sell and rent",
+    "display": "Display"
   },
   "home": {
     "title": "Homes and cars, found by asking",

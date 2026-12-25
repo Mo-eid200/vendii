@@ -1,18 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, Building2, Car, Check, KeyRound, LayoutDashboard, LogOut, Plus, Store, UserRound } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { Briefcase, Building2, Car, Check, KeyRound, LayoutDashboard, LogOut, Menu, MessagesSquare, MoreHorizontal, Plus, Store, UserRound, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { Link, routing, usePathname, useRouter } from "@/i18n/routing";
+import { Link, usePathname } from "@/i18n/routing";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAuthPanel } from "@/lib/authPanel";
 import type { MyProfile } from "@/lib/types";
 import { useWorkspace } from "@/lib/workspace";
 import { Avatar } from "./Avatar";
-import { CountrySwitcher } from "./CountrySwitcher";
+import { RegionPicker } from "./RegionPicker";
 import { NotificationBell, InboxIcon } from "@/components/live/NotificationBell";
 import { StatusPicker } from "@/components/live/StatusPicker";
 import { useMyPresence } from "@/lib/live";
@@ -20,14 +20,22 @@ import { usePresence } from "@/lib/motion";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import type { Theme } from "@/lib/theme";
 
-const LOCALE_NAMES: Record<string, string> = { sq: "Shqip", en: "English", it: "Italiano", ar: "العربية" };
+type Href = string | { pathname: string; query?: Record<string, string> };
+
+/** The two worlds: classifieds (buy, sell, long-term rent: talk to the seller) and bookings (pick dates, pay here). */
+const CLASSIFIEDS: { key: string; href: Href; icon: typeof Building2 }[] = [
+  { key: "homes", href: { pathname: "/search", query: { sector: "real_estate" } }, icon: Building2 },
+  { key: "vehicles", href: { pathname: "/search", query: { sector: "vehicles" } }, icon: Car },
+  { key: "jobs", href: { pathname: "/search", query: { sector: "jobs" } }, icon: Briefcase },
+];
+const BOOKINGS: { key: string; href: string; icon: typeof KeyRound }[] = [
+  { key: "rentCar", href: "/rent", icon: KeyRound },
+];
 
 export function Header({ theme = "system" }: { theme?: Theme }) {
   const t = useTranslations("nav");
   const { session, ready, signOut } = useAuth();
   const authPanel = useAuthPanel();
-  const locale = useLocale();
-  const router = useRouter();
   const pathname = usePathname();
   const me = useQuery({
     queryKey: ["me", session?.account_id],
@@ -45,6 +53,9 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
   });
   const isStaff = (me.data?.staff_roles.length ?? 0) > 0;
   const [menu, setMenu] = useState(false);
+  const [nav, setNav] = useState(false);
+  const navP = usePresence(nav);
+  const navRef = useRef<HTMLDivElement>(null);
   const menuP = usePresence(menu);
   const mine = useMyPresence();
   const [scrolled, setScrolled] = useState(false);
@@ -71,49 +82,109 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
       document.removeEventListener("keydown", close);
     };
   }, [menu]);
-  useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => { setMenu(false); setNav(false); }, [pathname]);
+  useEffect(() => {
+    if (!nav) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !navRef.current?.contains(e.target as Node)) setNav(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [nav]);
   const p = profile.data?.profile;
 
   return (
     <header data-scrolled={scrolled}
             className="sticky top-0 z-30 border-b border-transparent bg-surface/70 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-[var(--d-base)] ease-[var(--ease-out)] data-[scrolled=true]:border-line data-[scrolled=true]:bg-surface/88 data-[scrolled=true]:shadow-[0_8px_24px_-18px_rgb(0_0_0/0.45)]">
-      <div className="container-page flex h-16 items-center gap-2 sm:gap-3">
+      {/* Every item keeps to one line, in every language: below 1024px the sections move into the menu, from 1280px
+          the icons show, and from 1536px the "Book" label and the full "Post a listing". Agencies and dealers sit in
+          the menu. Each tier was measured with the site's own fonts in all four languages, with room to spare. */}
+      <div ref={navRef} className="relative mx-auto flex h-16 w-full max-w-[1440px] items-center gap-1.5 px-3 sm:gap-2 sm:px-6 2xl:px-8">
+        <button type="button" onClick={() => setNav((o) => !o)} aria-expanded={nav} aria-controls="site-menu"
+                aria-label={nav ? t("closeMenu") : t("menu")} className="btn-icon h-10 w-10 shrink-0 text-ink lg:hidden">
+          {nav ? <X size={20} /> : <Menu size={20} />}
+        </button>
 
-        <Link
-  href="/"
-  className="me-2 flex shrink-0 items-center"
-  aria-label="VENDII"
->
-  <Logo className="h-9 sm:h-10" />
-</Link>
+        <Link href="/" className="me-1 flex shrink-0 items-center xl:me-3" aria-label="VENDII">
+          <Logo className="h-7 min-[360px]:h-8 sm:h-9 xl:h-10" />
+        </Link>
 
-        {/* Two worlds: classifieds (buy, sell, long-term rent: talk to the seller) and bookings (pick dates, pay on VENDII). */}
-        <nav className="hidden min-w-0 items-center gap-1 md:flex" aria-label={t("main")}>
-          <Link href={{ pathname: "/search", query: { sector: "real_estate" } }} className="btn-ghost h-9 px-3 text-sm"><Building2 size={16} /> {t("homes")}</Link>
-          <Link href={{ pathname: "/search", query: { sector: "vehicles" } }} className="btn-ghost h-9 px-3 text-sm"><Car size={16} /> {t("vehicles")}</Link>
-          <Link href={{ pathname: "/search", query: { sector: "jobs" } }} className="btn-ghost h-9 px-3 text-sm"><Briefcase size={16} /> {t("jobs")}</Link>
-          <Link href="/pros" className="btn-ghost h-9 px-3 text-sm"><Store size={16} /> {t("pros")}</Link>
-          <span aria-hidden className="mx-1.5 h-6 w-px bg-line-strong" />
-          <div role="group" aria-label={t("book")}
-               className="flex items-center gap-0.5 rounded-full bg-book-tint p-1 ring-1 ring-book/30">
-            <span className="hidden px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-book lg:inline">{t("book")}</span>
-            <Link href="/rent" aria-current={pathname.startsWith("/rent") ? "page" : undefined}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition ${pathname.startsWith("/rent") ? "bg-book text-on-book" : "text-book hover:bg-surface"}`}>
-              <KeyRound size={15} aria-hidden /> {t("rentCar")}
+        <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label={t("main")}>
+          {CLASSIFIEDS.map(({ key, href, icon: Icon }) => (
+            <Link key={key} href={href} className="btn-ghost h-9 shrink-0 gap-1.5 whitespace-nowrap px-2.5 text-sm xl:px-3">
+              <Icon size={16} aria-hidden className="hidden xl:block" /> {t(key)}
             </Link>
+          ))}
+          <button type="button" onClick={() => setNav((o) => !o)} aria-expanded={nav} aria-controls="site-menu"
+                  aria-label={t("more")} title={t("more")} className="btn-icon h-9 w-9 shrink-0 text-ink-soft">
+            <MoreHorizontal size={18} />
+          </button>
+          <span aria-hidden className="mx-1.5 h-6 w-px shrink-0 bg-line-strong" />
+          <div role="group" aria-label={t("book")}
+               className="flex shrink-0 items-center gap-0.5 rounded-full bg-book-tint p-1 ring-1 ring-book/30">
+            <span className="hidden whitespace-nowrap px-2 text-[11px] font-bold uppercase tracking-[0.12em] text-book 2xl:inline">{t("book")}</span>
+            {BOOKINGS.map(({ key, href, icon: Icon }) => {
+              const on = pathname.startsWith(href);
+              return (
+                <Link key={key} href={href} aria-current={on ? "page" : undefined}
+                      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${on ? "bg-book text-on-book" : "text-book hover:bg-surface"}`}>
+                  <Icon size={15} aria-hidden /> {t(key)}
+                </Link>
+              );
+            })}
           </div>
         </nav>
-        <div className="ms-auto flex items-center gap-2">
-          <ThemeSwitcher initial={theme} />
-          <CountrySwitcher />
-          <label className="sr-only" htmlFor="locale">{t("language")}</label>
-          <select id="locale" value={locale} onChange={(e) => router.replace(pathname, { locale: e.target.value })}
-                  className="hidden h-9 rounded-full border border-line-strong bg-surface px-3 text-sm sm:block">
-            {routing.locales.map((l) => <option key={l} value={l}>{LOCALE_NAMES[l]}</option>)}
-          </select>
+
+        {navP.mounted && (
+          <div id="site-menu" data-state={navP.state}
+               className="motion-pop absolute inset-x-2 top-full z-40 mt-1 rounded-[var(--radius-card)] bg-raised p-3 shadow-[var(--shadow-float)] ring-1 ring-line sm:inset-x-6 lg:inset-x-auto lg:start-8 lg:w-[34rem]">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <section aria-label={t("classifieds")}>
+                <p className="px-2 pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("classifieds")}</p>
+                {session && (
+                  <Link href="/inbox" className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-medium hover:bg-ink/5 min-[360px]:hidden">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/5 text-ink-soft"><MessagesSquare size={17} /></span>
+                    <span className="min-w-0 truncate">{t("inbox")}</span>
+                  </Link>
+                )}
+                {[...CLASSIFIEDS, { key: "pros", href: "/pros" as Href, icon: Store }].map(({ key, href, icon: Icon }) => (
+                  <Link key={key} href={href}
+                        className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-medium hover:bg-ink/5">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/5 text-ink-soft"><Icon size={17} /></span>
+                    <span className="min-w-0 truncate">{t(key)}</span>
+                  </Link>
+                ))}
+              </section>
+              <section aria-label={t("book")} className="rounded-[var(--radius-control)] bg-book-tint p-1.5 ring-1 ring-book/25">
+                <p className="px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-[0.12em] text-book">{t("book")}</p>
+                {BOOKINGS.map(({ key, href, icon: Icon }) => (
+                  <Link key={key} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}
+                        className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-semibold text-book hover:bg-surface">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-book text-on-book"><Icon size={17} /></span>
+                    <span className="min-w-0 truncate">{t(key)}</span>
+                  </Link>
+                ))}
+              </section>
+            </div>
+            {/* On smaller screens the theme (and on phones the language and country) live here, so the bar keeps
+                room for what's used most. */}
+            <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-line px-2 pt-3 xl:hidden">
+              <span className="me-auto text-sm font-semibold text-ink-soft">{t("display")}</span>
+              <ThemeSwitcher initial={theme} />
+              <span className="sm:hidden"><RegionPicker /></span>
+            </div>
+          </div>
+        )}
+        <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <span className="hidden xl:block"><ThemeSwitcher initial={theme} /></span>
+          <span className="hidden sm:block"><RegionPicker /></span>
           {ready && session ? (
             <>
-              <InboxIcon label={t("inbox")} />
+              <span className="hidden min-[360px]:block"><InboxIcon label={t("inbox")} /></span>
               <NotificationBell />
               <div className="relative" ref={menuRef}>
                 <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu"
@@ -145,10 +216,13 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
               </div>
             </>
           ) : (
-            <button type="button" onClick={() => authPanel.open()} className="btn-ghost h-9 px-3 text-sm">{t("login")}</button>
+            <button type="button" onClick={() => authPanel.open()} className="btn-ghost h-9 shrink-0 whitespace-nowrap px-3 text-sm">{t("login")}</button>
           )}
-          <Link href="/sell" className="btn-primary h-10 px-4 text-sm">
-            <Plus size={17} /> <span className="hidden sm:inline">{t("sell")}</span>
+          <Link href="/sell" aria-label={t("sell")}
+                className="btn-primary ms-0.5 h-10 shrink-0 gap-1.5 whitespace-nowrap px-3 text-sm sm:px-4">
+            <Plus size={17} aria-hidden />
+            <span className="hidden sm:inline 2xl:hidden">{t("sellShort")}</span>
+            <span className="hidden 2xl:inline">{t("sell")}</span>
           </Link>
         </div>
       </div>
