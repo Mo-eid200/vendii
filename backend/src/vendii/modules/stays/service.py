@@ -860,8 +860,9 @@ async def room_ical(token: str, now: datetime | None = None) -> str:
         raise NotFound("calendar not found")
     async with db.read_only() as conn:
         room = await db.fetch_one(conn, """
-            SELECT rt.*, l.timezone AS listing_tz, l.public_code FROM booking.stay_room_types rt
+            SELECT rt.*, coalesce(co.timezone, 'UTC') AS listing_tz, l.public_code FROM booking.stay_room_types rt
               JOIN listing.listings l ON l.id = rt.listing_id
+              LEFT JOIN geo.countries co ON co.code = l.country_code
              WHERE rt.ical_token = :t AND l.deleted_at IS NULL""", {"t": token})
         if room is None:
             raise NotFound("calendar not found")
