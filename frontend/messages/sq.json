@@ -25,7 +25,15 @@
     "openBusiness": "Hap një llogari biznesi",
     "openAnotherBusiness": "Hap një biznes tjetër",
     "rentCar": "Makinë me qira",
-    "book": "Rezervo"
+    "book": "Rezervo",
+    "sellShort": "Shto",
+    "menu": "Menuja",
+    "closeMenu": "Mbyll menunë",
+    "more": "Më shumë",
+    "region": "Gjuha dhe shteti",
+    "country": "Shteti",
+    "classifieds": "Bli, shit dhe jep me qira",
+    "display": "Pamja"
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",

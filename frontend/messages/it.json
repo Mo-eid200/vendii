@@ -53,8 +53,16 @@
     "jobs": "Lavoro",
     "openBusiness": "Apri un account aziendale",
     "openAnotherBusiness": "Apri un'altra azienda",
-    "rentCar": "Noleggia un'auto",
-    "book": "Prenota"
+    "rentCar": "Noleggio auto",
+    "book": "Prenota",
+    "sellShort": "Pubblica",
+    "menu": "Menu",
+    "closeMenu": "Chiudi il menu",
+    "more": "Altro",
+    "region": "Lingua e paese",
+    "country": "Paese",
+    "classifieds": "Compra, vendi e affitta",
+    "display": "Aspetto"
   },
   "tx": {
     "sale": "In vendita",
