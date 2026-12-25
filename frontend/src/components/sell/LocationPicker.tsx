@@ -193,13 +193,23 @@ export function LocationPicker({ value, onChange, center }: {
 
   useEffect(() => onGoogleRefused(() => setEngine("osm")), []);
 
+  // With no area chosen yet, the map opens over the chosen country rather than a fixed city.
+  useEffect(() => {
+    if (center || valueRef.current.point) return;
+    let off = false;
+    void api<{ center?: { lat: number; lng: number } | null }>("/v1/geo/country", { locale })
+      .then((c) => { if (!off && c.center && !valueRef.current.point) mapRef.current?.fly(c.center, 7); })
+      .catch(() => undefined);
+    return () => { off = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // One map per engine; the pin follows `value.point`.
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     let cancelled = false;
     const start = valueRef.current.point ?? center ?? { lat: 41.3275, lng: 19.8187 };
-    const zoom = valueRef.current.point ? 16 : center ? 14 : 12;
+    const zoom = valueRef.current.point ? 16 : center ? 14 : 7;
     const pick: Pick = (p) => setPointRef.current(p, false);
     const make = engine === "google" ? googlePicker(el, start, zoom, pick, locale) : osmPicker(el, start, zoom, pick);
     make.then((m) => {

@@ -310,3 +310,28 @@ def test_search_by_dates_and_guests(s) -> None:
     assert run(st.search(SETTINGS, BUYER, check_in=ci, check_out=co, adults=2))["items"] == []
     with pytest.raises(NotFound):
         run(st.get(OTHER_CTX, uuid.uuid4()))
+
+
+def test_calendar_feed_shows_full_nights_only(s) -> None:
+    rooms = setup()
+    dbl = rooms["Double room"]
+    out = run(st.rotate_room_ical(HOST, HOTEL, dbl["id"]))
+    token = next(r for r in out["rooms"] if r["id"] == dbl["id"])["ical_token"]
+    assert token and len(token) >= 24
+    with pytest.raises(Forbidden):
+        run(st.rotate_room_ical(OTHER_CTX, HOTEL, dbl["id"]))
+    # One of the two doubles taken: still bookable, so the feed shows nothing for those nights.
+    run(st.book(SETTINGS, BUYER, HOTEL, stay(dbl, day(10), day(12), guest_name="Arta Hoxha")))
+    assert "BEGIN:VEVENT" not in run(st.room_ical(token))
+    # Both taken on the 10th and 11th: one stretch, with no guest name in it.
+    run(st.book(SETTINGS, OTHER_CTX, HOTEL, stay(dbl, day(10), day(12))))
+    ics = run(st.room_ical(token))
+    assert ics.count("BEGIN:VEVENT") == 1 and f"DTSTART;VALUE=DATE:{day(10):%Y%m%d}" in ics
+    assert f"DTEND;VALUE=DATE:{day(12):%Y%m%d}" in ics and "Arta" not in ics
+    # A new address stops the old one; turning it off stops both.
+    fresh = next(r for r in run(st.rotate_room_ical(HOST, HOTEL, dbl["id"]))["rooms"] if r["id"] == dbl["id"])["ical_token"]
+    with pytest.raises(NotFound):
+        run(st.room_ical(token))
+    run(st.rotate_room_ical(HOST, HOTEL, dbl["id"], off=True))
+    with pytest.raises(NotFound):
+        run(st.room_ical(fresh))

@@ -31,7 +31,11 @@
       "jobs": "Sii il primo lavoro su VENDII"
     },
     "rowEmptyBody": "Gli annunci compaiono qui appena pubblicati, prima quelli a pagamento.",
-    "rowEmptyCta": "Pubblica un annuncio"
+    "rowEmptyCta": "Pubblica un annuncio",
+    "searchPlaceholder": "Prova “bilocale a Blloku sotto 150k”",
+    "sectors": "Esplora",
+    "latest": "Annunci recenti",
+    "popular": "Luoghi popolari"
   },
   "nav": {
     "search": "Cerca",
@@ -79,7 +83,8 @@
       "pay": "Paga con carta su VENDII o all'arrivo"
     },
     "stays": "Soggiorni",
-    "go": "VENDII Go"
+    "go": "VENDII Go",
+    "admin": "Pannello"
   },
   "tx": {
     "sale": "In vendita",
@@ -190,7 +195,27 @@
       "price_asc": "Stipendio: dal più basso",
       "price_desc": "Stipendio: dal più alto"
     },
-    "pickFieldForMore": "Scegli un settore per restringere ancora."
+    "pickFieldForMore": "Scegli un settore per restringere ancora.",
+    "results": "{count, plural, =0 {Nessun risultato} one {# risultato} other {# risultati}}",
+    "manyResults": "Oltre 10.000 risultati",
+    "apply": "Mostra risultati",
+    "clear": "Azzera",
+    "price": "Prezzo",
+    "min": "Min",
+    "max": "Max",
+    "any": "Qualsiasi",
+    "sort": {
+      "relevance": "Più pertinenti",
+      "newest": "Più recenti",
+      "price_asc": "Prezzo: dal più basso",
+      "price_desc": "Prezzo: dal più alto"
+    },
+    "loadMore": "Mostra altri",
+    "empty": "Ancora nessun risultato. Salva questa ricerca e ti avviseremo quando ci sarà qualcosa.",
+    "save": "Salva ricerca",
+    "saved": "Salvata: ti avviseremo",
+    "understood": "Abbiamo capito",
+    "category": "Categoria"
   },
   "trust": {
     "level": {
@@ -212,8 +237,20 @@
       "verified_listing": "Annuncio verificato"
     },
     "why": {
-      "verified_listing": "Il nostro team ha controllato documenti che mostrano che l'immobile esiste e può essere pubblicizzato."
-    }
+      "verified_listing": "Il nostro team ha controllato documenti che mostrano che l'immobile esiste e può essere pubblicizzato.",
+      "phone_verified": "Ha confermato il numero di telefono con un codice inviato su WhatsApp.",
+      "email_verified": "Ha confermato l'indirizzo email.",
+      "id_verified": "Il nostro team ha controllato un documento d'identità.",
+      "business_verified": "Registrazione aziendale controllata dal nostro team.",
+      "licensed_agent": "Licenza di agente controllata dal nostro team.",
+      "fast_responder": "Di solito risponde entro un'ora.",
+      "top_rated": "Valutato 4,5 o più dagli acquirenti dopo trattative reali.",
+      "established": "Attivo su VENDII da oltre un anno con trattative concluse.",
+      "trusted_seller": "Punteggio di fiducia alto e nessuna segnalazione confermata.",
+      "original_photos": "Queste foto non sono state trovate negli annunci di altri."
+    },
+    "badges": "Badge di fiducia",
+    "scoreHelp": "Punteggio di fiducia basato su verifiche, storico, recensioni e rapidità di risposta del venditore."
   },
   "footer": {
     "advertise": "Pubblicità",
@@ -381,7 +418,8 @@
     "allowanceUpgrade": "Passa a un piano superiore"
   },
   "brand": {
-    "description": "Il marketplace per case, veicoli e lavoro, con VENDII Go per auto e alloggi a giornata. Compra, vendi, affitta e assumi con persone di cui fidarti. Un prodotto di OpenQCore."
+    "description": "Il marketplace per case, veicoli e lavoro, con VENDII Go per auto e alloggi a giornata. Compra, vendi, affitta e assumi con persone di cui fidarti. Un prodotto di OpenQCore.",
+    "tagline": "Compra, vendi e affitta con persone di cui ti fidi"
   },
   "inbox": {
     "system": {
@@ -457,7 +495,18 @@
       "away": "Assente",
       "busy": "Occupato",
       "invisible": "Invisibile"
-    }
+    },
+    "setStatus": "Imposta un messaggio di stato",
+    "placeholder": "es. A una visita fino alle 16",
+    "clear": "Cancella stato",
+    "clearAfter": {
+      "1h": "1 ora",
+      "4h": "4 ore",
+      "today": "Oggi",
+      "never": "Non cancellare"
+    },
+    "save": "Salva",
+    "settings": "Impostazioni messaggi"
   },
   "account": {
     "renew": "Rinnova",
@@ -653,7 +702,9 @@
     "pushTurnOff": "Disattiva",
     "notificationsTitle": "Notifiche",
     "markAllRead": "Segna tutto come letto",
-    "noNotifications": "Tutto letto."
+    "noNotifications": "Tutto letto.",
+    "notifications": "Notifiche ({count} non lette)",
+    "notificationGeneric": "Nuova attività"
   },
   "support": {
     "open": "Aiuto",
@@ -1518,7 +1569,48 @@
       "homes": "Non pagare mai una caparra prima di aver visto la casa di persona. Tieni i pagamenti su VENDII.",
       "vehicles": "Non pagare mai una caparra prima di aver visto e provato l'auto. Tieni i pagamenti su VENDII.",
       "jobs": "Un vero datore di lavoro non ti chiede mai di pagare per candidarti o per ottenere il lavoro. Segnala chiunque lo faccia."
-    }
+    },
+    "priceOnRequest": "Prezzo su richiesta",
+    "negotiable": "Trattabile",
+    "details": "Dettagli",
+    "description": "Descrizione",
+    "location": "Posizione",
+    "approximate": "Posizione approssimativa: l'indirizzo esatto lo comunica il venditore",
+    "seller": "Venditore",
+    "memberSince": "Iscritto dal {date}",
+    "trust": "Punteggio di fiducia",
+    "message": "Scrivi al venditore",
+    "makeOffer": "Fai un'offerta",
+    "save": "Salva",
+    "saved": "Salvato",
+    "translated": "Tradotto automaticamente",
+    "showOriginal": "Mostra originale",
+    "safety": "Non pagare mai una caparra prima di aver visto di persona l'immobile o l'auto. Tieni i pagamenti su VENDII.",
+    "allPhotos": "{count, plural, one {# foto} other {Tutte le # foto}}",
+    "openPhoto": "Apri la foto {n}",
+    "close": "Chiudi",
+    "previous": "Foto precedente",
+    "next": "Foto successiva",
+    "views": "{count, plural, one {# visualizzazione} other {# visualizzazioni}}",
+    "yes": "Sì",
+    "no": "No",
+    "inspectionLocation": "Dove vedere l'auto",
+    "inspectionApprox": "Zona approssimativa: il venditore indica il luogo esatto quando fissate una visita.",
+    "similar": "Annunci simili",
+    "since": "dal {year}",
+    "repliesIn": "Di solito risponde entro {minutes} min",
+    "responseRate": "Risponde al {pct}% dei messaggi",
+    "share": "Condividi",
+    "shareWhatsapp": "Condividi su WhatsApp",
+    "copyLink": "Copia link",
+    "copied": "Link copiato",
+    "showPhone": "Mostra numero di telefono",
+    "revealFailed": "Impossibile mostrare il numero. Riprova.",
+    "show": "Mostra",
+    "signInToSee": "Accedi per vedere il numero completo.",
+    "agentOffer": "Lascia trattare il mio agente",
+    "agentOfferHint": "Risponde al venditore al posto tuo e non supera mai il tuo limite. Il prezzo finale lo confermi tu.",
+    "agentMax": "Il massimo che pagherei"
   },
   "groups": {
     "payment": "Pagamento"
@@ -4223,8 +4315,19 @@
   },
   "chips": {
     "attr": {
-      "seats": "Posti"
-    }
+      "seats": "Posti",
+      "bedrooms": "Camere",
+      "area_m2": "Superficie m²",
+      "make": "Marca",
+      "model": "Modello",
+      "year": "Anno",
+      "fuel_type": "Carburante",
+      "transmission": "Cambio",
+      "mileage_km": "Chilometraggio"
+    },
+    "from": "da {v}",
+    "upTo": "fino a {v}",
+    "remove": "Rimuovi filtro {v}"
   },
   "payments": {
     "title": "Pagamenti",
@@ -4936,5 +5039,84 @@
     "searchMakes": "Cerca marca",
     "noMatch": "Nessun risultato",
     "close": "Chiudi"
+  },
+  "goCalendar": {
+    "title": "Link del calendario",
+    "hintStay": "Incolla il link della camera su Booking.com, Airbnb o Google Calendar per vedere lì le notti occupate su VENDII.",
+    "hintCar": "Incolla questo link su un altro sito di noleggio o su Google Calendar per vedere lì le ore in cui l'auto è occupata su VENDII.",
+    "private": "Chi ha il link vede quali orari sono occupati, ma non chi ha prenotato. Crea un nuovo link se è stato condiviso per errore.",
+    "make": "Crea il link del calendario",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "newLink": "Nuovo link",
+    "stop": "Disattiva"
+  },
+  "errors": {
+    "generic": "Qualcosa è andato storto. Riprova.",
+    "network": "Sembra che tu sia offline.",
+    "required": "Obbligatorio",
+    "not_an_option": "Scegli una delle opzioni",
+    "too_small": "Troppo basso",
+    "too_large": "Troppo alto",
+    "bad_format": "Controlla il formato",
+    "payments_unavailable": "I pagamenti online non sono ancora disponibili. Non è stato addebitato nulla e potrai tornare presto."
+  },
+  "mortgage": {
+    "title": "Rata mensile",
+    "perMonth": "/ mese",
+    "down": "Anticipo",
+    "rate": "Tasso di interesse",
+    "years": "Anni",
+    "loan": "Mutuo {amount}.",
+    "disclaimer": "Solo indicativo: la banca aggiunge spese e assicurazione."
+  },
+  "report": {
+    "cta": "Segnala questo annuncio",
+    "title": "Qual è il problema?",
+    "reason": "Motivo",
+    "details": "Altro che dovremmo sapere (facoltativo)",
+    "send": "Invia segnalazione",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "failed": "Invio non riuscito. Riprova.",
+    "thanks": "Grazie. Il nostro team esamina ogni segnalazione; gli annunci con più segnalazioni vengono sospesi durante il controllo.",
+    "reasons": {
+      "scam": "Sembra una truffa",
+      "fake_photos": "Le foto non sono reali o non sono sue",
+      "wrong_info": "Dettagli errati",
+      "wrong_price": "Prezzo ingannevole",
+      "duplicate": "Pubblicato più volte",
+      "already_sold": "Già venduto o affittato",
+      "offensive": "Offensivo",
+      "other": "Altro"
+    }
+  },
+  "pros": {
+    "title": "Agenzie, intermediari e concessionari",
+    "subtitle": "Professionisti con logo, orari, licenza e tutti gli annunci in un unico posto.",
+    "search": "Cerca per nome",
+    "verifiedOnly": "Solo verificati",
+    "go": "Cerca",
+    "types": "Tipo",
+    "all": "Tutti",
+    "listingsCount": "{count, plural, =0 {Nessun annuncio attivo} one {# annuncio} other {# annunci}}",
+    "openNow": "Aperto ora",
+    "closedNow": "Chiuso ora",
+    "empty": "Ancora nessun professionista corrisponde.",
+    "more": "Mostra altri"
+  },
+  "saved": {
+    "title": "Salvati",
+    "searches": "Ricerche salvate",
+    "favourites": "Preferiti",
+    "noSearches": "Salva una ricerca e ti avviseremo quando c'è qualcosa di nuovo.",
+    "noFavourites": "Tocca il cuore su un annuncio per tenerlo qui.",
+    "delete": "Elimina",
+    "notify": {
+      "off": "Nessun avviso",
+      "instant": "Avvisi immediati",
+      "daily": "Riepilogo giornaliero",
+      "weekly": "Riepilogo settimanale"
+    }
   }
 }

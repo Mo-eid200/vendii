@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarOff, Car, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, CalendarOff, Car, Link2, Loader2, MapPin, Plus, Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { CalendarFeed } from "@/components/go/CalendarFeed";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { type Cancellation, type DriverMode, type FuelPolicy, type OwnerTerms, type PayMethod, type PointKind, toLocalInput } from "@/lib/carRental";
@@ -39,6 +40,7 @@ export default function CarRentalSettings() {
       </div>
       <TermsForm listingId={id} initial={q.data} />
       <Blocks listingId={id} terms={q.data} />
+      <Feed listingId={id} terms={q.data} />
     </div>
   );
 }
@@ -298,6 +300,24 @@ function Blocks({ listingId, terms }: { listingId: string; terms: OwnerTerms }) 
         </button>
       </div>
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+/** A private calendar address for the car, for another rental site or the host's own calendar. */
+function Feed({ listingId, terms }: { listingId: string; terms: OwnerTerms }) {
+  const t = useTranslations("goCalendar");
+  const qc = useQueryClient();
+  async function rotate(off: boolean) {
+    const out = await api<OwnerTerms>(`/v1/listings/${listingId}/car-rental/calendar`, { method: "POST", query: { off } });
+    qc.setQueryData(["car-rental-terms", listingId], out);
+  }
+  return (
+    <section className="panel space-y-4 p-5 sm:p-6">
+      <h2 className="inline-flex items-center gap-1.5 text-lg font-semibold"><Link2 size={18} className="text-book" /> {t("title")}</h2>
+      <p className="text-sm text-ink-soft">{t("hintCar")}</p>
+      <CalendarFeed path="car-rentals" token={terms.ical_token} onRotate={rotate} />
+      <p className="text-xs text-ink-soft">{t("private")}</p>
     </section>
   );
 }

@@ -64,6 +64,8 @@ export interface CarRentalQuote {
 
 export interface OwnerTerms extends CarRentalTerms {
   enabled: boolean; custom: boolean; points: RentalPoint[];
+  /** Private calendar feed address for this car, when the host turned it on. */
+  ical_token?: string | null;
   blocks: { id: string; unit: number | null; start: string; end: string; reason: string | null }[];
   price: { amount: number | null; currency: string; period: string | null };
 }

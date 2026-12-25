@@ -38,9 +38,17 @@ async def current_country(ctx: Ctx) -> dict[str, Any]:
         row = await db.fetch_one(conn, "SELECT code, name_i18n, default_currency, default_locale, phone_prefix, "
                                        "area_unit, distance_unit, timezone FROM geo.countries WHERE code = :c",
                                  {"c": ctx.country})
-    if row is None:
-        raise NotFound("country not found")
-    return {**row, "name": pick(row["name_i18n"], ctx.actor.locale)}
+        if row is None:
+            raise NotFound("country not found")
+        # Where a map of the country opens when there is nothing on it yet: the middle of its cities.
+        mid = await db.fetch_one(conn, """
+            SELECT ST_Y(ST_Centroid(ST_Collect(centroid::geometry))) AS lat,
+                   ST_X(ST_Centroid(ST_Collect(centroid::geometry))) AS lng
+              FROM geo.locations WHERE country_code = :c AND level = 'city' AND is_active AND centroid IS NOT NULL""",
+                                 {"c": ctx.country})
+    center = ({"lat": round(float(mid["lat"]), 5), "lng": round(float(mid["lng"]), 5)}
+              if mid and mid["lat"] is not None else None)
+    return {**row, "name": pick(row["name_i18n"], ctx.actor.locale), "center": center}
 
 
 @router.get("/v1/geo/locations")

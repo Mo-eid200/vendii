@@ -54,12 +54,15 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
 
   const t = await getTranslations("search");
   const labels = await getCardLabels();
-  const [results, categories] = await Promise.all([
+  const [results, categories, here] = await Promise.all([
     api<SearchResponse>("/v1/search", { query: { limit: view === "map" ? 60 : 24, page: apiQuery.cursor ? undefined : apiQuery.page ?? "1", ...apiQuery }, locale, revalidate: 15 }).catch(
       (): SearchResponse => ({ items: [], next_cursor: null, total: 0 }),
     ),
     api<Category[]>("/v1/catalog/categories", { locale, revalidate: 300 }).catch(() => []),
+    api<{ center?: { lat: number; lng: number } | null }>("/v1/geo/country", { locale, revalidate: 3600 }).catch(() => null),
   ]);
+  // An empty map opens over the chosen country.
+  const mapCenter: [number, number] | undefined = here?.center ? [here.center.lng, here.center.lat] : undefined;
   const searchSlots = await api<{ slots: Slot[] }>("/v1/site/ads", { query: { page: "search", sector: query.sector }, locale, revalidate: 60 })
     .then((r) => r.slots).catch(() => [] as Slot[]);
   const inline = searchSlots.find((x) => x.key === "search.inline");
@@ -125,7 +128,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
       <div className={`mt-6 grid gap-8 ${isMap ? "lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)] lg:gap-6" : "lg:grid-cols-[280px_1fr]"}`}>
         {isMap ? (
           <div className="order-first lg:order-last">
-            <SearchMap items={results.items} query={query} locale={locale} labels={mapLabels}
+            <SearchMap items={results.items} query={query} locale={locale} labels={mapLabels} center={mapCenter}
                        className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (

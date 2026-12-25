@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BedDouble, CalendarRange, Check, Eye, Hotel, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, BedDouble, CalendarRange, Check, Eye, Hotel, Link2, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { CalendarFeed } from "@/components/go/CalendarFeed";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import { formatMoney, fromMinor, toMinor } from "@/lib/format";
@@ -59,8 +60,32 @@ export default function StaySetupPage() {
       </div>
       {tab === "property" && <PropertyForm setup={q.data} />}
       {tab === "rooms" && <Rooms setup={q.data} />}
-      {tab === "calendar" && (q.data.rooms.length ? <CalendarView setup={q.data} /> : <p className="panel p-6 text-ink-soft">{t("calendarNeedsRooms")}</p>)}
+      {tab === "calendar" && (q.data.rooms.length ? <><CalendarView setup={q.data} /><Feeds setup={q.data} /></> : <p className="panel p-6 text-ink-soft">{t("calendarNeedsRooms")}</p>)}
     </div>
+  );
+}
+
+/** A private calendar address per room type, for Booking.com, Airbnb or the host's own calendar. */
+function Feeds({ setup }: { setup: Setup }) {
+  const t = useTranslations("goCalendar");
+  const qc = useQueryClient();
+  async function rotate(roomId: string, off: boolean) {
+    const out = await api<Setup>(`/v1/listings/${setup.listing_id}/stay/rooms/${roomId}/calendar`, { method: "POST", query: { off } });
+    qc.setQueryData(["stay-setup", setup.listing_id], out);
+  }
+  return (
+    <section className="panel space-y-4 p-5 sm:p-6">
+      <h2 className="inline-flex items-center gap-1.5 text-lg font-semibold"><Link2 size={18} className="text-book" /> {t("title")}</h2>
+      <p className="text-sm text-ink-soft">{t("hintStay")}</p>
+      <ul className="divide-y divide-line">
+        {setup.rooms.map((r) => (
+          <li key={r.id} className="py-3 first:pt-0 last:pb-0">
+            <CalendarFeed path="stays" token={r.ical_token} label={r.name} onRotate={(off) => rotate(r.id, off)} />
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-ink-soft">{t("private")}</p>
+    </section>
   );
 }
 
