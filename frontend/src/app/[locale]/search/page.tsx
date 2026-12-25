@@ -7,6 +7,7 @@ import { AdSlot, type Slot } from "@/components/AdSlot";
 import { GoBadge } from "@/components/GoBadge";
 import { SearchMap } from "@/components/SearchMap";
 import { Pagination } from "@/components/Pagination";
+import { FilterFold } from "@/components/FilterFold";
 import { SearchFilters } from "@/components/SearchFilters";
 import { SmartSearch } from "@/components/SmartSearch";
 import { Link } from "@/i18n/routing";
@@ -18,6 +19,9 @@ type SP = Record<string, string | string[] | undefined>;
 type HeroKey = "real_estate" | "vehicles" | "jobs" | "all";
 
 /** Each section's search has its own header and colour wash, so homes, vehicles and jobs read as separate places. */
+/** Parts of the address that aren't filters, so the phone's filter bar counts only what narrows the results. */
+const NOT_FILTERS = new Set(["sector", "q", "view", "sort", "page", "cursor", "said"]);
+
 const HERO_TINT: Record<HeroKey, string> = {
   real_estate: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-trust-tint),transparent_70%)]",
   vehicles: "bg-[radial-gradient(1100px_360px_at_10%_-20%,var(--color-cobalt-tint),transparent_70%)]",
@@ -118,8 +122,10 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
                        className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (
-          <aside>
-            <SearchFilters categories={categories} current={query} />
+          <aside className="min-w-0">
+            <FilterFold label={t("filters")} active={Object.keys(query).filter((k) => !NOT_FILTERS.has(k)).length}>
+              <SearchFilters categories={categories} current={query} />
+            </FilterFold>
           </aside>
         )}
         <section className="min-w-0">

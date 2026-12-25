@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BedDouble, CalendarCheck2, Coffee, List, Map as MapIcon, ShieldCheck, Sparkles, X } from "lucide-react";
 import { Pagination } from "@/components/Pagination";
+import { FilterFold } from "@/components/FilterFold";
 import { GoTabs } from "@/components/GoTabs";
 import { SearchMap } from "@/components/SearchMap";
 import { Link, locales } from "@/i18n/routing";
@@ -116,8 +117,10 @@ export default async function StaysPage({ params, searchParams }: { params: Prom
                        linkQuery={stayParams(stay)} className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (
-          <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
-            <StayFilters query={query} currency={here?.default_currency ?? "EUR"} nights={stay.nights} />
+          <aside className="quiet-scroll lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+            <FilterFold label={t("filters.title")} active={STAY_FILTER_KEYS.filter((k) => k !== "location" && query[k]).length}>
+              <StayFilters query={query} currency={here?.default_currency ?? "EUR"} nights={stay.nights} />
+            </FilterFold>
           </aside>
         )}
 

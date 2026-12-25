@@ -128,7 +128,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
 
   return (
     <form
-      className="card sticky top-20 max-h-[calc(100dvh-6rem)] space-y-5 overflow-y-auto p-5"
+      className="card quiet-scroll space-y-5 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
       onSubmit={(e) => {
         e.preventDefault();
         apply();

@@ -144,11 +144,11 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
 
         {navP.mounted && (
           <div id="site-menu" data-state={navP.state}
-               className="motion-pop absolute inset-x-2 top-full z-40 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[22px] bg-raised p-2 shadow-[var(--shadow-float)] ring-1 ring-line sm:inset-x-6 lg:inset-x-auto lg:start-6 lg:w-[44rem] 2xl:start-8">
+               className="motion-pop absolute inset-x-2 top-full z-40 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[22px] bg-raised p-2 shadow-[var(--shadow-float)] ring-1 ring-line sm:inset-x-6 lg:inset-x-auto lg:start-6 lg:w-[46rem] 2xl:start-8">
             {/* Two worlds side by side: the classifieds on one side, the bookings on the other, each item with a line
                 that says what's inside, so both columns read as full and even. */}
-            <div className="grid gap-2 sm:grid-cols-[1.15fr_1fr]">
-              <section aria-label={t("classifieds")} className="p-2">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <section aria-label={t("classifieds")} className="min-w-0 p-2">
                 <p className="px-2 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">{t("classifieds")}</p>
                 <div className="grid gap-0.5">
                   {session && (
@@ -160,7 +160,7 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                 </div>
               </section>
               <section aria-label={t("go")}
-                       className="relative flex flex-col overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,var(--color-book-tint),color-mix(in_oklab,var(--color-book-tint)_55%,var(--color-raised)))] p-4 ring-1 ring-book/25">
+                       className="relative flex min-w-0 flex-col overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,var(--color-book-tint),color-mix(in_oklab,var(--color-book-tint)_55%,var(--color-raised)))] p-4 ring-1 ring-book/25">
                 <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full bg-book/20 blur-2xl" />
                 <p className="flex items-center gap-2 text-sm font-bold text-book"><GoBadge /> {t("go")}</p>
                 <p className="mt-1.5 text-lg font-bold leading-snug">{t("bookTitle")}</p>
@@ -168,11 +168,11 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
                 <div className="mt-4 grid gap-1.5">
                   {BOOKINGS.map(({ key, href, icon: Icon }) => (
                     <Link key={key} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}
-                          className="group flex items-center gap-3 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20 transition hover:bg-surface hover:ring-book/50">
+                          className="group flex min-w-0 items-center gap-3 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20 transition hover:bg-surface hover:ring-book/50">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-book text-on-book"><Icon size={19} /></span>
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-book">{t(key)}</span>
-                        <span className="block truncate text-xs text-ink-soft">{t(`desc.${key}`)}</span>
+                        <span className="block text-xs leading-snug text-ink-soft">{t(`desc.${key}`)}</span>
                       </span>
                     </Link>
                   ))}
@@ -279,7 +279,7 @@ function AccountSwitcher({ onDone }: { onDone(): void }) {
 /** One place in the menu: its icon, its name and a short line on what's inside. */
 function MenuItem({ href, icon: Icon, title, text, className = "" }: { href: Href; icon: typeof Building2; title: string; text?: string; className?: string }) {
   return (
-    <Link href={href} className={`group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-ink/5 ${className}`}>
+    <Link href={href} className={`group flex min-w-0 items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-ink/5 ${className}`}>
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/5 text-ink-soft transition group-hover:bg-cobalt-tint group-hover:text-cobalt"><Icon size={19} /></span>
       <span className="min-w-0">
         <span className="block truncate font-semibold">{title}</span>

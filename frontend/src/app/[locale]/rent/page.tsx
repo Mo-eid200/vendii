@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CreditCard, List, Map as MapIcon, ShieldCheck, UserRound, X, Zap } from "lucide-react";
 import { Pagination } from "@/components/Pagination";
+import { FilterFold } from "@/components/FilterFold";
 import { GoTabs } from "@/components/GoTabs";
 import { SearchMap } from "@/components/SearchMap";
 import { Link, locales } from "@/i18n/routing";
@@ -120,8 +121,10 @@ export default async function RentPage({ params, searchParams }: { params: Promi
                        className="h-[380px] lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)]" />
           </div>
         ) : (
-          <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
-            <RentFilters query={query} currency={here?.default_currency ?? "EUR"} />
+          <aside className="quiet-scroll lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-4">
+            <FilterFold label={t("section.filters")} active={RENT_FILTER_KEYS.filter((k) => k !== "location" && query[k]).length}>
+              <RentFilters query={query} currency={here?.default_currency ?? "EUR"} />
+            </FilterFold>
           </aside>
         )}
 

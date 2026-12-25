@@ -305,6 +305,8 @@ select option, select optgroup { background-color: var(--color-surface); color: 
   .badge-promo { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-signal text-ink; }
   .badge-quiet { @apply inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[13px] font-semibold bg-canvas text-ink-soft; }
 
+  /* A thin, quiet scrollbar for side panels that scroll on their own, in place of the system's thick grey one. */
+  .quiet-scroll { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
   .scroller { @apply flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden; }
 }
 

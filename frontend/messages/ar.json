@@ -5636,7 +5636,7 @@
     "filters": {
       "title": "فلاتر الإقامة",
       "clear": "امسح ({n})",
-      "priceMax": "أقصى سعر لـ {n, plural, one {ليلة واحدة} two {ليلتين} few {# ليالٍ} other {# ليلة}}",
+      "priceMax": "أقصى سعر لمدة {n, plural, one {ليلة واحدة} two {ليلتين} few {# ليالٍ} other {# ليلة}}",
       "noLimit": "بدون حد",
       "apply": "طبّق",
       "options": "المهم ليك",
