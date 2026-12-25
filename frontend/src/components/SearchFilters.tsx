@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useRouter } from "@/i18n/routing";
+import { ListPicker } from "@/components/ListPicker";
 import { api } from "@/lib/api";
 import { SUPERSEDED } from "@/lib/attributes";
 import { pick } from "@/lib/format";
@@ -269,14 +270,14 @@ function DynamicFilter({ field, value, parentValue, onChange, locale }: {
   const picked = new Set((value ?? "").split(",").filter(Boolean));
   if (options.length > 12) {
     // Long lists (makes, models) read better as a list than as a wall of chips.
+    // Makes carry their logo at the row's end, so the logos line up in one column.
+    const id = `sf-${field.key}`;
     return (
-      <label className="block">
-        <span className="label">{label}</span>
-        <select className="field" value={[...picked][0] ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">{t("any")}</option>
-          {options.map((o) => <option key={o.value} value={o.value}>{pick(o.label, locale)}</option>)}
-        </select>
-      </label>
+      <div>
+        <label htmlFor={id} className="label">{label}</label>
+        <ListPicker id={id} title={label} value={[...picked][0]} onChange={onChange} emptyLabel={t("any")}
+                    logos={field.key === "make"} options={options.map((o) => ({ value: o.value, label: pick(o.label, locale) }))} />
+      </div>
     );
   }
   const toggle = (v: string) => {

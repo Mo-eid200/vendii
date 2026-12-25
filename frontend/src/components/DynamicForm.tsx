@@ -3,6 +3,7 @@
 import { SUPERSEDED } from "@/lib/attributes";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { ListPicker } from "@/components/ListPicker";
 import { pick } from "@/lib/format";
 import type { FormField, UiSchemaForTx } from "@/lib/types";
 
@@ -88,6 +89,19 @@ function Field({ field, value, parentValue, onChange, error, locale }: {
       );
     case "select": {
       const opts = (field.options ?? []).filter((o) => !field.depends_on || o.parent === parentValue);
+      if (opts.length > 12 || field.key === "make") {
+        // Long lists (makes, models) get a list you can search; makes show their logo at the row's end.
+        return (
+          <div>
+            {label}
+            <ListPicker id={id} title={pick(field.label, locale)} value={typeof value === "string" ? value : undefined}
+                        onChange={onChange} emptyLabel={field.required ? undefined : "—"} invalid={Boolean(error)}
+                        describedBy={describedBy} disabled={Boolean(field.depends_on && !parentValue)} logos={field.key === "make"}
+                        options={opts.map((o) => ({ value: o.value, label: pick(o.label, locale) }))} />
+            {errorEl}
+          </div>
+        );
+      }
       return (
         <div>
           {label}

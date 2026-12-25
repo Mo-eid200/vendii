@@ -5935,5 +5935,12 @@
         "bad_media": "Disa foto nuk mund të përdoren."
       }
     }
+  },
+  "picker": {
+    "choose": "Zgjidh",
+    "search": "Kërko",
+    "searchMakes": "Kërko markën",
+    "noMatch": "Asgjë nuk përputhet",
+    "close": "Mbyll"
   }
 }
