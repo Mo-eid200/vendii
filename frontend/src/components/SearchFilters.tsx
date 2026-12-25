@@ -129,7 +129,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
 
   return (
     <form
-      className="card quiet-scroll space-y-5 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+      className="card quiet-scroll space-y-5 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-0"
       onSubmit={(e) => {
         e.preventDefault();
         apply();
@@ -229,7 +229,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         );
       })}
 
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface p-4">
+      <div className="sticky bottom-0 z-[1] -mx-5 -mb-5 flex gap-2 border-t border-line bg-surface p-4 pe-[4.75rem] lg:mb-0 lg:pe-4">
         <button type="submit" className="btn-primary flex-1">{t("apply")}</button>
         <button type="button" className="btn-ghost" onClick={() => { const keep: Record<string, string> = sector ? { sector } : {}; setDraft(keep); router.push({ pathname: "/search", query: keep }); }}>{t("clear")}</button>
       </div>
