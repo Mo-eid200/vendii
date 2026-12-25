@@ -1,18 +1,28 @@
 /**
- * Makes that have a logo in /public/makes/<key>.svg. The drawings come from Simple Icons (simple-icons 16.41.0,
- * released under CC0-1.0). The marks themselves stay the trademarks of their owners; VENDII shows them only to name
- * the make a listing is for. A make without a file here gets a neutral letter tile instead (see MakeLogo).
+ * Make logos in /public/makes. The full-colour logos (<key>.webp, 96×96, trimmed and centred) come from the
+ * car-logos-dataset by filippofilip95 (MIT licence for the dataset); a few motorcycle makes that it lacks use a
+ * one-colour drawing from Simple Icons (<key>.svg, CC0-1.0). Every mark stays the trademark of its owner: VENDII shows
+ * it only to name the make a listing is for, as marketplaces do. A make with neither gets a neutral letter tile.
  */
-export const MAKE_LOGOS: ReadonlySet<string> = new Set([
-  "acura", "aston_martin", "audi", "bentley", "bmw", "bugatti", "cadillac", "chevrolet", "chrysler", "citroen", "dacia",
-  "ds_automobiles", "ducati", "ferrari", "fiat", "ford", "honda", "husqvarna", "hyundai", "infiniti", "iveco", "jeep",
-  "kia", "ktm", "lada", "lamborghini", "lucid", "mahindra", "maserati", "mazda", "mclaren", "mg", "mini", "mitsubishi",
-  "nissan", "opel", "peugeot", "piaggio", "polestar", "porsche", "ram", "renault", "rolls_royce", "seat", "skoda",
-  "smart", "subaru", "suzuki", "tata", "tesla", "toyota", "vespa", "volkswagen", "volvo", "yamaha",
+const COLOUR: ReadonlySet<string> = new Set([
+  "abarth", "acura", "alfa_romeo", "alpine", "aston_martin", "audi", "bentley", "bmw", "bmw_motorrad", "bugatti",
+  "buick", "byd", "cadillac", "chery", "chevrolet", "chrysler", "citroen", "cupra", "dacia", "daewoo", "dodge",
+  "ds_automobiles", "ferrari", "fiat", "fisker", "ford", "geely", "genesis", "gmc", "great_wall", "haval", "honda",
+  "hummer", "hyundai", "infiniti", "isuzu", "iveco", "jaecoo", "jaguar", "jeep", "kgm", "kia", "ktm", "lada",
+  "lamborghini", "lancia", "land_rover", "leapmotor", "lexus", "lincoln", "lotus", "lucid", "lynk_and_co",
+  "mahindra", "maserati", "mazda", "mclaren", "mercedes_benz", "mg", "mini", "mitsubishi", "nio", "nissan", "omoda",
+  "opel", "ora", "peugeot", "polestar", "porsche", "ram", "renault", "rivian", "rolls_royce", "rover", "saab",
+  "seat", "skoda", "smart", "ssangyong", "subaru", "suzuki", "tata", "tesla", "toyota", "triumph", "uaz",
+  "volkswagen", "volvo", "xpeng", "zastava", "zeekr",
 ]);
+const MONO: ReadonlySet<string> = new Set(["ducati", "husqvarna", "piaggio", "vespa", "yamaha"]);
+
+export const MAKE_LOGOS: ReadonlySet<string> = new Set([...COLOUR, ...MONO]);
 
 export function makeLogoUrl(make: string): string | null {
-  return MAKE_LOGOS.has(make) ? `/makes/${make}.svg` : null;
+  if (COLOUR.has(make)) return `/makes/${make}.webp`;
+  if (MONO.has(make)) return `/makes/${make}.svg`;
+  return null;
 }
 
 /** Letters for a make without a logo: "Mercedes-Benz" → "MB", "Land Rover" → "LR", "BYD" → "BYD", "Lexus" → "L". */

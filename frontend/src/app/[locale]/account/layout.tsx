@@ -2,7 +2,8 @@
 
 import { BadgeCheck, Building2, ChevronDown, Plus, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Floating } from "@/components/Floating";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/routing";
 import { BUSINESS, PERSONAL, visibleNav } from "@/lib/accountNav";
 import { mediaUrl } from "@/lib/media";
@@ -89,13 +90,7 @@ function IdentityCard({ business, businesses, personalName, onPick, onPersonal }
 }) {
   const t = useTranslations("account");
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
+  const btn = useRef<HTMLButtonElement>(null);
 
   const name = business?.display_name ?? personalName ?? "";
   const logo = business?.logo ? mediaUrl(business.logo) : null;
@@ -103,8 +98,8 @@ function IdentityCard({ business, businesses, personalName, onPick, onPersonal }
   const many = businesses.length > 0;
 
   return (
-    <div ref={box} className="relative">
-      <button type="button" disabled={!many} onClick={() => setOpen(!open)} aria-expanded={many ? open : undefined}
+    <div className="relative">
+      <button ref={btn} type="button" disabled={!many} onClick={() => setOpen(!open)} aria-expanded={many ? open : undefined}
               className="panel flex w-full items-center gap-3 p-3 text-start disabled:cursor-default">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden text-sm font-bold ${business ? "rounded-xl bg-white ring-1 ring-line" : "rounded-full bg-cobalt-tint text-cobalt"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,8 +114,8 @@ function IdentityCard({ business, businesses, personalName, onPick, onPersonal }
         </span>
         {many && <ChevronDown size={16} className={`text-ink-faint transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>
-      {open && (
-        <ul className="card absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden p-1.5 animate-[pop-in_160ms_var(--ease-out)]">
+      <Floating anchor={btn} open={open} onDismiss={() => setOpen(false)} matchWidth gap={6}>
+        <ul className="overflow-y-auto p-1.5">
           <li>
             <button type="button" onClick={() => { onPersonal(); setOpen(false); }}
                     className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-ink/5 ${!business ? "font-semibold text-cobalt" : ""}`}>
@@ -142,7 +137,7 @@ function IdentityCard({ business, businesses, personalName, onPick, onPersonal }
             </Link>
           </li>
         </ul>
-      )}
+      </Floating>
     </div>
   );
 }

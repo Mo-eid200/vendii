@@ -3,8 +3,10 @@ import { foldForSearch, makeInitials, makeLogoUrl } from "./makeLogos";
 
 describe("make logos", () => {
   it("points to a logo only for makes that have one", () => {
-    expect(makeLogoUrl("bmw")).toBe("/makes/bmw.svg");
-    expect(makeLogoUrl("mercedes_benz")).toBeNull();
+    expect(makeLogoUrl("bmw")).toBe("/makes/bmw.webp");
+    expect(makeLogoUrl("ducati")).toBe("/makes/ducati.svg");
+    expect(makeLogoUrl("mercedes_benz")).toBe("/makes/mercedes_benz.webp");
+    expect(makeLogoUrl("kymco")).toBeNull();
   });
   it("gives a letter tile to makes without a logo", () => {
     expect(makeInitials("Mercedes-Benz")).toBe("MB");

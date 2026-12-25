@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronDown, MapPin, Minus, Plus, Search, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Floating } from "@/components/Floating";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "@/i18n/routing";
 import { addDays, MAX_NIGHTS, nightsBetween, type StayAsk, stayParams } from "@/lib/stays";
@@ -87,16 +88,13 @@ export function Guests({ adults, kids, rooms, setAdults, setKids, setRooms, inli
 }) {
   const t = useTranslations("stays");
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
   const id = useId();
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
   }, [open]);
 
   const row = (label: string, hint: string | null, value: number, set: (n: number) => void, lo: number, hi: number) => (
@@ -111,8 +109,8 @@ export function Guests({ adults, kids, rooms, setAdults, setKids, setRooms, inli
   );
   const summary = [t("adults", { n: adults }), kids ? t("children", { n: kids }) : null, t("roomsN", { n: rooms })].filter(Boolean).join(" · ");
   return (
-    <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}
+    <div className="relative">
+      <button ref={btn} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}
               className={inline ? "field flex h-11 items-center justify-between gap-2 text-start" : "flex w-full min-w-0 flex-col gap-1 rounded-2xl px-4 py-2.5 text-start transition hover:bg-canvas"}>
         {!inline && <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft"><Users size={14} aria-hidden /> {t("search.who")}</span>}
         <span className="flex w-full min-w-0 items-center gap-2 text-[15px] font-semibold">
@@ -121,16 +119,15 @@ export function Guests({ adults, kids, rooms, setAdults, setKids, setRooms, inli
           <ChevronDown size={16} aria-hidden className={`ms-auto shrink-0 text-ink-soft transition ${open ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {open && (
-        <div id={id} className="absolute end-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-raised p-4 shadow-[var(--shadow-float)] ring-1 ring-line">
-          <div className="divide-y divide-line">
-            {row(t("search.adults"), t("search.adultsHint"), adults, (n) => { setAdults(n); if (rooms > n) setRooms(n); }, 1, 30)}
-            {row(t("search.children"), t("search.childrenHint"), kids, setKids, 0, 10)}
-            {row(t("search.rooms"), null, rooms, (n) => { setRooms(n); if (adults < n) setAdults(n); }, 1, 10)}
-          </div>
-          <button type="button" className="btn-book mt-3 h-10 w-full" onClick={() => setOpen(false)}>{t("search.done")}</button>
+      <Floating anchor={btn} open={open} onDismiss={() => setOpen(false)} align="end" id={id} role="dialog"
+                ariaLabel={t("search.who")} className="w-[min(20rem,calc(100vw-1rem))] overflow-y-auto p-4">
+        <div className="divide-y divide-line">
+          {row(t("search.adults"), t("search.adultsHint"), adults, (n) => { setAdults(n); if (rooms > n) setRooms(n); }, 1, 30)}
+          {row(t("search.children"), t("search.childrenHint"), kids, setKids, 0, 10)}
+          {row(t("search.rooms"), null, rooms, (n) => { setRooms(n); if (adults < n) setAdults(n); }, 1, 10)}
         </div>
-      )}
+        <button type="button" className="btn-book mt-3 h-10 w-full shrink-0" onClick={() => { setOpen(false); btn.current?.focus(); }}>{t("search.done")}</button>
+      </Floating>
     </div>
   );
 }
