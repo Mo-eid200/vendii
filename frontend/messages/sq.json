@@ -5225,7 +5225,11 @@
       "driverIn": "me shofer",
       "askPrice": "Çmimi me kërkesë",
       "deposit": "Depozitë {amount}, kthehet në kthim",
-      "seeDeal": "Shiko detajet"
+      "seeDeal": "Shiko detajet",
+      "cityTitle": "Makina me qira në {city}",
+      "cityIntro": "Makina të lira për oraret tuaja të sakta në {city}, me ose pa shofer, me çmim për gjithë udhëtimin.",
+      "cityMetaTitle": "Makina me qira në {city} · VENDII Go",
+      "byCity": "Makina me qira sipas qytetit"
     },
     "pointKind": {
       "office": "Zyrë",
@@ -5562,7 +5566,11 @@
       "empty": "Ende asnjë vend në VENDII Go këtu",
       "emptyHint": "Vendet e akomodimit po vijnë. Nëse jep dhoma ose shtëpi me natë, vendose i pari para mysafirëve.",
       "reset": "Pastro filtrat",
-      "listPlace": "Shto vendin tënd"
+      "listPlace": "Shto vendin tënd",
+      "cityTitle": "Akomodime në {city}",
+      "cityIntro": "Hotele, apartamente dhe bujtina në {city}, me dhoma të lira për datat tuaja dhe çmimin e plotë që në fillim.",
+      "cityMetaTitle": "Akomodime në {city}: hotele dhe apartamente · VENDII Go",
+      "byCity": "Akomodime sipas qytetit"
     },
     "rooms": {
       "title": "Zgjidh dhomën"

@@ -54,6 +54,14 @@ async def _country_center(country: str) -> dict[str, float] | None:
                        ST_X(ST_Centroid(ST_Collect(centroid::geometry))) AS lng
                   FROM geo.locations
                  WHERE country_code = :c AND level = 'city' AND is_active AND centroid IS NOT NULL""", {"c": country})
+            if not mid or mid["lat"] is None:
+                # Cities without map points yet: the middle of the live listings' public pins instead.
+                mid = await db.fetch_one(conn, """
+                    SELECT ST_Y(ST_Centroid(ST_Collect(public_point::geometry))) AS lat,
+                           ST_X(ST_Centroid(ST_Collect(public_point::geometry))) AS lng
+                      FROM listing.listings
+                     WHERE country_code = :c AND status = 'active' AND deleted_at IS NULL
+                       AND public_point IS NOT NULL""", {"c": country})
     except DBAPIError:
         return None
     return {"lat": round(float(mid["lat"]), 5), "lng": round(float(mid["lng"]), 5)} if mid and mid["lat"] is not None else None
