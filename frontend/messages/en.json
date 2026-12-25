@@ -33,7 +33,21 @@
     "region": "Language and country",
     "country": "Country",
     "classifieds": "Buy, sell and rent",
-    "display": "Display"
+    "display": "Display",
+    "desc": {
+      "homes": "Apartments, houses, land and offices",
+      "vehicles": "Cars, motorbikes, vans and parts",
+      "jobs": "Work from companies you can check",
+      "pros": "Agencies and dealers near you",
+      "rentCar": "Cars by the day, priced for your dates"
+    },
+    "bookTitle": "Book by the day",
+    "bookText": "Pick your dates, see the full price and book on VENDII.",
+    "bookWhy": {
+      "dates": "Only what's free on your dates",
+      "price": "The whole price, before you book",
+      "pay": "Pay by card on VENDII or on arrival"
+    }
   },
   "home": {
     "title": "Homes and cars, found by asking",
@@ -140,7 +154,13 @@
         "subtitle": "Homes, vehicles and jobs, from people and businesses you can check."
       },
       "rentCar": "Need a car by the day? Rent a car"
-    }
+    },
+    "filtersFor": {
+      "real_estate": "Homes filters",
+      "vehicles": "Vehicle filters",
+      "jobs": "Job filters"
+    },
+    "deal": "Deal"
   },
   "tx": {
     "sale": "For sale",

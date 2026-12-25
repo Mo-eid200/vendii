@@ -62,7 +62,21 @@
     "region": "Lingua e paese",
     "country": "Paese",
     "classifieds": "Compra, vendi e affitta",
-    "display": "Aspetto"
+    "display": "Aspetto",
+    "desc": {
+      "homes": "Appartamenti, case, terreni e uffici",
+      "vehicles": "Auto, moto, furgoni e ricambi",
+      "jobs": "Lavoro da aziende verificabili",
+      "pros": "Agenzie e concessionari vicino a te",
+      "rentCar": "Auto a giornata, al prezzo delle tue date"
+    },
+    "bookTitle": "Prenota a giornata",
+    "bookText": "Scegli le date, vedi il prezzo intero e prenota su VENDII.",
+    "bookWhy": {
+      "dates": "Solo ciò che è libero nelle tue date",
+      "price": "Il prezzo intero, prima di prenotare",
+      "pay": "Paga con carta su VENDII o all'arrivo"
+    }
   },
   "tx": {
     "sale": "In vendita",
@@ -159,7 +173,14 @@
         "subtitle": "Immobili, veicoli e lavoro, da privati e aziende verificabili."
       },
       "rentCar": "Ti serve un'auto per qualche giorno? Noleggia un'auto"
-    }
+    },
+    "filtersFor": {
+      "real_estate": "Filtri case",
+      "vehicles": "Filtri veicoli",
+      "jobs": "Filtri lavoro"
+    },
+    "deal": "Offerta",
+    "filters": "Filtri"
   },
   "trust": {
     "level": {

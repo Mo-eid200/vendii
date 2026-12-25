@@ -163,7 +163,7 @@ export function SmartSearch({ initial = "", size = "lg", examples = [] }: {
   return (
     <div>
       <form onSubmit={submit} role="search"
-            className={`flex items-center gap-2 rounded-[22px] border bg-surface transition-shadow ${live ? "border-cobalt shadow-[0_0_0_6px_rgb(39_71_214/0.12)]" : "border-line-strong shadow-[var(--shadow-card)]"} ${big ? "p-2 ps-5" : "p-1.5 ps-4"}`}>
+            className={`flex items-center gap-2 rounded-[22px] border bg-surface transition-shadow ${live ? "border-cobalt shadow-[0_0_0_6px_rgb(39_71_214/0.12)]" : "border-line-strong shadow-[var(--shadow-card)] focus-within:border-cobalt focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--cobalt)_18%,transparent)]"} ${big ? "p-2 ps-5" : "p-1.5 ps-4"}`}>
         <Search size={big ? 22 : 18} className="shrink-0 text-ink-faint" aria-hidden />
         <input
           value={text}

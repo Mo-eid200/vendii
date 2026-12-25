@@ -259,6 +259,9 @@ body { font-family: var(--font-sans); font-size: 16px; line-height: 1.55; }
 h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.08; }
 [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] .display { letter-spacing: 0; line-height: 1.3; }
 :focus-visible { outline: 2.5px solid var(--color-cobalt); outline-offset: 2px; border-radius: 8px; }
+/* Text boxes show focus on their own frame (a field's border and glow, or the search bar around them), never as a
+   second ring drawn inside it. */
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select):focus-visible { outline: none; }
 ::selection { background: var(--color-cobalt-tint); }
 /* Native dropdown lists draw on the theme's surface: a select with a transparent background otherwise opens a
    white list that keeps the theme's pale text (unreadable in dark themes). */
@@ -288,7 +291,7 @@ select option, select optgroup { background-color: var(--color-surface); color: 
   .panel { @apply rounded-[var(--radius-card)] border border-line bg-surface; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 h-9 text-sm font-medium transition-[color,background-color,border-color,transform] duration-[var(--d-fast)] ease-[var(--ease-out)] hover:border-ink-faint active:scale-[0.96]; }
   .chip-on { @apply border-cobalt bg-cobalt-tint text-cobalt-strong; }
-  .container-page { @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8; }
+  .container-page { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 2xl:px-8; }
   .section-title { @apply text-[26px] font-bold sm:text-[32px]; }
   .eyebrow-free { @apply text-sm font-medium text-ink-soft; }
   /* Loading placeholders: a soft light passing over, instead of blinking. */
