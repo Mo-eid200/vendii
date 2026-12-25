@@ -33,7 +33,21 @@
     "region": "Gjuha dhe shteti",
     "country": "Shteti",
     "classifieds": "Bli, shit dhe jep me qira",
-    "display": "Pamja"
+    "display": "Pamja",
+    "desc": {
+      "homes": "Apartamente, shtëpi, toka dhe zyra",
+      "vehicles": "Makina, motorë, furgonë dhe pjesë",
+      "jobs": "Punë nga kompani që mund t'i verifikosh",
+      "pros": "Agjenci dhe tregtarë pranë teje",
+      "rentCar": "Makina me ditë, me çmim për datat e tua"
+    },
+    "bookTitle": "Rezervo me ditë",
+    "bookText": "Zgjidh datat, shiko çmimin e plotë dhe rezervo në VENDII.",
+    "bookWhy": {
+      "dates": "Vetëm çfarë është e lirë në datat e tua",
+      "price": "Çmimi i plotë, para se të rezervosh",
+      "pay": "Paguaj me kartë në VENDII ose në mbërritje"
+    }
   },
   "home": {
     "title": "Shtëpi dhe makina, mjafton ta thuash",
@@ -140,7 +154,13 @@
         "subtitle": "Prona, automjete dhe punë, nga individë dhe biznese që mund t'i verifikosh."
       },
       "rentCar": "Të duhet makinë për disa ditë? Merr makinë me qira"
-    }
+    },
+    "filtersFor": {
+      "real_estate": "Filtrat e pronave",
+      "vehicles": "Filtrat e automjeteve",
+      "jobs": "Filtrat e punëve"
+    },
+    "deal": "Oferta"
   },
   "tx": {
     "sale": "Në shitje",

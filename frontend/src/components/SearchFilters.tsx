@@ -137,7 +137,8 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         apply();
       }}
     >
-      <h2 className="text-lg font-bold">{t("filters")}</h2>
+      {/* The section's own name heads its filters (each section searches apart), so no "Homes ×" chip is needed. */}
+      <h2 className="text-lg font-bold">{sector === "real_estate" || sector === "vehicles" || sector === "jobs" ? t(`filtersFor.${sector}`) : t("filters")}</h2>
 
       {typeChoices.length > 0 && (
         <fieldset>
@@ -159,15 +160,18 @@ export function SearchFilters({ categories, current }: { categories: Category[];
       )}
 
       <fieldset>
-        <legend className="label">{sector === "jobs" ? t("salary") : t("price")}</legend>
         {deals.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pb-2">
-            {deals.map((k) => (
-              <button type="button" key={k} onClick={() => set("tx", draft.tx === k ? undefined : k)}
-                      className={`chip h-8 ${draft.tx === k ? "chip-on" : ""}`}>{tx(k)}</button>
-            ))}
-          </div>
+          <>
+            <legend className="label">{t("deal")}</legend>
+            <div className="flex flex-wrap gap-1.5 pb-4">
+              {deals.map((k) => (
+                <button type="button" key={k} onClick={() => set("tx", draft.tx === k ? undefined : k)} aria-pressed={draft.tx === k}
+                        className={`chip h-8 ${draft.tx === k ? "chip-on" : ""}`}>{tx(k)}</button>
+              ))}
+            </div>
+          </>
         )}
+        <p className="label">{sector === "jobs" ? t("salary") : t("price")}</p>
         <div className="grid grid-cols-2 gap-2">
           <input className="field" inputMode="decimal" placeholder={t("min")} value={draft.price_min ?? ""}
                  onChange={(e) => set("price_min", e.target.value)} aria-label={`${t("price")} ${t("min")}`} />

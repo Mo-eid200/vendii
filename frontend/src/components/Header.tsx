@@ -141,38 +141,49 @@ export function Header({ theme = "system" }: { theme?: Theme }) {
 
         {navP.mounted && (
           <div id="site-menu" data-state={navP.state}
-               className="motion-pop absolute inset-x-2 top-full z-40 mt-1 rounded-[var(--radius-card)] bg-raised p-3 shadow-[var(--shadow-float)] ring-1 ring-line sm:inset-x-6 lg:inset-x-auto lg:start-8 lg:w-[34rem]">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <section aria-label={t("classifieds")}>
-                <p className="px-2 pb-1.5 pt-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">{t("classifieds")}</p>
-                {session && (
-                  <Link href="/inbox" className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-medium hover:bg-ink/5 min-[360px]:hidden">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/5 text-ink-soft"><MessagesSquare size={17} /></span>
-                    <span className="min-w-0 truncate">{t("inbox")}</span>
-                  </Link>
-                )}
-                {[...CLASSIFIEDS, { key: "pros", href: "/pros" as Href, icon: Store }].map(({ key, href, icon: Icon }) => (
-                  <Link key={key} href={href}
-                        className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-medium hover:bg-ink/5">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink/5 text-ink-soft"><Icon size={17} /></span>
-                    <span className="min-w-0 truncate">{t(key)}</span>
-                  </Link>
-                ))}
+               className="motion-pop absolute inset-x-2 top-full z-40 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-[22px] bg-raised p-2 shadow-[var(--shadow-float)] ring-1 ring-line sm:inset-x-6 lg:inset-x-auto lg:start-6 lg:w-[44rem] 2xl:start-8">
+            {/* Two worlds side by side: the classifieds on one side, the bookings on the other, each item with a line
+                that says what's inside, so both columns read as full and even. */}
+            <div className="grid gap-2 sm:grid-cols-[1.15fr_1fr]">
+              <section aria-label={t("classifieds")} className="p-2">
+                <p className="px-2 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint">{t("classifieds")}</p>
+                <div className="grid gap-0.5">
+                  {session && (
+                    <MenuItem href="/inbox" icon={MessagesSquare} title={t("inbox")} className="min-[360px]:hidden" />
+                  )}
+                  {[...CLASSIFIEDS, { key: "pros", href: "/pros" as Href, icon: Store }].map(({ key, href, icon }) => (
+                    <MenuItem key={key} href={href} icon={icon} title={t(key)} text={t(`desc.${key}`)} />
+                  ))}
+                </div>
               </section>
-              <section aria-label={t("book")} className="rounded-[var(--radius-control)] bg-book-tint p-1.5 ring-1 ring-book/25">
-                <p className="px-2 pb-1.5 pt-1 text-xs font-bold uppercase tracking-[0.12em] text-book">{t("book")}</p>
-                {BOOKINGS.map(({ key, href, icon: Icon }) => (
-                  <Link key={key} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}
-                        className="flex items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-[15px] font-semibold text-book hover:bg-surface">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-book text-on-book"><Icon size={17} /></span>
-                    <span className="min-w-0 truncate">{t(key)}</span>
-                  </Link>
-                ))}
+              <section aria-label={t("book")}
+                       className="relative flex flex-col overflow-hidden rounded-[18px] bg-[linear-gradient(160deg,var(--color-book-tint),color-mix(in_oklab,var(--color-book-tint)_55%,var(--color-raised)))] p-4 ring-1 ring-book/25">
+                <span aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-36 w-36 rounded-full bg-book/20 blur-2xl" />
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-book">{t("book")}</p>
+                <p className="mt-1.5 text-lg font-bold leading-snug">{t("bookTitle")}</p>
+                <p className="mt-1 text-sm text-ink-soft">{t("bookText")}</p>
+                <div className="mt-4 grid gap-1.5">
+                  {BOOKINGS.map(({ key, href, icon: Icon }) => (
+                    <Link key={key} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}
+                          className="group flex items-center gap-3 rounded-2xl bg-surface/80 p-3 ring-1 ring-book/20 transition hover:bg-surface hover:ring-book/50">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-book text-on-book"><Icon size={19} /></span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-book">{t(key)}</span>
+                        <span className="block truncate text-xs text-ink-soft">{t(`desc.${key}`)}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <ul className="mt-auto space-y-1.5 pt-4 text-xs text-ink-soft">
+                  {(["dates", "price", "pay"] as const).map((k) => (
+                    <li key={k} className="flex items-center gap-2"><Check size={13} className="shrink-0 text-book" aria-hidden /> {t(`bookWhy.${k}`)}</li>
+                  ))}
+                </ul>
               </section>
             </div>
             {/* On smaller screens the theme (and on phones the language and country) live here, so the bar keeps
                 room for what's used most. */}
-            <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-line px-2 pt-3 xl:hidden">
+            <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-line px-3 pb-1 pt-3 xl:hidden">
               <span className="me-auto text-sm font-semibold text-ink-soft">{t("display")}</span>
               <ThemeSwitcher initial={theme} />
               <span className="sm:hidden"><RegionPicker /></span>
@@ -259,5 +270,18 @@ function AccountSwitcher({ onDone }: { onDone(): void }) {
       </Link>
       <div className="my-1 border-t border-line" />
     </>
+  );
+}
+
+/** One place in the menu: its icon, its name and a short line on what's inside. */
+function MenuItem({ href, icon: Icon, title, text, className = "" }: { href: Href; icon: typeof Building2; title: string; text?: string; className?: string }) {
+  return (
+    <Link href={href} className={`group flex items-center gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-ink/5 ${className}`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink/5 text-ink-soft transition group-hover:bg-cobalt-tint group-hover:text-cobalt"><Icon size={19} /></span>
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{title}</span>
+        {text && <span className="block truncate text-xs text-ink-soft">{text}</span>}
+      </span>
+    </Link>
   );
 }
