@@ -120,3 +120,28 @@ export function fromSearch(search: string, now = Date.now()): { start: Date; end
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start || start.getTime() < now) return null;
   return { start, end, driver: q.get("driver") === "true" };
 }
+
+/** An instant as the value of a datetime-local box, read on the wall clock of `timeZone` (the place of the rental). */
+export function toZoneInput(d: Date, timeZone: string): string {
+  const f = new Intl.DateTimeFormat("en-CA", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(d);
+  const g = (t: string) => f.find((p) => p.type === t)?.value ?? "00";
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+}
+
+/** A datetime-local value read on the wall clock of `timeZone`, back to the exact instant. */
+export function fromZoneInput(v: string, timeZone: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v);
+  if (!m) return new Date(NaN);
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  // The zone's offset at that moment: how far its wall clock sits from UTC (twice, to settle across a clock change).
+  let t = guess;
+  for (let i = 0; i < 2; i++) {
+    const shown = toZoneInput(new Date(t), timeZone);
+    const [sy, smo, sd, sh, smi] = shown.split(/[-T:]/).map(Number) as [number, number, number, number, number];
+    t += guess - Date.UTC(sy, smo - 1, sd, sh, smi);
+  }
+  return new Date(t);
+}

@@ -206,7 +206,7 @@ export function SearchFilters({ categories, current }: { categories: Category[];
         </label>
       )}
 
-      {sector && !leaf && groups.length > 0 && <p className="text-xs text-ink-soft">{t("pickTypeForMore")}</p>}
+      {sector && !leaf && groups.length > 0 && <p className="text-xs text-ink-soft">{t(sector === "jobs" ? "pickFieldForMore" : "pickTypeForMore")}</p>}
       {loading && groups.length === 0 && sector ? <div className="skeleton h-24" /> : null}
 
       {groups.map((g, gi) => {

@@ -321,6 +321,8 @@ select option, select optgroup { background-color: var(--color-surface); color: 
   .panel { @apply rounded-[var(--radius-card)] border border-line bg-surface; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 h-9 text-sm font-medium transition-[color,background-color,border-color,transform] duration-[var(--d-fast)] ease-[var(--ease-out)] hover:border-ink-faint active:scale-[0.96]; }
   .chip-on { @apply border-cobalt bg-cobalt-tint text-cobalt-strong; }
+  /* Inside Rent a car and Stays a picked chip takes that side's neon, like everything else there. */
+  :is(.go-car, .go-stay) .chip-on { @apply border-book bg-book-tint text-book-strong; }
   .container-page { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 2xl:px-8; }
   .section-title { @apply text-[26px] font-bold sm:text-[32px]; }
   .eyebrow-free { @apply text-sm font-medium text-ink-soft; }

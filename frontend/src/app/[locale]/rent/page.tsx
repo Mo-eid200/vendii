@@ -104,7 +104,7 @@ export default async function RentPage({ params, searchParams }: { params: Promi
           <GoTabs current="rent" />
           <h1 className="display mt-5 max-w-3xl text-[34px] font-bold leading-[1.08] sm:text-[52px]">{t("section.title")}</h1>
           <p className="mt-3 max-w-2xl text-lg text-ink-soft">{t("section.intro")}</p>
-          <RentSearchBar key={new URLSearchParams(query).toString()} query={query} cities={cities} />
+          <RentSearchBar key={new URLSearchParams(query).toString()} query={query} cities={cities} timeZone={tz} />
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
             <li className="inline-flex items-center gap-2"><Zap size={16} className="text-book" aria-hidden /> {t("section.why.instant.title")}</li>
             <li className="inline-flex items-center gap-2"><UserRound size={16} className="text-book" aria-hidden /> {t("section.why.driver.title")}</li>

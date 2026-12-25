@@ -33,6 +33,8 @@ export interface CardLabels {
   verifiedListing?: string;  // "Verified"
   rented?: string;           // "Rented"
   newBuild?: string;         // "New build"
+  fuel?: Record<string, string>;     // fuel type values in the reader's language ("hybrid" → "هجين")
+  gearbox?: Record<string, string>;  // transmission values in the reader's language
 }
 
 const ROTATE_MS = 3200;
@@ -109,8 +111,8 @@ export function ListingCard({ item, locale, labels, priority = false, copy = fal
   if (typeof a.bedrooms === "number") facts.push({ icon: <BedDouble size={14} />, text: String(a.bedrooms) });
   if (typeof a.year === "number") facts.push({ icon: null, text: String(a.year) });
   if (typeof a.mileage_km === "number") facts.push({ icon: <Gauge size={14} />, text: formatMeasure(a.mileage_km, "km", locale) });
-  if (typeof a.fuel_type === "string") facts.push({ icon: <Fuel size={14} />, text: cap(a.fuel_type) });
-  if (typeof a.transmission === "string") facts.push({ icon: <Settings2 size={14} />, text: cap(a.transmission) });
+  if (typeof a.fuel_type === "string") facts.push({ icon: <Fuel size={14} />, text: labels.fuel?.[a.fuel_type] ?? cap(a.fuel_type) });
+  if (typeof a.transmission === "string") facts.push({ icon: <Settings2 size={14} />, text: labels.gearbox?.[a.transmission] ?? cap(a.transmission) });
   const s = item.seller;
   const verified = Boolean(s?.badges?.some((b) => b === "business_verified" || b === "id_verified" || b === "trusted_seller"));
   const ribbons = (promo?.ribbons ?? []).slice(0, 2);
