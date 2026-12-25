@@ -3,6 +3,7 @@
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Floating } from "@/components/Floating";
 import { MakeLogo } from "@/components/MakeLogo";
 import { foldForSearch } from "@/lib/makeLogos";
 
@@ -28,7 +29,6 @@ export function ListPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -61,10 +61,8 @@ export function ListPicker({
 
   useEffect(() => {
     if (!open) return;
-    input.current?.focus({ preventScroll: true });
-    const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) close(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    const f = requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(f);
   }, [open]);
 
   useEffect(() => { setActive(0); }, [query]);
@@ -88,10 +86,9 @@ export function ListPicker({
   };
 
   return (
-    <div ref={root} className="relative">
+    <div className="relative">
       <button ref={trigger} id={id} type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
               aria-controls={open ? listId : undefined} aria-label={ariaLabel} aria-describedby={describedBy}
-              aria-invalid={invalid || undefined}
               onClick={() => (open ? close() : show())}
               onKeyDown={(e) => { if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); show(); } }}
               className={`field flex items-center gap-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60 ${invalid ? "border-danger" : ""} ${open ? "border-cobalt ring-4 ring-cobalt/12" : ""}`}>
@@ -102,45 +99,39 @@ export function ListPicker({
         <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-ink-faint transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
-      {open && (
-        <>
-          <div aria-hidden className="fixed inset-0 z-40 bg-night/40 sm:hidden" />
-          <div role="dialog" aria-label={title ?? ariaLabel}
-               className="fixed inset-x-0 bottom-0 z-50 flex max-h-[78vh] flex-col rounded-t-2xl border border-line bg-raised pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-float)]
-                          sm:absolute sm:inset-x-0 sm:bottom-auto sm:top-full sm:mt-1.5 sm:max-h-[22rem] sm:rounded-2xl">
-            <div className="flex items-center justify-between px-4 pt-3 sm:hidden">
-              <p className="text-sm font-semibold">{title ?? ariaLabel}</p>
-              <button type="button" onClick={() => close()} aria-label={t("close")}
-                      className="grid h-8 w-8 place-items-center rounded-full text-ink-soft hover:bg-canvas"><X className="h-4 w-4" /></button>
-            </div>
-            <div className="relative p-2">
-              <Search aria-hidden className="pointer-events-none absolute start-5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-              <input ref={input} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey}
-                     role="combobox" aria-expanded aria-controls={listId} aria-autocomplete="list"
-                     aria-activedescendant={rows[active] ? `${listId}-${active}` : undefined}
-                     placeholder={logos ? t("searchMakes") : t("search")} aria-label={logos ? t("searchMakes") : t("search")}
-                     className="h-10 w-full rounded-xl border border-line bg-canvas ps-9 pe-3 text-[15px] outline-none placeholder:text-ink-faint focus:border-cobalt" />
-            </div>
-            <ul ref={list} id={listId} role="listbox" aria-label={title ?? ariaLabel}
-                className="quiet-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-1.5">
-              {rows.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-soft">{t("noMatch")}</li>}
-              {rows.map((o, i) => {
-                const selected = (value ?? "") === o.value;
-                return (
-                  <li key={o.value || "_none"} id={`${listId}-${i}`} data-i={i} role="option" aria-selected={selected}
-                      onPointerMove={() => setActive(i)} onClick={() => choose(o.value)}
-                      className={`flex h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-2.5 text-[15px] transition-colors duration-[var(--d-fast)]
-                                  ${i === active ? "bg-canvas" : ""} ${selected ? "font-semibold text-cobalt-strong" : ""}`}>
-                    <Check aria-hidden className={`h-4 w-4 shrink-0 ${selected ? "text-cobalt" : "invisible"}`} />
-                    <span className={`min-w-0 flex-1 truncate ${o.value ? "" : "text-ink-soft"}`}>{o.label}</span>
-                    {logos && (o.value ? <MakeLogo make={o.value} name={o.label} /> : <span aria-hidden className="h-8 w-8 shrink-0" />)}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </>
-      )}
+      <Floating anchor={trigger} open={open} onDismiss={() => close(false)} matchWidth sheet maxHeight={384}
+                role="dialog" ariaLabel={title ?? ariaLabel}>
+        <div className="flex items-center justify-between px-4 pt-3 sm:hidden">
+          <p className="text-base font-semibold">{title ?? ariaLabel}</p>
+          <button type="button" onClick={() => close()} aria-label={t("close")}
+                  className="grid h-9 w-9 place-items-center rounded-full text-ink-soft hover:bg-canvas"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="relative shrink-0 p-2">
+          <Search aria-hidden className="pointer-events-none absolute start-5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
+          <input ref={input} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey}
+                 role="combobox" aria-expanded aria-controls={listId} aria-autocomplete="list"
+                 aria-activedescendant={rows[active] ? `${listId}-${active}` : undefined}
+                 placeholder={logos ? t("searchMakes") : t("search")} aria-label={logos ? t("searchMakes") : t("search")}
+                 className="h-10 w-full rounded-xl border border-line bg-canvas ps-9 pe-3 text-[15px] outline-none placeholder:text-ink-faint focus:border-cobalt" />
+        </div>
+        <ul ref={list} id={listId} role="listbox" aria-label={title ?? ariaLabel}
+            className="quiet-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-1.5">
+          {rows.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-soft">{t("noMatch")}</li>}
+          {rows.map((o, i) => {
+            const selected = (value ?? "") === o.value;
+            return (
+              <li key={o.value || "_none"} id={`${listId}-${i}`} data-i={i} role="option" aria-selected={selected}
+                  onPointerMove={() => setActive(i)} onClick={() => choose(o.value)}
+                  className={`flex h-12 cursor-pointer select-none items-center gap-3 rounded-xl px-2.5 text-[15px] transition-colors duration-[var(--d-fast)]
+                              ${i === active ? "bg-canvas" : ""} ${selected ? "font-semibold text-cobalt-strong" : ""}`}>
+                <Check aria-hidden className={`h-4 w-4 shrink-0 ${selected ? "text-cobalt" : "invisible"}`} />
+                <span className={`min-w-0 flex-1 truncate ${o.value ? "" : "text-ink-soft"}`}>{o.label}</span>
+                {logos && (o.value ? <MakeLogo make={o.value} name={o.label} /> : <span aria-hidden className="h-9 w-9 shrink-0" />)}
+              </li>
+            );
+          })}
+        </ul>
+      </Floating>
     </div>
   );
 }

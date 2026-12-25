@@ -3,7 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, FileText, Loader2, MapPin, Plane, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Floating } from "@/components/Floating";
 import { Link } from "@/i18n/routing";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -39,6 +40,8 @@ export default function CareerPage() {
   const [roles, setRoles] = useState("");
   const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
   const [placeQuery, setPlaceQuery] = useState("");
+  const [placesHidden, setPlacesHidden] = useState(false);
+  const placeInput = useRef<HTMLInputElement>(null);
   const [modes, setModes] = useState<WorkMode[]>([]);
   const [types, setTypes] = useState<EmploymentType[]>([]);
   const [needsVisa, setNeedsVisa] = useState(false);
@@ -267,11 +270,12 @@ export default function CareerPage() {
             )}
             {places.length < MAX_PLACES && (
               <div className="relative">
-                <input className="field" value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} placeholder={t("placesPlaceholder")}
+                <input ref={placeInput} className="field" value={placeQuery} onChange={(e) => { setPlaceQuery(e.target.value); setPlacesHidden(false); }} placeholder={t("placesPlaceholder")}
                        aria-autocomplete="list" dir="auto" />
-                {found.data && found.data.length > 0 && placeQuery.trim().length >= 2 && (
-                  <ul className="panel absolute inset-x-0 top-full z-10 mt-1 max-h-64 overflow-y-auto p-1 shadow-[var(--shadow-float)]" role="listbox">
-                    {found.data.filter((l) => !places.some((x) => x.id === l.id)).map((l) => (
+                <Floating anchor={placeInput} open={!placesHidden && (found.data?.length ?? 0) > 0 && placeQuery.trim().length >= 2}
+                          onDismiss={() => setPlacesHidden(true)} matchWidth maxHeight={256}>
+                  <ul className="overflow-y-auto p-1" role="listbox">
+                    {(found.data ?? []).filter((l) => !places.some((x) => x.id === l.id)).map((l) => (
                       <li key={l.id}>
                         <button type="button" role="option" aria-selected={false}
                                 className="w-full rounded-[var(--radius-control)] px-3 py-2 text-start text-sm hover:bg-canvas"
@@ -281,7 +285,7 @@ export default function CareerPage() {
                       </li>
                     ))}
                   </ul>
-                )}
+                </Floating>
               </div>
             )}
             <span className="mt-1 block text-xs text-ink-faint">{t("placesHint")}</span>
