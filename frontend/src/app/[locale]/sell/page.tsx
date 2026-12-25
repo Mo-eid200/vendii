@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { ArrowRight, BedDouble, BriefcaseBusiness, Car, Check, ChevronDown, Download, House, PencilLine, Rocket, Sparkles, Trash2 } from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { AlertCircle, ArrowRight, BedDouble, BriefcaseBusiness, Car, Check, ChevronDown, Download, House, PencilLine, Rocket, Sparkles, Trash2 } from "lucide-react";
 import { GoBadge } from "@/components/GoBadge";
 import { Logo } from "@/components/Logo";
 import { AssistantPanel } from "@/components/sell/AssistantPanel";
@@ -24,6 +24,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { api, ApiError, newClientId } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useWorkspace } from "@/lib/workspace";
+import { SUPERSEDED } from "@/lib/attributes";
 import { formatMoney, fromMinor, pick, toMinor } from "@/lib/format";
 import { useSiteConfig } from "@/lib/site";
 import type { Category, CategorySchema, Listing, ListingCard, Location } from "@/lib/types";
@@ -75,6 +76,8 @@ function SellPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showProblems, setShowProblems] = useState(false);
+  const [serverProblems, setServerProblems] = useState<{ id: string; text: string }[]>([]);
   const [needVerify, setNeedVerify] = useState(false);
   const [draftKey, setDraftKey] = useState(newClientId); // one idempotency key per draft → double-click never creates two
   const [listingId, setListingId] = useState<string | null>(null); // after the first save we PATCH, not re-create
@@ -441,41 +444,118 @@ function SellPage() {
       if (e instanceof ApiError) {
         const fe = e.fieldErrors();
         setErrors(fe);
-        if (Object.keys(fe).some((k) => !["title", "description", "summary"].includes(k))) setStep(2);
-        // Name the fields that need attention and bring the first one into view.
-        const allFields = ui ? ui.groups.flatMap((g) => g.fields) : [];
-        const named = Object.keys(fe).map((k) => {
-          const f = allFields.find((x) => x.key === k);
-          return f ? pick(f.label, locale) : k === "title" ? t("listingTitle") : k === "description" ? t("description") : k;
-        });
+        // Each field the server names goes back to the step that holds it, listed by its own name.
+        const keys = Object.keys(fe);
+        const stepOf = (k: string) => (k === "location" ? 3 : ["media", "logo", "description", "summary", "contact"].includes(k) ? 4 : 2);
+        if (keys.length) setStep(Math.min(...keys.map(stepOf)));
         setNeedVerify(e.problem.code === "contact_unverified");
         setNeedPlan(e.problem.code === "duplicate_needs_plan");
+        setServerProblems(keys.map((k) => problemFor(k, fe[k])));
+        setShowProblems(keys.length > 0);
         setMessage(e.problem.code === "contact_unverified" ? t("verifyFirst")
           : e.problem.code === "duplicate_needs_plan" ? t("needsPlan")
           : e.problem.code === "photo_limit" ? t("photoLimitSave")
           : e.problem.code === "video_limit" ? t("videoLimitSave")
-          : named.length ? t("fixFields", { fields: named.join(locale === "ar" ? "، " : ", ") }) : e.problem.title);
-        const first = Object.keys(fe)[0];
-        if (first) setTimeout(() => document.getElementById(`f-${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+          : keys.length ? null : e.problem.title);
+        if (keys[0]) setTimeout(() => goTo(problemFor(keys[0]!).id), 200);
       } else setMessage(te("generic"));
     } finally {
       setBusy(false);
     }
   }
 
-  const missingRequired = useMemo(() => {
-    if (!ui) return [] as string[];
-    const req = ui.groups.filter((g) => g.key !== "legacy").flatMap((g) => g.fields.filter((f) => f.required).map((f) => f.key));
-    return req.filter((k) => attrs[k] === undefined || attrs[k] === null || attrs[k] === "" || (Array.isArray(attrs[k]) && !(attrs[k] as unknown[]).length));
-  }, [ui, attrs]);
+  // The fields the form shows on step 2 (the same filter as DynamicForm), so nothing hidden can block the step.
+  const shownFields = useMemo(() => {
+    if (!ui) return [];
+    const all = ui.groups.filter((g) => g.key !== "legacy").flatMap((g) => g.fields);
+    const keys = new Set(all.map((f) => f.key));
+    return all.filter((f) => !(SUPERSEDED[f.key] && keys.has(SUPERSEDED[f.key]!)));
+  }, [ui]);
+  const fieldLabel = useCallback((k: string) => {
+    const f = ui?.groups.flatMap((g) => g.fields).find((x) => x.key === k);
+    return f ? pick(f.label, locale) : k;
+  }, [ui, locale]);
 
-  const canNext = step === 1 ? Boolean(categoryId && tx)
-    : step === 2 ? title.trim().length >= 5 && missingRequired.length === 0
-    : step === 3 ? Boolean(location)
-    : true;
+  /** One thing to fix: the words the seller reads, and the element to bring into view. */
+  type Problem = { id: string; text: string };
+  const problemFor = useCallback((k: string, code?: string): Problem => {
+    if (k === "title") return { id: "title", text: t("need.title") };
+    if (k === "description") return { id: "desc", text: t("need.description") };
+    if (k === "location" || k.startsWith("location.")) return { id: "where", text: t("need.location") };
+    if (k.startsWith("price")) return { id: "price", text: t("need.invalid", { field: t("price") }) };
+    if (k === "media") return { id: "photos", text: t("need.photo") };
+    if (k === "logo") return { id: "contact", text: t("need.logo") };
+    const label = fieldLabel(k);
+    return { id: `f-${k}`, text: code && code !== "required" ? t("need.invalid", { field: label }) : t("need.field", { field: label }) };
+  }, [t, fieldLabel]);
+
+  const problemsByStep = useMemo((): Record<number, Problem[]> => {
+    const one: Problem[] = [];
+    if (!categoryId) one.push({ id: "type-picker", text: t("need.category") });
+    else if (!tx) one.push({ id: "type-picker", text: t("need.deal") });
+    const two: Problem[] = [];
+    if (title.trim().length < 5) two.push(problemFor("title"));
+    for (const f of shownFields) {
+      const v = attrs[f.key];
+      const empty = v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+      if (f.required && empty) { two.push(problemFor(f.key)); continue; }
+      if (empty) continue;
+      if (typeof v === "number" && ((f.min !== undefined && v < f.min) || (f.max !== undefined && v > f.max))) {
+        two.push({ id: `f-${f.key}`, text: t("need.range", { field: pick(f.label, locale), min: f.min ?? 0, max: f.max ?? "∞" }) });
+      }
+    }
+    if (authField?.required && (attrs[WORK_AUTH_KEY] === undefined || attrs[WORK_AUTH_KEY] === "")) {
+      two.push({ id: "hire-abroad", text: t("need.field", { field: pick(authField.label, locale) }) });
+    }
+    const three: Problem[] = location ? [] : [problemFor("location")];
+    const four: Problem[] = [];
+    if (!readyPhotos.length) four.push(problemFor("media"));
+    if (!contactReady.ready && !contactReady.loading) four.push({ id: "contact", text: t("need.phone") });
+    if (video?.status === "uploading" || video?.status === "processing") four.push({ id: "video", text: t("need.video") });
+    return { 1: one, 2: two, 3: three, 4: four };
+  }, [categoryId, tx, title, shownFields, attrs, authField, location, readyPhotos.length, contactReady.ready, contactReady.loading, video?.status, problemFor, t, locale]);
+
   // A video still uploading would be left out of the listing: wait for it (or remove it).
   const videoBusy = video?.status === "uploading" || video?.status === "processing";
-  const canPublish = Boolean(location) && readyPhotos.length > 0 && description.trim().length >= 20 && contactReady.ready && !videoBusy;
+  const stepProblems = problemsByStep[step] ?? [];
+  // Publishing needs every step in order: the first step with something missing is where the seller goes.
+  const publishProblems = [1, 2, 3, 4].flatMap((n) => problemsByStep[n] ?? []);
+
+  /** Brings a field into view and makes it glow for a moment, so the seller sees exactly what to fix. */
+  function goTo(id: string) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("attn");
+    void el.offsetWidth;
+    el.classList.add("attn");
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) el.focus({ preventScroll: true });
+    window.setTimeout(() => el.classList.remove("attn"), 2400);
+  }
+  function next() {
+    if (stepProblems.length) {
+      setServerProblems([]);
+      setShowProblems(true);
+      goTo(stepProblems[0]!.id);
+      return;
+    }
+    setShowProblems(false);
+    setServerProblems([]);
+    setStep(step + 1);
+  }
+  function publish() {
+    if (publishProblems.length) {
+      const first = [1, 2, 3, 4].find((n) => (problemsByStep[n] ?? []).length)!;
+      setServerProblems([]);
+      setShowProblems(true);
+      if (first !== step) setStep(first);
+      setTimeout(() => goTo((problemsByStep[first] ?? [])[0]!.id), first !== step ? 200 : 0);
+      return;
+    }
+    void save(true);
+  }
+  // What the list under the buttons shows: the server's reasons after a failed save, else this step's gaps.
+  const shownProblems = serverProblems.length ? serverProblems : step === STEPS ? publishProblems : stepProblems;
 
   if (editId && editState !== "idle") {
     return (
@@ -604,7 +684,7 @@ function SellPage() {
         <div className="card mt-6 p-6 sm:p-8 lg:mt-0">
           {step === 1 && (
             categories.data
-              ? <TypePicker categories={categories.data} value={choice} onChange={setChoice} shortStaysOn={flag("short_term_booking")} />
+              ? <div id="type-picker" className="rounded-[var(--radius-card)]"><TypePicker categories={categories.data} value={choice} onChange={setChoice} shortStaysOn={flag("short_term_booking")} /></div>
               : <div className="skeleton h-72" />
           )}
 
@@ -646,17 +726,14 @@ function SellPage() {
                 )}
                 <DynamicForm ui={formUi ?? ui} values={attrs} onChange={setAttrs} errors={errors} locale={locale} />
                 {authField && (
-                  <HireAbroad field={authField} value={attrs[WORK_AUTH_KEY]} locale={locale}
+                  <div id="hire-abroad" className="rounded-[var(--radius-card)]"><HireAbroad field={authField} value={attrs[WORK_AUTH_KEY]} locale={locale}
                               onChange={(v) => setAttrs((cur) => {
                                 const next = { ...cur };
                                 if (v === undefined) delete next[WORK_AUTH_KEY]; else next[WORK_AUTH_KEY] = v;
                                 return next;
-                              })} />
+                              })} /></div>
                 )}
                 {isJob && <ScreeningEditor value={screening} onChange={setScreening} />}
-                {missingRequired.length > 0 && title.trim().length >= 5 && (
-                  <p className="text-sm text-ink-soft">{t("requiredLeft", { n: missingRequired.length })}</p>
-                )}
               </div>
             ) : <div className="skeleton h-72" />
           )}
@@ -676,7 +753,7 @@ function SellPage() {
                 </>
               ) : (
                 <>
-                  <input className="field" value={locQuery} onChange={(e) => setLocQuery(e.target.value)} placeholder={t("whereSearch")} autoFocus />
+                  <input id="where" className="field" value={locQuery} onChange={(e) => setLocQuery(e.target.value)} placeholder={t("whereSearch")} autoFocus />
                   <ul className="divide-y divide-line">
                     {(places.data ?? []).map((p) => (
                       <li key={p.id}>
@@ -693,12 +770,12 @@ function SellPage() {
 
           {step === 4 && (
             <div className="space-y-8">
-              <section className="space-y-3">
+              <section id="photos" className="space-y-3 rounded-[var(--radius-card)]">
                 <h2 className="text-xl font-bold">{t("photos")}</h2>
                 <PhotoUploader photos={photos} onChange={setPhotos} cover={cover} onCover={setCover} />
               </section>
               {(allowance.data?.videos ?? 1) > 0 && (
-                <section className="space-y-3">
+                <section id="video" className="space-y-3 rounded-[var(--radius-card)]">
                   <h2 className="text-xl font-bold">{t("video")}</h2>
                   <VideoUploader video={video} onChange={setVideo} maxSeconds={allowance.data?.video_seconds}
                                  maxBytes={allowance.data?.video_max_bytes} />
@@ -724,7 +801,7 @@ function SellPage() {
                   <SellerKindChoice value={sellerKind} onChange={setSellerKind} />
                 </section>
               )}
-              <section className="space-y-3">
+              <section id="contact" className="space-y-3 rounded-[var(--radius-card)]">
                 <h2 className="text-xl font-bold">{t("contact.title")}</h2>
                 <ContactChoice value={contact} onChange={setContact} />
               </section>
@@ -777,14 +854,6 @@ function SellPage() {
                   )}
                 </section>
               )}
-              {!canPublish && (
-                <ul className="space-y-1 text-sm text-ink-soft">
-                  {!readyPhotos.length && <li>• {t("need.photo")}</li>}
-                  {description.trim().length < 20 && <li>• {t("need.description")}</li>}
-                  {!contactReady.ready && <li>• {t("need.phone")}</li>}
-                  {videoBusy && <li>• {t("need.video")}</li>}
-                </ul>
-              )}
             </div>
           )}
 
@@ -803,11 +872,11 @@ function SellPage() {
             {step > (editId ? 2 : 1) && <button type="button" className="btn-ghost" onClick={() => setStep(step - 1)}>{t("back")}</button>}
             <span className="me-auto" />
             {step < STEPS ? (
-              <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>{t("next")}</button>
+              <button type="button" className="btn-primary" onClick={next}>{t("next")}</button>
             ) : (
               <>
                 <button type="button" className="btn-outline" disabled={busy || videoBusy || !categoryId || !tx} onClick={() => void save(false)}>{t("saveDraft")}</button>
-                <button type="button" className="btn-primary" disabled={busy || !canPublish} onClick={() => void save(true)}>
+                <button type="button" className="btn-primary" disabled={busy} onClick={publish}>
                   {listingId ? t("publishChanges") : promoItems.length && promoQuote
                     ? t("publishAndPay", { total: formatMoney({ amount: promoQuote.total, currency: promoQuote.currency }, locale) ?? "" })
                     : t("publish")}
@@ -815,6 +884,23 @@ function SellPage() {
               </>
             )}
           </div>
+          {showProblems && shownProblems.length > 0 && (
+            <div className="mt-4 rounded-[var(--radius-card)] border border-danger/40 bg-danger-tint p-4" role="alert" aria-live="assertive">
+              <p className="flex items-center gap-2 font-semibold text-danger">
+                <AlertCircle size={18} aria-hidden /> {step === STEPS && !serverProblems.length ? t("problemsPublish") : t("problemsTitle")}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {shownProblems.map((p, i) => (
+                  <li key={`${p.id}-${i}`}>
+                    <button type="button" onClick={() => goTo(p.id)}
+                            className="text-start text-sm font-medium underline decoration-danger/50 underline-offset-4 hover:decoration-danger">
+                      {p.text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
         {step >= 2 && categoryId && (
           <div className="lg:sticky lg:top-24">
