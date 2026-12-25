@@ -434,6 +434,7 @@ def _room_out(r: dict[str, Any], *, settings: Settings | None = None) -> dict[st
     out["beds"] = list(r["beds"] or [])
     out["amenities"] = list(r["amenities"] or [])
     out["photo_ids"] = [str(x) for x in (r["photo_ids"] or [])]
+    out["ical_token"] = r.get("ical_token")
     return out
 
 
@@ -816,6 +817,65 @@ async def calendar(ctx: RequestContext, listing_id: uuid.UUID, start: date, end:
                 "end": end.isoformat(), "rooms": out,
                 "blocks": [{"id": x["id"], "room_type_id": x["room_type_id"], "start": _d(x["s"]).isoformat(),
                             "end": _d(x["e"]).isoformat(), "rooms": x["rooms"], "reason": x["reason"]} for x in blocks]}
+
+
+# --- calendar feed ---------------------------------------------------------------------------------------------------
+
+FEED_BACK_DAYS = 30      # nights before today that a feed still shows
+FEED_AHEAD_DAYS = 548    # about 18 months ahead, what Booking.com and Airbnb read
+
+
+async def rotate_room_ical(ctx: RequestContext, listing_id: uuid.UUID, room_id: uuid.UUID, *,
+                           off: bool = False) -> dict[str, Any]:
+    """A new private calendar address for a room type (the old one stops working), or none."""
+    async with db.transaction(ctx) as conn:
+        await _host_listing(conn, ctx, listing_id, lock=True)
+        await _room_of(conn, listing_id, room_id, lock=True)
+        await db.execute(conn, "UPDATE booking.stay_room_types SET ical_token = :t WHERE id = :id",
+                         {"t": None if off else secrets.token_urlsafe(24), "id": room_id})
+        await audit(conn, ctx, action="stay.ical", target_type="listing", target_id=listing_id,
+                    after={"room_type_id": str(room_id), "on": not off})
+    return await get_setup(ctx, listing_id)
+
+
+def busy_runs(nights: list[date], busy: set[date]) -> list[tuple[date, date]]:
+    """Pure: consecutive busy nights joined into [check-in, check-out) stretches."""
+    out: list[tuple[date, date]] = []
+    for d in nights:
+        if d not in busy:
+            continue
+        if out and out[-1][1] == d:
+            out[-1] = (out[-1][0], d + timedelta(days=1))
+        else:
+            out.append((d, d + timedelta(days=1)))
+    return out
+
+
+async def room_ical(token: str, now: datetime | None = None) -> str:
+    """The nights a room type can't be booked: every room of it taken or blocked, or closed to sale. No guest data."""
+    from vendii.modules.listing.rentals import ical_calendar
+
+    now = now or datetime.now(UTC)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{24,64}", token):
+        raise NotFound("calendar not found")
+    async with db.read_only() as conn:
+        room = await db.fetch_one(conn, """
+            SELECT rt.*, coalesce(co.timezone, 'UTC') AS listing_tz, l.public_code FROM booking.stay_room_types rt
+              JOIN listing.listings l ON l.id = rt.listing_id
+              LEFT JOIN geo.countries co ON co.code = l.country_code
+             WHERE rt.ical_token = :t AND l.deleted_at IS NULL""", {"t": token})
+        if room is None:
+            raise NotFound("calendar not found")
+        start = _today(now, room["listing_tz"]) - timedelta(days=FEED_BACK_DAYS)
+        end = start + timedelta(days=FEED_BACK_DAYS + FEED_AHEAD_DAYS)
+        held = await _held(conn, [room["id"]], start, end)
+        rates = await _rates(conn, [room["id"]], start, end)
+    nights = pricing.nights_between(start, end)
+    free = pricing.free_rooms(int(room["inventory"]), nights, held[room["id"]])
+    closed = {d for d, r in rates[room["id"]].items() if r.closed}
+    busy = {d for d in nights if free[d] <= 0 or d in closed or not room["active"]}
+    events = [(f"{room['id']}-{s.isoformat()}@vendii", s, e, "Not available") for s, e in busy_runs(nights, busy)]
+    return ical_calendar(f"VENDII {room['public_code']} · {room['name']}", events, now)
 
 
 # --- what guests see ------------------------------------------------------------------------------------------------

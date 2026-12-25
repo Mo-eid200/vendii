@@ -7,6 +7,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
@@ -111,6 +112,21 @@ async def add_room(listing_id: uuid.UUID, body: service.RoomIn, ctx: UserCtx) ->
 @router.put("/v1/listings/{listing_id}/stay/rooms/{room_id}")
 async def update_room(listing_id: uuid.UUID, room_id: uuid.UUID, body: service.RoomIn, ctx: UserCtx) -> dict[str, Any]:
     return await service.update_room(ctx, listing_id, room_id, body)
+
+
+@router.post("/v1/listings/{listing_id}/stay/rooms/{room_id}/calendar",
+             dependencies=[limit("stay_ical", per_ip=30, per_user=20, window_s=3600)])
+async def rotate_room_calendar(listing_id: uuid.UUID, room_id: uuid.UUID, ctx: UserCtx,
+                               off: Annotated[bool, Query()] = False) -> dict[str, Any]:
+    return await service.rotate_room_ical(ctx, listing_id, room_id, off=off)
+
+
+@router.get("/v1/stays/calendar/{token}.ics", include_in_schema=False,
+            dependencies=[limit("stay_ical_feed", per_ip=120, window_s=3600)])
+async def room_calendar(token: str) -> Response:
+    body = await service.room_ical(token)
+    return Response(body, media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"})
 
 
 @router.delete("/v1/listings/{listing_id}/stay/rooms/{room_id}")

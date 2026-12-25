@@ -402,10 +402,61 @@ async def _terms_out(conn: AsyncConnection, listing: dict[str, Any], now: dateti
     blocks = await db.fetch_all(conn, """
         SELECT id, unit, lower(period) AS start, upper(period) AS "end", reason FROM booking.car_rental_blocks
          WHERE listing_id = :l AND upper(period) > :now ORDER BY lower(period)""", {"l": listing["id"], "now": now})
-    return {**_public_terms(terms), "enabled": terms["enabled"], "custom": terms["custom"],
+    token = await db.fetch_val(conn, "SELECT ical_token FROM booking.car_rental_terms WHERE listing_id = :l",
+                               {"l": listing["id"]})
+    return {**_public_terms(terms), "enabled": terms["enabled"], "custom": terms["custom"], "ical_token": token,
             "points": await _points(conn, listing["id"]), "blocks": [dict(b) for b in blocks],
             "price": {"amount": listing["price_amount"], "currency": listing["price_currency"],
                       "period": listing["price_period"]}}
+
+
+FEED_BACK = timedelta(days=30)
+FEED_AHEAD = timedelta(days=548)
+
+
+async def rotate_ical(ctx: RequestContext, listing_id: uuid.UUID, *, off: bool = False,
+                      now: datetime | None = None) -> dict[str, Any]:
+    """A new private calendar address for the car (the old one stops working), or none."""
+    now = now or datetime.now(UTC)
+    async with db.transaction(ctx) as conn:
+        listing = await _host_listing(conn, ctx, listing_id, lock=True)
+        await db.execute(conn, "INSERT INTO booking.car_rental_terms (listing_id) VALUES (:l) ON CONFLICT DO NOTHING",
+                         {"l": listing_id})
+        await db.execute(conn, "UPDATE booking.car_rental_terms SET ical_token = :t WHERE listing_id = :l",
+                         {"t": None if off else secrets.token_urlsafe(24), "l": listing_id})
+        await audit(conn, ctx, action="car_rental.ical", target_type="listing", target_id=listing_id,
+                    after={"on": not off})
+        return await _terms_out(conn, listing, now)
+
+
+async def ical(token: str, now: datetime | None = None) -> str:
+    """The hours when every car of the listing is taken or blocked. No renter data."""
+    import re
+
+    from vendii.modules.listing.rentals import ical_calendar
+
+    now = now or datetime.now(UTC)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{24,64}", token):
+        raise NotFound("calendar not found")
+    async with db.read_only() as conn:
+        row = await db.fetch_one(conn, """
+            SELECT t.listing_id, t.fleet_size, l.public_code FROM booking.car_rental_terms t
+              JOIN listing.listings l ON l.id = t.listing_id
+             WHERE t.ical_token = :t AND l.deleted_at IS NULL""", {"t": token})
+        if row is None:
+            raise NotFound("calendar not found")
+        start, end = now - FEED_BACK, now + FEED_AHEAD
+        rows = await db.fetch_all(conn, """
+            SELECT unit, lower(period) AS s, upper(period) AS e FROM booking.car_rentals
+             WHERE listing_id = :l AND status IN ('awaiting_payment','confirmed','active') AND unit IS NOT NULL
+               AND period && tstzrange(:s, :e, '[)')
+            UNION ALL
+            SELECT coalesce(unit, 0), lower(period), upper(period) FROM booking.car_rental_blocks
+             WHERE listing_id = :l AND period && tstzrange(:s, :e, '[)')""",
+            {"l": row["listing_id"], "s": start, "e": end})
+    ranges = full_ranges([(int(r["unit"]), _aware(r["s"]), _aware(r["e"])) for r in rows], int(row["fleet_size"]))
+    events = [(f"{row['listing_id']}-{int(a.timestamp())}@vendii", a, b, "Not available") for a, b in ranges]
+    return ical_calendar(f"VENDII {row['public_code']}", events, now)
 
 
 async def put_terms(ctx: RequestContext, listing_id: uuid.UUID, body: TermsIn, now: datetime | None = None) -> dict[str, Any]:

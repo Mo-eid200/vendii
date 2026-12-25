@@ -5947,5 +5947,16 @@
     "searchMakes": "Kërko markën",
     "noMatch": "Asgjë nuk përputhet",
     "close": "Mbyll"
+  },
+  "goCalendar": {
+    "title": "Lidhja e kalendarit",
+    "hintStay": "Ngjitni lidhjen e dhomës në Booking.com, Airbnb ose Google Calendar për të parë atje netët e zëna në VENDII.",
+    "hintCar": "Ngjitni këtë lidhje në një faqe tjetër qiraje ose në Google Calendar për të parë atje orët kur makina është e zënë në VENDII.",
+    "private": "Kushdo me lidhjen sheh kohët e zëna, por jo kush ka rezervuar. Krijoni një lidhje të re nëse u nda gabimisht.",
+    "make": "Krijo lidhjen e kalendarit",
+    "copy": "Kopjo",
+    "copied": "U kopjua",
+    "newLink": "Lidhje e re",
+    "stop": "Çaktivizo"
   }
 }

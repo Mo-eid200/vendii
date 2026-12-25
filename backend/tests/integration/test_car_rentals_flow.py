@@ -327,6 +327,8 @@ def test_current_country_follows_the_request(s) -> None:
 
     here = run(geo_router.current_country(BUYER))
     assert here["code"] == BUYER.country and here["timezone"] and here["default_currency"]
+    c = here["center"]  # the middle of the country's cities, where an empty map opens
+    assert c is None or (here["code"] != "AL" or (39 < c["lat"] < 43 and 19 < c["lng"] < 21.5))
 
 
 def _payout(rental_id) -> dict:

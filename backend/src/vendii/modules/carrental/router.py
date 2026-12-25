@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from vendii.core.deps import Ctx, SettingsDep, UserCtx, limit
@@ -117,6 +118,20 @@ async def put_terms(listing_id: uuid.UUID, body: service.TermsIn, ctx: UserCtx) 
 @router.post("/v1/listings/{listing_id}/car-rental/blocks")
 async def add_block(listing_id: uuid.UUID, body: service.BlockIn, ctx: UserCtx) -> dict[str, Any]:
     return await service.add_block(ctx, listing_id, body)
+
+
+@router.post("/v1/listings/{listing_id}/car-rental/calendar",
+             dependencies=[limit("car_ical", per_ip=30, per_user=20, window_s=3600)])
+async def rotate_calendar(listing_id: uuid.UUID, ctx: UserCtx, off: Annotated[bool, Query()] = False) -> dict[str, Any]:
+    return await service.rotate_ical(ctx, listing_id, off=off)
+
+
+@router.get("/v1/car-rentals/calendar/{token}.ics", include_in_schema=False,
+            dependencies=[limit("car_ical_feed", per_ip=120, window_s=3600)])
+async def car_calendar(token: str) -> Response:
+    body = await service.ical(token)
+    return Response(body, media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "private, max-age=300", "X-Robots-Tag": "noindex"})
 
 
 @router.delete("/v1/listings/{listing_id}/car-rental/blocks/{block_id}")

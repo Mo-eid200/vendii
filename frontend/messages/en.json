@@ -6079,5 +6079,16 @@
     "searchMakes": "Search makes",
     "noMatch": "Nothing matches that",
     "close": "Close"
+  },
+  "goCalendar": {
+    "title": "Calendar link",
+    "hintStay": "Paste a room's link into Booking.com, Airbnb or Google Calendar to see the nights taken on VENDII there.",
+    "hintCar": "Paste this link into another rental site or Google Calendar to see the hours the car is taken on VENDII there.",
+    "private": "Anyone with a link sees which times are taken, but not who booked. Make a new link if one was shared by mistake.",
+    "make": "Make a calendar link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "newLink": "New link",
+    "stop": "Turn off"
   }
 }

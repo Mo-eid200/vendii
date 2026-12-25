@@ -22,6 +22,7 @@ import calendar as cal
 import re
 import secrets
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -146,7 +147,14 @@ def new_code(prefix: str) -> str:
     return prefix + "".join(secrets.choice(CODE_ALPHABET) for _ in range(7))
 
 
-def ical_calendar(name: str, events: list[tuple[str, date, date, str]], stamp: datetime) -> str:
+def _when(field: str, v: date) -> list[str]:
+    """An all-day date (nights) or an exact moment in UTC (car hours)."""
+    if isinstance(v, datetime):
+        return [f"{field}:{v.astimezone(UTC).strftime('%Y%m%dT%H%M%SZ')}"]
+    return [f"{field};VALUE=DATE:{v.strftime('%Y%m%d')}"]
+
+
+def ical_calendar(name: str, events: Sequence[tuple[str, date, date, str]], stamp: datetime) -> str:
     """An all-day calendar other booking sites can read: one event per booked or blocked stretch, no guest names."""
     def esc(v: str) -> str:
         return re.sub(r"([,;\\])", r"\\\1", v).replace("\n", "\\n")
@@ -155,7 +163,7 @@ def ical_calendar(name: str, events: list[tuple[str, date, date, str]], stamp: d
              "METHOD:PUBLISH", f"X-WR-CALNAME:{esc(name)[:200]}"]
     for uid, start, end, summary in events:
         lines += ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp.astimezone(UTC).strftime('%Y%m%dT%H%M%SZ')}",
-                  f"DTSTART;VALUE=DATE:{start.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{end.strftime('%Y%m%d')}",
+                  *_when("DTSTART", start), *_when("DTEND", end),
                   f"SUMMARY:{esc(summary)}", "TRANSP:OPAQUE", "END:VEVENT"]
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

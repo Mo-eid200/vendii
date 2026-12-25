@@ -78,6 +78,8 @@ export type Room = {
   extra_guest_fee: number | null; child_fee: number | null; min_nights: number; max_nights: number | null;
   nonref_discount_pct: number | null; breakfast: "none" | "included" | "optional"; breakfast_price: number | null;
   description: string | null; active: boolean; sort_order: number; beds: Bed[]; amenities: string[];
+  /** Private calendar feed address for this room type, when the host turned it on. */
+  ical_token?: string | null;
 };
 export type GuestRoom = Room & {
   photos: string[];

@@ -54,7 +54,7 @@ export function Footer() {
         ]} />
       </div>
 
-      <div className="container-page flex flex-wrap items-center justify-between gap-2 border-t border-line py-5 text-sm text-ink-soft">
+      <div className="container-page flex flex-wrap items-center justify-between gap-2 border-t border-line pb-20 pt-5 text-sm sm:pb-5 sm:pe-36 text-ink-soft">
         <span>© {year} VENDII</span>
         <span>{t("builtBy")}</span>
       </div>

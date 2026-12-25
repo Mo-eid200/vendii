@@ -177,7 +177,7 @@ export function browserCountry(): string | undefined {
 }
 
 /** The visitor's country cookie while a server component renders, or nothing outside a request (build, workers). */
-async function serverCountry(): Promise<string | undefined> {
+export async function serverCountry(): Promise<string | undefined> {
   if (typeof window !== "undefined") return undefined;
   try {
     const { cookies } = await import("next/headers");

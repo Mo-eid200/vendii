@@ -171,7 +171,7 @@ export default async function ListingPage({ params }: { params: Promise<{ locale
       numberOfRooms: n("rooms") ?? n("bedrooms"),
       numberOfBedrooms: n("bedrooms"),
       numberOfBathroomsTotal: n("bathrooms"),
-      address: { "@type": "PostalAddress", addressLocality: city ?? l.location?.name, addressCountry: "AL" },
+      address: { "@type": "PostalAddress", addressLocality: city ?? l.location?.name, addressCountry: l.location?.path?.split(".")[0]?.toUpperCase() || undefined },
     } : {}),
   };
   const breadcrumbLd = crumbs.length ? {
